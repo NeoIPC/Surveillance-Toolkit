@@ -114,8 +114,11 @@ cw <- compute_col_widths(tbl_data, stub_min = 34)
 # The tested column's width comes out of the stub, as the per-agent table
 # does for its infection-type columns. The stub's floor can absorb less
 # than the column asks for, so the data columns share the shortfall in
-# proportion and the declared widths keep their promise of 100%.
-tested_w <- if (ia_engine && "tested_pooled" %in% names(tbl_data)) cw$q else 0
+# proportion and the declared widths keep their promise of 100%. The share
+# folds in its interval under the same setting as the pooled rate folds in
+# its own, so the share's column takes the pooled rate's width.
+tested_w <- if (ia_engine &&
+                "tested_pooled" %in% names(tbl_data)) cw$pooled else 0
 stub_w <- if (tested_w > 0) max(cw$stub - tested_w, 22) else cw$stub
 data_scale <- if (tested_w > 0)
   (100 - stub_w - tested_w) / (100 - cw$stub) else 1
@@ -303,30 +306,41 @@ if (sR$table_headers$tested %in% colnames(gt_tbl$`_data`))
         columns = sR$table_headers$tested),
       placement = "right")
 
-# Sparse-data footnote for N < sparse_threshold. The Tested share is flagged
-# on its own denominator: a row may have few tested infections under a
-# well-tested rate, or the reverse.
+# Sparse-data footnotes below the threshold, one per column so each says
+# what its own denominator counts. neoipcr's `API-DESIGN.md` §13.8.6 flags
+# the Tested share at an effective denominator, the raw one corrected for
+# the clustering of departments; the table carries no effective
+# denominator for the share, so the raw `tested_total` stands in for it —
+# the effective denominator is never the larger, and a share sparse only
+# after the correction goes unmarked here. The rate's mark keeps its own
+# denominator; a row may be sparse on either alone.
 ia_rate_sparse <- !is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold
 ia_tested_sparse <- if (ia_engine && "tested_pooled" %in% names(tbl_data))
   !is.na(tbl_data$tested_pooled) &
     tbl_data$tested_total < sparse_threshold else
   rep(FALSE, nrow(tbl_data))
-if (any(ia_rate_sparse, na.rm = TRUE) ||
-    any(ia_tested_sparse, na.rm = TRUE)) {
+if (any(ia_rate_sparse, na.rm = TRUE)) {
   fn_text <- if (include_pooled_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci
   fn_text <- interpolate_translation(fn_text, threshold = sparse_threshold)
-  sparse_locations <- list()
-  if (any(ia_rate_sparse, na.rm = TRUE))
-    sparse_locations <- c(sparse_locations, list(cells_body(
-      columns = sR$table_headers$count, rows = ia_rate_sparse)))
-  if (any(ia_tested_sparse, na.rm = TRUE))
-    sparse_locations <- c(sparse_locations, list(cells_body(
-      columns = tidyselect::any_of(sR$table_headers$tested),
-      rows = ia_tested_sparse)))
   gt_tbl <- gt_tbl |>
     gt::tab_footnote(
       footnote = fn_text,
-      locations = sparse_locations,
+      locations = cells_body(
+        columns = sR$table_headers$count, rows = ia_rate_sparse),
+      placement = "right")
+}
+if (any(ia_tested_sparse, na.rm = TRUE)) {
+  tested_fn_text <- interpolate_translation(
+    if (include_pooled_ci)
+      sR$`tbl-organism-resistance-rate`$tested_sparse_footnote else
+      sR$`tbl-organism-resistance-rate`$tested_sparse_footnote_no_ci,
+    threshold = sparse_threshold)
+  gt_tbl <- gt_tbl |>
+    gt::tab_footnote(
+      footnote = tested_fn_text,
+      locations = cells_body(
+        columns = tidyselect::any_of(sR$table_headers$tested),
+        rows = ia_tested_sparse),
       placement = "right")
 }
 

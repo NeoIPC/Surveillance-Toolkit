@@ -940,17 +940,42 @@ jobs:
               # the income-class labels are looked up with purrr, and the validation exception list's
               # upload time is read with lubridate, as the reporting image installs it.
               #
-              # Recommended packages are left out: r-base-core recommends the compiler toolchain and the
+              # Recommended packages are left out: r-base-core recommends the
               # recommended R packages, and r-cran-glue recommends dplyr, knitr, rmarkdown and testthat,
               # none of which the tests read. What the tests need is listed here instead, plus testthat
-              # and rlang for the reports' own helper suite below.
+              # and rlang for the reports' own helper suite below. gt, which that suite's resistance-table
+              # tests build their tables with, has no Ubuntu package, so it comes from CRAN's sources with
+              # the dependencies loading it needs — its own, not its Suggests, several of which build
+              # against system libraries this runner does not carry. Builds go into the runner user's R
+              # library, as with yaml12 above, which R puts on its library path once it exists; the build
+              # needs the compiler toolchain (r-base-dev) and, for gt's xml2 dependency, the libxml2 headers.
               shell: bash
               run: |
                 sudo apt-get update -qq
-                sudo apt-get install -qq --no-install-recommends r-base-core r-cran-glue r-cran-yaml r-cran-stringr \
+                sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
+                  r-cran-glue r-cran-yaml r-cran-stringr \
                   r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-purrr r-cran-lubridate \
                   r-cran-testthat r-cran-rlang
-                Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "purrr", "lubridate", "testthat", "rlang")) cat(p, as.character(packageVersion(p)), "\n")'
+                mkdir -p "$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
+                Rscript - <<'EOF'
+                options(warn = 2)
+                # The tests are written against gt 1.4.0's built table, read from its internals.
+                # dependencies = NA takes gt's own requirements, not its Suggests; the yaml12
+                # step above installs into this same user library. gt is pinned as yaml12 is,
+                # at the current address and then in the archive.
+                lib <- path.expand(Sys.getenv("R_LIBS_USER"))
+                try(install.packages("gt", repos = "https://cloud.r-project.org",
+                                     dependencies = NA, lib = lib, Ncpus = 4))
+                pinned <- sprintf(c("https://cloud.r-project.org/src/contrib/gt_%s.tar.gz",
+                                     "https://cloud.r-project.org/src/contrib/Archive/gt/gt_%s.tar.gz"), "1.4.0")
+                for (source in pinned) {
+                  # install.packages() reports a download that fails, as at the address a release has left, and carries on.
+                  try(install.packages(source, type = "source", repos = NULL, lib = lib))
+                  if (identical(try(format(packageVersion("gt", lib.loc = lib)), silent = TRUE), "1.4.0")) break
+                }
+                stopifnot(identical(format(packageVersion("gt", lib.loc = lib)), "1.4.0"))
+                EOF
+                Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "purrr", "lubridate", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
 
             - name: Run the reports' R helper tests
               # The suite in reports/tests/ exercises the outlier framework and the
@@ -958,7 +983,11 @@ jobs:
               # fixtures in the engine's shape. It takes the identity keys the Partner
               # Report's setup names and resolves them against those fixtures, so a
               # key that names no row — or two — fails here rather than silently
-              # dropping a text from every report that renders afterwards.
+              # dropping a text from every report that renders afterwards. The
+              # resistance-table tests read the table gt builds, and fail rather than
+              # skip where gt is absent: a skipped file is green, and these tests
+              # exist to turn red when neoipcr renames a column the reports read
+              # behind guards.
               shell: bash
               run: Rscript reports/tests/run-report-tests.R
 

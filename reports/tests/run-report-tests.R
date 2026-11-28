@@ -16,4 +16,4 @@ if (!requireNamespace("testthat", quietly = TRUE)) {
     class = "reports_testthat_missing")
 }
 
-testthat::test_dir("reports/tests/testthat", stop_on_failure = TRUE, wrap = FALSE)
+testthat::test_dir("reports/tests/testthat", stop_on_failure = TRUE)

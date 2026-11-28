@@ -207,6 +207,17 @@ tbl-organism-resistance-rate:
     for the category among all its infections with an infectious agent to
     which this category applies, as a percentage; a blank test result counts
     as undocumented.
+  # Translators: {threshold} stands for the sparse-data threshold in whole
+  # numbers. What is counted are the infections with an infectious agent to
+  # which the category applies — the Tested share's own denominator — not the
+  # resistant infections the rate's sparse-data note counts.
+  tested_sparse_footnote: >-
+    Fewer than {threshold} infections with an infectious agent to which this
+    category applies; interpret the share and its confidence interval with
+    caution.
+  tested_sparse_footnote_no_ci: >-
+    Fewer than {threshold} infections with an infectious agent to which this
+    category applies; interpret the share with caution.
 tbl-agent-per-infection-rate:
   n_footnote: "{column}: The aggregated number of infectious agents in all infections."
   n_footnote_engine: >-

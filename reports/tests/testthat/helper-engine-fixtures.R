@@ -112,10 +112,12 @@ fixture_abr_infection_rate_groups <- function() {
 
 # A resistance table in the shape the engine returns to the Partner Report:
 # the department's own columns and the reference's joined under `_own` and
-# `_ref`, the five Tested columns of each beside the rate's. One row's
-# `tested_total_own` sits below the sparse-data threshold while its `n_own`
-# stands well above it, so a test can tell the Tested share's own flag from
-# the rate's. `test-resistance-tested-share.R` builds the table from this.
+# `_ref`, the five Tested columns of each beside the rate's. The second
+# row's `tested_total_own` sits below the sparse-data threshold while its
+# `n_own` stands well above it, and the fourth row's `n_own` sits below the
+# threshold while its `tested_total_own` stands well above it, so a test can
+# tell the Tested share's own flag from the rate's, and pin each mark to
+# its own cell. `test-resistance-tested-share.R` builds the table from this.
 fixture_resistance_own <- function() {
   tibble::tribble(
     ~abr, ~level, ~rank, ~node_id, ~parent_id, ~group,
@@ -124,43 +126,46 @@ fixture_resistance_own <- function() {
     "Klebsiella",
     "mrsa", 1L, "Genus", "LPSN|genus/staphylococcus", NA_character_,
     "Staphylococcus",
+    "3gcr", 1L, "Genus", "LPSN|genus/escherichia", NA_character_,
+    "Escherichia",
   ) |>
     dplyr::mutate(
       abr = factor(.data$abr,
                    levels = c("3gcr", "car", "cor", "mrsa", "vre")),
-      n_own = c(40L, 30L, 20L),
-      total_own = c(1200, 900, 500),
-      pooled_own = c(20.0, 23.3, 25.0),
-      ci_lower_own = c(16.4, 19.2, 20.4),
-      ci_upper_own = c(23.9, 27.9, 30.1),
-      n_ref = c(400L, 300L, 200L),
-      pooled_ref = c(22.0, 24.0, 26.0),
-      ci_lower_ref = c(21.0, 23.0, 25.0),
-      ci_upper_ref = c(23.1, 25.1, 27.1),
-      q1_ref = c(15.0, 17.0, 19.0),
-      q2_ref = c(22.0, 24.0, 26.0),
-      q3_ref = c(29.0, 31.0, 33.0),
-      q1_ci_lower_ref = c(14.0, 16.0, 18.0),
-      q1_ci_upper_ref = c(16.0, 18.0, 20.0),
-      q2_ci_lower_ref = c(21.0, 23.0, 25.0),
-      q2_ci_upper_ref = c(23.0, 25.0, 27.0),
-      q3_ci_lower_ref = c(28.0, 30.0, 32.0),
-      q3_ci_upper_ref = c(30.0, 32.0, 34.0),
-      quartile_departments_ref = c(20L, 20L, 20L),
-      tested_n_own = c(28L, 6L, 18L),
-      tested_total_own = c(40L, 8L, 20L),
-      tested_pooled_own = c(70.0, 75.0, 90.0),
-      tested_ci_lower_own = c(55.9, 44.3, 71.0),
-      tested_ci_upper_own = c(81.7, 93.7, 98.5),
-      tested_n_ref = c(280L, 210L, 150L),
-      tested_total_ref = c(400L, 300L, 200L),
-      tested_pooled_ref = c(70.0, 70.0, 75.0),
-      tested_ci_lower_ref = c(65.1, 63.8, 68.6),
-      tested_ci_upper_ref = c(74.6, 75.9, 80.7))
+      n_own = c(40L, 30L, 20L, 12L),
+      total_own = c(1200, 900, 500, 400),
+      pooled_own = c(20.0, 23.3, 25.0, 18.0),
+      ci_lower_own = c(16.4, 19.2, 20.4, 16.2),
+      ci_upper_own = c(23.9, 27.9, 30.1, 19.9),
+      n_ref = c(400L, 300L, 200L, 150L),
+      pooled_ref = c(22.0, 24.0, 26.0, 21.0),
+      ci_lower_ref = c(21.0, 23.0, 25.0, 20.1),
+      ci_upper_ref = c(23.1, 25.1, 27.1, 22.0),
+      q1_ref = c(15.0, 17.0, 19.0, 16.0),
+      q2_ref = c(22.0, 24.0, 26.0, 21.0),
+      q3_ref = c(29.0, 31.0, 33.0, 25.0),
+      q1_ci_lower_ref = c(14.0, 16.0, 18.0, 15.0),
+      q1_ci_upper_ref = c(16.0, 18.0, 20.0, 17.0),
+      q2_ci_lower_ref = c(21.0, 23.0, 25.0, 20.0),
+      q2_ci_upper_ref = c(23.0, 25.0, 27.0, 22.0),
+      q3_ci_lower_ref = c(28.0, 30.0, 32.0, 24.0),
+      q3_ci_upper_ref = c(30.0, 32.0, 34.0, 26.0),
+      quartile_departments_ref = c(20L, 20L, 20L, 20L),
+      tested_n_own = c(28L, 6L, 18L, 30L),
+      tested_total_own = c(40L, 8L, 20L, 95L),
+      tested_pooled_own = c(70.0, 75.0, 90.0, 72.0),
+      tested_ci_lower_own = c(55.9, 44.3, 71.0, 65.1),
+      tested_ci_upper_own = c(81.7, 93.7, 98.5, 78.6),
+      tested_n_ref = c(280L, 210L, 150L, 100L),
+      tested_total_ref = c(400L, 300L, 200L, 150L),
+      tested_pooled_ref = c(70.0, 70.0, 75.0, 71.0),
+      tested_ci_lower_ref = c(65.1, 63.8, 68.6, 66.4),
+      tested_ci_upper_ref = c(74.6, 75.9, 80.7, 76.5))
 }
 
 # The same shape as the Reference Report reads it: the reference's own
-# columns, unsuffixed. Its second row's `tested_total` is the sparse one.
+# columns, unsuffixed. Its second row's `tested_total` and its fourth row's
+# `n` are the sparse ones, each sound on the other's denominator.
 fixture_resistance_ref <- function() {
   tibble::tribble(
     ~abr, ~level, ~rank, ~node_id, ~parent_id, ~group,
@@ -169,30 +174,32 @@ fixture_resistance_ref <- function() {
     "Klebsiella",
     "mrsa", 1L, "Genus", "LPSN|genus/staphylococcus", NA_character_,
     "Staphylococcus",
+    "3gcr", 1L, "Genus", "LPSN|genus/escherichia", NA_character_,
+    "Escherichia",
   ) |>
     dplyr::mutate(
       abr = factor(.data$abr,
                    levels = c("3gcr", "car", "cor", "mrsa", "vre")),
-      n = c(400L, 300L, 200L),
-      total = c(12000, 9000, 5000),
-      pooled = c(20.0, 23.3, 25.0),
-      ci_lower = c(19.0, 22.0, 23.5),
-      ci_upper = c(21.1, 24.7, 26.6),
-      q1 = c(15.0, 17.0, 19.0),
-      q2 = c(22.0, 24.0, 26.0),
-      q3 = c(29.0, 31.0, 33.0),
-      q1_ci_lower = c(14.0, 16.0, 18.0),
-      q1_ci_upper = c(16.0, 18.0, 20.0),
-      q2_ci_lower = c(21.0, 23.0, 25.0),
-      q2_ci_upper = c(23.0, 25.0, 27.0),
-      q3_ci_lower = c(28.0, 30.0, 32.0),
-      q3_ci_upper = c(30.0, 32.0, 34.0),
-      quartile_departments = c(20L, 20L, 20L),
-      tested_n = c(280L, 9L, 150L),
-      tested_total = c(400L, 12L, 200L),
-      tested_pooled = c(70.0, 75.0, 75.0),
-      tested_ci_lower = c(65.1, 63.8, 68.6),
-      tested_ci_upper = c(74.6, 75.9, 80.7))
+      n = c(400L, 300L, 200L, 12L),
+      total = c(12000, 9000, 5000, 400),
+      pooled = c(20.0, 23.3, 25.0, 18.0),
+      ci_lower = c(19.0, 22.0, 23.5, 16.2),
+      ci_upper = c(21.1, 24.7, 26.6, 19.9),
+      q1 = c(15.0, 17.0, 19.0, 16.0),
+      q2 = c(22.0, 24.0, 26.0, 21.0),
+      q3 = c(29.0, 31.0, 33.0, 25.0),
+      q1_ci_lower = c(14.0, 16.0, 18.0, 15.0),
+      q1_ci_upper = c(16.0, 18.0, 20.0, 17.0),
+      q2_ci_lower = c(21.0, 23.0, 25.0, 20.0),
+      q2_ci_upper = c(23.0, 25.0, 27.0, 22.0),
+      q3_ci_lower = c(28.0, 30.0, 32.0, 24.0),
+      q3_ci_upper = c(30.0, 32.0, 34.0, 26.0),
+      quartile_departments = c(20L, 20L, 20L, 20L),
+      tested_n = c(280L, 9L, 150L, 100L),
+      tested_total = c(400L, 12L, 200L, 120L),
+      tested_pooled = c(70.0, 75.0, 75.0, 83.3),
+      tested_ci_lower = c(65.1, 63.8, 68.6, 79.9),
+      tested_ci_upper = c(74.6, 75.9, 80.7, 87.6))
 }
 
 # A resistance table as a neoipcr from before the engine returns it: rows
@@ -221,8 +228,8 @@ fixture_resistance_old <- function() {
       q2_ref = c(16.0, 19.0),
       q3_ref = c(20.0, 23.0),
       # The pre-engine table carries its own Tested columns; the reports drop
-      # them, since only the engine's are the §13.8.6 measure the column
-      # claims to print.
+      # them, since only the engine's are the measure of neoipcr's
+      # `API-DESIGN.md` §13.8.6 that the column's footnotes define.
       tested_n_own = c(7L, 6L),
       tested_total_own = c(10L, 8L),
       tested_pooled_own = c(70.0, 75.0),

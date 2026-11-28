@@ -27,15 +27,17 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - The resistance tables of both reports print a Tested column beside the count: the share of the
   row's infections with an infectious agent to which the resistance category applies that have a
   result for it, which shows how far the rate rests on the testing. The interval rides folded into
-  the cell, a footnote defines the measure, and the sparse-data mark sits on the share's own
-  denominator. A neoipcr that predates the engine renders without the column.
+  the cell as wide as the rate's, a footnote defines the measure, and the sparse-data mark on the
+  share counts the share's own denominator and carries a note of its own. A neoipcr that predates
+  the engine renders without the column.
 - `infectiousAgentRows`, a parameter of both reports and of their builders, chooses the version of
   the tables: `"groups"`, the reporting groups of the released classification, or `"ontology"`,
   the full infectious-agent ontology. A neoipcr that predates the engine has only the groups
   version.
 - A unit-test suite under `reports/tests/`, run by CI, exercises the outlier framework and the
-  row-identity helpers the tables render with, and resolves every identity the Partner Report's
-  outlier texts name against tables in the engine's shape.
+  row-identity helpers the tables render with, builds each report's resistance table and reads the
+  printed columns, footnotes and widths, and resolves every identity the Partner Report's outlier
+  texts name against tables in the engine's shape.
 
 ### Changed
 
