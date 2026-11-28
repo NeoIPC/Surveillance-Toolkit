@@ -159,9 +159,14 @@ function Read-NeoIPCMetadataDirectoryPackage {
         $retiredRow = $retiredRows[0]
         # The row's purpose is to land the inert write on the deployed rule, so its UID belongs to the accepted
         # shape: under another id the package would build and fail only at deployment, as E4057 refusing the
-        # retired name a second time.
-        $expectedUid = $script:NeoIPCMetadataRetiredRuleUids[(ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$retiredRow['name']))]
-        if ($expectedUid -and ([string]$retiredRow['id']) -cne $expectedUid) {
+        # retired name a second time. Every retired name is a deployed rule, so a name the map does not carry is
+        # an incomplete retirement record, not a name the check stands down for.
+        $retiredName = ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$retiredRow['name'])
+        $expectedUid = $script:NeoIPCMetadataRetiredRuleUids[$retiredName]
+        if (-not $expectedUid) {
+            throw "Program rule '$([string]$retiredRow['name'])' carries a retired name with no deployed UID recorded in NeoIPCMetadataRetiredRuleUids; the retirement map must record the deployed UID beside the name."
+        }
+        if (([string]$retiredRow['id']) -cne $expectedUid) {
             throw "Program rule '$([string]$retiredRow['name'])' is retired under UID '$expectedUid'; the directory carries the row under '$([string]$retiredRow['id'])' — the inert write must land on the deployed rule, so write it under '$expectedUid' or drop the row."
         }
         $condition = ([string]$retiredRow['condition']).Trim()

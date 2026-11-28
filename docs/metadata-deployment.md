@@ -485,7 +485,8 @@ deployments:
     item 4). The build ships such an inert rule as an ordinary directory row — a retired rule is dropped from the
     package only while it is **active**, so the row that makes it inert lands the
     write on the deployed rule's UID. The row must carry that UID, and the read enforces it against the deployed
-    UID recorded beside the retired name from the committed anonymized snapshot (`dhis_metadata/metadata.json`):
+    UID recorded beside the retired name, taken from the anonymized metadata snapshot committed in the NeoIPC
+    DHIS2 configuration repository:
     a retired-name row under any other id would stand beside the deployed rule as a second one, and DHIS2 rejects
     a second rule of the same name in the same program (error `E4057`, `ProgramRuleObjectBundleHook`), which fails
     the whole deployment. The directory

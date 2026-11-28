@@ -898,6 +898,40 @@ InModuleScope 'NeoIPC-Tools' {
             @(Compare-NeoIPCMetadataCore -Reference $a -Difference $dirty).Count | Should -Be 1
             @(Compare-NeoIPCMetadataCore -Reference $dirty -Difference $a).Count | Should -Be 1
         }
+        It 'the comparator reports a half-done inerting whose row id drifted beside an orphan action' {
+            # The rule row carries a drifted id, so it looks inert under its own id, while an action row names the
+            # id the opposite side still carries ACTIVE. Shedding retired-rule actions only under an owner this
+            # side carries ACTIVE is what catches it: the orphan survives the shed on its side and the opposite
+            # side, holding the rule live, sheds its own — the pair differs, the half-done inerting surfaces.
+            function New-DriftedPkg {
+                $p = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+                $r = @($p['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+                $r['id'] = 'rlHapAggr99'; $r['condition'] = 'false'; $r['programRuleActions'] = @()
+                $kept = @(@($p['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+                $p['programRuleActions'] = @($kept + [ordered]@{ id = 'acHapAggr01'; programRule = [ordered]@{ id = 'rlHapAggr01' }; programRuleActionType = 'ASSIGN' })
+                $p
+            }
+            $live = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            $drifted = New-DriftedPkg
+            @(Compare-NeoIPCMetadataCore -Reference $live -Difference $drifted).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $drifted -Difference $live).Count | Should -Be 1
+        }
+        It 'the comparator refuses a side carrying two rows of the retired name' {
+            # Two rows of the name are no retirement state: whichever one a name-keyed slot kept, the other would
+            # vanish from the comparison — the directory read already refuses the shape, the comparator refuses
+            # to silently pick one.
+            function New-TwinPkg {
+                $p = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+                $r = @($p['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+                $r['condition'] = 'false'; $r['programRuleActions'] = @()
+                $p['programRules'] = @(@($p['programRules']) + [ordered]@{ id = 'rlHapAggrTwin'; name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'true'; programRuleActions = @() })
+                $p
+            }
+            $twin = New-TwinPkg
+            $other = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            { Compare-NeoIPCMetadataCore -Reference $other -Difference $twin } | Should -Throw '*two program rule rows of the retired name*'
+            { Compare-NeoIPCMetadataCore -Reference $twin -Difference $other } | Should -Throw '*two program rule rows of the retired name*'
+        }
         It 'the emitted inert retired rule keeps its false condition and empty actions through a round trip' {
             # The property the comparator's active-side hold-out could otherwise mask: the inert row's own condition and
             # empty actions survive emit AND rebuild, so the object the deployment reads is still inert. A lost
@@ -2358,6 +2392,23 @@ InModuleScope 'NeoIPC-Tools' {
             @('id,code,name,condition,priority,programRuleActions',
               'rlHapAggr99,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $uidDir 'common') 'programRules.csv') -Encoding utf8
             { New-NeoIPCMetadataPackage -MetadataDirectory $uidDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*retired under UID*'
+        }
+        It 'throws when the UID map carries no deployed UID for a retired name' {
+            # Every retired name is a deployed rule, so a name in the set without its UID in the map is an
+            # incomplete retirement record — the guard must refuse rather than stand down and ship the shape
+            # its own change exists to catch.
+            $noUidDir = Join-Path $TestDrive 'asm-nouid-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $noUidDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $noUidDir 'common') 'programRules.csv') -Encoding utf8
+            $saved = $script:NeoIPCMetadataRetiredRuleUids['NeoIPC HAP - set pathogen attribute variables']
+            $script:NeoIPCMetadataRetiredRuleUids.Remove('NeoIPC HAP - set pathogen attribute variables')
+            try {
+                { New-NeoIPCMetadataPackage -MetadataDirectory $noUidDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*no deployed UID recorded*'
+            }
+            finally {
+                $script:NeoIPCMetadataRetiredRuleUids['NeoIPC HAP - set pathogen attribute variables'] = $saved
+            }
         }
         It 'throws when the directory carries two rows of the retired name' {
             # One retirement is one row; a second live row beside the inert one would ship a duplicate name that
@@ -5431,6 +5482,18 @@ Hierarchies:
             Mock New-NeoIPCPathogenFieldGatingRule { [ordered]@{ programRules = @(); programRuleActions = @() } }   # ruleWS no longer reproduced
             $r = @(Compare-NeoIPCGeneratedMetadata -ExistingPackage (New-DiffDeployed))
             @($r | Where-Object { $_.Id -eq 'ruleWS' -and $_.Kind -eq 'Removed' -and $_.Class -eq 'Unclassified' }).Count | Should -Be 1
+        }
+        It 'runs the family checks on empty generated key sets when the generators produce nothing' {
+            # The gate's own key sets are HashSets built by New-NeoIPCDiffKeySet: emitted bare they arrive from
+            # the pipeline enumerated — an empty set as $null — and the first family check then throws at a
+            # method call on nothing. Enveloped, an empty set stays a set: the gate completes and classifies
+            # the deployed side's removals.
+            Mock New-NeoIPCPathogenOptionSet { [ordered]@{ optionSets = @(); options = @() } }
+            Mock New-NeoIPCPathogenDataElement { [ordered]@{ dataElements = @() } }
+            Mock New-NeoIPCPathogenRule { [ordered]@{ programRules = @(); programRuleActions = @() } }
+            Mock New-NeoIPCPathogenFieldGatingRule { [ordered]@{ programRules = @(); programRuleActions = @() } }
+            $r = @(Compare-NeoIPCGeneratedMetadata -ExistingPackage (New-DiffDeployed))
+            @($r | Where-Object { $_.Type -eq 'programRules' -and $_.Kind -eq 'Removed' -and $_.Id -eq 'ruleAgg' }).Count | Should -Be 1
         }
     }
 

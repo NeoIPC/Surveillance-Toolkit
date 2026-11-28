@@ -89,7 +89,8 @@ function Compare-NeoIPCGeneratedMetadata {
     $ordinal = [System.StringComparer]::Ordinal
     $gk = Get-NeoIPCMetadataGeneratedKeys -Package $ExistingPackage -PathogenCount $PathogenCount -SubstanceCount $SubstanceCount
     # Enveloped with the comma operator like the splice's New-NeoIPCKeySet: a bare HashSet is enumerated by the
-    # pipeline, which would hand back $null, a String (substring .Contains), or a case-insensitive Object[].
+    # pipeline — an empty set comes back $null, a one-key set as a String (.Contains answers a substring question),
+    # many as Object[].
     function New-NeoIPCDiffKeySet([string[]]$Values) { $s = [System.Collections.Generic.HashSet[string]]::new($ordinal); foreach ($v in $Values) { [void]$s.Add($v) }; return ,$s }
     $genOsIds   = New-NeoIPCDiffKeySet @($gen['optionSets'] | ForEach-Object { [string]$_['id'] })
     $genDeIds   = New-NeoIPCDiffKeySet @($gen['dataElements'] | ForEach-Object { [string]$_['id'] })
