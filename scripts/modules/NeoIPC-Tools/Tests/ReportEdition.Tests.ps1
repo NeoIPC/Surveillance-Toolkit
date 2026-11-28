@@ -96,23 +96,23 @@ Describe 'Get-NeoIPCReferenceDatasetDepartmentCount' {
                 [string[]]$StderrLines = @(),
                 [Parameter(Mandatory)][int]$ExitCode
             )
-        New-Item -ItemType Directory -Path $Directory | Out-Null
-        if ($IsWindows) {
-            $lines = @('@echo off') + @($StderrLines | ForEach-Object { "echo $_ 1>&2" }) +
-                @($StdoutLines | ForEach-Object { "echo $_" }) + @("exit /b $ExitCode")
-            ($lines -join "`r`n") | Set-Content -LiteralPath (Join-Path $Directory 'Rscript.cmd') -Encoding ascii
-        } else {
-            $lines = @('#!/bin/sh')
-            foreach ($line in $StderrLines) {
-                $lines += "echo '$($line.Replace("'", "'\''"))' >&2"
+            New-Item -ItemType Directory -Path $Directory | Out-Null
+            if ($IsWindows) {
+                $lines = @('@echo off') + @($StderrLines | ForEach-Object { "echo $_ 1>&2" }) +
+                    @($StdoutLines | ForEach-Object { "echo $_" }) + @("exit /b $ExitCode")
+                ($lines -join "`r`n") | Set-Content -LiteralPath (Join-Path $Directory 'Rscript.cmd') -Encoding ascii
+            } else {
+                $lines = @('#!/bin/sh')
+                foreach ($line in $StderrLines) {
+                    $lines += "echo '$($line.Replace("'", "'\''"))' >&2"
+                }
+                foreach ($line in $StdoutLines) {
+                    $lines += "echo '$($line.Replace("'", "'\''"))'"
+                }
+                $lines += "exit $ExitCode"
+                ($lines -join "`n") | Set-Content -LiteralPath (Join-Path $Directory 'Rscript') -Encoding ascii
+                chmod +x (Join-Path $Directory 'Rscript')
             }
-            foreach ($line in $StdoutLines) {
-                $lines += "echo '$($line.Replace("'", "'\''"))'"
-            }
-            $lines += "exit $ExitCode"
-            ($lines -join "`n") | Set-Content -LiteralPath (Join-Path $Directory 'Rscript') -Encoding ascii
-            chmod +x (Join-Path $Directory 'Rscript')
-        }
             return $Directory
         }
     }
@@ -148,7 +148,9 @@ writeLines(jsonlite::serializeJSON(5L), args[[6]])
         $script:PartialName = Join-Path $TestDrive 'partial-name.json'
         $script:ScalarContent = Join-Path $TestDrive 'scalar-content.json'
         $script:PlainJson = Join-Path $TestDrive 'plain.json'
+        $script:Garbage = Join-Path $TestDrive 'garbage.txt'
         '{"n_departments": 26}' | Set-Content -LiteralPath $PlainJson -Encoding utf8NoBOM
+        'not json at all' | Set-Content -LiteralPath $Garbage -Encoding utf8NoBOM
         if (Get-Command -Name Rscript -ErrorAction SilentlyContinue) {
             & Rscript --vanilla $gen $WithCount $WithoutCount $WrongType $HugeCount $PartialName $ScalarContent
             if ($LASTEXITCODE -ne 0) {
@@ -224,6 +226,15 @@ writeLines(jsonlite::serializeJSON(5L), args[[6]])
         $message | Should -Match 'carries no n_departments field' -Because 'the diagnosis survives a Stop preference, which a bare exit code would not'
     }
 
+    It 'keeps the quoted parser failure free of its caret padding' -Skip:(-not $script:RscriptAvailable) {
+        # jsonlite reports a lexical error over several lines with a caret display, whose
+        # padding would read as runs of spaces once the refusal joins the lines.
+        $message = ''
+        try { Get-NeoIPCReferenceDatasetDepartmentCount -DatasetFilePath $Garbage } catch { $message = $_.Exception.Message }
+        $message | Should -Match 'not a serialized reference dataset' -Because 'text that is no serialized dataset is refused as such'
+        $message | Should -Not -Match '  ' -Because "the quoted message carries no run of padding spaces: $message"
+    }
+
     It 'quotes the error R isolates, not the startup warning it puts on stderr' -Skip:(-not $script:RscriptAvailable) {
         # R prints startup warnings on stderr before anything the decoder says; the decoder
         # prints its own failure on stdout under status 6, so that and not the warning is
@@ -252,7 +263,7 @@ writeLines(jsonlite::serializeJSON(5L), args[[6]])
             $message = ''
             try { Get-NeoIPCReferenceDatasetDepartmentCount -DatasetFilePath $WithCount } catch { $message = $_.Exception.Message }
             $message | Should -Match 'jsonlite' -Because "an R without the package is the lacking environment, not a bad dataset: $message"
-            $message | Should -Not -Match 'not a serialized' -Because 'the file is no dataset in this failure'
+            $message | Should -Not -Match 'not a serialized' -Because 'the file is not at fault in this failure'
         } finally {
             $env:PATH = $savedPath
         }

@@ -135,8 +135,10 @@ function Get-NeoIPCReferenceDatasetDepartmentCount {
     }
     if ($exitCode -eq 6) {
         # The decoder isolated its own failure and printed the message on stdout; stderr
-        # may hold startup warnings before it.
-        $cause = (@($printed | Where-Object { $_ }) -join ' ')
+        # may hold startup warnings before it. jsonlite reports a lexical error over
+        # several lines with a caret display whose padding would read as runs of spaces
+        # once joined onto the refusal line.
+        $cause = ((@($printed | Where-Object { $_ }) -join ' ') -replace '\s+', ' ').Trim()
         if (-not $cause) {
             $cause = 'R isolated the failure but printed no message'
         }
