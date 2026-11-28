@@ -139,8 +139,9 @@ function Read-NeoIPCMetadataDirectoryPackage {
     Read-NeoIPCMetadataExpressionFiles -Rows $rows -Directory $Path
     $package = ConvertTo-NeoIPCMetadataPackage -Rows $rows
     # A retired rule (docs/metadata-deployment.md §5) belongs in a directory only as the retirement's inert write:
-    # one row, condition lowercase 'false' — case-sensitive, surrounding whitespace aside, since DHIS2's grammar
-    # skips whitespace but registers the constant only in that spelling — no actions listed, and no action row
+    # one row, under the deployed rule's UID, with condition lowercase 'false' — case-sensitive, surrounding
+    # whitespace aside, since DHIS2's grammar skips whitespace but registers the constant only in that spelling —
+    # no actions listed, and no action row
     # pointing at it. The directory ships its rows verbatim, so any other
     # retired-name row reaches the instance: an active one keeps the retirement from happening at all, a wrongly-
     # cased or action-carrying one ships metadata DHIS2 cannot use. Refuse before any consumer — the package
@@ -156,6 +157,13 @@ function Read-NeoIPCMetadataDirectoryPackage {
     }
     if ($retiredRows.Count -eq 1) {
         $retiredRow = $retiredRows[0]
+        # The row's purpose is to land the inert write on the deployed rule, so its UID belongs to the accepted
+        # shape: under another id the package would build and fail only at deployment, as E4057 refusing the
+        # retired name a second time.
+        $expectedUid = $script:NeoIPCMetadataRetiredRuleUids[(ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$retiredRow['name']))]
+        if ($expectedUid -and ([string]$retiredRow['id']) -cne $expectedUid) {
+            throw "Program rule '$([string]$retiredRow['name'])' is retired under UID '$expectedUid'; the directory carries the row under '$([string]$retiredRow['id'])' — the inert write must land on the deployed rule, so write it under '$expectedUid' or drop the row."
+        }
         $condition = ([string]$retiredRow['condition']).Trim()
         if ($condition -ceq 'false') {
             if ((Get-NeoIPCDeployRefIdList $retiredRow['programRuleActions']).Count -gt 0) {
@@ -178,7 +186,7 @@ function Read-NeoIPCMetadataDirectoryPackage {
             }
         }
         elseif ($condition -ieq 'false') {
-            throw "Program rule '$([string]$retiredRow['name'])' carries condition '$([string]$retiredRow['condition'])', which DHIS2 does not read as boolean false: its grammar registers the constant exactly lowercase 'false'; write the inert write exactly or drop the row."
+            throw "Program rule '$([string]$retiredRow['name'])' carries condition '$([string]$retiredRow['condition'])', which DHIS2 does not read as boolean false: its grammar registers the constant exactly lowercase 'false'; write the condition exactly 'false' or drop the row."
         }
         else {
             throw "Program rule '$([string]$retiredRow['name'])' is retired but the directory carries its condition as '$([string]$retiredRow['condition'])'; the directory holds a retired rule only as the retirement's inert write (condition 'false', no actions) or not at all — write the inert row or drop it."

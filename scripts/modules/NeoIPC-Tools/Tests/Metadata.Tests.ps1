@@ -890,6 +890,13 @@ InModuleScope 'NeoIPC-Tools' {
             $live = New-InertPkg
             (@($live['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' })['condition'] = 'true'
             @(Compare-NeoIPCMetadataCore -Reference $a -Difference $live).Count | Should -Be 0
+            # ...and the side whose rule row reads as a finished inert write while an action object on that same
+            # side still names it is un-inerted too: the row alone hides the action, so the side is judged by its
+            # full state and the action surfaces against the clean copy.
+            $dirty = New-InertPkg
+            $dirty['programRuleActions'] = @(@($dirty['programRuleActions']) + [ordered]@{ id = 'acHapAggr01'; programRule = [ordered]@{ id = 'rlHapAggr01' }; programRuleActionType = 'ASSIGN' })
+            @(Compare-NeoIPCMetadataCore -Reference $a -Difference $dirty).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $dirty -Difference $a).Count | Should -Be 1
         }
         It 'the emitted inert retired rule keeps its false condition and empty actions through a round trip' {
             # The property the comparator's active-side hold-out could otherwise mask: the inert row's own condition and
@@ -2317,9 +2324,9 @@ InModuleScope 'NeoIPC-Tools' {
             Copy-Item -LiteralPath $script:asmDir -Destination $misDir -Recurse
             $misCommon = Join-Path $misDir 'common'
             @('id,code,name,condition,priority,programRuleActions',
-              'rlHapAggr01,,NeoIPC HAP - set pathogen attribute variables,false,,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRules.csv') -Encoding utf8
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRules.csv') -Encoding utf8
             @('id,programRule,programRuleActionType',
-              'acHapAggr01,rlHapAggr01,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRuleActions.csv') -Encoding utf8
+              'acHapAggr01,aWPufeaxUBf,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRuleActions.csv') -Encoding utf8
             { New-NeoIPCMetadataPackage -MetadataDirectory $misDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*written inert*lists actions*'
         }
         It 'throws when the directory carries the retired rule still live' {
@@ -2328,9 +2335,9 @@ InModuleScope 'NeoIPC-Tools' {
             $liveDir = Join-Path $TestDrive 'asm-live-retired'
             Copy-Item -LiteralPath $script:asmDir -Destination $liveDir -Recurse
             @('id,code,name,condition,priority,programRuleActions',
-              'rlHapAggr01,,NeoIPC HAP - set pathogen attribute variables,#{Some program data element},,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $liveDir 'common') 'programRules.csv') -Encoding utf8
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,#{Some program data element},,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $liveDir 'common') 'programRules.csv') -Encoding utf8
             @('id,programRule,programRuleActionType',
-              'acHapAggr01,rlHapAggr01,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $liveDir 'common') 'programRuleActions.csv') -Encoding utf8
+              'acHapAggr01,aWPufeaxUBf,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $liveDir 'common') 'programRuleActions.csv') -Encoding utf8
             { New-NeoIPCMetadataPackage -MetadataDirectory $liveDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw "*is retired but the directory carries its condition as*"
         }
         It 'throws when the directory spells the retired rule inert condition with the wrong case' {
@@ -2339,8 +2346,18 @@ InModuleScope 'NeoIPC-Tools' {
             $caseDir = Join-Path $TestDrive 'asm-case-retired'
             Copy-Item -LiteralPath $script:asmDir -Destination $caseDir -Recurse
             @('id,code,name,condition,priority,programRuleActions',
-              'rlHapAggr01,,NeoIPC HAP - set pathogen attribute variables,False,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $caseDir 'common') 'programRules.csv') -Encoding utf8
-            { New-NeoIPCMetadataPackage -MetadataDirectory $caseDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*write the inert write exactly or drop the row*'
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,False,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $caseDir 'common') 'programRules.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $caseDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*write the condition exactly*false* or drop the row*'
+        }
+        It 'throws when the directory carries the inert retired row under another UID' {
+            # The row exists to land the inert write on the deployed rule, so its UID is part of the shape the
+            # read checks: under any other id the package would build and the mistake would surface only as
+            # E4057 failing the whole import at deployment.
+            $uidDir = Join-Path $TestDrive 'asm-uid-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $uidDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'rlHapAggr99,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $uidDir 'common') 'programRules.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $uidDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*retired under UID*'
         }
         It 'throws when the directory carries two rows of the retired name' {
             # One retirement is one row; a second live row beside the inert one would ship a duplicate name that
@@ -2359,9 +2376,9 @@ InModuleScope 'NeoIPC-Tools' {
             Copy-Item -LiteralPath $script:asmDir -Destination $misDir -Recurse
             $misCommon = Join-Path $misDir 'common'
             @('id,code,name,condition,priority,programRuleActions',
-              'rlHapAggr01,,NeoIPC HAP - set pathogen attribute variables,false,,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRules.csv') -Encoding utf8
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRules.csv') -Encoding utf8
             @('id,programRule,programRuleActionType',
-              'acHapAggr01,rlHapAggr01,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRuleActions.csv') -Encoding utf8
+              'acHapAggr01,aWPufeaxUBf,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRuleActions.csv') -Encoding utf8
             { ConvertTo-NeoIPCMetadataJson -Path $misCommon } | Should -Throw '*written inert*lists actions*'
         }
         It 'throws when the directory keeps an inert retired rule but its action rows survive beside it' {
@@ -2372,9 +2389,9 @@ InModuleScope 'NeoIPC-Tools' {
             Copy-Item -LiteralPath $script:asmDir -Destination $rowDir -Recurse
             $rowCommon = Join-Path $rowDir 'common'
             @('id,code,name,condition,priority,programRuleActions',
-              'rlHapAggr01,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path $rowCommon 'programRules.csv') -Encoding utf8
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path $rowCommon 'programRules.csv') -Encoding utf8
             @('id,programRule,programRuleActionType',
-              'acHapAggr01,rlHapAggr01,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $rowCommon 'programRuleActions.csv') -Encoding utf8
+              'acHapAggr01,aWPufeaxUBf,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $rowCommon 'programRuleActions.csv') -Encoding utf8
             { New-NeoIPCMetadataPackage -MetadataDirectory $rowDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*written inert*action rows are still present*'
         }
         It 'production reads the supplied -OverlayPath instead of play/' {
@@ -4875,6 +4892,26 @@ Hierarchies:
             $agg = @($cfg['programRules']) | Where-Object { [string]$_['id'] -eq 'ruleAgg' }
             $agg['condition'] = 'false'; $agg['programRuleActions'] = @([ordered]@{ id = 'actAgg' })
             { Add-NeoIPCGeneratedMetadata -Config $cfg -Export ([ordered]@{}) } | Should -Throw '*written inert*still carries actions*'
+        }
+        It 'splices a config without any rule of a retired name and keeps every owned action' {
+            # The committed production directory carries no rule of a retired name — the inert row arrives with
+            # the retirement commit — so the stale-aggregate id set is EMPTY here, and an empty set is still a
+            # set: the splice completes and every kept rule keeps its actions.
+            $cfg = New-SpliceConfig
+            $cfg['programRules'] = @(@($cfg['programRules']) | Where-Object { [string]$_['id'] -ne 'ruleAgg' })
+            $out = Add-NeoIPCGeneratedMetadata -Config $cfg -Export ([ordered]@{})
+            @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleDef' }).Count | Should -Be 1
+            @($out['programRuleActions'] | Where-Object { [string]$_['id'] -eq 'actDef' }).Count | Should -Be 1
+        }
+        It 'keeps a rule whose name is only a fragment of a retired name' {
+            # A shorter name that merely shares a fragment ('HAP') names a different rule: the retired-name match
+            # is an exact set membership, never a substring test.
+            $cfg = New-SpliceConfig
+            $cfg['programRules'] = @($cfg['programRules']) + [ordered]@{ id = 'ruleHapFrag'; name = 'HAP' }
+            $cfg['programRuleActions'] = @($cfg['programRuleActions']) + [ordered]@{ id = 'actHapFrag'; programRule = [ordered]@{ id = 'ruleHapFrag' }; programRuleActionType = 'HIDEFIELD'; dataElement = [ordered]@{ id = 'deOther' } }
+            $out = Add-NeoIPCGeneratedMetadata -Config $cfg -Export ([ordered]@{})
+            @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleHapFrag' }).Count | Should -Be 1
+            @($out['programRuleActions'] | Where-Object { [string]$_['id'] -eq 'actHapFrag' }).Count | Should -Be 1
         }
         It 'salvages a non-family-target hand-authored action onto the regenerated rule' {
             $out = Add-NeoIPCGeneratedMetadata -Config (New-SpliceConfig) -Export ([ordered]@{})

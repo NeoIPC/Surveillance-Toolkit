@@ -294,9 +294,11 @@ function Add-NeoIPCGeneratedMetadata {
 
     $ordinal = [System.StringComparer]::Ordinal
     function New-NeoIPCKeySet([string[]]$Keys) {
+        # Enveloped with the comma operator: a HashSet emitted bare is enumerated by the pipeline — an empty set
+        # comes back $null, a one-key set as a String (.Contains answers a substring question), many as Object[].
         $s = [System.Collections.Generic.HashSet[string]]::new($ordinal)
         foreach ($k in $Keys) { [void]$s.Add($k) }
-        $s
+        return ,$s
     }
 
     # ---- optionSets / options ------------------------------------------------------------------------------------

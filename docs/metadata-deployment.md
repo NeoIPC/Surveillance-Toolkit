@@ -484,9 +484,11 @@ deployments:
     template standing, and deleting a template any action still refers to fails the request whole (section 2.6,
     item 4). The build ships such an inert rule as an ordinary directory row — a retired rule is dropped from the
     package only while it is **active**, so the row that makes it inert lands the
-    write on the deployed rule's UID, which the row itself must carry: the tooling identifies the rule by name,
-    and a row under a different UID is no silent second rule — DHIS2 rejects a second rule of the same name in the
-    same program (error `E4057`, `ProgramRuleObjectBundleHook`), which fails the whole deployment. The directory
+    write on the deployed rule's UID. The row must carry that UID, and the read enforces it against the deployed
+    UID recorded beside the retired name from the committed anonymized snapshot (`dhis_metadata/metadata.json`):
+    a retired-name row under any other id would stand beside the deployed rule as a second one, and DHIS2 rejects
+    a second rule of the same name in the same program (error `E4057`, `ProgramRuleObjectBundleHook`), which fails
+    the whole deployment. The directory
     holds a retired rule in no other shape: a wrongly-cased spelling such as `False` is no false condition at all
     (a parse failure, as above), a row still carrying its actions is no inert write, a live row ships live
     metadata so the deployment silently does not retire the rule, and a second row of the name is no retirement

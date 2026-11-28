@@ -706,7 +706,7 @@ function Assert-NeoIPCInertRetirementWrite {
         throw "Program rule '$([string]$Rule['name'])' carries condition '$([string]$Rule['condition'])', which DHIS2 does not read as boolean false: its grammar registers the constant exactly lowercase 'false', so the rule is neither live nor inert; write the inert condition exactly 'false' or restore the rule's live condition."
     }
     if ($condition -ceq 'false' -and (Get-NeoIPCDeployRefIdList $Rule['programRuleActions']).Count -gt 0) {
-        throw "Program rule '$([string]$Rule['name'])' is written inert (condition 'false') but still carries actions; the retirement's inert write carries none, so give the row its actions' removal or its live condition."
+        throw "Program rule '$([string]$Rule['name'])' is written inert (condition 'false') but still carries actions; the retirement's inert write carries none, so remove its actions or restore its live condition."
     }
 }
 

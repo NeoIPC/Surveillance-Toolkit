@@ -71,6 +71,13 @@ $script:NeoIPCMetadataDomainOptionSetCodes = [System.Collections.Generic.HashSet
 $script:NeoIPCMetadataRetiredRuleNames = [System.Collections.Generic.HashSet[string]]::new(
     [string[]]@('NeoIPC HAP - set pathogen attribute variables'), [System.StringComparer]::Ordinal)
 
+# The DEPLOYED UID each retired rule must be written under: the directory's inert row exists to land the write
+# on the deployed rule, so Read-NeoIPCMetadataDirectoryPackage refuses a retired-name row under any other id.
+# The names are already slot-normalized (ConvertTo-NeoIPCSubstanceUnpaddedName is their identity), the ids are
+# case-sensitive as every DHIS2 UID is, and a new retired name goes into BOTH sets at once.
+$script:NeoIPCMetadataRetiredRuleUids = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+$script:NeoIPCMetadataRetiredRuleUids['NeoIPC HAP - set pathogen attribute variables'] = 'aWPufeaxUBf'
+
 # NON-CLOSURE types — first-class NeoIPC metadata the dependency closure cannot reach STRUCTURALLY, packaged
 # as deployment config with their real UIDs. They are converted, compared, and round-tripped like any other
 # type, but the closure (index + prune) and the owned-id / UID-regeneration scan skip them. Distinct from
