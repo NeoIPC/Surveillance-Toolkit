@@ -951,11 +951,14 @@ jobs:
               # the dependencies loading it needs — its own, not its Suggests, several of which build
               # against system libraries this runner does not carry. Builds go into the runner user's R
               # library, as with yaml12 above, which R puts on its library path once it exists; the build
-              # needs the compiler toolchain (r-base-dev) and, for gt's xml2 dependency, the libxml2 headers.
+              # needs the compiler toolchain (r-base-dev), the libxml2 headers gt's xml2 dependency builds
+              # against, and the libcurl headers the curl package builds against — gt imports juicyjuice,
+              # which imports V8, which imports curl and uses it to obtain its static libv8 build.
               shell: bash
               run: |
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
+                  libcurl4-openssl-dev \
                   r-cran-glue r-cran-yaml r-cran-stringr \
                   r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
                   r-cran-testthat r-cran-rlang

@@ -1146,8 +1146,14 @@ cat(vapply(c("LABEL-PATIENTS", "LABEL-ADMISSIONS", "LABEL-FORMS"),
     }
 
     It 'labels a column group for each named summary, and none for a single unnamed one' {
+        # How gt wraps the group label in the LaTeX is gt's own and moved across versions:
+        # 1.4.0 applies the bold weight the formatter asks for on the spanners, which 1.3.0
+        # dropped. The group and its label hold across gt versions; the braces around the
+        # label do not, so the test pins the group and the label, not the styling.
         $body = @'
-has_group <- function(tbl, label) grepl(paste0("{{", label, "}}"), latex(tbl), fixed = TRUE)
+has_group <- function(tbl, label) {
+  grepl(paste0("multicolumn\\{[0-9]+\\}\\{[^}]*\\}\\{[^}]*", label), latex(tbl))
+}
 cat(has_group(format_reconciliation_summary_table(
       list("Reference data" = reconciliation_summary(c(1, 0, 0, 0, 0, 0))), sR), "Reference data"),
     has_group(format_validation_summary_table(
