@@ -939,6 +939,9 @@ jobs:
               # from its .qmd chunks with knitr; the formatter builds its tables with tibble and dplyr,
               # the income-class labels are looked up with purrr, and the validation exception list's
               # upload time is read with lubridate, as the reporting image installs it.
+              # jsonlite joins the list for the builder tests and Get-NeoIPCReferenceDatasetDepartmentCount,
+              # which count contributing departments by decoding a serialized dataset with
+              # jsonlite::unserializeJSON, and write their fixtures with jsonlite::serializeJSON.
               #
               # Recommended packages are left out: r-base-core recommends the
               # recommended R packages, and r-cran-glue recommends dplyr, knitr, rmarkdown and testthat,
@@ -954,7 +957,7 @@ jobs:
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
                   r-cran-glue r-cran-yaml r-cran-stringr \
-                  r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-purrr r-cran-lubridate \
+                  r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
                   r-cran-testthat r-cran-rlang
                 mkdir -p "$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
                 Rscript - <<'EOF'
@@ -975,7 +978,7 @@ jobs:
                 }
                 stopifnot(identical(format(packageVersion("gt", lib.loc = lib)), "1.4.0"))
                 EOF
-                Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "purrr", "lubridate", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
+                Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
 
             - name: Run the reports' R helper tests
               # The suite in reports/tests/ exercises the outlier framework and the
