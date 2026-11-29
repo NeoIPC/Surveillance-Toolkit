@@ -158,9 +158,11 @@ function Read-NeoIPCMetadataDirectoryPackage {
     if ($retiredRows.Count -eq 1) {
         $retiredRow = $retiredRows[0]
         # The row's purpose is to land the inert write on the deployed rule, so its UID belongs to the accepted
-        # shape: under another id the package would build and fail only at deployment, as E4057 refusing the
-        # retired name a second time. Every retired name is a deployed rule, so a name the map does not carry is
-        # an incomplete retirement record, not a name the check stands down for.
+        # shape: under an id that differs from it other than in case the package would build and fail only at
+        # deployment, as E4057 refusing the retired name a second time — that hook compares UIDs ignoring case,
+        # so this ordinal comparison is what refuses a case variant of the deployed UID. Every retired name is a
+        # deployed rule, so a name the map does not carry is an incomplete retirement record, not a name the
+        # check stands down for.
         $retiredName = ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$retiredRow['name'])
         $expectedUid = $script:NeoIPCMetadataRetiredRuleUids[$retiredName]
         if (-not $expectedUid) {

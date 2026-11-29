@@ -1104,10 +1104,12 @@ function Compare-NeoIPCMetadataCore {
         $condition = ([string]$o['condition']).Trim()
         if ($condition -ieq 'false' -and $condition -cne 'false') { return 'misspelled' }
         if ($condition -ceq 'false') {
-            # The inert write is a write ON the deployed rule: under any other id the package would build and
-            # fail only at deployment, as E4057 refusing the retired name a second time. A retired name with no
-            # deployed UID recorded can carry no inert write either: the directory read throws on it, and here
-            # the row classifies miswritten, so the pair surfaces as a difference instead of a silent hold-out.
+            # The inert write is a write ON the deployed rule: under an id that differs from it other than in
+            # case the package would build and fail only at deployment, as E4057 refusing the retired name a
+            # second time; the hook's UID comparison ignores case, so it is this ordinal comparison — the read's
+            # and this classifier's — that refuses a case variant of the deployed UID. A retired name with no
+            # deployed UID recorded can carry no inert write either: the read throws on it, and here the row
+            # classifies miswritten, so the pair surfaces as a difference instead of a silent hold-out.
             if (-not $DeployedUid -or ([string]$o['id']) -cne $DeployedUid) { return 'miswritten' }
             # The inert write carries no listed action, and no action row on its side names the rule under this
             # id. Any survivor leaves the side miswritten.
@@ -1187,9 +1189,10 @@ function Compare-NeoIPCMetadataCore {
                 $d = $difRetired[$n]
                 # rule 1: an ACTIVE copy holds the name out only against its legitimate opposite — the other side
                 # inert (the shipped retirement write) or absent (the step before it). Opposite a misspelled or
-                # miswritten row nothing is held out: the pair is no asymmetry this retirement ever forms — a row
-                # under an id other than the deployed rule's fails the whole deployment as E4057, and one under
-                # the deployed id would rewrite the live rule in place; the directory read refuses both.
+                # miswritten row nothing is held out: the pair is no asymmetry this retirement ever forms — an id
+                # differing other than in case fails the whole deployment as E4057, the deployed id itself would
+                # rewrite the live rule in place, and a case variant of the deployed UID is refused by the
+                # ordinal comparisons of the read and this classifier, the hook alone not catching it.
                 if (($r -and $r.Shape -eq 'active') -and (-not $d -or $d.Shape -eq 'inert')) { continue }
                 if (($d -and $d.Shape -eq 'active') -and (-not $r -or $r.Shape -eq 'inert')) { continue }
                 if (-not $r) { $diffs.Add([pscustomobject]@{ Type = 'programRules'; Id = $d.Id; Kind = 'Added' }); continue }

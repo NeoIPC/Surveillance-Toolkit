@@ -486,9 +486,11 @@ deployments:
     package only while it is **active**, so the row that makes it inert lands the write on the deployed rule's UID.
     The row must carry that UID, and the read enforces it against the deployed UID recorded beside the retired
     name, taken from the anonymized metadata snapshot committed in the NeoIPC DHIS2 configuration repository: a
-    retired-name row under any other id would stand beside the deployed rule as a second one, and DHIS2 rejects a
-    second rule of the same name in the same program (error `E4057`, `ProgramRuleObjectBundleHook`), which fails
-    the whole deployment. The directory holds a retired rule in no other shape: a wrongly-cased spelling such as
+    retired-name row whose id differs from that UID other than in case would stand beside the deployed rule as a
+    second one, and DHIS2 rejects a second rule of the same name in the same program (error `E4057`,
+    `ProgramRuleObjectBundleHook`), which fails the whole deployment; a case variant of the deployed UID is
+    refused by the read and the comparator instead — the hook's UID comparison ignores case, so it does not
+    catch that row. The directory holds a retired rule in no other shape: a wrongly-cased spelling such as
     `False` is no false condition at all (a parse failure, as above), a row still carrying its actions is no inert
     write, a live row ships live metadata so the deployment silently does not retire the rule, and a second row of
     the name is no retirement either — so reading a directory refuses all of them, and the generated paths refuse

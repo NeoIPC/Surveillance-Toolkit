@@ -946,6 +946,15 @@ InModuleScope 'NeoIPC-Tools' {
             $uidOnly['programRuleActions'] = @(@($uidOnly['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
             @(Compare-NeoIPCMetadataCore -Reference $live -Difference $uidOnly).Count | Should -Be 1
             @(Compare-NeoIPCMetadataCore -Reference $uidOnly -Difference $live).Count | Should -Be 1
+            # ...and the comparison is ordinal like every DHIS2 UID match: a case variant of the deployed UID is
+            # miswritten too — the deployment hook compares UIDs ignoring case and never catches that row, so
+            # only this comparison and the read refuse it.
+            $caseVariant = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            $cv = @($caseVariant['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+            $cv['id'] = 'AwpufeaxUBf'; $cv['condition'] = 'false'; $cv['programRuleActions'] = @()
+            $caseVariant['programRuleActions'] = @(@($caseVariant['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+            @(Compare-NeoIPCMetadataCore -Reference $live -Difference $caseVariant).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $caseVariant -Difference $live).Count | Should -Be 1
         }
         It 'the comparator refuses a side carrying two rows of the retired name' {
             # Two rows of the name are no retirement state: whichever one a name-keyed slot kept, the other would
@@ -2416,13 +2425,20 @@ InModuleScope 'NeoIPC-Tools' {
         }
         It 'throws when the directory carries the inert retired row under another UID' {
             # The row exists to land the inert write on the deployed rule, so its UID is part of the shape the
-            # read checks: under any other id the package would build and the mistake would surface only as
-            # E4057 failing the whole import at deployment.
+            # read checks: under an id that differs other than in case the package would build and the mistake
+            # would surface only as E4057 failing the whole import at deployment. The comparison is ordinal:
+            # the deployment hook compares UIDs ignoring case, so a case variant of the deployed UID is refused
+            # here, not caught downstream.
             $uidDir = Join-Path $TestDrive 'asm-uid-retired'
             Copy-Item -LiteralPath $script:asmDir -Destination $uidDir -Recurse
             @('id,code,name,condition,priority,programRuleActions',
               'rlHapAggr99,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $uidDir 'common') 'programRules.csv') -Encoding utf8
             { New-NeoIPCMetadataPackage -MetadataDirectory $uidDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*retired under UID*'
+            $caseDir = Join-Path $TestDrive 'asm-uidcase-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $caseDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'AwpufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $caseDir 'common') 'programRules.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $caseDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*retired under UID*'
         }
         It 'throws when the UID map carries no deployed UID for a retired name' {
             # Every retired name is a deployed rule, so a name in the set without its UID in the map is an
