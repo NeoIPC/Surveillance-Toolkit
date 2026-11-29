@@ -191,8 +191,11 @@ tbl-organism-resistance-rate:
     Infections with at least one infectious agent at or beneath the row
     recorded resistant in the category
   tbl-cap: "Organism-specific resistance rates"
-  # Translators: {column} stands for the column's own header, which the
-  # footnote quotes at its start. An infection is undocumented where its
+  # po4a's YAML reader ends extraction on any line with a colon, a space, and
+  # an opening brace or bracket, comments included; every note below therefore
+  # starts with a word before its first placeholder.
+  # Translators: the column {column} stands for the column's own header, which
+  # the footnote quotes at its start. An infection is undocumented where its
   # infectious agent has no result for the category. The unit is the
   # infection, counted once per row, never the detection: one infection
   # with two applicable infectious agents counts once here, twice in the
@@ -207,8 +210,8 @@ tbl-organism-resistance-rate:
     for the category among all its infections with an infectious agent to
     which this category applies, as a percentage; a blank test result counts
     as undocumented.
-  # Translators: {threshold} stands for the sparse-data threshold in whole
-  # numbers. What is counted are the infections with an infectious agent to
+  # Translators: the number {threshold} gives the sparse-data threshold in
+  # whole numbers. What is counted are the infections with an infectious agent to
   # which the category applies — the Tested share's own denominator — not the
   # resistant infections the rate's sparse-data note counts.
   tested_sparse_footnote: >-
