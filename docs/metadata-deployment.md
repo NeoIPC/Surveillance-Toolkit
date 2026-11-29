@@ -483,23 +483,20 @@ deployments:
     2.42 a notification action holds its template through a real foreign key, so the write here leaves the
     template standing, and deleting a template any action still refers to fails the request whole (section 2.6,
     item 4). The build ships such an inert rule as an ordinary directory row — a retired rule is dropped from the
-    package only while it is **active**, so the row that makes it inert lands the
-    write on the deployed rule's UID. The row must carry that UID, and the read enforces it against the deployed
-    UID recorded beside the retired name, taken from the anonymized metadata snapshot committed in the NeoIPC
-    DHIS2 configuration repository:
-    a retired-name row under any other id would stand beside the deployed rule as a second one, and DHIS2 rejects
-    a second rule of the same name in the same program (error `E4057`, `ProgramRuleObjectBundleHook`), which fails
-    the whole deployment. The directory
-    holds a retired rule in no other shape: a wrongly-cased spelling such as `False` is no false condition at all
-    (a parse failure, as above), a row still carrying its actions is no inert write, a live row ships live
-    metadata so the deployment silently does not retire the rule, and a second row of the name is no retirement
-    either — so reading a directory refuses all of them, and the generated paths refuse the wrongly-cased and
-    action-carrying shapes with the same diagnosis. The round-trip comparator holds the retired rule out where the
-    two sides legitimately differ — one side carries it active, the other inert or absent, the shapes of this
-    two-step retirement — and compares it by name wherever neither side holds it active, case-sensitively like any
-    metadata value, so drift in the shipped row, its UID among its fields, surfaces as a change and a side
-    carrying it inert opposite a row lost or un-inerted is a difference; the live opposite is the retirement's
-    own shape and is held out, and a directory that carried the rule live is already refused on read.
+    package only while it is **active**, so the row that makes it inert lands the write on the deployed rule's UID.
+    The row must carry that UID, and the read enforces it against the deployed UID recorded beside the retired
+    name, taken from the anonymized metadata snapshot committed in the NeoIPC DHIS2 configuration repository: a
+    retired-name row under any other id would stand beside the deployed rule as a second one, and DHIS2 rejects a
+    second rule of the same name in the same program (error `E4057`, `ProgramRuleObjectBundleHook`), which fails
+    the whole deployment. The directory holds a retired rule in no other shape: a wrongly-cased spelling such as
+    `False` is no false condition at all (a parse failure, as above), a row still carrying its actions is no inert
+    write, a live row ships live metadata so the deployment silently does not retire the rule, and a second row of
+    the name is no retirement either — so reading a directory refuses all of them, and the generated paths refuse
+    the wrongly-cased and action-carrying shapes with the same diagnosis. The round-trip comparator holds the
+    retired rule out only at the retirement's own asymmetry — one side carries it active, the other inert or
+    absent — and compares it by name in every other pairing, case-sensitively like any metadata value: opposite
+    the retirement's legitimate shapes, a shipped row that is lost, un-inerted, or written under a UID other than
+    the deployed one is a difference, and drift among the shipped row's own fields surfaces as a change.
 2. A later deployment, once clients have synchronized, lists the rule in `-Delete`. A rule in `-Delete` that is not
    inert on the instance is an `ActiveRuleDelete` hazard, deleted only when that is acknowledged. That deletion needs
    the package of a **later** release, one that no longer carries the rule at all: the deployment refuses a

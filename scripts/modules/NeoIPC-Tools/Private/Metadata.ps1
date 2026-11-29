@@ -754,11 +754,11 @@ function Test-NeoIPCMetadataGeneratedExcluded {
     # (slot-normalized name in RetiredRuleNames, not yet inert — an inert copy is the retirement's first write and
     # ships as a row), any action owned by a retired rule (owning programRule id in RetiredRuleIds, dropped
     # whether the rule is active or inert), and the antibiotic option-group
-    # domain (code shape). The comparator sheds the same actions only under an owner its side carries ACTIVE and
-    # keeps every other survivor in the id compare (its retired-rule rules); for a retired RULE it
-    # classifies the
-    # row's retirement shape and holds out every pair with an active side, so a shipped inert row that is lost or
-    # un-inerted opposite it surfaces (rule 3 of Compare-NeoIPCMetadataCore); $GeneratedKeys is one
+    # domain (code shape). The comparator sheds the same actions only under an owner its side carries ACTIVE
+    # and keeps every other survivor in the id compare (its retired-rule rules); for a retired RULE it classifies
+    # the row's retirement shape and holds an active copy out only against its legitimate inert-or-absent
+    # opposite, so a shipped inert row that is lost, un-inerted, or written under a UID other than the deployed
+    # one surfaces (rules 1 and 3 of Compare-NeoIPCMetadataCore); $GeneratedKeys is one
     # Get-NeoIPCMetadataGeneratedKeys context.
     [CmdletBinding()]
     [OutputType([bool])]
@@ -1063,15 +1063,19 @@ function Compare-NeoIPCMetadataCore {
     $domainSetIds.UnionWith((Get-NeoIPCMetadataDomainOptionSetIds -Package $Difference))
     # The RETIRED rule (superseded; docs/metadata-deployment.md §5) is held apart from the id-matched compare and
     # judged by NAME, its retirement shape classified per side: 'active' — the live rule the export side
-    # legitimately still holds; 'inert' — the shipped retirement write; 'misspelled' and 'miswritten' — the
-    # intermediates no build path ships, Read-NeoIPCMetadataDirectoryPackage and Assert-NeoIPCInertRetirementWrite
-    # refusing them on the paths that build (a side whose condition is 'false' with an action row still naming it
-    # is miswritten too: the directory read refuses that shape, a JSON package and an export side do not). Only
-    # the shapes the retirement legitimately forms are non-differences, three rules: rule 1, an ACTIVE copy on
-    # either side holds the name out — the export holds the rule active while a directory carries it inert or not
-    # yet at all; rule 2, two INERT copies are compared by name, so drift in the shipped row — a wrong UID among
-    # its fields included — surfaces as Changed; rule 3, an INERT copy opposite anything else — missing,
-    # misspelled, miswritten — is a difference, so a shipped row cannot be lost or un-inerted in silence.
+    # legitimately still holds; 'inert' — the shipped retirement write, which sits on the deployed rule's UID;
+    # 'misspelled' and 'miswritten' — the intermediates no build path ships: the directory read refuses every one
+    # of them, and the generated paths' Assert-NeoIPCInertRetirementWrite refuses the wrongly-cased and
+    # action-carrying ones (the deployed UID belongs to the directory read's guard). A side whose condition is
+    # 'false' is miswritten unless its row carries the deployed UID and no action row on its side still names the
+    # rule — a 'false' row under another id is no write on the deployed rule. Only the shapes the retirement
+    # legitimately forms are non-differences, three rules: rule 1, an ACTIVE copy holds the name out only against
+    # its legitimate opposite — the other side carrying it inert or not yet at all, so an active row opposite a
+    # misspelled or miswritten one is compared like any other pair; rule 2, two INERT copies are compared by name,
+    # so drift in the shipped row — among its fields — surfaces as Changed (a UID drift is no both-inert drift:
+    # off the deployed UID the row is miswritten, and rule 3 reports it); rule 3, an INERT copy opposite anything
+    # else — missing, misspelled, miswritten — is a difference, so a shipped row cannot be lost or un-inerted in
+    # silence.
     # RetiredRuleNames is package-independent; RetiredRuleIds (the retired rule's name-less actions by owning-rule
     # id) is resolved per side, so union it — the export side carries the actions, a directory side does not. A
     # retired rule's actions skip the id compare only under an owner this side carries ACTIVE — the export holds
@@ -1100,10 +1104,14 @@ function Compare-NeoIPCMetadataCore {
         $condition = ([string]$o['condition']).Trim()
         if ($condition -ieq 'false' -and $condition -cne 'false') { return 'misspelled' }
         if ($condition -ceq 'false') {
-            # The inert write carries no listed action, and no action row on its side names the rule — under its
-            # own id or under the deployed UID a drifted row leaves behind. Any survivor leaves the side miswritten.
-            $namedHere = $OwnerIds.Contains([string]$o['id']) -or ($DeployedUid -and $OwnerIds.Contains($DeployedUid))
-            if ((Get-NeoIPCDeployRefIdList $o['programRuleActions']).Count -eq 0 -and -not $namedHere) { return 'inert' }
+            # The inert write is a write ON the deployed rule: under any other id the package would build and
+            # fail only at deployment, as E4057 refusing the retired name a second time. A retired name with no
+            # deployed UID recorded can carry no inert write either: the directory read throws on it, and here
+            # the row classifies miswritten, so the pair surfaces as a difference instead of a silent hold-out.
+            if (-not $DeployedUid -or ([string]$o['id']) -cne $DeployedUid) { return 'miswritten' }
+            # The inert write carries no listed action, and no action row on its side names the rule under this
+            # id. Any survivor leaves the side miswritten.
+            if ((Get-NeoIPCDeployRefIdList $o['programRuleActions']).Count -eq 0 -and -not $OwnerIds.Contains([string]$o['id'])) { return 'inert' }
             return 'miswritten'
         }
         'active'
@@ -1177,7 +1185,13 @@ function Compare-NeoIPCMetadataCore {
             foreach ($n in @($refRetired.Keys + $difRetired.Keys) | Select-Object -Unique) {
                 $r = $refRetired[$n]
                 $d = $difRetired[$n]
-                if (($r -and $r.Shape -eq 'active') -or ($d -and $d.Shape -eq 'active')) { continue }   # rule 1
+                # rule 1: an ACTIVE copy holds the name out only against its legitimate opposite — the other side
+                # inert (the shipped retirement write) or absent (the step before it). Opposite a misspelled or
+                # miswritten row nothing is held out: the pair is no asymmetry this retirement ever forms — a row
+                # under an id other than the deployed rule's fails the whole deployment as E4057, and one under
+                # the deployed id would rewrite the live rule in place; the directory read refuses both.
+                if (($r -and $r.Shape -eq 'active') -and (-not $d -or $d.Shape -eq 'inert')) { continue }
+                if (($d -and $d.Shape -eq 'active') -and (-not $r -or $r.Shape -eq 'inert')) { continue }
                 if (-not $r) { $diffs.Add([pscustomobject]@{ Type = 'programRules'; Id = $d.Id; Kind = 'Added' }); continue }
                 if (-not $d) { $diffs.Add([pscustomobject]@{ Type = 'programRules'; Id = $r.Id; Kind = 'Removed' }); continue }
                 $a = (ConvertTo-NeoIPCMetadataCanonical $r.Object) | ConvertTo-Json -Compress -Depth 40

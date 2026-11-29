@@ -62,7 +62,7 @@ $script:NeoIPCMetadataDomainOptionSetCodes = [System.Collections.Generic.HashSet
 # ontology + capability matrix produce (Add-NeoIPCGeneratedMetadata). Identified by the generator PLANS, not a
 # regex (see Get-NeoIPCMetadataGeneratedKeys), and, while ACTIVE, dropped from the materialized directory and the
 # id-matched comparator — the YAML / matrix are their single source; the exception is a retirement's INERT copy,
-# which ships as a row below and is compared by name against another inert copy. This list holds only the
+# which ships as a row below and is compared by name against whatever opposite it meets. This list holds only the
 # DEPLOYED rules a generator family does NOT reproduce by name yet still supersedes, so the family predicate alone
 # would miss them: the stale HAP aggregate 'NeoIPC HAP - set pathogen attribute variables' (15 dead ASSIGNs the
 # per-slot resistance rules replace — the colistin #22/#23 residue), which the directory and the assembled package
