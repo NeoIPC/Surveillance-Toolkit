@@ -1191,8 +1191,8 @@ function Compare-NeoIPCMetadataCore {
                 # inert (the shipped retirement write) or absent (the step before it). Opposite a misspelled or
                 # miswritten row nothing is held out: the pair is no asymmetry this retirement ever forms — an id
                 # differing other than in case fails the whole deployment as E4057, the deployed id itself would
-                # rewrite the live rule in place, and a case variant of the deployed UID is refused by the
-                # ordinal comparisons of the read and this classifier, the hook alone not catching it.
+                # rewrite the live rule in place, and a case variant of the deployed UID is refused by the read
+                # and classified miswritten here, the hook alone not catching it.
                 if (($r -and $r.Shape -eq 'active') -and (-not $d -or $d.Shape -eq 'inert')) { continue }
                 if (($d -and $d.Shape -eq 'active') -and (-not $r -or $r.Shape -eq 'inert')) { continue }
                 if (-not $r) { $diffs.Add([pscustomobject]@{ Type = 'programRules'; Id = $d.Id; Kind = 'Added' }); continue }

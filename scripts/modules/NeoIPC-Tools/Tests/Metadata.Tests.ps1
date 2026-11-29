@@ -935,10 +935,10 @@ InModuleScope 'NeoIPC-Tools' {
             @(Compare-NeoIPCMetadataCore -Reference $drifted -Difference $live).Count | Should -Be 2
         }
         It 'the comparator reports the retired rule written inert under a UID that is not the deployed one' {
-            # A 'false' row under a UID other than the deployed one is no write ON the deployed rule — the
-            # package would build and fail whole at deployment as E4057 — so it is miswritten, and the active
-            # opposite holds the name out only against its legitimate inert or absent shape: the pair differs
-            # even with no orphan action left to catch it.
+            # A 'false' row whose id differs from the deployed UID other than in case is no write ON the deployed
+            # rule: the package would build and fail whole at deployment as E4057. It is miswritten, and the
+            # active opposite holds the name out only against its legitimate inert or absent shape: the pair
+            # differs even with no orphan action left to catch it.
             $live = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
             $uidOnly = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
             $u = @($uidOnly['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
@@ -946,9 +946,9 @@ InModuleScope 'NeoIPC-Tools' {
             $uidOnly['programRuleActions'] = @(@($uidOnly['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
             @(Compare-NeoIPCMetadataCore -Reference $live -Difference $uidOnly).Count | Should -Be 1
             @(Compare-NeoIPCMetadataCore -Reference $uidOnly -Difference $live).Count | Should -Be 1
-            # ...and the comparison is ordinal like every DHIS2 UID match: a case variant of the deployed UID is
-            # miswritten too — the deployment hook compares UIDs ignoring case and never catches that row, so
-            # only this comparison and the read refuse it.
+            # ...and the comparison is ordinal here, unlike the deployment hook's: a case variant of the deployed
+            # UID is miswritten too, and the hook compares UIDs ignoring case and never catches that row, so only
+            # this comparison and the read refuse it.
             $caseVariant = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
             $cv = @($caseVariant['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
             $cv['id'] = 'AwpufeaxUBf'; $cv['condition'] = 'false'; $cv['programRuleActions'] = @()
