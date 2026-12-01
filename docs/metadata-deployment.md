@@ -491,15 +491,15 @@ deployments:
     `ProgramRuleObjectBundleHook`), which fails the whole deployment; a case variant of the deployed UID is
     refused by the read and reported by the comparator as a difference instead — the hook's UID comparison
     ignores case, so it does not catch that row. The directory holds a retired rule in no other shape: a
-    wrongly-cased spelling such as
-    `False` is no false condition at all (a parse failure, as above), a row still carrying its actions is no inert
-    write, a live row ships live metadata so the deployment silently does not retire the rule, and a second row of
-    the name is no retirement either — so reading a directory refuses all of them, and the generated paths refuse
-    the wrongly-cased and action-carrying shapes with the same diagnosis. The round-trip comparator holds the
-    retired rule out only at the retirement's own asymmetry — one side carries it active, the other inert or
-    absent — and compares it by name in every other pairing, case-sensitively like any metadata value: opposite
-    the retirement's legitimate shapes, a shipped row that is lost, un-inerted, or written under a UID other than
-    the deployed one is a difference, and drift among the shipped row's own fields surfaces as a change.
+    wrongly-cased spelling such as `False` is no false condition at all (a parse failure, as above), a row still
+    carrying its actions is no inert write, a live row ships live metadata so the deployment silently does not
+    retire the rule, and a second row of the name is no retirement either — so reading a directory refuses all of
+    them, and the generated paths refuse the wrongly-cased and action-carrying shapes with the same diagnosis. The
+    round-trip comparator holds the retired rule out only at the retirement's own asymmetry — one side carries it
+    active, the other inert or absent — and compares it by name in every other pairing, case-sensitively like any
+    metadata value: opposite the retirement's legitimate shapes, a shipped row that is lost, un-inerted, or written
+    under a UID other than the deployed one is a difference, and drift among the shipped row's own fields surfaces
+    as a change.
 2. A later deployment, once clients have synchronized, lists the rule in `-Delete`. A rule in `-Delete` that is not
    inert on the instance is an `ActiveRuleDelete` hazard, deleted only when that is acknowledged. That deletion needs
    the package of a **later** release, one that no longer carries the rule at all: the deployment refuses a
