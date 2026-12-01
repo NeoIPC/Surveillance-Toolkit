@@ -17,15 +17,16 @@
 
     So each report's `_quarto.yml` must set `mainfont`, `sansfont`, and
     `monofont` under `format: pdf:`, each to one of the families the reports
-    use — EB Garamond and Noto Sans, both SIL OFL — and nothing else in the
-    report may set a font: not a profile or the local configuration Quarto
-    merges into the master's configuration, nor a directory's metadata, nor a
-    document's own YAML. In none of the three places may a font key stand at
-    its top level, directly under a format, or under a format's `variables:`;
-    in the merged levels, neither may `format` or `format: pdf:` be anything
-    but a mapping, which would replace the master's PDF format outright. The
-    file reads each with powershell-yaml; a check of a YAML file parses it
-    rather than matching its text.
+    use — EB Garamond and Noto Sans, both SIL OFL. The gate checks these
+    three keys and no other font setting. Beyond the master, it checks three
+    levels: the profile or local configuration Quarto merges into the
+    master's configuration, a directory's metadata, and a document's own
+    YAML. In none of these levels may one of the three keys stand at its top
+    level, directly under a format, or under a format's `variables:`, at any
+    value; in the merged level, neither may `format` or `format: pdf:` be
+    anything but a mapping, which would replace the master's PDF format
+    outright. The file reads each with powershell-yaml; a check of a YAML
+    file parses it rather than matching its text.
 
 .EXAMPLE
     Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/ReportFontFamilies.Tests.ps1
