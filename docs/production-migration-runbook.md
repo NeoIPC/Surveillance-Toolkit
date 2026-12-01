@@ -23,14 +23,10 @@ one package, and it is this one. In order:
    classification is built from, and must read `0.2.0-alpha`.
 2. The migration runs on a DHIS2 release the deployment is verified on — the releases its behaviour was observed on
    are listed in [metadata-deployment.md](metadata-deployment.md) — and it **precedes any upgrade to a line the
-   deployed metadata fails on**: from 2.41.9, the deployed seed-lineage forms' rules carry a double-escaped
-   `d2:validatePattern` and flat `||` chains that draw E1300 and an HTTP 500 on the `/api/tracker` creates and
-   updates of an enrollment with a gestational age or a BSI event that records an infectious agent. That failure
-   falls on the bundled Capture app and on every write posted directly through the application programming
-   interface (API); the legacy Tracker Capture app's entry and patient removal are unaffected either way. The
-   canonical package replaces those rules, so migrating first ends the exposure.
-3. The migration completes **before the data cut-off of the December 2026 Reference Report**, so the report's
-   antibiotic-utilization table reads the canonical codes; that table drops a recorded value whose code matches no
+   deployed metadata fails on**. The canonical package replaces the rules that fail there, so migrating first ends
+   the exposure.
+3. The migration completes **before the data cut-off of the reports that read the recorded antimicrobials**, so
+   their antibiotic tables read the canonical codes; such a table drops a recorded value whose code matches no
    option.
 
 ## Step 1 — Check the collected codes before anything else
@@ -87,10 +83,14 @@ In the maintenance window, the dry run's plan, hazards and live-only objects dec
    renames of *options*, not of option *groups* or group *sets*, so the groups whose names the 2026 ATC/DDD index now
    supplies (`J04AB` "Antibiotics", `P01AB` "Nitroimidazole derivatives") and the three AWaRe groups and the
    `WHO_AWARE` group set with their re-summarized descriptions deploy as ordinary changed writes. Nothing refers to
-   them by name — every consumer filters on their codes — and the deployment drops live translations of the changed
-   properties, which these strings never had; read the plan's `optionGroups changed` count against the package,
-   confirm no other option group on the instance already carries either new name, and read the
-   `DroppedTranslations` list against this expectation.
+    them by name — every consumer filters on their codes — and the deployment drops live translations of the changed
+    properties, which these strings never had; read the plan's `optionGroups changed` count against the package,
+    confirm no other option group on the instance already carries either new name, and read the
+    `DroppedTranslations` list against this expectation.
+6. **The list's moving of option `J01CR03` into the `Watch` group likewise carries no hazard line**: the hazard
+   table knows renames of *options*, not changes of a group's membership, so the option group that adds
+   `J01CR03` to `Watch` deploys as an ordinary changed write. Read its group's plan entry against the package;
+   recorded `J01CR03` values reclassify to `Watch` in the antibiotic tables from the deployment on.
 
 ## Step 4 — Rewrite the four antibiotic codes in the collected data
 
