@@ -237,6 +237,237 @@ fixture_resistance_old <- function() {
       tested_ci_upper_own = c(90.9, 93.7))
 }
 
+# The table of the microbiological testing of nosocomial infections, as the
+# classification engine returns it joined for the Partner Report: rows for the
+# three infection types with a testing measure (`bsi`, `hap`, `ssi`), the
+# positive share's measures (`n` over `tested`) and the tested share's
+# (`tested` over `total`), the department's columns and the reference's under
+# `_own` and `_ref`. Primary sepsis/BSI is the one row without a tested
+# share — its form does not record whether a blood culture was taken — so
+# every `tested_*` column is `NA` on that row while `tested_own` counts the
+# episodes; the engine's reference share is blank there for the same reason.
+# The pneumonia row is sparse on both denominators: 12 infections of the type
+# and 9 tested, so each of the share flags can be pinned to its own cell. The
+# SSI row had nothing cultured at all: 50 infections of the type, none tested.
+# The positive share then has no denominator and the engine stores it as `NA`
+# like any share without one, while the tested share is a 0 over 50 with its
+# interval. `test-infectious-agent-testing-table.R` builds both reports'
+# tables from this.
+fixture_detection_own <- function() {
+  tibble::tribble(
+    ~inf, ~n_own, ~tested_own, ~total_own,
+    "bsi", 40L, 60L, 60L,
+    "hap", 7L, 9L, 12L,
+    "ssi", 0L, 0L, 50L) |>
+    dplyr::mutate(
+      inf = factor(.data$inf, levels = c("bsi", "hap", "ssi")),
+      pooled_own = c(66.7, 77.8, NA_real_),
+      ci_lower_own = c(53.6, 45.3, NA_real_),
+      ci_upper_own = c(78.2, 90.5, NA_real_),
+      q1_ref = c(55.0, 60.0, 50.0),
+      q2_ref = c(65.0, 70.0, 60.0),
+      q3_ref = c(75.0, 80.0, 70.0),
+      q1_ci_lower_ref = c(50.0, 55.0, 45.0),
+      q1_ci_upper_ref = c(60.0, 65.0, 55.0),
+      q2_ci_lower_ref = c(60.0, 65.0, 55.0),
+      q2_ci_upper_ref = c(70.0, 75.0, 65.0),
+      q3_ci_lower_ref = c(70.0, 75.0, 65.0),
+      q3_ci_upper_ref = c(80.0, 85.0, 75.0),
+      quartile_departments_ref = c(20L, 20L, 20L),
+      n_ref = c(120L, 91L, 66L),
+      tested_ref = c(200L, 130L, 120L),
+      total_ref = c(200L, 200L, 200L),
+      pooled_ref = c(60.0, 70.0, 55.0),
+      ci_lower_ref = c(57.0, 68.0, 52.0),
+      ci_upper_ref = c(63.0, 72.0, 58.0),
+      tested_pooled_own = c(NA_real_, 75.0, 0.0),
+      tested_ci_lower_own = c(NA_real_, 42.8, 0.0),
+      tested_ci_upper_own = c(NA_real_, 94.7, 7.1),
+      tested_pooled_ref = c(NA_real_, 65.0, 60.0),
+      tested_ci_lower_ref = c(NA_real_, 63.0, 58.0),
+      tested_ci_upper_ref = c(NA_real_, 67.0, 62.0),
+      tested_q1_ref = c(NA_real_, 55.0, 50.0),
+      tested_q2_ref = c(NA_real_, 65.0, 60.0),
+      tested_q3_ref = c(NA_real_, 75.0, 70.0),
+      tested_q1_ci_lower_ref = c(NA_real_, 50.0, 45.0),
+      tested_q1_ci_upper_ref = c(NA_real_, 60.0, 55.0),
+      tested_q2_ci_lower_ref = c(NA_real_, 60.0, 55.0),
+      tested_q2_ci_upper_ref = c(NA_real_, 70.0, 65.0),
+      tested_q3_ci_lower_ref = c(NA_real_, 70.0, 65.0),
+      tested_q3_ci_upper_ref = c(NA_real_, 80.0, 75.0),
+      tested_quartile_departments_ref = c(NA_integer_, 20L, 20L))
+}
+
+# The same table as the Reference Report reads it: one version, unsuffixed,
+# with both shares' quartiles. The SSI row is the sparse one on both
+# denominators (12 infections of the type, 9 tested).
+fixture_detection_ref <- function() {
+  tibble::tribble(
+    ~inf, ~n, ~tested, ~total,
+    "bsi", 400L, 600L, 600L,
+    "hap", 675L, 900L, 1200L,
+    "ssi", 7L, 9L, 12L) |>
+    dplyr::mutate(
+      inf = factor(.data$inf, levels = c("bsi", "hap", "ssi")),
+      pooled = c(66.7, 75.0, 77.8),
+      ci_lower = c(62.8, 72.4, 45.3),
+      ci_upper = c(70.4, 77.4, 94.7),
+      q1 = c(55.0, 65.0, 60.0),
+      q2 = c(65.0, 75.0, 70.0),
+      q3 = c(75.0, 85.0, 80.0),
+      q1_ci_lower = c(50.0, 60.0, 55.0),
+      q1_ci_upper = c(60.0, 70.0, 65.0),
+      q2_ci_lower = c(60.0, 70.0, 65.0),
+      q2_ci_upper = c(70.0, 80.0, 75.0),
+      q3_ci_lower = c(70.0, 80.0, 75.0),
+      q3_ci_upper = c(80.0, 90.0, 85.0),
+      quartile_departments = c(20L, 20L, 20L),
+      tested_pooled = c(NA_real_, 75.0, 75.0),
+      tested_ci_lower = c(NA_real_, 72.4, 42.8),
+      tested_ci_upper = c(NA_real_, 77.4, 94.7),
+      tested_q1 = c(NA_real_, 65.0, 60.0),
+      tested_q2 = c(NA_real_, 75.0, 70.0),
+      tested_q3 = c(NA_real_, 85.0, 80.0),
+      tested_q1_ci_lower = c(NA_real_, 60.0, 55.0),
+      tested_q1_ci_upper = c(NA_real_, 70.0, 65.0),
+      tested_q2_ci_lower = c(NA_real_, 70.0, 65.0),
+      tested_q2_ci_upper = c(NA_real_, 80.0, 75.0),
+      tested_q3_ci_lower = c(NA_real_, 80.0, 75.0),
+      tested_q3_ci_upper = c(NA_real_, 90.0, 85.0),
+      tested_quartile_departments = c(NA_integer_, 20L, 20L))
+}
+
+# The same table as neoipcr before the classification engine returns it: a row
+# for all types together and a row for NEC beside the types', the positive
+# share's measures, and no tested share anywhere — the engine added the
+# testing measure and the tested share's denominator column alike.
+fixture_detection_old <- function() {
+  tibble::tribble(
+    ~inf, ~n_own,
+    "all", 85L,
+    "bsi", 40L,
+    "hap", 28L,
+    "nec", 30L,
+    "ssi", 25L) |>
+    dplyr::mutate(
+      inf = factor(.data$inf, levels = c("all", "bsi", "hap", "nec", "ssi")),
+      pooled_own = c(70.8, 66.7, 80.0, 66.7, 62.5),
+      ci_lower_own = c(61.9, 53.6, 64.4, 51.7, 46.1),
+      ci_upper_own = c(78.8, 78.2, 90.5, 79.6, 77.0),
+      q1_ref = c(60.0, 55.0, 70.0, 55.0, 50.0),
+      q2_ref = c(70.0, 65.0, 80.0, 65.0, 60.0),
+      q3_ref = c(80.0, 75.0, 90.0, 75.0, 70.0),
+      q1_ci_lower_ref = c(55.0, 50.0, 65.0, 50.0, 45.0),
+      q1_ci_upper_ref = c(65.0, 60.0, 75.0, 60.0, 55.0),
+      q2_ci_lower_ref = c(65.0, 60.0, 75.0, 60.0, 55.0),
+      q2_ci_upper_ref = c(75.0, 70.0, 85.0, 70.0, 65.0),
+      q3_ci_lower_ref = c(75.0, 70.0, 85.0, 70.0, 65.0),
+      q3_ci_upper_ref = c(85.0, 80.0, 95.0, 80.0, 75.0),
+      pooled_ref = c(65.0, 60.0, 75.0, 60.0, 55.0),
+      ci_lower_ref = c(62.0, 57.0, 72.0, 57.0, 52.0),
+      ci_upper_ref = c(68.0, 63.0, 78.0, 63.0, 58.0))
+}
+
+# The table of secondary bloodstream infections as the engine returns it
+# joined for the Partner Report: the rate over the followed-up infections, and
+# the share of the type's infections that were followed up (`followup_pooled`)
+# with no interval of its own. No infection of the NEC type was followed up,
+# so its share is a bare 0 of 14 infections — below the sparse-data
+# threshold, which flags its cell — while the pneumonia row's 50 infections
+# stand well above it; the rate over followed-up infections has no value
+# there, as the engine divides by the followed-up count.
+fixture_secbsi_own <- function() {
+  tibble::tribble(
+    ~event_type_key, ~n_own, ~followup_n_own, ~total_n_own,
+    "nec", 0L, 0L, 14L,
+    "hap", 30L, 40L, 50L,
+    "ssi", 5L, 8L, 30L) |>
+    dplyr::mutate(
+      event_type_key = factor(.data$event_type_key,
+                              levels = c("nec", "hap", "ssi")),
+      pooled_own = c(NA_real_, 75.0, 62.5),
+      ci_lower_own = c(NA_real_, 59.1, 24.5),
+      ci_upper_own = c(NA_real_, 86.1, 91.5),
+      followup_pooled_own = c(0.0, 80.0, 26.7),
+      q1_ref = c(0.0, 60.0, 50.0),
+      q2_ref = c(0.0, 70.0, 60.0),
+      q3_ref = c(0.0, 80.0, 70.0),
+      q1_ci_lower_ref = c(NA_real_, 55.0, 45.0),
+      q1_ci_upper_ref = c(NA_real_, 65.0, 55.0),
+      q2_ci_lower_ref = c(NA_real_, 65.0, 55.0),
+      q2_ci_upper_ref = c(NA_real_, 75.0, 65.0),
+      q3_ci_lower_ref = c(NA_real_, 75.0, 65.0),
+      q3_ci_upper_ref = c(NA_real_, 85.0, 75.0),
+      pooled_ref = c(5.0, 65.0, 55.0),
+      ci_lower_ref = c(3.0, 63.0, 52.0),
+      ci_upper_ref = c(8.0, 67.0, 58.0),
+      followup_n_ref = c(500L, 900L, 700L),
+      total_n_ref = c(560L, 1200L, 900L),
+      followup_pooled_ref = c(89.3, 75.0, 77.8))
+}
+
+# The same table as the Reference Report reads it: the rate with its quartiles
+# and the follow-up share with the departments' quartiles of their shares
+# (`followup_q1` to `followup_q3`), which the display does not print. The SSI
+# row's 12 infections stand below the sparse-data threshold and its rate is a
+# 0 of eight followed-up infections; the other rows' 560, 1200 and 900
+# infections of the type stand well above it.
+fixture_secbsi_ref <- function() {
+  tibble::tribble(
+    ~event_type_key, ~n, ~followup_n, ~total_n,
+    "nec", 25L, 500L, 560L,
+    "hap", 600L, 900L, 1200L,
+    "ssi", 0L, 8L, 12L) |>
+    dplyr::mutate(
+      event_type_key = factor(.data$event_type_key,
+                              levels = c("nec", "hap", "ssi")),
+      pooled = c(5.0, 66.7, 0.0),
+      ci_lower = c(3.3, 63.5, 0.0),
+      ci_upper = c(7.4, 69.7, 48.0),
+      q1 = c(0.0, 55.0, 3.0),
+      q2 = c(4.0, 65.0, 5.0),
+      q3 = c(8.0, 75.0, 8.0),
+      q1_ci_lower = c(NA_real_, 50.0, 2.0),
+      q1_ci_upper = c(NA_real_, 60.0, 4.0),
+      q2_ci_lower = c(NA_real_, 60.0, 4.0),
+      q2_ci_upper = c(NA_real_, 70.0, 6.0),
+      q3_ci_lower = c(NA_real_, 70.0, 6.0),
+      q3_ci_upper = c(NA_real_, 80.0, 10.0),
+      followup_pooled = c(89.3, 75.0, 66.7),
+      followup_q1 = c(80.0, 65.0, 68.0),
+      followup_q2 = c(90.0, 75.0, 78.0),
+      followup_q3 = c(95.0, 85.0, 85.0))
+}
+
+# The same table as neoipcr before the follow-up share arrived: the rate and
+# its quartiles, and no `followup_*` column — the reports print no follow-up
+# share for such a table.
+fixture_secbsi_old <- function() {
+  tibble::tribble(
+    ~event_type_key, ~n_own,
+    "nec", 2L,
+    "hap", 30L,
+    "ssi", 5L) |>
+    dplyr::mutate(
+      event_type_key = factor(.data$event_type_key,
+                              levels = c("nec", "hap", "ssi")),
+      pooled_own = c(4.0, 75.0, 62.5),
+      ci_lower_own = c(0.5, 59.1, 24.5),
+      ci_upper_own = c(13.7, 86.1, 91.5),
+      pooled_ref = c(5.0, 65.0, 55.0),
+      ci_lower_ref = c(3.0, 63.0, 52.0),
+      ci_upper_ref = c(8.0, 67.0, 58.0),
+      q1_ref = c(0.0, 60.0, 50.0),
+      q2_ref = c(0.0, 70.0, 60.0),
+      q3_ref = c(0.0, 80.0, 70.0),
+      q1_ci_lower_ref = c(NA_real_, 55.0, 45.0),
+      q1_ci_upper_ref = c(NA_real_, 65.0, 55.0),
+      q2_ci_lower_ref = c(NA_real_, 65.0, 55.0),
+      q2_ci_upper_ref = c(NA_real_, 75.0, 65.0),
+      q3_ci_lower_ref = c(NA_real_, 75.0, 65.0),
+      q3_ci_upper_ref = c(NA_real_, 85.0, 75.0))
+}
+
 # The rows the Partner Report's outlier texts name for the two grouped
 # infectious-agent tables, per version, as `outlier_groupings` and the
 # `first_state()` candidate lists name them: `test-registry-resolves.R`

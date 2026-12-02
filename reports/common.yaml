@@ -116,6 +116,7 @@ summary_block_note: >-
   that the group rows count again.
 table_headers:
   count: "N"
+  followed_up: "Followed up"
   pooled: "Pooled"
   q1: "Q₁"
   q2: "Q₂"
@@ -191,10 +192,10 @@ tbl-organism-resistance-rate:
     Infections with at least one infectious agent at or beneath the row
     recorded resistant in the category
   tbl-cap: "Organism-specific resistance rates"
-  # po4a's YAML reader ends extraction on any line with a colon, a space, and
-  # an opening brace or bracket, comments included; every note below therefore
-  # starts with a word before its first placeholder.
-  # Translators: the column {column} stands for the column's own header, which
+  # po4a's YAML reader dies on any line with a colon, a space, and an opening
+  # brace or bracket, comments included, which stops the whole po4a run; every
+  # note below therefore starts with a word before its first placeholder.
+  # Translators: the placeholder {column} stands for the column's own header, which
   # the footnote quotes at its start. An infection is undocumented where its
   # infectious agent has no result for the category. The unit is the
   # infection, counted once per row, never the detection: one infection
@@ -273,13 +274,65 @@ tbl-incidence-density-rates:
   si_footnote: "{endpoint} is a composite endpoint combining primary sepsis/BSI and pneumonia."
   tbl-cap: "Incidence Density Rates of nosocomial infections"
 tbl-infectious-agent-detection-rate:
+  # Translators: a footnote on the primary sepsis/BSI row of the table of
+  # microbiological testing in both reports. It explains why that row shows no
+  # share tested: the form's single item "No positive blood culture" cannot
+  # tell a blood culture never taken from a negative one, so every episode
+  # stands in the positive share's denominator.
+  bsi_share_footnote: >-
+    The form does not record whether a blood culture was taken, so the share
+    takes every episode, clinical sepsis included, and the row has no share
+    tested.
   n_footnote: "{column}: The aggregated number of infections where at least one infectious agent was recorded."
+  # Translators: a note beneath the table of microbiological testing in both
+  # reports. It explains why NEC has no row: the NEC form records no test of
+  # its own, and its infectious agents reach the data only through the
+  # follow-up for a secondary bloodstream infection, which that table gives.
+  nec_note: >-
+    NEC has no row: its infectious agents are recorded only for a secondary
+    bloodstream infection. Infectious agents found in the blood following a
+    pneumonia, NEC, or SSI are given in the table of secondary bloodstream
+    infections.
   no_data: "No infectious agent detection data available for these report settings."
   pooled_footnote: "{column}: The Infectious Agent Detection Rate calculated across all infants from all departments."
+  # Translators: the number {threshold} gives the sparse-data threshold in
+  # whole numbers. What is counted are the tested infections — the positive
+  # share's own denominator — not the positive infections the count column
+  # shows.
+  positive_sparse_footnote: >-
+    Fewer than {threshold} tested infections; interpret the share and its
+    confidence interval with caution.
+  positive_sparse_footnote_no_ci: >-
+    Fewer than {threshold} tested infections; interpret the share with
+    caution.
   rate_denominator: "No of infections"
   rate_name: "Infectious Agent Detection Rate"
   rate_numerator: "No of infections with agent"
   tbl-cap: "Infections in which an infectious agent has been identified, including secondary BSI following the infection."
+  tbl_cap_engine: "Microbiological Testing of Nosocomial Infections and Its Yield by Infection Type"
+  # Translators: the placeholder {column} stands for the column's own header,
+  # which the footnote quotes at its start. The note defines both shares of
+  # each row of the table of microbiological testing: the share tested is over
+  # every infection of the type, and the positive share over the tested
+  # infections only. An own slot names an infectious agent where it holds one,
+  # "Unidentifiable", "Not listed", and a code the released list lacks
+  # included; a slot holding only a source or a resistance category does not.
+  tested_footnote: >-
+    {column}: Tested is the share of the type's infections whose
+    microbiological test, and whose culture at the depth the infection type
+    records, is recorded positive or negative. Positive is the share of the
+    tested infections whose test recorded an infectious agent, "Unidentifiable"
+    and "Not listed" and a code the released list lacks included.
+  # Translators: the number {threshold} gives the sparse-data threshold in
+  # whole numbers. What is counted are every infection of the type — the
+  # Tested share's own denominator — not the tested infections the positive
+  # share's note counts.
+  tested_sparse_footnote: >-
+    Fewer than {threshold} infections of this type; interpret the share and its
+    confidence interval with caution.
+  tested_sparse_footnote_no_ci: >-
+    Fewer than {threshold} infections of this type; interpret the share with
+    caution.
 tbl-reconciliation-summary:
   tbl-cap: "Records the NeoIPC coordinating centre reconciled"
   reconciliations:
@@ -390,6 +443,19 @@ tbl-risk-density-rates:
   vascular_catheter: "Vascular catheter"
   ventilatory_support: "Ventilatory support"
 tbl-secondary-bsi-rates:
+  # Translators: a footnote beside the Followed up column of the table of
+  # secondary bloodstream infections in both reports. It states that the
+  # infections not followed up for a secondary BSI leave the rate's
+  # denominator altogether.
+  followed_up_footnote: >-
+    Followed up: the share of the type's infections followed up for a secondary
+    BSI; the infections not followed up are not in the rate.
+  # Translators: the number {threshold} gives the sparse-data threshold in
+  # whole numbers. What is counted are the infections of the type — the
+  # follow-up share's own denominator — not the secondary BSI the rate counts.
+  followup_sparse_footnote: >-
+    Fewer than {threshold} infections of this type; interpret the share with
+    caution.
   n_footnote: "{column}: The aggregated number of infections where a secondary BSI was recorded."
   no_data: "No secondary BSI data available for these report settings."
   pooled_footnote: "{column}: The secondary BSI rate calculated across all infants from all departments."

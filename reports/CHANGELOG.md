@@ -35,6 +35,24 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   the cell as wide as the rate's, a footnote defines the measure, and the sparse-data mark on the
   share counts the share's own denominator and carries a note of its own. A neoipcr that predates
   the engine renders without the column.
+- The table of microbiological testing of both reports prints a Tested column beside the count: the
+  share of the type's infections whose microbiological test, and whose culture at the depth the
+  infection type records, is recorded positive or negative — the ground the positive share of the
+  same row rests on. The department's share folds in its interval with the rate's interval setting,
+  and the Reference Report's share with the pooled interval setting; the reference column of a
+  partner's own report stands bare. Primary sepsis/BSI keeps no share tested, because its form cannot
+  tell a blood culture never taken from a negative one, and a note on the row's cell says what
+  stands in its place. The table has no row for all types together, whose figure would depend on
+  each department's mix of infection types, and none for NEC; a source note says that NEC's
+  infectious agents are recorded only for a secondary BSI. Each share's sparse mark counts its own
+  denominator and carries a note of its own. A stored dataset that predates the testing measure
+  renders the earlier table, with its rows and wording.
+- The secondary-BSI table of both reports prints a Followed up column beside the count: the share
+  of the type's infections that were followed up for a secondary bloodstream infection, which
+  shows how far the rate rests on the follow-up. The share carries no interval of its own, a
+  footnote defines the measure, and its sparse mark counts the type's infections rather than the
+  secondary infections the rate counts. A stored dataset without the follow-up measure renders
+  without the column.
 - `infectiousAgentRows`, a parameter of both reports and of their builders, chooses the version of
   the tables: `"groups"`, the reporting groups of the released classification, or `"ontology"`,
   the full infectious-agent ontology. A neoipcr that predates the engine has only the groups

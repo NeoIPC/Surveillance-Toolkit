@@ -16,20 +16,38 @@ include_localised("_methods-infectious-agent-detection.Rmd")
 ```
 
 ```{r}
+# The engine's table of the testing of nosocomial infections carries the share
+# tested beside the positive share and has no row for all types together or
+# for NEC; a table from before the engine has neither. The dataset stores what
+# the getter of the package it was calculated with returned, and the engine
+# columns decide the layout.
+# NEOIPC-COMPAT(infectious-agent-engine): remove the fallback once
+# reports/compatibility.yml lists v0.0.0.9009 or later as tested and minimum
+# together; see the marker of the same scope in `_setup.qmd`.
+tbl_data <- reference_data$infectious_agent_detection_rate_per_inf_type_table
+iad_engine <- "tested_pooled" %in% names(tbl_data)
+```
+
+```{r}
 #| label: tbl-infectious-agent-detection-rate
-#| tbl-cap: !expr 'sR$`tbl-infectious-agent-detection-rate`$`tbl-cap`'
+#| tbl-cap: !expr 'if (iad_engine) sR$`tbl-infectious-agent-detection-rate`$tbl_cap_engine else sR$`tbl-infectious-agent-detection-rate`$`tbl-cap`'
 #| tbl-cap-location: top
 
-tbl_data <- reference_data |>
-  neoipcr::get_infectious_agent_detection_rate_per_inf_type_table()
-
 tbl <- tbl_data |>
+  dplyr::select(-tidyselect::any_of(c(
+    "tested", "total",
+    "tested_q1", "tested_q2", "tested_q3",
+    paste0("tested_q", rep(1:3, each = 2), "_ci_",
+           rep(c("lower", "upper"), 3)),
+    "quartile_departments", "tested_quartile_departments"))) |>
   dplyr::rename(
     !!sR$table_headers$count := "n",
     !!sR$table_headers$pooled := "pooled",
     !!sR$table_headers$q1 := "q1",
     !!sR$table_headers$q2 := "q2",
-    !!sR$table_headers$q3 := "q3") |>
+    !!sR$table_headers$q3 := "q3",
+    !!sR$table_headers$tested := tidyselect::any_of(
+      if (iad_engine) "tested_pooled" else character(0))) |>
   dplyr::mutate(
     inf = dplyr::recode_values(
       as.character(.data$inf),
@@ -39,7 +57,27 @@ tbl <- tbl_data |>
       "ssi" ~ sR$surgical_site_infection_sc,
       "hap" ~ sR$pneumonia_sc))
 
+# The engine appends the tested columns after the quartiles; the Tested share
+# is a measure of its own, so it stands beside the count, where the positive
+# share's count stands.
+if (sR$table_headers$tested %in% names(tbl))
+  tbl <- tbl |> dplyr::relocate(
+    tidyselect::any_of(sR$table_headers$tested),
+    .after = tidyselect::any_of(sR$table_headers$count))
+
 cw <- compute_col_widths(tbl_data, stub_min = 25)
+
+# The Tested share's width comes out of the stub, as the resistance tables do
+# for theirs. The stub's floor can absorb less than the column asks for, so
+# the data columns share the shortfall in proportion and the declared widths
+# keep their promise of 100%.
+tested_w <- if ("tested_pooled" %in% names(tbl_data)) cw$pooled else 0
+# The floor guards the stub after the Tested column's width is taken from
+# it; without that column, as in a table whose stored data predates the
+# engine, nothing is taken and the stub stands at its computed width.
+stub_w <- if (tested_w > 0) max(cw$stub - tested_w, 22) else cw$stub
+data_scale <- if (tested_w > 0)
+  (100 - stub_w - tested_w) / (100 - cw$stub) else 1
 
 # Reset to the default CI pattern in case an earlier sibling table mutated
 # the shared `ci_pattern` to inline.
@@ -76,6 +114,23 @@ if (include_pooled_ci && "ci_lower" %in% colnames(gt_tbl$`_data`)) {
   gt_tbl <- gt_tbl |> gt::cols_hide(columns = c("ci_lower", "ci_upper"))
 }
 
+# Tested share's interval merge, as the resistance tables do for theirs.
+if (sR$table_headers$tested %in% colnames(gt_tbl$`_data`) &&
+    all(c("tested_ci_lower", "tested_ci_upper") %in%
+          colnames(gt_tbl$`_data`))) {
+  if (include_pooled_ci) {
+    gt_tbl <- gt_tbl |>
+      gt::cols_merge(
+        columns = c(sR$table_headers$tested, "tested_ci_lower",
+                    "tested_ci_upper"),
+        pattern = ci_pattern,
+        rows = !is.na(tbl_data$tested_pooled))
+  } else {
+    gt_tbl <- gt_tbl |>
+      gt::cols_hide(columns = c("tested_ci_lower", "tested_ci_upper"))
+  }
+}
+
 # Quartile bootstrap CI merge
 if ("q1_ci_lower" %in% colnames(gt_tbl$`_data`)) {
   if (include_quartile_ci) {
@@ -103,12 +158,22 @@ if ("q1_ci_lower" %in% colnames(gt_tbl$`_data`)) {
 
 gt_tbl <- gt_tbl |>
   cols_width(
-    stub() ~ pct(cw$stub),
-    sR$table_headers$count ~ pct(cw$n),
-    sR$table_headers$pooled ~ pct(cw$pooled),
-    sR$table_headers$q1 ~ pct(cw$q),
-    sR$table_headers$q2 ~ pct(cw$q),
-    sR$table_headers$q3 ~ pct(cw$q))
+    stub() ~ pct(stub_w),
+    sR$table_headers$count ~ pct(cw$n * data_scale),
+    tidyselect::any_of(sR$table_headers$tested) ~ pct(tested_w),
+    sR$table_headers$pooled ~ pct(cw$pooled * data_scale),
+    sR$table_headers$q1 ~ pct(cw$q * data_scale),
+    sR$table_headers$q2 ~ pct(cw$q * data_scale),
+    sR$table_headers$q3 ~ pct(cw$q * data_scale))
+
+if (iad_engine)
+  gt_tbl <- gt_tbl |>
+    tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-infectious-agent-detection-rate`$tested_footnote,
+        column = sR$table_headers$tested),
+      locations = cells_column_labels(columns = sR$table_headers$tested),
+      placement = "right")
 
 gt_tbl <- gt_tbl |>
   tab_spanner(
@@ -158,17 +223,66 @@ gt_tbl <- gt_tbl |>
     locations = cells_column_labels(columns = sR$table_headers$pooled),
     placement = "right")
 
-# Sparse-data footnote for N < sparse_threshold
-if (any(!is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold, na.rm = TRUE)) {
-  fn_text <- if (include_pooled_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci
-  fn_text <- interpolate_translation(fn_text, threshold = sparse_threshold)
+# Each share flags on its own denominator: a row may be sparse in the
+# infections of its type, the Tested share's denominator, and sound in the
+# tested infections, the positive share's, or the reverse; the notes say which
+# denominator fell below the threshold.
+positive_sparse <- !is.na(tbl_data$pooled) &
+  if (iad_engine) tbl_data$tested < sparse_threshold else
+    tbl_data$n < sparse_threshold
+if (any(positive_sparse, na.rm = TRUE)) {
+  if (iad_engine)
+    fn_text <- interpolate_translation(
+      if (include_pooled_ci)
+        sR$`tbl-infectious-agent-detection-rate`$positive_sparse_footnote else
+        sR$`tbl-infectious-agent-detection-rate`$positive_sparse_footnote_no_ci,
+      threshold = sparse_threshold)
+  else
+    fn_text <- interpolate_translation(
+      if (include_pooled_ci) sR$sparse_data_footnote else
+        sR$sparse_data_footnote_no_ci,
+      threshold = sparse_threshold)
   gt_tbl <- gt_tbl |>
     gt::tab_footnote(
       footnote = fn_text,
       locations = cells_body(
         columns = sR$table_headers$count,
-        rows = !is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold),
+        rows = positive_sparse),
       placement = "right")
+}
+if (iad_engine && "tested_pooled" %in% names(tbl_data)) {
+  tested_sparse <- !is.na(tbl_data$tested_pooled) &
+    tbl_data$total < sparse_threshold
+  if (any(tested_sparse, na.rm = TRUE))
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = interpolate_translation(
+          if (include_pooled_ci)
+            sR$`tbl-infectious-agent-detection-rate`$tested_sparse_footnote else
+            sR$`tbl-infectious-agent-detection-rate`$tested_sparse_footnote_no_ci,
+          threshold = sparse_threshold),
+        locations = cells_body(
+          columns = sR$table_headers$tested,
+          rows = tested_sparse),
+        placement = "right")
+
+  # A row with a positive share but no share tested: the form cannot tell a
+  # blood culture never taken from a negative one, so the note says what
+  # stands in its place. A row without the positive share has no infections
+  # of the type at all, and its dash needs no note.
+  no_share <- !is.na(tbl_data$pooled) & is.na(tbl_data$tested_pooled)
+  if (any(no_share))
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = sR$`tbl-infectious-agent-detection-rate`$bsi_share_footnote,
+        locations = cells_body(
+          columns = sR$table_headers$tested,
+          rows = no_share),
+        placement = "right")
+
+  gt_tbl <- gt_tbl |>
+    gt::tab_source_note(
+      source_note = sR$`tbl-infectious-agent-detection-rate`$nec_note)
 }
 
 gt_tbl
