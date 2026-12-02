@@ -41,22 +41,34 @@ fails on any row. Record separately, with counts, the values carrying:
    `Piperacillin`, `AEN` and `ACI`.
 
 A value can carry a code of list 1 only if it was entered before the deployment renames its option's code; it
-resolves until then, and step 4 rewrites it. A value can carry an option of list 2 only if it was entered while a set
+resolves until then, and step 5 rewrites it. A value can carry an option of list 2 only if it was entered while a set
 listed the option, which no committed export records, and the anti-join fails on it: **list 2 stops the migration**
-until the maintainer has decided each such value — the value is corrected or removed. This audit reads only: the
-decisions are recorded, and the corrections run in the maintenance window after the backup and rehearsal of step 2, so
-the backup still holds the original values and the rehearsal carries the corrections beside the data fix of step 4.
-The migration proceeds only once none is left; the five options are then deleted within the migration (step 5.3).
-Any other unresolved value stops it the same way. The same anti-join runs again after the data fix of step 4 and must
-return zero unresolved rows; it fails loudly on any row, both times.
+until the maintainer has recorded a decision for each such value — to correct it or remove it. Any other unresolved
+value stops the migration the same way, under a recorded decision of its own. This audit reads only: the decisions
+are recorded, and step 3 applies them in the maintenance window after the backup and rehearsal of step 2, so the
+backup still holds the original values and the rehearsal carries the corrections beside the data fix of step 5.
+The migration proceeds once every value of list 2 has a recorded decision and the re-run of the audit in step 3 is
+clean; the five options are then deleted within the migration, once step 3 has corrected or removed the last value
+that carried one of them (step 6.3). The same anti-join runs again after the data fix of step 5 and must return zero
+unresolved rows; the audit fails loudly on any row.
 
 ## Step 2 — Backup and rehearsal
 
 Follow [metadata-deployment.md §6](metadata-deployment.md#6-deploying-to-production): verified database backup, then
 a rehearsal on a restore of that backup, on the same DHIS2 version, with the same package and arguments. The
-rehearsal exercises the whole window, including the data fix of step 4 and its assertions.
+rehearsal exercises the whole window, including the corrections of step 3, the data fix of step 5, and their
+assertions.
 
-## Step 3 — Deploy, with the delete-list
+## Step 3 — Apply the recorded corrections
+
+In the maintenance window, after the backup and rehearsal of step 2 and before the deployment of step 4: correct or
+remove every value step 1 recorded a decision for. Then re-run the audit of step 1. It must find no unresolved value,
+and the values carrying the codes of list 1 must stand at the counts step 1 recorded — those stay resolvable until
+the deployment renames their option's code and step 5 rewrites them, so any difference from the recorded counts means
+something changed outside the runbook. A value whose decision is not recorded yet stops the deployment, to be
+corrected or removed on a recorded decision like any other.
+
+## Step 4 — Deploy, with the delete-list
 
 In the maintenance window, the dry run's plan, hazards and live-only objects decide the arguments:
 
@@ -65,7 +77,7 @@ In the maintenance window, the dry run's plan, hazards and live-only objects dec
    [metadata-deployment.md §5](metadata-deployment.md#5-retiring-a-rule) requires: Tracker Capture keeps running a
    rule it has cached after the server deletes it, and the inert write moves the program version so clients reload
    it. The dry run's plan therefore lists the rule as **changed**, not among the objects present only on the
-   instance. Its deletion is **not** in this deployment; it goes in the later one of step 6, once clients have
+   instance. Its deletion is **not** in this deployment; it goes in the later one of step 7, once clients have
    synchronized.
  2. **Other objects present only on the instance** go on `-Delete` per type — those not in a still-generated family,
     and only where the deployment can delete the type: `Deploy-NeoIPCMetadata`'s `-Delete` states the types it
@@ -82,7 +94,7 @@ In the maintenance window, the dry run's plan, hazards and live-only objects dec
    package drops no option a production set lists. Also expect the regenerated rules to classify some options
    differently — the BSI form's recognized-pathogen and resistance-category rule actions are regenerated from the
    list — and record, option by option, how a reopened form will read under them.
-4. **`OptionCodeChange` hazards** are the four antibiotic codes of step 1; the deployment proceeds knowing step 4's
+4. **`OptionCodeChange` hazards** are the four antibiotic codes of step 1; the deployment proceeds knowing step 5's
    data fix follows in the same window, before forms reopen for entry against the renamed options.
 5. **The ATC option-group renames and the AWaRe description rewrites carry no hazard line**: the hazard table knows
    renames of *options*, not of option *groups* or group *sets*, so the groups whose names the 2026 ATC/DDD index now
@@ -96,10 +108,10 @@ In the maintenance window, the dry run's plan, hazards and live-only objects dec
     table knows renames of *options*, not changes of a group's membership, so the option group that adds
     `J01CR03` to `Watch` deploys as an ordinary changed write. The plan counts option groups by type and names none,
     so verify the membership change by comparing the instance's live `Watch` group with the package's directly,
-    beside the live export check of step 5.4; recorded `J01CR03` values reclassify to `Watch` in the antibiotic
+    beside the live export check of step 6.4; recorded `J01CR03` values reclassify to `Watch` in the antibiotic
     tables from the deployment on.
 
-## Step 4 — Rewrite the four antibiotic codes in the collected data
+## Step 5 — Rewrite the four antibiotic codes in the collected data
 
 Run as a DHIS2 data fix through the tracker API, separate from the metadata deployment, **after** the metadata write
 — the deployment creates none of the four options but renames the codes of the existing ones on their deployed UIDs,
@@ -116,7 +128,7 @@ The rewrite is not optional and cannot be deferred past the window: neoipcr and 
 options with an inner join, so a value under an old code drops out of every antibiotic table **without a warning**,
 under-counting antibiotic exposure at every level. Finish with the anti-join of step 1, at zero unresolved.
 
-## Step 5 — Verify and reopen
+## Step 6 — Verify and reopen
 
 1. The deployment summary's verification, and the forms in the data-entry app.
 2. **The deployed HAP definition gains the `NEOIPC_HAP_IT_RATIO` criterion**: the deployed canonical definition is
@@ -124,17 +136,16 @@ under-counting antibiotic exposure at every level. Finish with the anti-join of 
    that report, and the other data-entry bug reports whose canonical fixes this package carries, each against its own
    deployed state.
 3. **Delete the five options no set lists** — `Doxycilin`, `Metacylin`, `Piperacillin`, `AEN` and `ACI` — outside
-   any deployment, since the deployment refuses single options in `-Delete`. Step 1's list 2 being empty is the
-   precondition: this runs only after the last value that carried one of them has been decided on, and corrected or
-   removed.
+   any deployment, since the deployment refuses single options in `-Delete`. The clean re-run of step 3 is the
+   precondition: this runs only after step 3 has corrected or removed the last value that carried one of them.
 4. **After item 3, read a fresh production export against the released package** in the sense the deployment uses
    to prove its result — the properties and nested fields the type maps describe, under the normalizations of
    [metadata-deployment.md §2.10](metadata-deployment.md#210-what-reads-back-differently), not literal equality —
    and read the still-generated families against what the generators build for the list. Instance-owned state is
    not in the package and is no difference against it: properties the deployment preserved across writes, and the
-   objects retained under step 3.2, are confirmed one by one against the dry run, before the forms reopen for entry.
+   objects retained under step 4.2, are confirmed one by one against the dry run, before the forms reopen for entry.
 
-## Step 6 — Later deployments
+## Step 7 — Later deployments
 
 1. **Delete the retired HAP aggregate rule** once clients have synchronized: the deployment of a later release, whose
    package no longer carries the rule, lists it in `-Delete` (a deployment refuses an entry its package still
