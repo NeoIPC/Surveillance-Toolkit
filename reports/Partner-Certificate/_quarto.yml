@@ -29,6 +29,7 @@ format:
       - footsepline=true
       - plainfootsepline=true
     mainfont: "Noto Sans"
+    sansfont: "Noto Sans"
     monofont: "Noto Sans"
     fontsize: 12pt
     papersize: a4paper
