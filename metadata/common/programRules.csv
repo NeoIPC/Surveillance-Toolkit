@@ -497,3 +497,4 @@ SvfLyQgSSrC,NEOIPC_SURV_END_NIV_INV_DAYS_VR,NeoIPC Surveillance end NIV + INV da
 ECeGbWVvXFf,NEOIPC_SURV_END_PATIENT_DAYS_SET,NeoIPC Surveillance end Patient days - set,Automatically calculate the patient days.,expressions/programRules/NEOIPC_SURV_END_PATIENT_DAYS_SET/condition.dhis2,0,D8mSSpOpsKj,DDLi3OGC5Yh,keCrtq3RtkZ,
 e7OKeQN5jpg,NEOIPC_SURV_END_PROBIOTIC_DAYS_VR,NeoIPC Surveillance end Probiotic days - validate,,expressions/programRules/NEOIPC_SURV_END_PROBIOTIC_DAYS_VR/condition.dhis2,1,D8mSSpOpsKj,DDLi3OGC5Yh,TMcdpdR5yBs,
 GYKv7YBS4WS,NEOIPC_SURV_END_PVC_DAYS_VR,NeoIPC Surveillance end PVC days - validate,,expressions/programRules/NEOIPC_SURV_END_PVC_DAYS_VR/condition.dhis2,1,D8mSSpOpsKj,DDLi3OGC5Yh,gY4SFKCv9Ss,
+aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,Sets the variables for pathogens attributes.,expressions/programRules/aWPufeaxUBf/condition.dhis2,0,D8mSSpOpsKj,gS3zQzPpsgV,,

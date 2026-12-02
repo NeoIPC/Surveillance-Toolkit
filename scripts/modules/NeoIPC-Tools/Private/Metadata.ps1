@@ -676,10 +676,14 @@ function Get-NeoIPCMetadataGeneratedKeys {
     #       RuleNames (resistance / field-gating / substance PRV + rule names), each slot-normalized via
     #       ConvertTo-NeoIPCSubstanceUnpaddedName so a deployed unpadded `substance 1` matches the padded plan
     #       `substance 01` (the same padding trap the assembler seam handles).
-    #   (b) RETIRED-rule exclusion — RetiredRuleNames (the superseded HAP aggregate; NOT materialized) and
-    #       RetiredRuleIds (resolved WITHIN $Package — the UID of every programRule whose normalized name is a
-    #       retired name), so the directory emit / comparator drop the retired rule AND its (name-less) actions by
-    #       owning-rule id. Mirrors Get-NeoIPCMetadataDomainOptionSetIds: resolved once, shared by emit + comparator.
+    #   (b) RETIRED-rule exclusion — RetiredRuleNames (the superseded HAP aggregate) and RetiredRuleIds (resolved
+    #       WITHIN $Package — the UID of every programRule whose normalized name is a retired name), so the
+    #       directory emit drops an ACTIVE retired rule by slot-normalized name and any action owned by a retired
+    #       rule by its (name-less) owning-rule id, while an INERT copy (condition 'false', no actions — the first
+    #       deployment of the two-deployment retirement, docs/metadata-deployment.md §5) ships as the directory row
+    #       that carries it. The comparator keeps a retired rule out of the id-matched compare either way, so the
+    #       inert shape and the live export shape never compare (a both-inert pair is compared by name). Mirrors
+    #       Get-NeoIPCMetadataDomainOptionSetIds: resolved once, shared by emit + comparator.
     #   (c) GATE selection — GeneratedRuleIds (matrix + retired rule ids in $Package) lets the classified-diff gate
     #       (Compare-NeoIPCGeneratedMetadata) select every generated rule's actions to validate against the export.
     # Identification is taken from the generator PLANS (not a name regex), so it stays in step with the generators.
@@ -716,9 +720,10 @@ function Get-NeoIPCMetadataGeneratedKeys {
     foreach ($p in @(Get-NeoIPCSubstanceRulePlan -SubstanceCount $SubstanceCount)) { [void]$ruleNames.Add((ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$p['Name']))) }
     foreach ($p in @(Get-NeoIPCPathogenVirusRulePlan -PathogenCount $PathogenCount)) { [void]$ruleNames.Add((ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$p['Name']))) }
 
-    # Retired rules are NOT materialized — the per-slot resistance rules supersede them, and the assembler drops
-    # them. Resolve, within the package, two id sets the two consumers need separately:
-    #   - RetiredRuleIds   = ids of RETIRED rules — the directory emit / comparator exclude these + their actions;
+    # A retired rule is shed while ACTIVE — the per-slot resistance rules supersede it; an inert copy is the
+    # retirement's first write and ships. Resolve, within the package, two id sets the two consumers need separately:
+    #   - RetiredRuleIds   = ids of RETIRED rules — the emit and the comparator exclude their actions; the rules
+    #     themselves the emit drops while active and the comparator judges per its retired-rule rules, by name;
     #   - GeneratedRuleIds = ids of ALL generated rules (matrix + retired) — the classified-diff gate selects these
     #     + their actions to validate the generators' output against the deployed export.
     $retiredNames = [System.Collections.Generic.HashSet[string]]::new($ordinal)
@@ -743,12 +748,18 @@ function Get-NeoIPCMetadataGeneratedKeys {
 }
 
 function Test-NeoIPCMetadataGeneratedExcluded {
-    # True when an object is NOT materialized into the directory, so it is skipped by BOTH the directory emit and
-    # the round-trip comparator — exactly as the domain option content is (Test-NeoIPCMetadataDomainExcluded). The
-    # matrix-generated DEs / PRVs / rules / actions ARE materialized (not excluded); what remains directory-omitted
-    # is: a RETIRED rule (slot-normalized name in RetiredRuleNames) or its action (owning programRule id in
-    # RetiredRuleIds), and the antibiotic option-group domain (code shape). The single predicate shared by emit and
-    # comparator so they agree on what the directory omits; $GeneratedKeys is one Get-NeoIPCMetadataGeneratedKeys context.
+    # True when an object is NOT materialized into the directory, so it is skipped by the directory emit — exactly
+    # as the domain option content is (Test-NeoIPCMetadataDomainExcluded). The matrix-generated DEs / PRVs / rules /
+    # actions ARE materialized (not excluded); what remains directory-omitted is: an ACTIVE retired rule
+    # (slot-normalized name in RetiredRuleNames, not yet inert — an inert copy is the retirement's first write and
+    # ships as a row), any action owned by a retired rule (owning programRule id in RetiredRuleIds, dropped
+    # whether the rule is active or inert), and the antibiotic option-group
+    # domain (code shape). The comparator sheds the same actions only under an owner its side carries ACTIVE
+    # and keeps every other survivor in the id compare (its retired-rule rules); for a retired RULE it classifies
+    # the row's retirement shape and holds an active copy out only against its legitimate inert-or-absent
+    # opposite, so a shipped inert row that is lost, un-inerted, or written under a UID other than the deployed
+    # one surfaces (rules 1 and 3 of Compare-NeoIPCMetadataCore); $GeneratedKeys is one
+    # Get-NeoIPCMetadataGeneratedKeys context.
     [CmdletBinding()]
     [OutputType([bool])]
     param(
@@ -757,14 +768,19 @@ function Test-NeoIPCMetadataGeneratedExcluded {
         [Parameter(Mandatory)]$GeneratedKeys
     )
     switch ($Type) {
-        # The matrix-generated per-slot pathogen / substance data elements, the resistance / field-gating /
-        # substance program-rule VARIABLES, and the matrix RULES + ACTIONS are now MATERIALIZED as ordinary
-        # directory rows (opaque UID in `id`, expressions under expressions/) — emitted and round-trip-compared
-        # like any other object, NOT excluded here. What the directory still omits: (1) RETIRED rules (superseded
-        # by the per-slot rules; the assembler drops them) + their actions — so they must not round-trip back in;
-        # (2) the antibiotic option-group domain, generated from the curation CSVs. ($GeneratedKeys carries the
-        # per-package retired-rule ids for the action-side check.)
-        'programRules'         { return $GeneratedKeys.RetiredRuleNames.Contains((ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$Object['name']))) }
+        # (1) RETIRED rules (superseded by the per-slot rules) and their actions: a rule is shed only while ACTIVE —
+        # the directory may carry an INERT copy (condition 'false', no actions), the first deployment of the
+        # two-deployment retirement (docs/metadata-deployment.md §5), and that row must ship so the deployment
+        # lands the inert write on the deployed rule's UID — while a retired rule's actions are shed either way.
+        # A retired rule written inert but still carrying actions, or with a wrongly-cased inert condition, is no
+        # inert write: Assert-NeoIPCInertRetirementWrite refuses it rather than shedding the retirement in silence.
+        # (2) The antibiotic option-group domain, generated from the curation CSVs.
+        # ($GeneratedKeys carries the per-package retired-rule ids for the action-side check.)
+        'programRules'         {
+            $retired = $GeneratedKeys.RetiredRuleNames.Contains((ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$Object['name'])))
+            if ($retired) { Assert-NeoIPCInertRetirementWrite -Rule $Object }
+            return $retired -and -not (Test-NeoIPCDeployInertRule -Rule $Object)
+        }
         'programRuleActions' {
             $pr = $Object['programRule']
             $rid = if ($pr -is [System.Collections.IDictionary]) { [string]$pr['id'] } else { [string]$pr }
@@ -1045,13 +1061,88 @@ function Compare-NeoIPCMetadataCore {
     # types — their absence is a known, intentional non-difference, not a Removed/Added/Changed.
     $domainSetIds = Get-NeoIPCMetadataDomainOptionSetIds -Package $Reference
     $domainSetIds.UnionWith((Get-NeoIPCMetadataDomainOptionSetIds -Package $Difference))
-    # The RETIRED rule (superseded HAP aggregate) is directory-omitted: skip it + its actions on both sides so its
-    # absence on a directory-derived side is not a false Removed/Added. RetiredRuleNames is package-independent;
-    # RetiredRuleIds (the retired rule's actions by owning-rule id) is resolved per side, so union it — the export
-    # side carries the retired rule+actions, a directory side does not. (The matrix families ARE materialized, so
-    # they are compared like any other object — not skipped here.)
+    # The RETIRED rule (superseded; docs/metadata-deployment.md §5) is held apart from the id-matched compare and
+    # judged by NAME, its retirement shape classified per side: 'active' — the live rule the export side
+    # legitimately still holds; 'inert' — the shipped retirement write, which sits on the deployed rule's UID;
+    # 'misspelled' and 'miswritten' — the intermediates no build path ships: the directory read refuses every one
+    # of them, and the generated paths' Assert-NeoIPCInertRetirementWrite refuses the wrongly-cased and
+    # action-carrying ones (the deployed UID belongs to the directory read's guard). A side whose condition is
+    # 'false' is miswritten unless its row carries the deployed UID and no action row on its side still names the
+    # rule — a 'false' row under another id is no write on the deployed rule. Only the shapes the retirement
+    # legitimately forms are non-differences, three rules: rule 1, an ACTIVE copy holds the name out only against
+    # its legitimate opposite — the other side carrying it inert or not yet at all, so an active row opposite a
+    # misspelled or miswritten one is compared like any other pair; rule 2, two INERT copies are compared by name,
+    # so drift in the shipped row — among its fields — surfaces as Changed (a UID drift is no both-inert drift:
+    # off the deployed UID the row is miswritten, and rule 3 reports it); rule 3, an INERT copy opposite anything
+    # else — missing, misspelled, miswritten — is a difference, so a shipped row cannot be lost or un-inerted in
+    # silence.
+    # RetiredRuleNames is package-independent; RetiredRuleIds (the retired rule's name-less actions by owning-rule
+    # id) is resolved per side, so union it — the export side carries the actions, a directory side does not. A
+    # retired rule's actions skip the id compare only under an owner this side carries ACTIVE — the export holds
+    # those actions, the retirement exists to delete them. Actions beside an inert, misspelled or miswritten row,
+    # naming a drifted row or surviving with no owner row on their side, stay in the compare, where the opposite
+    # side reports the half-done inerting.
+    # The matrix families ARE materialized, so they are compared like any other object — not skipped here.
     $generatedKeys = Get-NeoIPCMetadataGeneratedKeys -Package $Reference
     $generatedKeys.RetiredRuleIds.UnionWith((Get-NeoIPCMetadataGeneratedKeys -Package $Difference).RetiredRuleIds)
+    $retiredRuleNames = $generatedKeys.RetiredRuleNames
+    function Test-NeoIPCRetiredRuleName($o) { $retiredRuleNames.Contains((ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$o['name']))) }
+    # The rule ids one side's action rows point at, ordinal like every UID match.
+    function Get-NeoIPCActionOwnerIdSet($Side) {
+        $s = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($a in @($Side['programRuleActions'])) {
+            if ($a -isnot [System.Collections.IDictionary]) { continue }
+            $pr = $a['programRule']
+            $rid = if ($pr -is [System.Collections.IDictionary]) { [string]$pr['id'] } else { [string]$pr }
+            if ($rid) { [void]$s.Add($rid) }
+        }
+        return ,$s
+    }
+    $refOwnerIds = Get-NeoIPCActionOwnerIdSet $Reference
+    $difOwnerIds = Get-NeoIPCActionOwnerIdSet $Difference
+    function Get-NeoIPCRetiredRuleShape($o, $OwnerIds, $DeployedUid) {
+        $condition = ([string]$o['condition']).Trim()
+        if ($condition -ieq 'false' -and $condition -cne 'false') { return 'misspelled' }
+        if ($condition -ceq 'false') {
+            # The inert write is a write ON the deployed rule: under an id that differs from it other than in
+            # case the package would build and fail only at deployment, as E4057 refusing the retired name a
+            # second time; the hook's UID comparison ignores case, so it is this ordinal comparison — the read's
+            # and this classifier's — that refuses a case variant of the deployed UID. A retired name with no
+            # deployed UID recorded can carry no inert write either: the read throws on it, and here the row
+            # classifies miswritten, so the pair surfaces as a difference instead of a silent hold-out.
+            if (-not $DeployedUid -or ([string]$o['id']) -cne $DeployedUid) { return 'miswritten' }
+            # The inert write carries no listed action, and no action row on its side names the rule under this
+            # id. Any survivor leaves the side miswritten.
+            if ((Get-NeoIPCDeployRefIdList $o['programRuleActions']).Count -eq 0 -and -not $OwnerIds.Contains([string]$o['id'])) { return 'inert' }
+            return 'miswritten'
+        }
+        'active'
+    }
+    function Add-NeoIPCRetiredRule([System.Collections.IDictionary]$Into, $o, $OwnerIds) {
+        $n = (ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$o['name']))
+        # Two rows of the name are no retirement state the comparator could classify; the directory read already
+        # refuses them, and a JSON side must not silently drop one row into a name-keyed slot.
+        if ($Into.Contains($n)) { throw "The compared package carries two program rule rows of the retired name '$([string]$o['name'])'; a retirement is one row — refuse the package and fix it." }
+        $Into[$n] = [pscustomobject]@{ Shape = (Get-NeoIPCRetiredRuleShape $o $OwnerIds $script:NeoIPCMetadataRetiredRuleUids[$n]); Id = [string]$o['id']; Object = (Remove-NeoIPCMetadataNoise -Object $o) }
+    }
+    # Each side's retired-rule shapes, keyed by slot-normalized name (never by id: an id drift is a finding),
+    # classified BEFORE the type loop because a side's inertness depends on its own action rows.
+    $refRetired = @{}
+    $difRetired = @{}
+    foreach ($o in @($Reference['programRules'])) {
+        if ($o -is [System.Collections.IDictionary] -and [string]$o['name'] -and (Test-NeoIPCRetiredRuleName $o)) { Add-NeoIPCRetiredRule $refRetired $o $refOwnerIds }
+    }
+    foreach ($o in @($Difference['programRules'])) {
+        if ($o -is [System.Collections.IDictionary] -and [string]$o['name'] -and (Test-NeoIPCRetiredRuleName $o)) { Add-NeoIPCRetiredRule $difRetired $o $difOwnerIds }
+    }
+    # The ids of the sides' retired owners carried ACTIVE: actions shed the id compare only under such an owner —
+    # the export carries those actions, the retirement exists to delete them. Actions beside an inert, misspelled
+    # or miswritten row, naming a drifted row or surviving with no owner row at all, stay in the compare, where
+    # the opposite side reports the half-done inerting.
+    $refActiveRetiredIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    $difActiveRetiredIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($e in $refRetired.Values) { if ($e.Shape -eq 'active') { [void]$refActiveRetiredIds.Add($e.Id) } }
+    foreach ($e in $difRetired.Values) { if ($e.Shape -eq 'active') { [void]$difActiveRetiredIds.Add($e.Id) } }
     foreach ($type in $types) {
         if (-not $script:NeoIPCMetadataTypeMaps.Contains($type)) { continue }                  # out-of-scope top-level key
         if ($script:NeoIPCMetadataTypeMaps[$type].Nesting -eq 'NestedOnly') { continue }        # compared via its parent
@@ -1060,14 +1151,26 @@ function Compare-NeoIPCMetadataCore {
         foreach ($o in @($Reference[$type])) {
             if ($o -isnot [System.Collections.IDictionary] -or $script:NeoIPCMetadataDefaultUids -contains [string]$o['id']) { continue }
             if (Test-NeoIPCMetadataDomainExcluded -Type $type -Object $o -DomainSetIds $domainSetIds) { continue }
-            if (Test-NeoIPCMetadataGeneratedExcluded -Type $type -Object $o -GeneratedKeys $generatedKeys) { continue }
+            if ($type -eq 'programRules' -and (Test-NeoIPCRetiredRuleName $o)) { continue }     # judged by name, collected before the loop
+            if ($type -eq 'programRuleActions') {
+                $pr = $o['programRule']
+                $rid = if ($pr -is [System.Collections.IDictionary]) { [string]$pr['id'] } else { [string]$pr }
+                if ($generatedKeys.RetiredRuleIds.Contains($rid) -and $refActiveRetiredIds.Contains($rid)) { continue }
+            }
+            elseif (Test-NeoIPCMetadataGeneratedExcluded -Type $type -Object $o -GeneratedKeys $generatedKeys) { continue }
             $refById[[string]$o['id']] = (Remove-NeoIPCMetadataNoise -Object $o)
         }
         $difById = @{}
         foreach ($o in @($Difference[$type])) {
             if ($o -isnot [System.Collections.IDictionary] -or $script:NeoIPCMetadataDefaultUids -contains [string]$o['id']) { continue }
             if (Test-NeoIPCMetadataDomainExcluded -Type $type -Object $o -DomainSetIds $domainSetIds) { continue }
-            if (Test-NeoIPCMetadataGeneratedExcluded -Type $type -Object $o -GeneratedKeys $generatedKeys) { continue }
+            if ($type -eq 'programRules' -and (Test-NeoIPCRetiredRuleName $o)) { continue }     # judged by name, collected before the loop
+            if ($type -eq 'programRuleActions') {
+                $pr = $o['programRule']
+                $rid = if ($pr -is [System.Collections.IDictionary]) { [string]$pr['id'] } else { [string]$pr }
+                if ($generatedKeys.RetiredRuleIds.Contains($rid) -and $difActiveRetiredIds.Contains($rid)) { continue }
+            }
+            elseif (Test-NeoIPCMetadataGeneratedExcluded -Type $type -Object $o -GeneratedKeys $generatedKeys) { continue }
             $difById[[string]$o['id']] = (Remove-NeoIPCMetadataNoise -Object $o)
         }
         foreach ($id in $refById.Keys) { if (-not $difById.ContainsKey($id)) { $diffs.Add([pscustomobject]@{ Type = $type; Id = $id; Kind = 'Removed' }) } }
@@ -1076,7 +1179,30 @@ function Compare-NeoIPCMetadataCore {
             if (-not $difById.ContainsKey($id)) { continue }
             $a = (ConvertTo-NeoIPCMetadataCanonical $refById[$id]) | ConvertTo-Json -Compress -Depth 40
             $b = (ConvertTo-NeoIPCMetadataCanonical $difById[$id]) | ConvertTo-Json -Compress -Depth 40
-            if ($a -ne $b) { $diffs.Add([pscustomobject]@{ Type = $type; Id = $id; Kind = 'Changed'; Reference = $a; Difference = $b }) }
+            # Case-SENSITIVE, matching the ordinal keying of the canonicalization: metadata values are case-
+            # sensitive (a UID or a condition 'false' is not 'False'), so a case-only drift is a change, not noise.
+            if ($a -cne $b) { $diffs.Add([pscustomobject]@{ Type = $type; Id = $id; Kind = 'Changed'; Reference = $a; Difference = $b }) }
+        }
+        if ($type -eq 'programRules') {
+            foreach ($n in @($refRetired.Keys + $difRetired.Keys) | Select-Object -Unique) {
+                $r = $refRetired[$n]
+                $d = $difRetired[$n]
+                # rule 1: an ACTIVE copy holds the name out only against its legitimate opposite — the other side
+                # inert (the shipped retirement write) or absent (the step before it). Opposite a misspelled or
+                # miswritten row nothing is held out: the pair is no asymmetry this retirement ever forms — an id
+                # differing other than in case fails the whole deployment as E4057, the deployed id itself would
+                # rewrite the live rule in place, and a case variant of the deployed UID is refused by the read
+                # and classified miswritten here, the hook alone not catching it.
+                if (($r -and $r.Shape -eq 'active') -and (-not $d -or $d.Shape -eq 'inert')) { continue }
+                if (($d -and $d.Shape -eq 'active') -and (-not $r -or $r.Shape -eq 'inert')) { continue }
+                if (-not $r) { $diffs.Add([pscustomobject]@{ Type = 'programRules'; Id = $d.Id; Kind = 'Added' }); continue }
+                if (-not $d) { $diffs.Add([pscustomobject]@{ Type = 'programRules'; Id = $r.Id; Kind = 'Removed' }); continue }
+                $a = (ConvertTo-NeoIPCMetadataCanonical $r.Object) | ConvertTo-Json -Compress -Depth 40
+                $b = (ConvertTo-NeoIPCMetadataCanonical $d.Object) | ConvertTo-Json -Compress -Depth 40
+                # Case-sensitive here as in the id-matched compare above — it is what tells the inert write's 'false'
+                # from a side that came back 'False'.
+                if ($a -cne $b) { $diffs.Add([pscustomobject]@{ Type = 'programRules'; Id = $r.Id; Kind = 'Changed'; Reference = $a; Difference = $b }) }
+            }
         }
     }
     return $diffs
