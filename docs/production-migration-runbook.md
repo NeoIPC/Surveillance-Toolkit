@@ -63,10 +63,10 @@ assertions.
 
 In the maintenance window, after the backup and rehearsal of step 2 and before the deployment of step 4: correct or
 remove every value step 1 recorded a decision for. Then re-run the audit of step 1. It must find no unresolved value,
-and the values carrying the codes of list 1 must stand at the counts step 1 recorded — those stay resolvable until
-the deployment renames their option's code and step 5 rewrites them, so any difference from the recorded counts means
-something changed outside the runbook. A value whose decision is not recorded yet stops the deployment, to be
-corrected or removed on a recorded decision like any other.
+and must record the values carrying the codes of list 1 with their counts — entry runs until the forms close for the
+window and those codes stay recordable until the deployment renames them, so the counts may have grown since step 1,
+and step 5 rewrites every value that then still carries an old code. A value whose decision is not recorded yet stops
+the deployment, to be corrected or removed on a recorded decision like any other.
 
 ## Step 4 — Deploy, with the delete-list
 
