@@ -22,6 +22,7 @@ format:
     # move to a tagging-capable class.
     pdf-standard: [a-4]
     mainfont: "Noto Sans"
+    sansfont: "Noto Sans"
     monofont: "Noto Sans"
     fontsize: 10pt
     papersize: a4paper
