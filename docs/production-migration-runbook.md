@@ -43,10 +43,12 @@ fails on any row. Record separately, with counts, the values carrying:
 A value can carry a code of list 1 only if it was entered before the deployment renames its option's code; it
 resolves until then, and step 4 rewrites it. A value can carry an option of list 2 only if it was entered while a set
 listed the option, which no committed export records, and the anti-join fails on it: **list 2 stops the migration**
-until the maintainer has decided each such value — the value is corrected or removed — and the migration proceeds only
-once none is left; the five options are then deleted within the migration (step 5.4). Any other unresolved value stops
-it the same way. The same anti-join runs again after the data fix of step 4 and must return zero unresolved rows; it
-fails loudly on any row, both times.
+until the maintainer has decided each such value — the value is corrected or removed. This audit reads only: the
+decisions are recorded, and the corrections run in the maintenance window after the backup and rehearsal of step 2, so
+the backup still holds the original values and the rehearsal carries the corrections beside the data fix of step 4.
+The migration proceeds only once none is left; the five options are then deleted within the migration (step 5.4).
+Any other unresolved value stops it the same way. The same anti-join runs again after the data fix of step 4 and must
+return zero unresolved rows; it fails loudly on any row, both times.
 
 ## Step 2 — Backup and rehearsal
 
@@ -65,10 +67,13 @@ In the maintenance window, the dry run's plan, hazards and live-only objects dec
    it. The dry run's plan therefore lists the rule as **changed**, not among the objects present only on the
    instance. Its deletion is **not** in this deployment; it goes in the later one of step 6, once clients have
    synchronized.
-2. **Other objects present only on the instance** go on `-Delete` per type — those not in a still-generated family,
-   and only where the deployment can delete the type: `Deploy-NeoIPCMetadata`'s `-Delete` states the types it
-   accepts, and refuses any other before its first write. Objects of a refused type are deleted outside the
-   deployment, once nothing refers to them.
+ 2. **Other objects present only on the instance** go on `-Delete` per type — those not in a still-generated family,
+    and only where the deployment can delete the type: `Deploy-NeoIPCMetadata`'s `-Delete` states the types it
+    accepts, and refuses any other before its first write. The deployment lists these objects by type and count, not
+    by ownership, so name in `-Delete` only objects confirmed one by one as seed-lineage objects this release
+    supersedes: absence from the package is not in itself authority to delete, and an object whose supersession is
+    not established stays on the instance. Objects of a refused type are deleted outside the deployment on the same
+    confirmation, once nothing refers to them.
 3. **`OptionNameChange` hazards** are acknowledged only after each listed option is known to keep its meaning under
    its new name — the comparison is against **the package actually deployed**, code by code, checking that each
    renamed option is the same substance or taxon under its new display name (expect the bracketed concept type, rank
@@ -87,10 +92,12 @@ In the maintenance window, the dry run's plan, hazards and live-only objects dec
     properties, which these strings never had; read the plan's `optionGroups changed` count against the package,
     confirm no other option group on the instance already carries either new name, and read the
     `DroppedTranslations` list against this expectation.
-6. **The list's moving of option `J01CR03` into the `Watch` group likewise carries no hazard line**: the hazard
-   table knows renames of *options*, not changes of a group's membership, so the option group that adds
-   `J01CR03` to `Watch` deploys as an ordinary changed write. Read its group's plan entry against the package;
-   recorded `J01CR03` values reclassify to `Watch` in the antibiotic tables from the deployment on.
+ 6. **The list's moving of option `J01CR03` into the `Watch` group likewise carries no hazard line**: the hazard
+    table knows renames of *options*, not changes of a group's membership, so the option group that adds
+    `J01CR03` to `Watch` deploys as an ordinary changed write. The plan counts option groups by type and names none,
+    so verify the membership change by comparing the instance's live `Watch` group with the package's directly,
+    beside the live export check of step 5.2; recorded `J01CR03` values reclassify to `Watch` in the antibiotic
+    tables from the deployment on.
 
 ## Step 4 — Rewrite the four antibiotic codes in the collected data
 
