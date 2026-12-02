@@ -46,7 +46,7 @@ listed the option, which no committed export records, and the anti-join fails on
 until the maintainer has decided each such value — the value is corrected or removed. This audit reads only: the
 decisions are recorded, and the corrections run in the maintenance window after the backup and rehearsal of step 2, so
 the backup still holds the original values and the rehearsal carries the corrections beside the data fix of step 4.
-The migration proceeds only once none is left; the five options are then deleted within the migration (step 5.4).
+The migration proceeds only once none is left; the five options are then deleted within the migration (step 5.3).
 Any other unresolved value stops it the same way. The same anti-join runs again after the data fix of step 4 and must
 return zero unresolved rows; it fails loudly on any row, both times.
 
@@ -96,7 +96,7 @@ In the maintenance window, the dry run's plan, hazards and live-only objects dec
     table knows renames of *options*, not changes of a group's membership, so the option group that adds
     `J01CR03` to `Watch` deploys as an ordinary changed write. The plan counts option groups by type and names none,
     so verify the membership change by comparing the instance's live `Watch` group with the package's directly,
-    beside the live export check of step 5.2; recorded `J01CR03` values reclassify to `Watch` in the antibiotic
+    beside the live export check of step 5.4; recorded `J01CR03` values reclassify to `Watch` in the antibiotic
     tables from the deployment on.
 
 ## Step 4 — Rewrite the four antibiotic codes in the collected data
@@ -119,15 +119,20 @@ under-counting antibiotic exposure at every level. Finish with the anti-join of 
 ## Step 5 — Verify and reopen
 
 1. The deployment summary's verification, and the forms in the data-entry app.
-2. A fresh production export equals the to-be directory, modulo the still-generated families.
-3. **The deployed HAP definition gains the `NEOIPC_HAP_IT_RATIO` criterion**: the deployed canonical definition is
+2. **The deployed HAP definition gains the `NEOIPC_HAP_IT_RATIO` criterion**: the deployed canonical definition is
    ≥4 of 9 criteria, matching the protocol. That is the fix the open bug report on the pneumonia form asks for: close
    that report, and the other data-entry bug reports whose canonical fixes this package carries, each against its own
    deployed state.
-4. **Delete the five options no set lists** — `Doxycilin`, `Metacylin`, `Piperacillin`, `AEN` and `ACI` — outside
+3. **Delete the five options no set lists** — `Doxycilin`, `Metacylin`, `Piperacillin`, `AEN` and `ACI` — outside
    any deployment, since the deployment refuses single options in `-Delete`. Step 1's list 2 being empty is the
    precondition: this runs only after the last value that carried one of them has been decided on, and corrected or
    removed.
+4. **After item 3, read a fresh production export against the released package** in the sense the deployment uses
+   to prove its result — the properties and nested fields the type maps describe, under the normalizations of
+   [metadata-deployment.md §2.10](metadata-deployment.md#210-what-reads-back-differently), not literal equality —
+   and read the still-generated families against what the generators build for the list. Instance-owned state is
+   not in the package and is no difference against it: properties the deployment preserved across writes, and the
+   objects retained under step 3.2, are confirmed one by one against the dry run, before the forms reopen for entry.
 
 ## Step 6 — Later deployments
 
