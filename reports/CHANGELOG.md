@@ -82,6 +82,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   stream instead of the console. A build that fails now gives its reason on the error stream,
   quiet or not: each error the build collects, once, and the failed status with it.
 
+### Fixed
+
+- The reports' titles, headings, and other sans-serif text are now set in Noto Sans, so that they
+  render in Greek and Cyrillic: the reports configured no sans-serif font of their own, where the
+  default Latin Modern Sans printed neither script in the reports' PDFs, and the missing glyph
+  failed the PDF/A-4 conformance the reports declare.
+
 ## [0.3.0-alpha] - 2026-10-09
 
 ### Added

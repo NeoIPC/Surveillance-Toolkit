@@ -53,6 +53,7 @@ format:
           cairo_pdf:
             family: "Noto Sans"
     mainfont: "EB Garamond"
+    sansfont: "Noto Sans"
     monofont: "EB Garamond"
     fontsize: 10pt
     classoption: [footsepline=true, plainfootsepline=true]
