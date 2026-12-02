@@ -13,7 +13,7 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
-## [0.3.0-alpha] - 2026-11-30
+## [0.3.0-alpha] - 2026-12-03
 
 ### Changed
 
