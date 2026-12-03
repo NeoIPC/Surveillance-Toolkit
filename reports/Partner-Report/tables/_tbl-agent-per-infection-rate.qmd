@@ -35,9 +35,10 @@ include_localised("_methods-agent-per-infection.Rmd")
 # released classification, or the full ontology when the parameter asks for
 # it. A neoipcr that predates the classification engine carries no ontology
 # version, and the groups version is all there is to show.
-# NEOIPC-COMPAT(infectious-agent-engine): remove the fallback once
-# reports/compatibility.yml lists v0.0.0.9009 or later as tested and minimum
-# together; see the marker of the same scope in `_setup.qmd`.
+# NEOIPC-PERMANENT(dataset-format): never drop this fallback. A stored
+# dataset outlives every release, and without the fallback this report would
+# not render a dataset saved before the engine arrived when the ontology is
+# asked for; see the marker of the same scope in `_setup.qmd`.
 ia_slot <- if (identical(infectious_agent_rows, "ontology"))
   "infectious_agent_detection_rate_per_agent_ontology_table" else
   "infectious_agent_detection_rate_per_agent_table"
@@ -53,6 +54,29 @@ if (is.null(tbl_data)) {
 # chunk's own code, and the caption reads it.
 ia_engine <- "node_id" %in% names(tbl_data)
 ia_groups <- identical(ia_slot, "infectious_agent_detection_rate_per_agent_table")
+
+# The infection-type columns beside the department's own share. Each row's
+# own share among the confirmed infections of that type is what the Partner
+# Report shows; the denominators themselves are not printed. These stand in
+# this chunk because the option deciding the landscape page reads them, and
+# knitr evaluates a `!expr` chunk option before the chunk's own code.
+ia_type_headers <- c(
+  bsi = sR$primary_sepsis_bsi_sc,
+  hap = sR$pneumonia_sc,
+  nec = sR$necrotizing_enterocolitis_sc,
+  ssi = sR$ssi_sc)
+ia_types <- if (ia_engine)
+  ia_type_headers[paste0("pooled_", names(ia_type_headers), "_own") %in%
+                     names(tbl_data)] else
+    character(0)
+
+# With the type columns the table stands wider than the portrait page: the
+# PDF takes it on a landscape page of its own, HTML keeps the page as it is.
+# The table itself prints only where the department has rows, the guard the
+# table chunk reads for itself; without this last condition the no-data
+# table would take a landscape page of its own.
+ia_landscape <- knitr::is_latex_output() && length(ia_types) > 0 &&
+  !is.null(tbl_data) && sum(tbl_data$n_own, na.rm = TRUE) > 0
 ```
 
 ```{r}
@@ -60,6 +84,7 @@ ia_groups <- identical(ia_slot, "infectious_agent_detection_rate_per_agent_table
 #| label: tbl-agent-per-infection-rate
 #| tbl-cap: !expr 'if (ia_engine) sR$`tbl-agent-per-infection-rate`$tbl_cap_engine else sR$`tbl-agent-per-infection-rate`$`tbl-cap`'
 #| tbl-cap-location: top
+#| landscape: !expr 'ia_landscape'
 
 check_outlier_interpretation <- FALSE
 
@@ -82,19 +107,6 @@ if (!is.null(tbl_data) &&
   # Reset to the default CI pattern in case an earlier sibling table mutated
   # the shared `ci_pattern` to inline.
   ci_pattern <- ci_pattern_default
-
-  # The infection-type columns beside the pooled share. Each row's own share
-  # among the confirmed infections of that type is what the Partner Report
-  # shows; the denominators themselves are not printed.
-  ia_type_headers <- c(
-    bsi = sR$primary_sepsis_bsi_sc,
-    hap = sR$pneumonia_sc,
-    nec = sR$necrotizing_enterocolitis_sc,
-    ssi = sR$ssi_sc)
-  ia_types <- if (ia_engine)
-    ia_type_headers[paste0("pooled_", names(ia_type_headers), "_own") %in%
-                     names(tbl_data)] else
-    character(0)
 
   tbl <- tbl_data |>
     # NEOIPC-PERMANENT(dataset-format): see `_tbl-abr-infection-rate.qmd`.
@@ -309,17 +321,31 @@ if (!is.null(tbl_data) &&
   ia_type_w <- if (length(ia_types) > 0) 8 else 0
   ia_stub_w <- max(cw$stub - length(ia_types) * ia_type_w, 22)
 
+  # The widths of the other columns together with the type columns stand
+  # past 100 per cent, so the table runs over its text block in any
+  # orientation; on the landscape page they are scaled to fill its text
+  # width.
+  ia_w <- if (!ia_landscape) {
+    1
+  } else if (has_reference) {
+    ia_landscape_scale(ia_stub_w, cw$n, cw$rate, cw$pooled, 3 * cw$q,
+                       length(ia_types) * ia_type_w)
+  } else {
+    ia_landscape_scale(ia_stub_w, cw$n, cw$rate,
+                       length(ia_types) * ia_type_w)
+  }
+
   if (has_reference) {
     tbl <- tbl |>
       cols_width(
-        stub() ~ pct(ia_stub_w),
-        sR$table_headers$count ~ pct(cw$n),
-        sR$table_headers$rate ~ pct(cw$rate),
-        sR$table_headers$pooled ~ pct(cw$pooled),
-        sR$table_headers$q1 ~ pct(cw$q),
-        sR$table_headers$q2 ~ pct(cw$q),
-        sR$table_headers$q3 ~ pct(cw$q),
-        tidyselect::any_of(unname(ia_types)) ~ pct(ia_type_w)
+        stub() ~ pct(ia_stub_w * ia_w),
+        sR$table_headers$count ~ pct(cw$n * ia_w),
+        sR$table_headers$rate ~ pct(cw$rate * ia_w),
+        sR$table_headers$pooled ~ pct(cw$pooled * ia_w),
+        sR$table_headers$q1 ~ pct(cw$q * ia_w),
+        sR$table_headers$q2 ~ pct(cw$q * ia_w),
+        sR$table_headers$q3 ~ pct(cw$q * ia_w),
+        tidyselect::any_of(unname(ia_types)) ~ pct(ia_type_w * ia_w)
       ) |>
       tab_spanner(
         label = sR$own_data_label,
@@ -357,10 +383,10 @@ if (!is.null(tbl_data) &&
   } else {
     tbl <- tbl |>
       cols_width(
-        stub() ~ pct(ia_stub_w),
-        sR$table_headers$count ~ pct(cw$n),
-        sR$table_headers$rate ~ pct(cw$rate),
-        tidyselect::any_of(unname(ia_types)) ~ pct(ia_type_w)
+        stub() ~ pct(ia_stub_w * ia_w),
+        sR$table_headers$count ~ pct(cw$n * ia_w),
+        sR$table_headers$rate ~ pct(cw$rate * ia_w),
+        tidyselect::any_of(unname(ia_types)) ~ pct(ia_type_w * ia_w)
       ) |>
       tab_spanner(
         label = sR$`tbl-agent-per-infection-rate`$rate_name,

@@ -38,9 +38,10 @@ include_localised("_methods-secondary-bsi.Rmd")
 # The engine stores the share of each type's infections that were followed up
 # for a secondary BSI beside the rate; a table from before it stores none. The
 # share's own column stands in both blocks when the engine gave it.
-# NEOIPC-COMPAT(infectious-agent-engine): remove the fallback once
-# reports/compatibility.yml lists v0.0.0.9009 or later as tested and minimum
-# together; see the marker of the same scope in `_setup.qmd`.
+# NEOIPC-PERMANENT(dataset-format): never drop this check. A stored dataset
+# outlives every release, and without the check a table without the share
+# column would no longer lay out; see the marker of the same scope in
+# `_setup.qmd`.
 sec_bsi <- benchmark_data$secondary_bsi_rate_table
 sec_followup <- !is.null(sec_bsi) &&
   "followup_pooled_own" %in% names(sec_bsi)

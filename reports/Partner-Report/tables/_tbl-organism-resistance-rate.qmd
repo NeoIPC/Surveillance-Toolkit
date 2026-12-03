@@ -40,9 +40,9 @@ include_localised("_methods-organism-resistance.Rmd")
 # table; see the marker of the same scope there. The engine's resistance
 # table is named for the infectious agents on its rows; a join from a neoipcr
 # that predates the engine still hands the table over under the older name.
-# NEOIPC-COMPAT(infectious-agent-engine): remove the older-name fallback once
-# reports/compatibility.yml lists v0.0.0.9009 or later as tested and minimum
-# together.
+# NEOIPC-PERMANENT(dataset-format): never drop this older-name fallback. A
+# stored dataset outlives every release, and without it a dataset holding the
+# resistance table under the older name would render no resistance table.
 ia_slot <- if (identical(infectious_agent_rows, "ontology"))
   "infectious_agent_resistance_rate_ontology_table" else
   "infectious_agent_resistance_rate_table"

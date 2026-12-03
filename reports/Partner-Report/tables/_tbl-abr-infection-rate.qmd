@@ -40,9 +40,10 @@ check_outlier_interpretation <- FALSE
 
 # The version of the table the report renders, as for the infectious-agent
 # table; see the marker of the same scope there.
-# NEOIPC-COMPAT(infectious-agent-engine): remove the fallback once
-# reports/compatibility.yml lists v0.0.0.9009 or later as tested and minimum
-# together.
+# NEOIPC-PERMANENT(dataset-format): never drop this fallback. A stored
+# dataset outlives every release, and this report renders a dataset saved
+# before the engine arrived no matter how far compatibility moves on; without
+# the fallback, such a dataset no longer renders.
 ia_slot <- if (identical(infectious_agent_rows, "ontology"))
   "abr_infection_rate_ontology_table" else "abr_infection_rate_table"
 tbl_data <- benchmark_data[[ia_slot]]

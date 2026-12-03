@@ -1640,9 +1640,11 @@ if (!is.null(params$partnerDataFile)) {
 # `_tbl-organism-resistance-rate.qmd`, and
 # `_tbl-agent-per-infection-rate.qmd`, the detection marker that of
 # `_tbl-infectious-agent-detection-rate.qmd`.
-# NEOIPC-COMPAT(infectious-agent-engine): remove the earlier-wording branch
-# of these checks together with the fallbacks they mirror, under the
-# condition stated at `_tbl-abr-infection-rate.qmd`.
+# NEOIPC-PERMANENT(dataset-format): never drop the earlier-wording branch of
+# these checks, nor the fallbacks they mirror, whatever the compatibility
+# list says: a stored dataset outlives every release, and without them the
+# report would no longer render a dataset saved before the engine arrived.
+# Reasoned at `_tbl-abr-infection-rate.qmd`.
 abr_rate_engine <- ia_engine_table(
   benchmark_data,
   c(if (identical(infectious_agent_rows, "ontology"))
@@ -1678,8 +1680,10 @@ abr_table_contrast <- table_note(
 # The introduction and closing sentences of the resistance table speak of the
 # measure that table computes, so they wait for the resistance table's check
 # alone.
-# NEOIPC-COMPAT(infectious-agent-engine): see the marker above the shape
-# checks; these two selections are earlier-wording branches of that one too.
+# NEOIPC-PERMANENT(dataset-format): never drop these earlier-wording
+# selections, whatever the compatibility list says: a stored dataset outlives
+# every release, and without them the report would describe an older dataset's
+# measures in the engine's words. Reasoned at `_tbl-abr-infection-rate.qmd`.
 organism_resistance_intro <- if (organism_rate_engine)
   sR$`tbl-organism-resistance-rate`$intro_engine else
   sR$`tbl-organism-resistance-rate`$intro
@@ -1709,9 +1713,11 @@ metric_classify_args <- list(
 # table in `metric_labels` and passed to `group_outliers()` by the tables that
 # have them. A table without `node_id` predates the classification engine and
 # is keyed by its row label, as it always was.
-# NEOIPC-COMPAT(infectious-agent-engine): remove the label-keyed branch once
-# reports/compatibility.yml lists v0.0.0.9009 or later as tested and minimum
-# together; see the marker of the same scope in extract_counts().
+# NEOIPC-PERMANENT(dataset-format): never drop the label-keyed branch,
+# whatever the compatibility list says: a stored dataset outlives every
+# release, and without this branch the outlier texts would misname or drop
+# the rows of a dataset saved before the engine arrived. Reasoned at
+# `_tbl-abr-infection-rate.qmd`.
 ia_identity_tables <- c("infectious_agent_detection_rate_per_agent_table",
                         "infectious_agent_detection_rate_per_agent_ontology_table",
                         "abr_infection_rate_table",
@@ -1776,9 +1782,11 @@ extract_counts <- function(bm, suffix) {
     n_severe_infections = pull_filtered(
       bm$incidence_density_rate_table, "inf", "si", "n"),
     # The engine's Total row is keyed by its identity, not its printed label.
-    # NEOIPC-COMPAT(infectious-agent-engine): remove the label branch once
-    # reports/compatibility.yml lists v0.0.0.9009 or later as tested and
-    # minimum together; see the marker of the same scope in the classify chunk.
+    # NEOIPC-PERMANENT(dataset-format): never drop the label branch, whatever
+    # the compatibility list says: a stored dataset outlives every release,
+    # and without this branch the count of infectious agents could not be
+    # read off a dataset saved before the engine arrived. Reasoned at
+    # `_tbl-abr-infection-rate.qmd`.
     n_infectious_agents = if (is.data.frame(
         bm$infectious_agent_detection_rate_per_agent_table) &&
         "node_id" %in% names(bm$infectious_agent_detection_rate_per_agent_table)) {
@@ -1795,10 +1803,11 @@ extract_counts <- function(bm, suffix) {
     # table carries no total row — its rows are the infection types with a
     # testing denominator — and the engine's own Total row of the per-agent
     # table counts the confirmed infections, the denominator its shares use.
-    # NEOIPC-COMPAT(infectious-agent-engine): remove the per-infection-type
-    # branch once reports/compatibility.yml lists v0.0.0.9009 or later as
-    # tested and minimum together; see the marker of the same scope in the
-    # classify chunk.
+    # NEOIPC-PERMANENT(dataset-format): never drop the per-infection-type
+    # branch, whatever the compatibility list says: a stored dataset outlives
+    # every release, and without this branch the count of infections with a
+    # detected infectious agent could not be read off a dataset saved before
+    # the engine arrived. Reasoned at `_tbl-abr-infection-rate.qmd`.
     n_infections_with_agent = if (is.data.frame(
         bm$infectious_agent_detection_rate_per_agent_table) &&
         "node_id" %in% names(bm$infectious_agent_detection_rate_per_agent_table)) {

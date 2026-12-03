@@ -35,6 +35,41 @@ fixture_agent_per_infection_groups <- function() {
                        NA_integer_, NA_integer_, NA_integer_))
 }
 
+# The same groups table with the infection-type columns the engine's
+# reference join carries beside the pooled share: the department's share of
+# each type's confirmed infections, `NA` on the rows no type reaches.
+fixture_agent_per_infection_typed <- function() {
+  fixture_agent_per_infection_groups() |>
+    dplyr::mutate(
+      pooled_bsi = c(200, 100, 150, 100, 100, NA_real_, NA_real_),
+      pooled_hap = c(100, 50, 100, 50, 60, NA_real_, NA_real_),
+      pooled_nec = c(0, 0, 0, 0, 0, NA_real_, NA_real_),
+      pooled_ssi = c(75, 60, 80, 50, 50, NA_real_, NA_real_))
+}
+
+# The per-agent table as the Partner Report's join hands it over when the
+# benchmark join was refused: the department's own measures and infection-
+# type shares, no reference columns left, and the rows the table prints on.
+fixture_agent_per_infection_typed_own <- function() {
+  tibble::tribble(
+    ~level, ~rank, ~node_id, ~parent_id, ~group,
+    0L, NA_character_, NA_character_, NA_character_, "Total",
+    1L, NA_character_, "bacteria", NA_character_, "Bacteria",
+    2L, NA_character_, "enterobacterales", "bacteria",
+    "Enterobacterales") |>
+    dplyr::mutate(
+      n_own = c(8L, 6L, 3L),
+      total_own = c(50L, 40L, 18L),
+      n_total_only_own = c(1L, NA_integer_, NA_integer_),
+      pooled_own = c(20.0, 24.0, 15.0),
+      ci_lower_own = c(10.2, 12.0, 5.1),
+      ci_upper_own = c(37.8, 45.1, 42.9),
+      pooled_bsi_own = c(30.0, 40.0, 20.0),
+      pooled_hap_own = c(10.0, 12.0, 8.0),
+      pooled_nec_own = c(0.0, 0.0, 0.0),
+      pooled_ssi_own = c(15.0, 18.0, 12.0))
+}
+
 # The same table over the full ontology: the domain row, an LPSN genus, the
 # ontology's own group under it, a species, the residual rows of the genus
 # and of that group — a group within the genus, not above it — a virus

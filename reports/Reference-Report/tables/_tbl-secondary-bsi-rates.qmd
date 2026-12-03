@@ -20,9 +20,10 @@ include_localised("_methods-secondary-bsi.Rmd")
 # for a secondary BSI beside the rate, with the departments' quartiles of
 # their shares; a table from before it stores none. The table prints the
 # share itself; the quartiles of the share have no column of their own.
-# NEOIPC-COMPAT(infectious-agent-engine): remove the fallback once
-# reports/compatibility.yml lists v0.0.0.9009 or later as tested and minimum
-# together; see the marker of the same scope in `_setup.qmd`.
+# NEOIPC-PERMANENT(dataset-format): never drop this check. A stored dataset
+# outlives every release, and without the check a table without the share
+# column would no longer lay out; see the marker of the same scope in
+# `_setup.qmd`.
 tbl_data <- reference_data$secondary_bsi_rate_table
 sec_followup <- "followup_pooled" %in% names(tbl_data)
 

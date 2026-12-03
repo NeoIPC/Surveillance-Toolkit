@@ -71,6 +71,7 @@ format:
       text: |
         \usepackage{float}
         \usepackage{placeins}
+        \usepackage{pdflscape}
         \floatplacement{figure}{H}
         \floatplacement{table}{H}
         \usepackage{graphicx}

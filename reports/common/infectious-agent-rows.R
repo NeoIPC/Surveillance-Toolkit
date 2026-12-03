@@ -146,6 +146,46 @@ ia_italic_ranks <- c(
   "Class", "Subclass", "Order", "Suborder", "Family", "Subfamily",
   "Genus", "Subgenus", "Species", "Subspecies", "Serotype", "Variety")
 
+# The per-infection-agent table beside its infection-type columns is wider
+# than the portrait page. In the PDF it takes a landscape page of its own,
+# where its column widths fill the landscape text width together instead of
+# running over the text block as their sum past 100 per cent does. Two parts
+# of this stand here: the factor scaling a wide table's column widths to that
+# width in the ratios the portrait page gave them, and the chunk hook placing
+# the rendered table in pdflscape's landscape environment, the package the
+# PDF preamble loads.
+ia_landscape_scale <- function(...) {
+  100 / sum(c(...))
+}
+
+# The wrap fences the rendered chunk between two raw LaTeX blocks, which
+# pandoc passes to the LaTeX writer alone and drops for HTML. It fires for
+# the chunk carrying the `landscape` option; the option's expression reads
+# the output format and the table's shape, so HTML and DOCX render the table
+# on the page as it is. A chunk whose own guard printed nothing hands empty
+# text, and wrapping that would stand an empty landscape page in the PDF.
+ia_landscape_wrap <- function(text, landscape) {
+  if (!isTRUE(landscape) || !nzchar(trimws(text)))
+    return(text)
+  paste0(
+    "\n\n```{=latex}\n\\begin{landscape}\n```\n\n", text,
+    "\n\n```{=latex}\n\\end{landscape}\n```\n\n")
+}
+
+# The wrap hangs off knitr's own `chunk` hook, which is the hook handed a
+# chunk's rendered text; a hook registered under the option's own name would
+# be called in knitr's before/after form, without that text. The attribute
+# marks the hook this file installed, so a second source of this file — the
+# test harness re-sources it — leaves the chain single rather than nesting
+# the wrap.
+ia_chunk_hook_base <- knitr::knit_hooks$get("chunk")
+ia_landscape_chunk_hook <- function(x, options) {
+  ia_landscape_wrap(ia_chunk_hook_base(x, options), options$landscape)
+}
+attr(ia_landscape_chunk_hook, "ia_landscape") <- TRUE
+if (!isTRUE(attr(knitr::knit_hooks$get("chunk"), "ia_landscape")))
+  knitr::knit_hooks$set(chunk = ia_landscape_chunk_hook)
+
 # The printed labels of the engine's deeper tree rows, with one en space
 # (U+2002) added per level before them. `gt::tab_stub_indent()` caps its
 # per-level indent at five levels, so a row of level 6 or deeper would

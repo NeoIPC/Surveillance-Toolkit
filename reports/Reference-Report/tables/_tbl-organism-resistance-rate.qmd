@@ -25,8 +25,10 @@ include_localised("_methods-organism-resistance.Rmd")
 # table is named for the infectious agents on its rows; a dataset saved
 # before the engine arrived carries it under the older name, and the older-
 # name fallbacks stand as long as such a dataset can be rendered.
-# NEOIPC-PERMANENT(dataset-format): never drop these fallbacks; a stored
-# dataset outlives every release.
+# NEOIPC-PERMANENT(dataset-format): never drop these fallbacks. A stored
+# dataset outlives every release, and without them a dataset holding the
+# resistance table under the older name would render no resistance table;
+# see the marker of the same scope in `_setup.qmd`.
 ia_slot <- if (identical(infectious_agent_rows, "ontology"))
   "infectious_agent_resistance_rate_ontology_table" else
   "infectious_agent_resistance_rate_table"
@@ -45,6 +47,11 @@ if (is.null(tbl_data)) {
 ia_engine <- !is.null(tbl_data) && "node_id" %in% names(tbl_data)
 ia_groups <- !identical(ia_slot, "infectious_agent_resistance_rate_ontology_table")
 
+if (!is.null(tbl_data) && nrow(tbl_data) > 0) {
+
+# Row styling: the engine styles by `rank` and the row identity; the older
+# table styled by `taxon`. These stand within the guard around the table: a
+# dataset holding none of the table's slots carries no rows to style.
 ia_node_id <- if (ia_engine) as.character(tbl_data$node_id) else character(0)
 ia_summary <- if (ia_engine) ia_summary_rows(tbl_data) else
   rep(FALSE, nrow(tbl_data))
@@ -60,8 +67,6 @@ ia_bold <- if (ia_engine) {
 ia_italic <- if (ia_engine)
   tbl_data$rank %in% ia_italic_ranks else
   tbl_data$taxon %in% c("species")
-
-if (!is.null(tbl_data) && nrow(tbl_data) > 0) {
 
 tbl <- tbl_data |>
   dplyr::select(-tidyselect::any_of(c(

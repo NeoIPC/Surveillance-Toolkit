@@ -46,22 +46,12 @@ if (is.null(tbl_data)) {
 # chunk's own code, and the caption reads it.
 ia_engine <- "node_id" %in% names(tbl_data)
 ia_groups <- identical(ia_slot, "infectious_agent_detection_rate_per_agent_table")
-```
-
-```{r}
-#| label: tbl-agent-per-infection-rate
-#| tbl-cap: !expr 'if (ia_engine) sR$`tbl-agent-per-infection-rate`$tbl_cap_engine else sR$`tbl-agent-per-infection-rate`$`tbl-cap`'
-#| tbl-cap-location: top
-
-cw <- compute_col_widths(tbl_data, stub_min = 34)
-
-# Reset to the default CI pattern in case an earlier sibling table mutated
-# the shared `ci_pattern` to inline.
-ci_pattern <- ci_pattern_default
 
 # The infection-type columns beside the pooled share: every reference
 # department's share among the confirmed infections of that type. The
-# denominators themselves are not printed.
+# denominators themselves are not printed. These stand in this chunk because
+# the option deciding the landscape page reads them, and knitr evaluates a
+# `!expr` chunk option before the chunk's own code.
 ia_type_headers <- c(
   bsi = sR$primary_sepsis_bsi_sc,
   hap = sR$pneumonia_sc,
@@ -71,6 +61,23 @@ ia_types <- if (ia_engine)
   ia_type_headers[paste0("pooled_", names(ia_type_headers)) %in%
                      names(tbl_data)] else
     character(0)
+
+# With the type columns the table stands wider than the portrait page: the
+# PDF takes it on a landscape page of its own, HTML keeps the page as it is.
+ia_landscape <- knitr::is_latex_output() && length(ia_types) > 0
+```
+
+```{r}
+#| label: tbl-agent-per-infection-rate
+#| tbl-cap: !expr 'if (ia_engine) sR$`tbl-agent-per-infection-rate`$tbl_cap_engine else sR$`tbl-agent-per-infection-rate`$`tbl-cap`'
+#| tbl-cap-location: top
+#| landscape: !expr 'ia_landscape'
+
+cw <- compute_col_widths(tbl_data, stub_min = 34)
+
+# Reset to the default CI pattern in case an earlier sibling table mutated
+# the shared `ci_pattern` to inline.
+ci_pattern <- ci_pattern_default
 
 tbl <- tbl_data |>
   dplyr::select(-tidyselect::any_of(".ontology_path")) |>
@@ -206,15 +213,23 @@ if ("q1_ci_lower" %in% colnames(gt_tbl$`_data`)) {
 ia_type_w <- if (length(ia_types) > 0) 8 else 0
 ia_stub_w <- max(cw$stub - length(ia_types) * ia_type_w, 24)
 
+# The widths of the other columns together with the type columns stand past
+# 100 per cent, so the table runs over its text block in any orientation; on
+# the landscape page they are scaled to fill its text width.
+ia_w <- if (ia_landscape)
+  ia_landscape_scale(ia_stub_w, cw$n, cw$pooled, 3 * cw$q,
+                     length(ia_types) * ia_type_w) else
+    1
+
 gt_tbl <- gt_tbl |>
   cols_width(
-    stub() ~ pct(ia_stub_w),
-    sR$table_headers$count ~ pct(cw$n),
-    sR$table_headers$pooled ~ pct(cw$pooled),
-    sR$table_headers$q1 ~ pct(cw$q),
-    sR$table_headers$q2 ~ pct(cw$q),
-    sR$table_headers$q3 ~ pct(cw$q),
-    tidyselect::any_of(unname(ia_types)) ~ pct(ia_type_w))
+    stub() ~ pct(ia_stub_w * ia_w),
+    sR$table_headers$count ~ pct(cw$n * ia_w),
+    sR$table_headers$pooled ~ pct(cw$pooled * ia_w),
+    sR$table_headers$q1 ~ pct(cw$q * ia_w),
+    sR$table_headers$q2 ~ pct(cw$q * ia_w),
+    sR$table_headers$q3 ~ pct(cw$q * ia_w),
+    tidyselect::any_of(unname(ia_types)) ~ pct(ia_type_w * ia_w))
 
 gt_tbl <- gt_tbl |>
   gt::tab_stub_indent(
