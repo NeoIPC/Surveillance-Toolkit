@@ -333,6 +333,9 @@ test_that("the Reference introduction states the denominators the data's tables 
     # The paragraph's other denominators stand on both shapes.
     expect_match(collapse_ws(engine_out), "per patient days")
     expect_match(collapse_ws(engine_out), "per patients")
+    # The engine's sentence names the testing measure by its engine name.
+    expect_match(collapse_ws(engine_out),
+                 "the positive share: the share of the tested infections")
     # The engine's sentence waits for both tables: where only the testing
     # table is the engine's, the ABR table still counts per detected
     # infections and the overview names that denominator.
@@ -367,6 +370,10 @@ test_that("the Partner testing-table introduction names the measures its table h
     # The cross-reference anchor stands in the engine's text too.
     expect_match(collapse_ws(engine_out), "@tbl-infectious-agent-detection-rate",
                  fixed = TRUE)
+    # The text promises no reference figures: the setup builds a benchmark
+    # from the department's own data alone, and the table then drops the
+    # reference's columns.
+    expect_no_match(collapse_ws(engine_out), "reference")
   })())
 })
 
@@ -386,6 +393,12 @@ test_that("the per-agent methods paragraph names the engine's row and Total deno
                    "other than Unidentifiable, Not listed, or a code the released list lacks")
       expect_match(collapse_ws(engine_out),
                    "every microbiologically confirmed infection")
+      # A row other than the Total is a share and cannot pass 100%; only
+      # the Total, agents per 100 confirmed infections, can.
+      expect_match(collapse_ws(engine_out),
+                   "Only the Total can exceed 100%, where infections are polymicrobial")
+      expect_no_match(collapse_ws(engine_out),
+                      "Values above 100% are expected")
       expect_no_match(collapse_ws(engine_out),
                       "relative to the number of infections in which any infectious agent")
     })())

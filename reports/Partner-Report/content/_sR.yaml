@@ -819,11 +819,11 @@ tbl-infectious-agent-detection-rate:
   intro_engine: >-
     @tbl-infectious-agent-detection-rate shows, for each infection type, the
     share of that type's infections that were tested and the positive share of
-    those tested infections whose test recorded at least one infectious agent,
-    beside the reference's own figures. Understanding these testing and
-    positivity patterns helps in developing targeted surveillance strategies,
-    appropriate empirical therapy guidelines, and infection prevention
-    protocols tailored to your department.
+    those tested infections whose test recorded at least one infectious agent.
+    Understanding these testing and positivity patterns helps in developing
+    targeted surveillance strategies, appropriate empirical therapy
+    guidelines, and infection prevention protocols tailored to your
+    department.
   n_footnote: "{column}: The aggregated number of infections with identified infectious agents in your department's infants."
   rate_footnote: "{column}: The Infectious Agent Detection Rate for your department (percentage of infections with identified agent)."
   n_footnote_engine: "{column}: The aggregated number of your department's infections of the type whose test recorded an infectious agent."

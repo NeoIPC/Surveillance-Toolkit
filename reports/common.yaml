@@ -677,11 +677,10 @@ methods:
     agents are found relative to the number of microbiologically confirmed
     infections with an infectious agent other than Unidentifiable, Not listed,
     or a code the released list lacks; the Total counts the infectious agents
-    in every microbiologically confirmed infection. Values above 100% are
-    expected and indicate polymicrobial infections. Diagnostic challenges
-    specific to neonates — including low blood volume reducing culture
-    sensitivity and elevated contamination risk — may influence detection
-    patterns.
+    in every microbiologically confirmed infection. Only the Total can exceed
+    100%, where infections are polymicrobial. Diagnostic challenges specific
+    to neonates — including low blood volume reducing culture sensitivity and
+    elevated contamination risk — may influence detection patterns.
   resistant_pathogens: >-
     This section reports the rate at which detected pathogens fall into specific
     resistance categories. An empty table indicates that no resistant organisms were
