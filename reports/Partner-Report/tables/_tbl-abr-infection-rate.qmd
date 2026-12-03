@@ -332,7 +332,8 @@ if (!is.null(tbl_data) &&
       ) |>
       tab_footnote(
         footnote = interpolate_translation(
-          sR$`tbl-abr-infection-rate`$pooled_footnote,
+          if (ia_engine) sR$`tbl-abr-infection-rate`$pooled_footnote_engine else
+            sR$`tbl-abr-infection-rate`$pooled_footnote,
           column = sR$table_headers$pooled),
         locations = cells_column_labels(columns = sR$table_headers$pooled),
         placement = "right")

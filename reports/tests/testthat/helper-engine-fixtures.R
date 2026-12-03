@@ -110,6 +110,49 @@ fixture_abr_infection_rate_groups <- function() {
                        0L, NA_integer_))
 }
 
+# The resistant-pathogen table in the shape the engine returns to the Partner
+# Report: the department's own columns and the reference's joined under `_own`
+# and `_ref`, without the Tested columns the resistance table alone carries.
+# No count sits below the sparse-data threshold, so a test reads the Pooled
+# column's footnote with no sparse mark in the way.
+fixture_abr_own <- function() {
+  tibble::tribble(
+    ~abr, ~level, ~rank, ~node_id, ~parent_id, ~group,
+    "3gcr", 0L, NA_character_, NA_character_, NA_character_, "Total",
+    "3gcr", 1L, "Genus", "LPSN|genus/klebsiella", NA_character_,
+    "Klebsiella",
+    "mrsa", 1L, "Genus", "LPSN|genus/staphylococcus", NA_character_,
+    "Staphylococcus",
+    "3gcr", 1L, "Genus", "LPSN|genus/escherichia", NA_character_,
+    "Escherichia",
+  ) |>
+    dplyr::mutate(
+      abr = factor(.data$abr,
+                   levels = c("3gcr", "car", "cor", "mrsa", "vre")),
+      n_own = c(40L, 30L, 20L, 18L),
+      total_own = c(12000, 9000, 5000, 4000),
+      pooled_own = c(3.3, 3.3, 4.0, 4.5),
+      ci_lower_own = c(2.4, 2.2, 2.4, 2.7),
+      ci_upper_own = c(4.6, 4.9, 6.5, 7.4),
+      n_total_only_own = c(0L, NA_integer_, NA_integer_, NA_integer_),
+      n_ref = c(400L, 300L, 200L, 150L),
+      pooled_ref = c(2.2, 2.4, 2.6, 2.1),
+      ci_lower_ref = c(2.0, 2.1, 2.3, 1.8),
+      ci_upper_ref = c(2.4, 2.7, 2.9, 2.4),
+      q1_ref = c(1.5, 1.7, 1.9, 1.6),
+      q2_ref = c(2.2, 2.4, 2.6, 2.1),
+      q3_ref = c(2.9, 3.1, 3.3, 2.5),
+      q1_ci_lower_ref = c(1.4, 1.6, 1.8, 1.5),
+      q1_ci_upper_ref = c(1.6, 1.8, 2.0, 1.7),
+      q2_ci_lower_ref = c(2.1, 2.3, 2.5, 2.0),
+      q2_ci_upper_ref = c(2.3, 2.5, 2.7, 2.2),
+      q3_ci_lower_ref = c(2.8, 3.0, 3.2, 2.4),
+      q3_ci_upper_ref = c(3.0, 3.2, 3.4, 2.6),
+      quartile_departments_ref = c(20L, 20L, 20L, 20L),
+      n_total_only_ref = c(0L, NA_integer_, NA_integer_, NA_integer_),
+      total_ref = c(180000, 125000, 76923, 71429))
+}
+
 # A resistance table in the shape the engine returns to the Partner Report:
 # the department's own columns and the reference's joined under `_own` and
 # `_ref`, the five Tested columns of each beside the rate's. The second

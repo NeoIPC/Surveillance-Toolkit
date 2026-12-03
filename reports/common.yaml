@@ -144,6 +144,7 @@ tbl-abr-infection-rate:
     subtotals may sum to more than the Total.
   no_data: "No resistant pathogen infection data available for these report settings."
   pooled_footnote: "{column}: The resistant pathogen infection rate calculated across all infants from all departments."
+  pooled_footnote_engine: "{column}: The infection rate with resistant infectious agents calculated across all departments: the infections per 1000 patient-days with at least one infectious agent recorded resistant in this category."
   rate_denominator: "Number of infections where a pathogen was detected"
   rate_denominator_engine: "Patient-days"
   rate_footnote_engine: >-
@@ -178,6 +179,7 @@ tbl-organism-resistance-rate:
     the row recorded resistant in this category.
   no_data: "No organism-specific resistance data available for these report settings."
   pooled_footnote: "{column}: The organism-specific resistance rate calculated across all infants from all departments."
+  pooled_footnote_engine: "{column}: The infectious-agent resistance rate calculated across all departments: the infections with a result for an infectious agent of the row in which at least one was recorded resistant in this category, as a percentage."
   rate_denominator: "Number of tested detections of the organism"
   rate_denominator_engine: >-
     Infections with a result for an infectious agent at or beneath the row
