@@ -13,13 +13,20 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+## [0.3.0-alpha] - 2026-12-03
+
 ### Changed
 
-- The antibiotics metadata follows WHO's AWaRe classification of 2025: the option `J01CR03`
-  (ticarcillin/clavulanic acid) moves to Watch, and the three AWaRe groups' and the `WHO_AWARE`
-  group-set's descriptions re-summarize the 2025 definitions.
+- The package incorporates the antibiotics list at 0.2.0-alpha, so the antibiotics metadata follows
+  WHO's AWaRe classification of 2025: the option `J01CR03` (ticarcillin/clavulanic acid) moves to
+  Watch, and the three AWaRe groups' and the `WHO_AWARE` group-set's descriptions re-summarize the
+  2025 definitions.
 - The ATC option groups `J04AB` and `P01AB` take the ATC/DDD index's own level-4 names,
   "Antibiotics" and "Nitroimidazole derivatives".
+- The package carries the retired HAP aggregate rule `NeoIPC HAP - set pathogen attribute
+  variables` inert under its deployed UID — condition `false`, no actions — so a deployment turns
+  the deployed rule inert and clients reload it inert; a later release deletes the rule
+  ([metadata-deployment.md §5](../docs/metadata-deployment.md#5-retiring-a-rule)).
 
 ## [0.2.0-alpha] - 2026-11-09
 

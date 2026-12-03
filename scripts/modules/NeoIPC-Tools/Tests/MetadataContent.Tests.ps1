@@ -126,6 +126,55 @@ Describe 'First-class code constraints (metadata/common)' {
     }
 }
 
+Describe 'Retired HAP aggregate rule ships inert (metadata/common)' {
+    # The retired aggregate (docs/metadata-deployment.md §5) must reach production inert under its DEPLOYED UID:
+    # the write lands on the live rule, the deployment deletes its actions, and clients reload it inert. A row
+    # whose id differs from the deployed UID other than in case would stand beside the deployed rule as a second
+    # one (E4057); a case variant is refused by the read instead, since the hook compares UIDs ignoring case.
+    # An active or action-carrying row silently retires nothing. The read enforces the shape;
+    # this checks the committed directory and the assembled package against the deployed values themselves.
+    BeforeAll {
+        $script:contentCommon = (Resolve-Path (Join-Path $PSScriptRoot '../../../../metadata/common')).Path
+        $script:retiredRuleName = 'NeoIPC HAP - set pathogen attribute variables'
+        $script:retiredRows = @(Import-Csv (Join-Path $script:contentCommon 'programRules.csv') |
+            Where-Object { $_.name -eq $script:retiredRuleName })
+    }
+
+    It 'the directory carries exactly one row of the retired name, on the deployed UID, program and stage' {
+        $script:retiredRows.Count | Should -Be 1 -Because 'a second row of the name would fail the deployment whole (E4057)'
+        $script:retiredRows[0].id | Should -BeExactly 'aWPufeaxUBf' -Because 'the inert write must land on the deployed rule'
+        $script:retiredRows[0].program | Should -BeExactly 'D8mSSpOpsKj'
+        $script:retiredRows[0].programStage | Should -BeExactly 'gS3zQzPpsgV'
+        $script:retiredRows[0].description | Should -BeExactly 'Sets the variables for pathogens attributes.' `
+            -Because 'the inert write re-ships the deployed description verbatim, odd spelling included'
+    }
+
+    It 'the directory row is inert: lowercase false in its condition file, and no actions' {
+        $row = $script:retiredRows[0]
+        $row | Should -Not -BeNullOrEmpty
+        $row.programRuleActions | Should -BeNullOrEmpty -Because 'an inert rule lists no actions (docs §5)'
+        $row.condition | Should -BeExactly 'expressions/programRules/aWPufeaxUBf/condition.dhis2' -Because 'the codeless rule is its own expression folder segment, and the emit rewrites an inline condition to this path'
+        (Get-Content -LiteralPath (Join-Path $script:contentCommon $row.condition) -Raw) | Should -BeExactly "false`n"
+    }
+
+    It 'the assembled package carries the rule inert under the deployed UID, with no actions' {
+        $res = New-NeoIPCMetadataPackage -MetadataDirectory (Split-Path -Parent $script:contentCommon) `
+            -SkipGeneration -PassThru -WarningAction SilentlyContinue
+        $pkg = $res.Package
+        $rules = @($pkg['programRules'] | Where-Object { [string]$_['name'] -eq $script:retiredRuleName })
+        $rules.Count | Should -Be 1
+        ([string]$rules[0]['id']) | Should -BeExactly 'aWPufeaxUBf' -Because 'a case variant or fresh UID would leave the live rule untouched'
+        ([string]$rules[0]['condition']) | Should -BeExactly 'false'
+        @($rules[0]['programRuleActions'] | Where-Object { $null -ne $_ }).Count | Should -Be 0
+        @(
+            $pkg['programRuleActions'] | Where-Object {
+                $_['programRule'] -is [System.Collections.IDictionary] -and
+                [string]$_['programRule']['id'] -eq 'aWPufeaxUBf'
+            }
+        ).Count | Should -Be 0 -Because 'the deployment deletes the live actions, so the package must carry none'
+    }
+}
+
 InModuleScope 'NeoIPC-Tools' {
     Describe 'Infectious-agent list (metadata/common/infectious-agents)' {
         # The checks of Private/InfectiousAgentValidation.ps1, applied to the committed list. The release check reads

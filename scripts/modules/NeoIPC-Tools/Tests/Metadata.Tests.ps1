@@ -76,7 +76,7 @@ InModuleScope 'NeoIPC-Tools' {
             $o2 = ConvertFrom-NeoIPCMetadataJsonText -Json ($back | ConvertTo-Json -Depth 40)
             $a = (ConvertTo-NeoIPCMetadataCanonical (Remove-NeoIPCMetadataNoise -Object $o1 -WarningAction SilentlyContinue)) | ConvertTo-Json -Compress -Depth 40
             $b = (ConvertTo-NeoIPCMetadataCanonical (Remove-NeoIPCMetadataNoise -Object $o2 -WarningAction SilentlyContinue)) | ConvertTo-Json -Compress -Depth 40
-            @{ Equal = ($a -eq $b); Row = $row; Back = $back; A = $a; B = $b }
+            @{ Equal = ($a -ceq $b); Row = $row; Back = $back; A = $a; B = $b }
         }
 
         # Seed the module-scoped sharing-profile registry the row converter consults, built the same way
@@ -720,8 +720,17 @@ InModuleScope 'NeoIPC-Tools' {
             Test-NeoIPCMetadataGeneratedExcluded -Type 'programRuleVariables' -Object ([ordered]@{ name = 'NeoIPC Surveillance end Antibiotic substance 1 - current event value' }) -GeneratedKeys $gk | Should -BeFalse
             Test-NeoIPCMetadataGeneratedExcluded -Type 'programRules' -Object ([ordered]@{ name = 'NeoIPC BSI Pathogen 1 - when empty' }) -GeneratedKeys $gk | Should -BeFalse
             Test-NeoIPCMetadataGeneratedExcluded -Type 'programRuleActions' -Object ([ordered]@{ programRule = [ordered]@{ id = 'rlSet3gcr01' } }) -GeneratedKeys $gk | Should -BeFalse
-            # The retired aggregate rule + its actions ARE excluded (superseded; not in the to-be directory).
+            # The retired aggregate rule + its actions ARE excluded WHILE ACTIVE (superseded; not in the to-be
+            # directory).
             Test-NeoIPCMetadataGeneratedExcluded -Type 'programRules' -Object ([ordered]@{ name = 'NeoIPC HAP - set pathogen attribute variables' }) -GeneratedKeys $gk | Should -BeTrue
+            # An INERT retired rule is NOT: the directory may carry the retirement's first write (condition
+            # 'false', no actions — docs/metadata-deployment.md §5), and that row must ship so the deployment
+            # lands it on the deployed rule's UID.
+            Test-NeoIPCMetadataGeneratedExcluded -Type 'programRules' -Object ([ordered]@{ name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'false'; programRuleActions = @() }) -GeneratedKeys $gk | Should -BeFalse
+            # ...and only that exact spelling is inert. A wrongly-cased 'False' is no false condition to DHIS2's
+            # grammar, so the rule is neither the live rule nor the inert write: the predicate refuses it rather than
+            # reading it as one state or the other.
+            { Test-NeoIPCMetadataGeneratedExcluded -Type 'programRules' -Object ([ordered]@{ name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'False'; programRuleActions = @() }) -GeneratedKeys $gk } | Should -Throw "*restore the rule's live condition*"
             Test-NeoIPCMetadataGeneratedExcluded -Type 'programRuleActions' -Object ([ordered]@{ programRule = [ordered]@{ id = 'rlHapAggr01' } }) -GeneratedKeys $gk | Should -BeTrue
             Test-NeoIPCMetadataGeneratedExcluded -Type 'programRuleActions' -Object ([ordered]@{ programRule = [ordered]@{ id = 'rlBizInf001' } }) -GeneratedKeys $gk | Should -BeFalse
             # The antibiotic option-domain stays generated from the curation CSVs -> excluded by code shape.
@@ -730,6 +739,15 @@ InModuleScope 'NeoIPC-Tools' {
             Test-NeoIPCMetadataGeneratedExcluded -Type 'optionGroups' -Object ([ordered]@{ code = 'NEOIPC_OTHER_GROUP' }) -GeneratedKeys $gk | Should -BeFalse
             Test-NeoIPCMetadataGeneratedExcluded -Type 'optionGroupSets' -Object ([ordered]@{ code = 'ATC5' }) -GeneratedKeys $gk | Should -BeTrue
             Test-NeoIPCMetadataGeneratedExcluded -Type 'optionGroupSets' -Object ([ordered]@{ code = 'WHO_AWARE' }) -GeneratedKeys $gk | Should -BeTrue
+        }
+        It 'the exclusion predicate refuses a retired rule written inert but still carrying its actions' {
+            # A miswritten retirement reads as active to every consumer: the generated paths would shed the
+            # retirement write in silence and the directory would ship the row verbatim, so the deployment
+            # re-creates its dead actions under the supposedly-inert rule. The predicate that decides the shed —
+            # and, with it, every path that consults it — refuses the intermediate instead of reading it as one
+            # state or the other.
+            $gk = Get-NeoIPCMetadataGeneratedKeys -Package (ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40))
+            { Test-NeoIPCMetadataGeneratedExcluded -Type 'programRules' -Object ([ordered]@{ name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'false'; programRuleActions = @([ordered]@{ id = 'acHapAggr01' }) }) -GeneratedKeys $gk } | Should -Throw '*written inert*still carries actions*remove its actions or restore its live condition*'
         }
         It 'the emit materializes the matrix families + business and drops only the retired aggregate' {
             $work = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
@@ -743,6 +761,25 @@ InModuleScope 'NeoIPC-Tools' {
             # Its action drops with it; the four kept rules' actions remain.
             @($rows['programRuleActions'] | ForEach-Object { [string]$_['id'] }) | Should -Not -Contain 'acHapAggr01'
             (Compare-Object @($rows['programRuleActions'] | ForEach-Object { [string]$_['id'] }) @('acSet3gcr01', 'acWhenEmp01', 'acSubHide01', 'acBizInf001')) | Should -BeNullOrEmpty
+        }
+        It 'the emit materializes an INERT retired rule and still drops only its action' {
+            # The retirement's first write: a directory carrying the aggregate made inert (condition 'false', no
+            # actions) ships that row so the deployment lands it on the deployed rule's UID, while the dead action
+            # the rule no longer lists is still dropped by owning-rule id.
+            $pkg = [ordered]@{
+                programRules = @(
+                    [ordered]@{ id = 'rlHapAggr01'; name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'false'; programRuleActions = @() }   # inert retirement write
+                    [ordered]@{ id = 'rlBizInf001'; name = 'NeoIPC BSI infection present'; condition = 'x'; programRuleActions = @([ordered]@{ id = 'acBizInf001' }) }
+                )
+                programRuleActions = @(
+                    [ordered]@{ id = 'acHapAggr01'; programRuleActionType = 'ASSIGN'; programRule = [ordered]@{ id = 'rlHapAggr01' } }   # dead; rule is inert without it
+                    [ordered]@{ id = 'acBizInf001'; programRuleActionType = 'SHOWWARNING'; programRule = [ordered]@{ id = 'rlBizInf001' } }
+                )
+            }
+            $rows = ConvertFrom-NeoIPCMetadataPackage -Package (ConvertFrom-NeoIPCMetadataJsonText -Json ($pkg | ConvertTo-Json -Depth 40))
+            @($rows['programRules'] | ForEach-Object { [string]$_['name'] }) | Should -Contain 'NeoIPC HAP - set pathogen attribute variables'
+            @($rows['programRuleActions'] | ForEach-Object { [string]$_['id'] }) | Should -Not -Contain 'acHapAggr01'
+            @($rows['programRuleActions'] | ForEach-Object { [string]$_['id'] }) | Should -Contain 'acBizInf001'
         }
         It 'materializes a now-directory rule together with its hand-authored action' {
             # The BSI 'when set' rule bundles a hand-authored HIDEFIELD on NEOIPC_BSI_NO_POS_CULTURE alongside the
@@ -772,11 +809,190 @@ InModuleScope 'NeoIPC-Tools' {
             $work     = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
             $rebuilt  = ConvertTo-NeoIPCMetadataPackage -Rows (ConvertFrom-NeoIPCMetadataPackage -Package $work)
             # The matrix families are materialized, so they survive emit->rebuild and compare equal; the retired
-            # aggregate is dropped from $rebuilt, and the comparator skips it via ExcludedRuleIds on BOTH sides.
+            # aggregate is dropped from $rebuilt, and the comparator keeps it out via RetiredRuleIds on BOTH sides.
             @(Compare-NeoIPCMetadataCore -Reference $baseline -Difference $rebuilt).Count | Should -Be 0
             # Reversed sides: the retired rule + its action live only on the Reference here, guarding the
-            # ExcludedRuleIds .UnionWith (without it they would surface as spurious Removed).
+            # RetiredRuleIds .UnionWith (without it they would surface as spurious Removed).
             @(Compare-NeoIPCMetadataCore -Reference $rebuilt -Difference $baseline).Count | Should -Be 0
+        }
+        It 'the comparator holds the retired rule out while one side carries it active (live export side vs inert directory side)' {
+            # Rule 1 of the comparator header: the export carries the rule active with its dead actions, the
+            # directory carries it inert on the deployed UID without them. The active side holds the name out
+            # against this legitimate inert opposite, so the pair is equal — the retirement's asymmetry is a
+            # known non-difference.
+            $live  = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            $inert = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            $r = @($inert['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+            $r['id'] = 'aWPufeaxUBf'; $r['condition'] = 'false'; $r['programRuleActions'] = @()
+            $inert['programRuleActions'] = @(@($inert['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+            @(Compare-NeoIPCMetadataCore -Reference $live -Difference $inert).Count | Should -Be 0
+            @(Compare-NeoIPCMetadataCore -Reference $inert -Difference $live).Count | Should -Be 0
+        }
+        It 'the comparator compares the retired rule when BOTH sides carry it inert' {
+            # Rule 2 of the comparator header: two directory sides that each carry the retirement's inert write are
+            # compared, matched by name. Identical inert copies are equal; two inert copies that differ surface as
+            # exactly one Changed — this is where a dropped or edited inert condition would hide, so it cannot.
+            function New-InertPkg {
+                $p = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+                $r = @($p['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+                $r['id'] = 'aWPufeaxUBf'; $r['condition'] = 'false'; $r['programRuleActions'] = @()
+                $p['programRuleActions'] = @(@($p['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+                $p
+            }
+            $a = New-InertPkg
+            $b = New-InertPkg
+            @(Compare-NeoIPCMetadataCore -Reference $a -Difference $b).Count | Should -Be 0
+            # Drift in the shipped row while it stays inert on both sides: the two inert copies differ in one
+            # field, so the both-inert compare sees the pair is not identical and flags exactly one Changed. The
+            # row stays inert (condition 'false') on both sides — a differing field is compared, proving the
+            # inert copies are not blindly skipped.
+            $c = New-InertPkg
+            (@($c['programRules']) | Where-Object { [string]$_['id'] -eq 'aWPufeaxUBf' })['description'] = 'drifted'
+            @(Compare-NeoIPCMetadataCore -Reference $a -Difference $c | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
+        }
+        It 'the comparator reports a shipped inert retired row under a UID that is not the deployed one' {
+            # A UID drift leaves the inert shape — an inert write sits on the deployed UID — so rule 3 reports the
+            # miswritten copy opposite the inert one, the one Changed an id-keyed pairing would bury in Added and
+            # Removed.
+            function New-InertPkg {
+                $p = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+                $r = @($p['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+                $r['id'] = 'aWPufeaxUBf'; $r['condition'] = 'false'; $r['programRuleActions'] = @()
+                $p['programRuleActions'] = @(@($p['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+                $p
+            }
+            $a = New-InertPkg
+            $d = New-InertPkg
+            (@($d['programRules']) | Where-Object { [string]$_['id'] -eq 'aWPufeaxUBf' })['id'] = 'rlHapAggr99'
+            @(Compare-NeoIPCMetadataCore -Reference $a -Difference $d | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $d -Difference $a | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
+        }
+        It 'the comparator reports a shipped inert retired rule that the other side lost' {
+            # Rule 3 of the comparator header against a side that simply dropped the row: an inert copy opposite
+            # anything that is not the live rule is a difference, so the retirement write cannot vanish from a
+            # package in silence.
+            function New-InertPkg {
+                $p = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+                $r = @($p['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+                $r['id'] = 'aWPufeaxUBf'; $r['condition'] = 'false'; $r['programRuleActions'] = @()
+                $p['programRuleActions'] = @(@($p['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+                $p
+            }
+            $a = New-InertPkg
+            $lost = New-InertPkg
+            $lost['programRules'] = @(@($lost['programRules']) | Where-Object { [string]$_['id'] -ne 'aWPufeaxUBf' })
+            @(Compare-NeoIPCMetadataCore -Reference $a -Difference $lost | Where-Object { $_.Kind -eq 'Removed' -and $_.Id -eq 'aWPufeaxUBf' }).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $lost -Difference $a | Where-Object { $_.Kind -eq 'Added' -and $_.Id -eq 'aWPufeaxUBf' }).Count | Should -Be 1
+        }
+        It 'the comparator reports a shipped inert retired rule the other side un-inerted' {
+            # Rule 3 again, against a side that broke the row rather than losing it: a wrongly-cased condition is
+            # no inert write either, so it is compared, not held out — and here it differs.
+            function New-InertPkg {
+                $p = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+                $r = @($p['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+                $r['id'] = 'aWPufeaxUBf'; $r['condition'] = 'false'; $r['programRuleActions'] = @()
+                $p['programRuleActions'] = @(@($p['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+                $p
+            }
+            $a = New-InertPkg
+            $broke = New-InertPkg
+            (@($broke['programRules']) | Where-Object { [string]$_['id'] -eq 'aWPufeaxUBf' })['condition'] = 'False'
+            @(Compare-NeoIPCMetadataCore -Reference $a -Difference $broke | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
+            # ...and the row written 'true' is the live rule, the retirement's legitimate opposite shape: held out,
+            # not a difference.
+            $live = New-InertPkg
+            (@($live['programRules']) | Where-Object { [string]$_['id'] -eq 'aWPufeaxUBf' })['condition'] = 'true'
+            @(Compare-NeoIPCMetadataCore -Reference $a -Difference $live).Count | Should -Be 0
+            # ...and the side whose rule row reads as a finished inert write while an action object on that same
+            # side still names it is un-inerted too: the row alone hides the action, so the side is judged by its
+            # full state and the action surfaces against the clean copy.
+            $dirty = New-InertPkg
+            $dirty['programRuleActions'] = @(@($dirty['programRuleActions']) + [ordered]@{ id = 'acHapAggr01'; programRule = [ordered]@{ id = 'aWPufeaxUBf' }; programRuleActionType = 'ASSIGN' })
+            @(Compare-NeoIPCMetadataCore -Reference $a -Difference $dirty).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $dirty -Difference $a).Count | Should -Be 1
+        }
+        It 'the comparator reports a half-done inerting whose row id drifted beside an orphan action' {
+            # The rule row carries a drifted id, so it is no write on the deployed rule and miswritten on the UID
+            # alone, while an action row names the id the opposite side still carries ACTIVE. Rule 1 holds an
+            # active copy out only against an inert or absent opposite, so the row pair is compared, and the
+            # shed reaches only actions under an owner this side carries ACTIVE, so the orphan survives on its
+            # side where the opposite side, holding the rule live, sheds its own.
+            function New-DriftedPkg {
+                $p = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+                $r = @($p['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+                $r['id'] = 'rlHapAggr99'; $r['condition'] = 'false'; $r['programRuleActions'] = @()
+                $kept = @(@($p['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+                $p['programRuleActions'] = @($kept + [ordered]@{ id = 'acHapAggr01'; programRule = [ordered]@{ id = 'rlHapAggr01' }; programRuleActionType = 'ASSIGN' })
+                $p
+            }
+            $live = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            $drifted = New-DriftedPkg
+            @(Compare-NeoIPCMetadataCore -Reference $live -Difference $drifted | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $live -Difference $drifted | Where-Object { $_.Kind -eq 'Added' }).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $drifted -Difference $live | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $drifted -Difference $live | Where-Object { $_.Kind -eq 'Removed' }).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $live -Difference $drifted).Count | Should -Be 2
+            @(Compare-NeoIPCMetadataCore -Reference $drifted -Difference $live).Count | Should -Be 2
+        }
+        It 'the comparator reports the retired rule written inert under a UID that is not the deployed one' {
+            # A 'false' row whose id differs from the deployed UID other than in case is no write ON the deployed
+            # rule: the package would build and fail whole at deployment as E4057. It is miswritten, and the
+            # active opposite holds the name out only against its legitimate inert or absent shape: the pair
+            # differs even with no orphan action left to catch it.
+            $live = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            $uidOnly = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            $u = @($uidOnly['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+            $u['id'] = 'rlHapAggr99'; $u['condition'] = 'false'; $u['programRuleActions'] = @()
+            $uidOnly['programRuleActions'] = @(@($uidOnly['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+            @(Compare-NeoIPCMetadataCore -Reference $live -Difference $uidOnly).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $uidOnly -Difference $live).Count | Should -Be 1
+            # ...and the comparison is ordinal here, unlike the deployment hook's: a case variant of the deployed
+            # UID is miswritten too, and the hook compares UIDs ignoring case and never catches that row, so only
+            # this comparison and the read refuse it.
+            $caseVariant = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            $cv = @($caseVariant['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+            $cv['id'] = 'AwpufeaxUBf'; $cv['condition'] = 'false'; $cv['programRuleActions'] = @()
+            $caseVariant['programRuleActions'] = @(@($caseVariant['programRuleActions']) | Where-Object { [string]$_['id'] -ne 'acHapAggr01' })
+            @(Compare-NeoIPCMetadataCore -Reference $live -Difference $caseVariant).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $caseVariant -Difference $live).Count | Should -Be 1
+        }
+        It 'the comparator refuses a side carrying two rows of the retired name' {
+            # Two rows of the name are no retirement state: whichever one a name-keyed slot kept, the other would
+            # vanish from the comparison — the directory read already refuses the shape, the comparator refuses
+            # to silently pick one.
+            function New-TwinPkg {
+                $p = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+                $r = @($p['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' }
+                $r['condition'] = 'false'; $r['programRuleActions'] = @()
+                $p['programRules'] = @(@($p['programRules']) + [ordered]@{ id = 'rlHapAggrTwin'; name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'true'; programRuleActions = @() })
+                $p
+            }
+            $twin = New-TwinPkg
+            $other = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
+            { Compare-NeoIPCMetadataCore -Reference $other -Difference $twin } | Should -Throw '*two program rule rows of the retired name*'
+            { Compare-NeoIPCMetadataCore -Reference $twin -Difference $other } | Should -Throw '*two program rule rows of the retired name*'
+        }
+        It 'the emitted inert retired rule keeps its false condition and empty actions through a round trip' {
+            # The property the comparator's active-side hold-out could otherwise mask: the inert row's own condition and
+            # empty actions survive emit AND rebuild, so the object the deployment reads is still inert. A lost
+            # condition cell would turn it back into an excluded active rule, so it is pinned on the rebuilt
+            # package object (the deployment's input), not the flat cell string.
+            $pkg = [ordered]@{
+                programRules = @(
+                    [ordered]@{ id = 'rlHapAggr01'; name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'false'; programRuleActions = @() }   # inert retirement write
+                    [ordered]@{ id = 'rlBizInf001'; name = 'NeoIPC BSI infection present'; condition = 'x'; programRuleActions = @([ordered]@{ id = 'acBizInf001' }) }
+                )
+                programRuleActions = @(
+                    [ordered]@{ id = 'acHapAggr01'; programRuleActionType = 'ASSIGN'; programRule = [ordered]@{ id = 'rlHapAggr01' } }   # dead; rule is inert without it
+                    [ordered]@{ id = 'acBizInf001'; programRuleActionType = 'SHOWWARNING'; programRule = [ordered]@{ id = 'rlBizInf001' } }
+                )
+            }
+            $rows = ConvertFrom-NeoIPCMetadataPackage -Package (ConvertFrom-NeoIPCMetadataJsonText -Json ($pkg | ConvertTo-Json -Depth 40))
+            $rebuilt = ConvertTo-NeoIPCMetadataPackage -Rows $rows
+            $inert = @(@($rebuilt['programRules']) | Where-Object { [string]$_['id'] -eq 'rlHapAggr01' })
+            (@($inert).Count) | Should -Be 1                                        # the inert row survives emit (is not re-excluded)
+            ([string]$inert[0]['condition']) | Should -BeExactly 'false'           # survives to the deployment's exact lowercase spelling
+            (Test-NeoIPCDeployInertRule -Rule $inert[0]) | Should -BeTrue          # what the deployment reads is inert
         }
         It 'still flags a real change in a business rule' {
             $baseline = ConvertFrom-NeoIPCMetadataJsonText -Json ($script:genPkg | ConvertTo-Json -Depth 40)
@@ -2173,6 +2389,116 @@ InModuleScope 'NeoIPC-Tools' {
         }
         It 'production throws when the -OverlayPath does not exist' {
             { New-NeoIPCMetadataPackage -MetadataDirectory $script:asmDir -OverlayPath (Join-Path $TestDrive 'no-such-overlay') -WarningAction SilentlyContinue } | Should -Throw '*Overlay directory not found*'
+        }
+        It 'throws when the directory carries a retired rule written inert but still listing its actions' {
+            # The build ships directory rows verbatim, so a miswritten retirement (condition 'false' with actions
+            # still listed) must stop the production artifact rather than reach an instance, where the deployment
+            # would re-create those dead actions under the rule the retirement was written to silence.
+            $misDir = Join-Path $TestDrive 'asm-misinert'
+            Copy-Item -LiteralPath $script:asmDir -Destination $misDir -Recurse
+            $misCommon = Join-Path $misDir 'common'
+            @('id,code,name,condition,priority,programRuleActions',
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRules.csv') -Encoding utf8
+            @('id,programRule,programRuleActionType',
+              'acHapAggr01,aWPufeaxUBf,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRuleActions.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $misDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*written inert*lists actions*'
+        }
+        It 'throws when the directory carries the retired rule still live' {
+            # The directory ships its rows verbatim, so a live retired row reaches the instance as live metadata:
+            # the deployment keeps the rule running and the retirement silently never happens.
+            $liveDir = Join-Path $TestDrive 'asm-live-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $liveDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,#{Some program data element},,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $liveDir 'common') 'programRules.csv') -Encoding utf8
+            @('id,programRule,programRuleActionType',
+              'acHapAggr01,aWPufeaxUBf,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $liveDir 'common') 'programRuleActions.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $liveDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw "*is retired but the directory carries its condition as*"
+        }
+        It 'throws when the directory spells the retired rule inert condition with the wrong case' {
+            # 'False' is a parse failure to DHIS2, never a false condition: the row is neither live nor inert, and
+            # shipping it would leave a broken rule where the retirement was intended.
+            $caseDir = Join-Path $TestDrive 'asm-case-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $caseDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,False,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $caseDir 'common') 'programRules.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $caseDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*write the condition exactly*false* or drop the row*'
+        }
+        It 'throws when the directory carries the inert retired row under another UID' {
+            # The row exists to land the inert write on the deployed rule, so its UID is part of the shape the
+            # read checks: under an id that differs other than in case the package would build and the mistake
+            # would surface only as E4057 failing the whole import at deployment. The comparison is ordinal:
+            # the deployment hook compares UIDs ignoring case, so a case variant of the deployed UID is refused
+            # here, not caught downstream.
+            $uidDir = Join-Path $TestDrive 'asm-uid-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $uidDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'rlHapAggr99,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $uidDir 'common') 'programRules.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $uidDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*retired under UID*'
+            $caseDir = Join-Path $TestDrive 'asm-uidcase-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $caseDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'AwpufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $caseDir 'common') 'programRules.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $caseDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*retired under UID*'
+        }
+        It 'throws when the UID map carries no deployed UID for a retired name' {
+            # Every retired name is a deployed rule, so a name in the set without its UID in the map is an
+            # incomplete retirement record — the guard must refuse rather than stand down and ship the shape
+            # its own change exists to catch.
+            $noUidDir = Join-Path $TestDrive 'asm-nouid-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $noUidDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $noUidDir 'common') 'programRules.csv') -Encoding utf8
+            $saved = $script:NeoIPCMetadataRetiredRuleUids['NeoIPC HAP - set pathogen attribute variables']
+            $script:NeoIPCMetadataRetiredRuleUids.Remove('NeoIPC HAP - set pathogen attribute variables')
+            try {
+                { New-NeoIPCMetadataPackage -MetadataDirectory $noUidDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*no deployed UID recorded*'
+                # The comparator is strict the same way: with no deployed UID recorded, a condition-'false' row
+                # cannot be the inert write, so it is miswritten and the live opposite compares against it instead
+                # of holding the name out — hand-built packages, since a directory holding this name never gets
+                # past the read above.
+                $unjudged = [ordered]@{ programRules = @([ordered]@{ id = 'rlHapAggr01'; name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'false'; programRuleActions = @() }) }
+                $liveCopy = [ordered]@{ programRules = @([ordered]@{ id = 'rlHapAggr01'; name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'true'; programRuleActions = @() }) }
+                @(Compare-NeoIPCMetadataCore -Reference $unjudged -Difference $liveCopy).Count | Should -Be 1
+                @(Compare-NeoIPCMetadataCore -Reference $liveCopy -Difference $unjudged).Count | Should -Be 1
+            }
+            finally {
+                $script:NeoIPCMetadataRetiredRuleUids['NeoIPC HAP - set pathogen attribute variables'] = $saved
+            }
+        }
+        It 'throws when the directory carries two rows of the retired name' {
+            # One retirement is one row; a second live row beside the inert one would ship a duplicate name that
+            # DHIS2 only rejects at deployment (E4057), aborting the whole import there instead of here.
+            $twoDir = Join-Path $TestDrive 'asm-two-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $twoDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'rlHapAggr01,,NeoIPC HAP - set pathogen attribute variables,false,,',
+              'rlHapAggr99,,NeoIPC HAP - set pathogen attribute variables,#{Some program data element},,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $twoDir 'common') 'programRules.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $twoDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*carries 2 rows for the retired program rule*'
+        }
+        It 'ConvertTo-NeoIPCMetadataJson refuses the same miswritten retired rows it reads' {
+            # The JSON half shares the directory read, so the round-trip gate and the refresh see the same refusal
+            # as the build — a miswritten row cannot pass through the write side unread.
+            $misDir = Join-Path $TestDrive 'asm-json-refusal'
+            Copy-Item -LiteralPath $script:asmDir -Destination $misDir -Recurse
+            $misCommon = Join-Path $misDir 'common'
+            @('id,code,name,condition,priority,programRuleActions',
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,acHapAggr01') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRules.csv') -Encoding utf8
+            @('id,programRule,programRuleActionType',
+              'acHapAggr01,aWPufeaxUBf,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $misCommon 'programRuleActions.csv') -Encoding utf8
+            { ConvertTo-NeoIPCMetadataJson -Path $misCommon } | Should -Throw '*written inert*lists actions*'
+        }
+        It 'throws when the directory keeps an inert retired rule but its action rows survive beside it' {
+            # The same fault in the directory's own shape: the rule row reads as a finished inert write, but
+            # the action rows still point at it and ship verbatim, so the deployment re-attaches them to the
+            # supposedly-inert rule.
+            $rowDir = Join-Path $TestDrive 'asm-inert-rows'
+            Copy-Item -LiteralPath $script:asmDir -Destination $rowDir -Recurse
+            $rowCommon = Join-Path $rowDir 'common'
+            @('id,code,name,condition,priority,programRuleActions',
+              'aWPufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path $rowCommon 'programRules.csv') -Encoding utf8
+            @('id,programRule,programRuleActionType',
+              'acHapAggr01,aWPufeaxUBf,ASSIGN') | Set-TestFileContent -LiteralPath (Join-Path $rowCommon 'programRuleActions.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $rowDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*written inert*action rows are still present*'
         }
         It 'production reads the supplied -OverlayPath instead of play/' {
             # An overlay with a DIFFERENT user set proves the overlay (not play/) is the variant source.
@@ -4654,6 +4980,45 @@ Hierarchies:
             @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleDef' }).Count | Should -Be 1
             @($out['programRuleActions'] | Where-Object { [string]$_['id'] -eq 'actDef' }).Count | Should -Be 1
         }
+        It 'keeps an INERT stale aggregate as the retirement write and still drops its action' {
+            # The retirement's first write: the directory carries the aggregate with condition 'false' and no
+            # actions, so the splice keeps the row (it is what lands on the deployed rule's UID) while the dead
+            # action is still shed.
+            $cfg = New-SpliceConfig
+            $agg = @($cfg['programRules']) | Where-Object { [string]$_['id'] -eq 'ruleAgg' }
+            $agg['condition'] = 'false'; $agg['programRuleActions'] = @()
+            $out = Add-NeoIPCGeneratedMetadata -Config $cfg -Export ([ordered]@{})
+            @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleAgg' }).Count | Should -Be 1
+            @($out['programRuleActions'] | Where-Object { [string]$_['id'] -eq 'actAgg' }).Count | Should -Be 0
+        }
+        It 'throws when the stale aggregate is written inert but still carries its actions' {
+            # Between the two states the assembler refuses to decide: keeping the row ships the actions the
+            # inerting exists to remove, dropping it sheds the retirement write in silence.
+            $cfg = New-SpliceConfig
+            $agg = @($cfg['programRules']) | Where-Object { [string]$_['id'] -eq 'ruleAgg' }
+            $agg['condition'] = 'false'; $agg['programRuleActions'] = @([ordered]@{ id = 'actAgg' })
+            { Add-NeoIPCGeneratedMetadata -Config $cfg -Export ([ordered]@{}) } | Should -Throw '*written inert*still carries actions*remove its actions or restore its live condition*'
+        }
+        It 'splices a config without any rule of a retired name and keeps every owned action' {
+            # The committed production directory carries no rule of a retired name — the inert row arrives with
+            # the retirement commit — so the stale-aggregate id set is EMPTY here, and an empty set is still a
+            # set: the splice completes and every kept rule keeps its actions.
+            $cfg = New-SpliceConfig
+            $cfg['programRules'] = @(@($cfg['programRules']) | Where-Object { [string]$_['id'] -ne 'ruleAgg' })
+            $out = Add-NeoIPCGeneratedMetadata -Config $cfg -Export ([ordered]@{})
+            @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleDef' }).Count | Should -Be 1
+            @($out['programRuleActions'] | Where-Object { [string]$_['id'] -eq 'actDef' }).Count | Should -Be 1
+        }
+        It 'keeps a rule whose name is only a fragment of a retired name' {
+            # A shorter name that merely shares a fragment ('HAP') names a different rule: the retired-name match
+            # is an exact set membership, never a substring test.
+            $cfg = New-SpliceConfig
+            $cfg['programRules'] = @($cfg['programRules']) + [ordered]@{ id = 'ruleHapFrag'; name = 'HAP' }
+            $cfg['programRuleActions'] = @($cfg['programRuleActions']) + [ordered]@{ id = 'actHapFrag'; programRule = [ordered]@{ id = 'ruleHapFrag' }; programRuleActionType = 'HIDEFIELD'; dataElement = [ordered]@{ id = 'deOther' } }
+            $out = Add-NeoIPCGeneratedMetadata -Config $cfg -Export ([ordered]@{})
+            @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleHapFrag' }).Count | Should -Be 1
+            @($out['programRuleActions'] | Where-Object { [string]$_['id'] -eq 'actHapFrag' }).Count | Should -Be 1
+        }
         It 'salvages a non-family-target hand-authored action onto the regenerated rule' {
             $out = Add-NeoIPCGeneratedMetadata -Config (New-SpliceConfig) -Export ([ordered]@{})
             $ws = @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleWS' })[0]
@@ -5172,6 +5537,18 @@ Hierarchies:
             Mock New-NeoIPCPathogenFieldGatingRule { [ordered]@{ programRules = @(); programRuleActions = @() } }   # ruleWS no longer reproduced
             $r = @(Compare-NeoIPCGeneratedMetadata -ExistingPackage (New-DiffDeployed))
             @($r | Where-Object { $_.Id -eq 'ruleWS' -and $_.Kind -eq 'Removed' -and $_.Class -eq 'Unclassified' }).Count | Should -Be 1
+        }
+        It 'runs the family checks on empty generated key sets when the generators produce nothing' {
+            # The gate's own key sets are HashSets built by New-NeoIPCDiffKeySet: emitted bare they arrive from
+            # the pipeline enumerated — an empty set as $null — and the first family check then throws at a
+            # method call on nothing. Enveloped, an empty set stays a set: the gate completes and classifies
+            # the deployed side's removals.
+            Mock New-NeoIPCPathogenOptionSet { [ordered]@{ optionSets = @(); options = @() } }
+            Mock New-NeoIPCPathogenDataElement { [ordered]@{ dataElements = @() } }
+            Mock New-NeoIPCPathogenRule { [ordered]@{ programRules = @(); programRuleActions = @() } }
+            Mock New-NeoIPCPathogenFieldGatingRule { [ordered]@{ programRules = @(); programRuleActions = @() } }
+            $r = @(Compare-NeoIPCGeneratedMetadata -ExistingPackage (New-DiffDeployed))
+            @($r | Where-Object { $_.Type -eq 'programRules' -and $_.Kind -eq 'Removed' -and $_.Id -eq 'ruleAgg' }).Count | Should -Be 1
         }
     }
 
