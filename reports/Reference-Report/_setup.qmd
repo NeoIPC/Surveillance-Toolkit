@@ -239,6 +239,37 @@ if (!is.null(params$referenceDataFile)) {
 
 ```
 
+```{r Methods shape checks}
+#| include: false
+
+# The measures and methods texts defining the infectious-agent measures print
+# the engine's or the earlier definition of the measure, following the shape
+# of the table they describe. The checks stand here because the content files
+# are included after every table chunk has run, and a table's own shape flag
+# would then name whichever table ran last. The slot lists mirror the slot
+# fallbacks of `_tbl-abr-infection-rate.qmd` and
+# `_tbl-organism-resistance-rate.qmd`, the detection marker that of
+# `_tbl-infectious-agent-detection-rate.qmd`.
+# NEOIPC-PERMANENT(dataset-format): never drop the earlier-wording branch of
+# these checks, whatever the compatibility list says: a stored dataset
+# outlives every release, as stated at `_tbl-abr-infection-rate.qmd`.
+abr_rate_engine <- ia_engine_table(
+  reference_data,
+  c(if (identical(infectious_agent_rows, "ontology"))
+      "abr_infection_rate_ontology_table",
+    "abr_infection_rate_table"))
+organism_rate_engine <- ia_engine_table(
+  reference_data,
+  c(if (identical(infectious_agent_rows, "ontology"))
+      "infectious_agent_resistance_rate_ontology_table",
+    "infectious_agent_resistance_rate_table",
+    "organism_resistance_rate_table"))
+detection_rate_engine <- local({
+  iad <- reference_data$infectious_agent_detection_rate_per_inf_type_table
+  !is.null(iad) && "tested_pooled" %in% names(iad)
+})
+```
+
 ```{r Department minimum check}
 #| include: false
 # Warn when fewer than 5 departments contribute — reference data from very

@@ -1,1 +1,1 @@
-`r sR$methods$infectious_agent_detection`
+`r if (detection_rate_engine) sR$methods$infectious_agent_detection_engine else sR$methods$infectious_agent_detection`

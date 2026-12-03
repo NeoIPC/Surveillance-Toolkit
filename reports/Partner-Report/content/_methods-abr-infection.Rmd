@@ -1,1 +1,1 @@
-`r paste(sR$methods$resistant_pathogens, if (params$includeAntibioticResistanceTestRateTable) sR$methods$resistant_pathogens_ast_ref)`
+`r paste(if (abr_rate_engine) sR$methods$resistant_pathogens_engine else sR$methods$resistant_pathogens, if (params$includeAntibioticResistanceTestRateTable) sR$methods$resistant_pathogens_ast_ref)`

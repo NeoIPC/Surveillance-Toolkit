@@ -101,8 +101,10 @@ if (!is.null(tbl_data) &&
   ci_pattern <- ci_pattern_inline
 
   tbl <- tbl_data |>
+    # NEOIPC-PERMANENT(dataset-format): a dataset stored before the suffixed
+    # names arrived keeps the node's path in the unsuffixed `.ontology_path`.
     dplyr::select(-tidyselect::any_of(c(
-      "n_ref", ".ontology_path_own", ".ontology_path_ref",
+      "n_ref", ".ontology_path", ".ontology_path_own", ".ontology_path_ref",
       "node_id", "parent_id", "rank",
       "quartile_departments_ref", "n_total_only_own", "n_total_only_ref",
       "total_own", "total_ref"))) |>

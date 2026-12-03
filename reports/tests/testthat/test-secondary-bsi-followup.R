@@ -23,13 +23,23 @@ test_that("the Partner secondary-BSI table prints the followed-up share
     secondary_bsi_rate_table = fixture_secbsi_own()),
     label = "tbl-secondary-bsi-rates")
 
-  # The share stands outside both spanners, beside the department's rate;
-  # the reference's share follows the reference block, as gt groups the
-  # spanners' columns into one block when they render.
-  expect_equal(html_header(tbl),
-               c("", header_en$count, header_en$rate, header_en$followed_up,
+  # The columns stand in the built order: the department's share between
+  # its count and rate, then the reference's block, its own share last.
+  expect_equal(shown_labels(tbl),
+               c(header_en$count, header_en$followed_up, header_en$rate,
                  header_en$pooled, header_en$q1, header_en$q2,
                  header_en$q3, header_en$followed_up))
+
+  # Each share stands inside the spanner that says whose data the columns
+  # are; the rate spanner above the two blocks keeps the rate figures. The
+  # store lists the spanners in the order the chunk set them.
+  sm <- spanner_members(tbl)
+  expect_equal(sm[[1]], c(header_en$count, header_en$followed_up,
+                          header_en$rate))
+  expect_equal(sm[[2]], c(header_en$pooled, header_en$q1, header_en$q2,
+                          header_en$q3, "followup_pooled_ref"))
+  expect_equal(sm[[3]], c(header_en$rate, header_en$pooled, header_en$q1,
+                          header_en$q2, header_en$q3))
 
   # The share stands bare: the interval belongs to the rate, and the share
   # carries none — the NEC row's share of 0 prints alone even where the rate
@@ -60,8 +70,8 @@ test_that("the Reference secondary-BSI table prints the followed-up share
   # One Followed up column for the one version the Reference Report prints,
   # beside the count, with no quartiles of its own — the share stands, its
   # quartiles do not — and no interval on its figure either.
-  labels <- html_header(gt_tbl)
-  expect_equal(labels, c("", header_en$count, header_en$followed_up,
+  labels <- shown_labels(gt_tbl)
+  expect_equal(labels, c(header_en$count, header_en$followed_up,
                          header_en$pooled, header_en$q1, header_en$q2,
                          header_en$q3))
 
@@ -103,10 +113,42 @@ test_that("a secondary-BSI table whose engine stored no follow-up share
     secondary_bsi_rate_table = fixture_secbsi_old()),
     label = "tbl-secondary-bsi-rates")
 
-  expect_false(header_en$followed_up %in% html_header(tbl))
+  expect_false(header_en$followed_up %in% shown_labels(tbl))
   # No share, then no note about one either: neither the definition beside
   # the column nor the sparse mark of a share the table does not print.
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_false(grepl("Followed up", notes, fixed = TRUE))
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
+})
+
+test_that("the Partner secondary-BSI table stands on infections alone: a
+           department whose follow-up found nothing still prints its
+           share", {
+  tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
+    secondary_bsi_rate_table = fixture_secbsi_own_no_positives()),
+    label = "tbl-secondary-bsi-rates")
+
+  # The no-data guard now tests the follow-up share's denominator: the
+  # department had infections of the types, so the table prints, and the
+  # share stands as a zero wherever the denominator holds.
+  expect_equal(shown_labels(tbl),
+               c(header_en$count, header_en$followed_up, header_en$rate,
+                 header_en$pooled, header_en$q1, header_en$q2,
+                 header_en$q3, header_en$followed_up))
+  expect_match(body_cells(tbl, header_en$followed_up)[1], "0.0",
+               fixed = TRUE)
+
+  expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
+})
+
+test_that("a Reference secondary-BSI table from before the follow-up share
+           prints no Followed up column", {
+  gt_tbl <- render_case("Reference-Report", "all", "reference_data", list(
+    secondary_bsi_rate_table = fixture_secbsi_ref_old()),
+    label = "tbl-secondary-bsi-rates")
+
+  expect_false(header_en$followed_up %in% shown_labels(gt_tbl))
+  notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
+  expect_false(grepl("Followed up", notes, fixed = TRUE))
+  expect_equal(sum(declared_widths(gt_tbl)), 100, tolerance = 1e-6)
 })

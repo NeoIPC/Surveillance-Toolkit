@@ -53,8 +53,14 @@ iad_engine <- !is.null(iad_table) &&
 
 check_outlier_interpretation <- FALSE
 
-# Conditionally render table only if department data exists
-if (!is.null(iad_table) && sum(iad_table$n_own, na.rm = TRUE) > 0) {
+# Render the table when the department has infections of the types at all:
+# the guard tests the Tested share's own denominator on engine data — a
+# department that had every tested infection read negative still has shares
+# to show, all of them zero — while a pre-engine table stands or falls by
+# its positive count.
+if (!is.null(iad_table) &&
+    sum(if (iad_engine) iad_table$total_own else iad_table$n_own,
+        na.rm = TRUE) > 0) {
 
   # Check if reference data columns exist
   has_reference <- "pooled_ref" %in% names(iad_table)
@@ -90,20 +96,17 @@ if (!is.null(iad_table) && sum(iad_table$n_own, na.rm = TRUE) > 0) {
       !!sR$table_headers$tested := tidyselect::any_of(
         if (iad_engine) "tested_pooled_own" else character(0)))
 
-  # The engine appends the tested columns after the quartiles; each share is a
-  # measure of its own, so the department's Tested leaves the reference block
-  # for beside the count, where the positive share stands, and the reference's
-  # stands after the pooled figure, where the reference's positive share
-  # stands. Both columns carry the same header, but the data frame must not
+  # The engine appends the tested columns after the quartiles; each share is
+  # a measure of its own, so the department's Tested leaves the reference
+  # block for between its count and rate, where the spanner gathers them.
+  # The reference's Tested stays after the quartiles, inside the reference's
+  # spanner. Both columns carry the same header, but the data frame must not
   # hold one name twice, so the reference's keeps its engine name and is
   # labelled for display.
   if (iad_engine) {
     tbl <- tbl |> dplyr::relocate(
       tidyselect::any_of(sR$table_headers$tested),
       .after = tidyselect::any_of(sR$table_headers$count))
-    tbl <- tbl |> dplyr::relocate(
-      tidyselect::any_of("tested_pooled_ref"),
-      .after = tidyselect::any_of(sR$table_headers$pooled))
   }
 
   ci_cols_to_drop <- character(0)
@@ -238,7 +241,9 @@ if (!is.null(iad_table) && sum(iad_table$n_own, na.rm = TRUE) > 0) {
     tbl <- tbl |>
       tab_spanner(
         label = sR$own_data_label,
-        columns = tidyselect::any_of(c(sR$table_headers$count, sR$table_headers$rate)),
+        columns = tidyselect::any_of(c(sR$table_headers$count,
+                                       sR$table_headers$tested,
+                                       sR$table_headers$rate)),
         id = "department_data"
       ) |>
       tab_spanner(
@@ -247,7 +252,8 @@ if (!is.null(iad_table) && sum(iad_table$n_own, na.rm = TRUE) > 0) {
           sR$table_headers$pooled,
           sR$table_headers$q1,
           sR$table_headers$q2,
-          sR$table_headers$q3)),
+          sR$table_headers$q3,
+          "tested_pooled_ref")),
         id = "reference_data"
       ) |>
       cols_width(
@@ -271,17 +277,20 @@ if (!is.null(iad_table) && sum(iad_table$n_own, na.rm = TRUE) > 0) {
       )
   }
 
-  # Add footnotes
+  # Add footnotes: the engine's count and rate stand over the tested
+  # infections, the pre-engine ones over the type's infections, and the
+  # shape decides which text defines the two columns.
+  det_sR <- sR$`tbl-infectious-agent-detection-rate`
   tbl <- tbl |>
     tab_footnote(
       footnote = interpolate_translation(
-        sR$`tbl-infectious-agent-detection-rate`$n_footnote,
+        if (iad_engine) det_sR$n_footnote_engine else det_sR$n_footnote,
         column = sR$table_headers$count),
       locations = cells_column_labels(columns = sR$table_headers$count),
       placement = "right") |>
     tab_footnote(
       footnote = interpolate_translation(
-        sR$`tbl-infectious-agent-detection-rate`$rate_footnote,
+        if (iad_engine) det_sR$rate_footnote_engine else det_sR$rate_footnote,
         column = sR$table_headers$rate),
       locations = cells_column_labels(columns = sR$table_headers$rate),
       placement = "right")
@@ -312,11 +321,13 @@ if (!is.null(iad_table) && sum(iad_table$n_own, na.rm = TRUE) > 0) {
         footnote = md(
           paste0(
             "$$\\text{",
-            sR$`tbl-infectious-agent-detection-rate`$`rate_name`,
+            if (iad_engine) det_sR$rate_name_engine else det_sR$rate_name,
             "} = \\frac{\\text{",
-            sR$`tbl-infectious-agent-detection-rate`$`rate_numerator`,
+            if (iad_engine) det_sR$rate_numerator_engine
+              else det_sR$rate_numerator,
             "}}{\\text{",
-            sR$`tbl-infectious-agent-detection-rate`$`rate_denominator`,
+            if (iad_engine) det_sR$rate_denominator_engine
+              else det_sR$rate_denominator,
             "}} \\times ",
             format_integer(100),
             "$$"
@@ -378,29 +389,46 @@ if (!is.null(iad_table) && sum(iad_table$n_own, na.rm = TRUE) > 0) {
 
     # A row with a positive share but no share tested: the form cannot tell
     # a blood culture never taken from a negative one, so the note says what
-    # stands in its place. The engine's reference share tested is blank on
-    # the same row for the same reason, so the note marks both cells. A row
-    # without the positive share has no infections of the type at all, and
-    # its dashes need no note.
-    no_share <- !is.na(iad_table$pooled_own) & is.na(iad_table$tested_pooled_own)
-    if (any(no_share))
+    # stands in its place. Each Tested column marks its own rows, read from
+    # its own pair of figures: a row may lose the reference's share tested
+    # while the department's stands, or the reverse. A row without a share
+    # at all has nothing for the note to explain.
+    no_share_own <- !is.na(iad_table$pooled_own) &
+      is.na(iad_table$tested_pooled_own)
+    if (any(no_share_own))
       tbl <- tbl |>
         gt::tab_footnote(
           footnote = sR$`tbl-infectious-agent-detection-rate`$bsi_share_footnote,
           locations = cells_body(
-            columns = tidyselect::any_of(
-              c(sR$table_headers$tested, "tested_pooled_ref")),
-            rows = no_share),
+            columns = sR$table_headers$tested,
+            rows = no_share_own),
           placement = "right")
+    if ("tested_pooled_ref" %in% names(iad_table)) {
+      no_share_ref <- !is.na(iad_table$pooled_ref) &
+        is.na(iad_table$tested_pooled_ref)
+      if (any(no_share_ref))
+        tbl <- tbl |>
+          gt::tab_footnote(
+            footnote = sR$`tbl-infectious-agent-detection-rate`$bsi_share_footnote,
+            locations = cells_body(
+              columns = "tested_pooled_ref",
+              rows = no_share_ref),
+            placement = "right")
+    }
   }
 
   if (iad_engine) {
-    tbl <- tbl |>
-      gt::tab_source_note(
-        source_note = sR$`tbl-infectious-agent-detection-rate`$nec_note)
     # NEC has no row because its infectious agents are recorded only for a
-    # secondary BSI; the note beneath the table says so. The BSI row's
-    # missing share tested carries the note above, on its cell.
+    # secondary BSI; the note beneath the table says so, and its second
+    # sentence — where such agents are otherwise given — joins only where
+    # the parameter includes the table it names. The BSI row's missing
+    # share tested carries the note above, on its cell.
+    nec_note <- sR$`tbl-infectious-agent-detection-rate`$nec_note
+    if (isTRUE(params$includeSecondaryBsiRateTable))
+      nec_note <- paste(nec_note,
+        sR$`tbl-infectious-agent-detection-rate`$nec_note_secondary_bsi)
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = nec_note)
   }
 
   tbl

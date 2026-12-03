@@ -20,13 +20,6 @@ if (!requireNamespace("gt", quietly = TRUE)) {
 # the table readers — is `helper-report-render.R`, shared with the
 # microbiological-testing and secondary-BSI table tests.
 
-# The shown column labels in table order: everything but the row-group key
-# and the hidden helper columns.
-shown_labels <- function(gt_tbl) {
-  bh <- gt_tbl$`_boxhead`
-  as.character(unlist(bh$column_label[!bh$type %in% c("hidden", "row_group")]))
-}
-
 test_that("the Partner resistance table prints the Tested column beside the
            count, each sparse mark on its own cell and its own footnote", {
   tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
@@ -101,12 +94,15 @@ test_that("the Reference resistance table prints the Tested column with
     "Fewer than 16 events; interpret rate with caution.", fixed = TRUE)
 })
 
-test_that("a resistance table from before the engine prints no Tested column",
-          {
+test_that("a resistance table from before the engine prints neither the
+           Tested column nor the internal ontology path", {
   tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
     organism_resistance_rate_table = fixture_resistance_old()),
     label = "tbl-organism-resistance-rate")
 
   expect_false(header_en$tested %in% shown_labels(tbl))
+  # The 0.0.0.9008 benchmark keeps the ontology path under its unsuffixed
+  # name, which the exclusion must drop beside the engine's suffixed ones.
+  expect_false(".ontology_path" %in% shown_labels(tbl))
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
 })

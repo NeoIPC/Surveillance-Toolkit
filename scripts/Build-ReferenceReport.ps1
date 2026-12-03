@@ -478,7 +478,9 @@ if ($hideMethodsTextsRequested) {
     $qmdParams['includeMethodsTexts'] = if ($HideMethodsTexts) { 'false' } else { 'true' }
 }
 if ($SparseDataThreshold) { $qmdParams['sparseDataThreshold'] = $SparseDataThreshold }
-if ($InfectiousAgentRows) { $qmdParams['infectiousAgentRows'] = $InfectiousAgentRows }
+# Parameter binding is not case-sensitive, the report setup's comparison
+# is: forward the lower-cased value it takes.
+if ($InfectiousAgentRows) { $qmdParams['infectiousAgentRows'] = $InfectiousAgentRows.ToLowerInvariant() }
 if ($ConfidenceIntervals) {
     $qmdParams['includeConfidenceIntervals'] = $ConfidenceIntervals -join ','
 }

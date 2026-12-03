@@ -204,7 +204,8 @@ fixture_resistance_ref <- function() {
 
 # A resistance table as a neoipcr from before the engine returns it: rows
 # keyed by the printed label under `taxon`, no `node_id`, and the Tested
-# columns absent — the reports render those tables without the column.
+# columns absent — the reports render those tables without the column. The
+# ontology path stands unsuffixed, as that version's benchmark keeps it.
 fixture_resistance_old <- function() {
   tibble::tribble(
     ~abr, ~level, ~taxon, ~group,
@@ -234,7 +235,9 @@ fixture_resistance_old <- function() {
       tested_total_own = c(10L, 8L),
       tested_pooled_own = c(70.0, 75.0),
       tested_ci_lower_own = c(41.2, 44.3),
-      tested_ci_upper_own = c(90.9, 93.7))
+      tested_ci_upper_own = c(90.9, 93.7),
+      .ontology_path = c("Gram-negative enteric bacteria",
+                         "Low-G+C gram-positive bacteria"))
 }
 
 # The table of the microbiological testing of nosocomial infections, as the
@@ -298,6 +301,35 @@ fixture_detection_own <- function() {
       tested_quartile_departments_ref = c(NA_integer_, 20L, 20L))
 }
 
+# The same department with every tested infection negative: the positive
+# counts are all 0 while its infections of the types and tested infections
+# stand, so the table must still print — the shares are zeros, not an absent
+# department.
+fixture_detection_own_no_positives <- function() {
+  fixture_detection_own() |>
+    dplyr::mutate(
+      n_own = c(0L, 0L, 0L),
+      pooled_own = c(0.0, 0.0, NA_real_),
+      ci_lower_own = c(0.0, 0.0, NA_real_),
+      ci_upper_own = c(0.0, 0.0, NA_real_),
+      tested_pooled_own = c(NA_real_, 0.0, 0.0),
+      tested_ci_lower_own = c(NA_real_, 0.0, 0.0),
+      tested_ci_upper_own = c(NA_real_, 0.0, 7.1))
+}
+
+# The same department once more, with the reference's share tested lost on
+# the SSI row — no department reported tested episodes for that type — while
+# the reference's positive share stands there. The department has nothing to
+# lose on the row's tested share at all, so only the reference's cell may
+# carry the blood-culture note.
+fixture_detection_own_missing_ref_share <- function() {
+  fixture_detection_own() |>
+    dplyr::mutate(
+      tested_pooled_ref = c(NA_real_, 65.0, NA_real_),
+      tested_ci_lower_ref = c(NA_real_, 63.0, NA_real_),
+      tested_ci_upper_ref = c(NA_real_, 67.0, NA_real_))
+}
+
 # The same table as the Reference Report reads it: one version, unsuffixed,
 # with both shares' quartiles. The SSI row is the sparse one on both
 # denominators (12 infections of the type, 9 tested).
@@ -335,6 +367,32 @@ fixture_detection_ref <- function() {
       tested_q3_ci_lower = c(NA_real_, 80.0, 75.0),
       tested_q3_ci_upper = c(NA_real_, 90.0, 85.0),
       tested_quartile_departments = c(NA_integer_, 20L, 20L))
+}
+
+# The same table as neoipcr before the engine returns it to the Reference
+# Report: one version's positive share over the type's infections, its
+# quartiles with their intervals, and no tested share anywhere.
+fixture_detection_ref_old <- function() {
+  tibble::tribble(
+    ~inf, ~n,
+    "bsi", 400L,
+    "hap", 900L,
+    "ssi", 12L) |>
+    dplyr::mutate(
+      inf = factor(.data$inf, levels = c("bsi", "hap", "ssi")),
+      pooled = c(66.7, 75.0, 77.8),
+      ci_lower = c(62.8, 72.4, 45.3),
+      ci_upper = c(70.4, 77.4, 94.7),
+      q1 = c(55.0, 65.0, 60.0),
+      q2 = c(65.0, 75.0, 70.0),
+      q3 = c(75.0, 85.0, 80.0),
+      q1_ci_lower = c(50.0, 60.0, 55.0),
+      q1_ci_upper = c(60.0, 70.0, 65.0),
+      q2_ci_lower = c(60.0, 70.0, 65.0),
+      q2_ci_upper = c(70.0, 80.0, 75.0),
+      q3_ci_lower = c(70.0, 80.0, 75.0),
+      q3_ci_upper = c(80.0, 90.0, 85.0),
+      quartile_departments = c(20L, 20L, 20L))
 }
 
 # The same table as neoipcr before the classification engine returns it: a row
@@ -403,7 +461,25 @@ fixture_secbsi_own <- function() {
       ci_upper_ref = c(8.0, 67.0, 58.0),
       followup_n_ref = c(500L, 900L, 700L),
       total_n_ref = c(560L, 1200L, 900L),
-      followup_pooled_ref = c(89.3, 75.0, 77.8))
+      followup_pooled_ref = c(89.3, 75.0, 77.8),
+      followup_q1_ref = c(80.0, 65.0, 68.0),
+      followup_q2_ref = c(90.0, 75.0, 78.0),
+      followup_q3_ref = c(95.0, 85.0, 85.0))
+}
+
+# The same department with nothing found on follow-up: no secondary BSI and
+# no followed-up secondary BSI anywhere, while its infections of the types
+# stand, so the table must still print — the shares are zeros, not an absent
+# department.
+fixture_secbsi_own_no_positives <- function() {
+  fixture_secbsi_own() |>
+    dplyr::mutate(
+      n_own = c(0L, 0L, 0L),
+      followup_n_own = c(0L, 0L, 0L),
+      pooled_own = c(NA_real_, NA_real_, NA_real_),
+      ci_lower_own = c(NA_real_, NA_real_, NA_real_),
+      ci_upper_own = c(NA_real_, NA_real_, NA_real_),
+      followup_pooled_own = c(0.0, 0.0, 0.0))
 }
 
 # The same table as the Reference Report reads it: the rate with its quartiles
@@ -437,6 +513,32 @@ fixture_secbsi_ref <- function() {
       followup_q1 = c(80.0, 65.0, 68.0),
       followup_q2 = c(90.0, 75.0, 78.0),
       followup_q3 = c(95.0, 85.0, 85.0))
+}
+
+# The same table as neoipcr before the follow-up share arrived, as the
+# Reference Report reads it: one version's rate and its quartiles, and no
+# `followup_*` column.
+fixture_secbsi_ref_old <- function() {
+  tibble::tribble(
+    ~event_type_key, ~n,
+    "nec", 25L,
+    "hap", 600L,
+    "ssi", 0L) |>
+    dplyr::mutate(
+      event_type_key = factor(.data$event_type_key,
+                              levels = c("nec", "hap", "ssi")),
+      pooled = c(5.0, 66.7, 0.0),
+      ci_lower = c(3.3, 63.5, 0.0),
+      ci_upper = c(7.4, 69.7, 48.0),
+      q1 = c(0.0, 55.0, 3.0),
+      q2 = c(4.0, 65.0, 5.0),
+      q3 = c(8.0, 75.0, 8.0),
+      q1_ci_lower = c(NA_real_, 50.0, 2.0),
+      q1_ci_upper = c(NA_real_, 60.0, 4.0),
+      q2_ci_lower = c(NA_real_, 60.0, 4.0),
+      q2_ci_upper = c(NA_real_, 70.0, 6.0),
+      q3_ci_lower = c(NA_real_, 70.0, 6.0),
+      q3_ci_upper = c(NA_real_, 80.0, 10.0))
 }
 
 # The same table as neoipcr before the follow-up share arrived: the rate and

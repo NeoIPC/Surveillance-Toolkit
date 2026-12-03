@@ -290,9 +290,13 @@ tbl-infectious-agent-detection-rate:
   # follow-up for a secondary bloodstream infection, which that table gives.
   nec_note: >-
     NEC has no row: its infectious agents are recorded only for a secondary
-    bloodstream infection. Infectious agents found in the blood following a
-    pneumonia, NEC, or SSI are given in the table of secondary bloodstream
-    infections.
+    bloodstream infection.
+  # Translators: the second sentence of the NEC note, joined to the first
+  # only where the report includes the table of secondary bloodstream
+  # infections; it says where else such agents reach the data.
+  nec_note_secondary_bsi: >-
+    Infectious agents found in the blood following a pneumonia, NEC, or SSI
+    are given in the table of secondary bloodstream infections.
   no_data: "No infectious agent detection data available for these report settings."
   pooled_footnote: "{column}: The Infectious Agent Detection Rate calculated across all infants from all departments."
   # Translators: the number {threshold} gives the sparse-data threshold in
@@ -306,8 +310,11 @@ tbl-infectious-agent-detection-rate:
     Fewer than {threshold} tested infections; interpret the share with
     caution.
   rate_denominator: "No of infections"
+  rate_denominator_engine: "No of tested infections"
   rate_name: "Infectious Agent Detection Rate"
+  rate_name_engine: "Positive share"
   rate_numerator: "No of infections with agent"
+  rate_numerator_engine: "No of tested infections with agent"
   tbl-cap: "Infections in which an infectious agent has been identified, including secondary BSI following the infection."
   tbl_cap_engine: "Microbiological Testing of Nosocomial Infections and Its Yield by Infection Type"
   # Translators: the placeholder {column} stands for the column's own header,
@@ -320,9 +327,10 @@ tbl-infectious-agent-detection-rate:
   tested_footnote: >-
     {column}: Tested is the share of the type's infections whose
     microbiological test, and whose culture at the depth the infection type
-    records, is recorded positive or negative. Positive is the share of the
-    tested infections whose test recorded an infectious agent, "Unidentifiable"
-    and "Not listed" and a code the released list lacks included.
+    records, is recorded positive or negative. The share in the rate columns
+    is that of the tested infections whose test recorded an infectious
+    agent, "Unidentifiable" and "Not listed" and a code the released list
+    lacks included.
   # Translators: the number {threshold} gives the sparse-data threshold in
   # whole numbers. What is counted are every infection of the type — the
   # Tested share's own denominator — not the tested infections the positive
@@ -660,6 +668,11 @@ methods:
     resistance categories. An empty table indicates that no resistant organisms were
     detected among tested pathogens — it does not indicate that testing was not
     performed.
+  resistant_pathogens_engine: >-
+    This section reports the infections per 1000 patient-days with at least one
+    infectious agent recorded resistant in the resistance category of the row.
+    An empty table indicates that no infection with a resistant infectious
+    agent was recorded — it does not indicate that testing was not performed.
   resistant_pathogens_ast_ref: >-
     Resistance testing completeness is reported separately in the
     antimicrobial susceptibility testing section.
@@ -671,6 +684,16 @@ methods:
     denominator, this metric uses organism-level detections: for example,
     the proportion of all tested Klebsiella pneumoniae detections that are
     carbapenem-resistant.
+  organism_resistance_engine: >-
+    This section reports infectious-agent-specific resistance rates — for each
+    infectious agent, the percentage of the infections with a result for it
+    in which at least one infectious agent was recorded resistant in a given
+    resistance category. Unlike the resistant-pathogen infection rate, which
+    counts the infections per 1000 patient-days with a resistant infectious
+    agent, this metric counts the infections with a result for the infectious
+    agent: for example, the percentage of the infections with a result for
+    Klebsiella pneumoniae in which a carbapenem-resistant infectious agent
+    was recorded.
   infectious_agent_detection: >-
     The infectious agent detection rate measures the proportion of infections in
     which at least one infectious agent was identified. Higher detection rates
@@ -678,6 +701,14 @@ methods:
     detection rates for NEC are expected because the NEC surveillance definition
     is based on radiological and clinical criteria, and pathogens are only
     recorded when a secondary bloodstream infection occurs.
+  infectious_agent_detection_engine: >-
+    The infectious agent detection rate measures the proportion of the tested
+    infections in which at least one infectious agent was identified. Higher
+    detection rates for sepsis/BSI may reflect thorough microbiological workup
+    practices. Lower detection rates for NEC are expected because the NEC
+    surveillance definition is based on radiological and clinical criteria, and
+    infectious agents are only recorded when a secondary bloodstream infection
+    occurs.
   resistance_test: >-
     The antimicrobial susceptibility testing (AST) rate measures the proportion
     of eligible pathogens for which a resistance test result was recorded. Low

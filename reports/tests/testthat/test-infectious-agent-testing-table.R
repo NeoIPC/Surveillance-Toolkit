@@ -28,13 +28,20 @@ test_that("the Partner testing table prints the Tested share beside its
     infectious_agent_detection_rate_per_inf_type_table =
       fixture_detection_own()), label = "tbl-infectious-agent-detection-rate")
 
-  # The Tested share stands outside both spanners, beside the department's
-  # rate: the reference's follows its block. gt renders the spanners'
-  # columns as one block, so this is the order a reader sees.
-  expect_equal(html_header(tbl),
-               c("", header_en$count, header_en$rate, header_en$tested,
+  # The columns stand in the built order: the department's share between
+  # its count and rate, then the reference's block, its own share last.
+  expect_equal(shown_labels(tbl),
+               c(header_en$count, header_en$tested, header_en$rate,
                  header_en$pooled, header_en$q1, header_en$q2,
                  header_en$q3, header_en$tested))
+
+  # Each share stands inside the spanner that says whose data the columns
+  # are: no share is left outside a spanner to split one. The spanner store
+  # holds the variables the labels were set on.
+  sm <- spanner_members(tbl)
+  expect_equal(sm[[1]], c(header_en$count, header_en$tested, header_en$rate))
+  expect_equal(sm[[2]], c(header_en$pooled, header_en$q1, header_en$q2,
+                          header_en$q3, "tested_pooled_ref"))
 
   # Three rows, none of them NEC or all types: the engine's table of the
   # type comes with the three types that have a testing measure, and none
@@ -66,6 +73,33 @@ test_that("the Partner testing table prints the Tested share beside its
   joined <- paste(notes, collapse = "\n")
   expect_match(joined, "Fewer than 16 infections of this type", fixed = TRUE)
   expect_match(joined, "Fewer than 16 tested infections", fixed = TRUE)
+
+  # The engine's N and Rate are the engine's measures: shares over the
+  # tested infections, as the engine's own footnote texts define them.
+  expect_match(joined, "tested infections of the type whose test recorded",
+               fixed = TRUE)
+  # And not the pre-engine N footnote, which reads the type's infections:
+  # it stands in the earlier texts and must not ride along on engine data.
+  expect_false(grepl("identified infectious agents in your department's infants",
+                     joined, fixed = TRUE))
+
+  # The rate formula the department's spanner carries is the engine's too:
+  # the positive share over the tested infections, not the pre-engine rate
+  # over all infections of the type.
+  expect_match(joined, "\\text{Positive share}", fixed = TRUE)
+  expect_match(joined, "\\text{No of tested infections}", fixed = TRUE)
+
+  # The Tested footnote defines both shares without naming a header: no
+  # column on the page is called "Positive", and the positive one is said
+  # to be the share in the rate columns.
+  expect_false(grepl("Positive is the share", joined, fixed = TRUE))
+  expect_match(joined, "The share in the rate columns", fixed = TRUE)
+
+  # The NEC note's pointer to the secondary-BSI table stands only where
+  # the parameter includes that table, and the default keeps it out.
+  src <- paste(unlist(tbl$`_source_notes`), collapse = "\n")
+  expect_false(grepl("table of secondary bloodstream infections", src,
+                     fixed = TRUE))
 
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
 })
@@ -104,10 +138,18 @@ test_that("the Reference testing table prints both shares' measures and
   # One Tested column for the one version the Reference Report prints,
   # beside the count, and the positive share's Pooled and quartiles
   # beside it under their spanner.
-  labels <- html_header(gt_tbl)
-  expect_equal(labels, c("", header_en$count, header_en$tested,
+  labels <- shown_labels(gt_tbl)
+  expect_equal(labels, c(header_en$count, header_en$tested,
                          header_en$pooled, header_en$q1, header_en$q2,
                          header_en$q3))
+
+  # The spanner crowns the positive share's pooled figure and quartiles,
+  # and its label is the engine's name of the measure: the positive share,
+  # not the pre-engine Infectious Agent Detection Rate.
+  sm <- spanner_members(gt_tbl)
+  expect_equal(names(sm), "Positive share")
+  expect_equal(sm[[1]], c(header_en$pooled, header_en$q1, header_en$q2,
+                          header_en$q3))
 
   rows <- stub_labels(gt_tbl)
   expect_equal(length(rows), 3L)
@@ -119,6 +161,15 @@ test_that("the Reference testing table prints both shares' measures and
   notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
   src <- paste(unlist(gt_tbl$`_source_notes`), collapse = "\n")
   expect_match(src, "NEC has no row", fixed = TRUE)
+
+  # The spanner's rate formula is the engine's measure too.
+  expect_match(notes, "\\text{Positive share}", fixed = TRUE)
+  expect_match(notes, "\\text{No of tested infections}", fixed = TRUE)
+
+  # The NEC note's pointer to the secondary-BSI table stands only where the
+  # parameter includes that table, and the default keeps it out here too.
+  expect_false(grepl("table of secondary bloodstream infections", src,
+                     fixed = TRUE))
 
   # The BSI row's missing share tested carries the note on the form's
   # silence here too, as in the Partner Report.
@@ -160,10 +211,105 @@ test_that("a testing table from before the engine keeps its rows and prints
   # The header carries the pre-engine columns exactly: the count, the rate,
   # and the reference's block, and nothing else — no Tested column, and no
   # left-over denominator column of the engine data either.
-  expect_equal(html_header(tbl),
-               c("", header_en$count, header_en$rate, header_en$pooled,
+  expect_equal(shown_labels(tbl),
+               c(header_en$count, header_en$rate, header_en$pooled,
                  header_en$q1, header_en$q2, header_en$q3))
   rows <- stub_labels(tbl)
   expect_equal(length(rows), 5L)
+
+  # The footnotes keep the pre-engine wording: the rate is the share of
+  # the type's infections with an identified agent, not the engine's share
+  # of its tested ones.
+  notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
+  expect_match(notes, "percentage of infections with identified agent",
+               fixed = TRUE)
+  expect_false(grepl("tested infections", notes, fixed = TRUE))
+
+  # The rate formula keeps the pre-engine measure too: the rate over all
+  # the type's infections, under its old name.
+  expect_match(
+    notes,
+    "Infectious Agent Detection Rate} = \\frac{\\text{No of infections with agent}}{\\text{No of infections}}",
+    fixed = TRUE)
+
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
+})
+
+test_that("the Partner testing table stands on infections alone: a
+           department whose tested infections all read negative still
+           prints its shares", {
+  tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
+    infectious_agent_detection_rate_per_inf_type_table =
+      fixture_detection_own_no_positives()),
+    label = "tbl-infectious-agent-detection-rate")
+
+  # The no-data guard now tests the tested share's denominator: the
+  # department had infections and had them tested, so it prints, and both
+  # shares stand as zeros.
+  expect_equal(shown_labels(tbl),
+               c(header_en$count, header_en$tested, header_en$rate,
+                 header_en$pooled, header_en$q1, header_en$q2,
+                 header_en$q3, header_en$tested))
+  expect_match(body_cells(tbl, header_en$tested)[2], "0.0", fixed = TRUE)
+  expect_match(body_cells(tbl, header_en$rate)[2], "0.0", fixed = TRUE)
+
+  expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
+})
+
+test_that("the blood-culture note marks the reference's Tested cell on a
+           row where only the reference lost its share tested", {
+  tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
+    infectious_agent_detection_rate_per_inf_type_table =
+      fixture_detection_own_missing_ref_share()),
+    label = "tbl-infectious-agent-detection-rate")
+
+  # Each Tested column's note reads its own share's pair: the reference
+  # lost its share tested on the SSI row, where the department never had a
+  # share to lose, and the note must not depend on the department's figures
+  # there.
+  ref_notes <- tbl$`_footnotes`
+  ref_notes <- ref_notes[ref_notes$locname == "data" &
+                           ref_notes$colname == "tested_pooled_ref", ]
+  ref_blood <- ref_notes[grepl("blood culture", ref_notes$footnotes), ]
+  expect_true("3" %in% as.character(ref_blood$rownum))
+  expect_true("1" %in% as.character(ref_blood$rownum))
+
+  # The department's Tested column still marks only its own BSI row.
+  own_notes <- cell_footnotes(tbl, header_en$tested)
+  expect_setequal(names(own_notes)[grepl("blood culture", own_notes)], "1")
+})
+
+test_that("the NEC note points at the secondary-BSI table when the
+           parameter includes it", {
+  gt_tbl <- render_case("Reference-Report", "all", "reference_data", list(
+    infectious_agent_detection_rate_per_inf_type_table =
+      fixture_detection_ref()),
+    label = "tbl-infectious-agent-detection-rate",
+    extras = list(includeSecondaryBsiRateTable = TRUE))
+
+  src <- paste(unlist(gt_tbl$`_source_notes`), collapse = "\n")
+  expect_match(src, "NEC has no row", fixed = TRUE)
+  expect_match(src, "given in the table of secondary bloodstream infections",
+               fixed = TRUE)
+})
+
+test_that("a Reference testing table from before the engine prints no
+           Tested column and keeps the earlier measure's formula", {
+  gt_tbl <- render_case("Reference-Report", "all", "reference_data", list(
+    infectious_agent_detection_rate_per_inf_type_table =
+      fixture_detection_ref_old()),
+    label = "tbl-infectious-agent-detection-rate")
+
+  expect_equal(shown_labels(gt_tbl),
+               c(header_en$count, header_en$pooled, header_en$q1,
+                 header_en$q2, header_en$q3))
+
+  # The spanner and its formula keep the pre-engine name and denominator —
+  # the same selection the Partner table makes, on this side of the pair.
+  expect_equal(names(spanner_members(gt_tbl)),
+               "Infectious Agent Detection Rate")
+  notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
+  expect_match(notes, "\\text{No of infections}}", fixed = TRUE)
+
+  expect_equal(sum(declared_widths(gt_tbl)), 100, tolerance = 1e-6)
 })

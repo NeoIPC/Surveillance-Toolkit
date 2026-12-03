@@ -54,8 +54,14 @@ sec_followup <- !is.null(sec_bsi) &&
 
 check_outlier_interpretation <- FALSE
 
-# Conditionally render table only if department data exists
-if (!is.null(sec_bsi) && sum(sec_bsi$n_own, na.rm = TRUE) > 0) {
+# Render the table when the department has infections of the types at all:
+# the guard tests the Followed up share's own denominator on engine data —
+# a department whose follow-up found nothing still has a share to show, a
+# zero — while a table without the follow-up share stands or falls by its
+# secondary BSI count.
+if (!is.null(sec_bsi) &&
+    sum(if (sec_followup) sec_bsi$total_n_own else sec_bsi$n_own,
+        na.rm = TRUE) > 0) {
 
   # Check if reference data columns exist
   has_reference <- "pooled_ref" %in% names(sec_bsi)
@@ -81,9 +87,13 @@ if (!is.null(sec_bsi) && sum(sec_bsi$n_own, na.rm = TRUE) > 0) {
   ci_pattern <- ci_pattern_inline
 
   tbl <- tbl_data |>
+    # The engine's follow-up helper columns: the reference's follow-up
+    # quartiles stand beside the Followed up share and are no columns of
+    # their own.
     dplyr::select(-tidyselect::any_of(c(
       "n_ref", "followup_n_own", "followup_n_ref",
-      "total_n_own", "total_n_ref"))) |>
+      "total_n_own", "total_n_ref",
+      paste0("followup_q", 1:3, "_ref")))) |>
     dplyr::rename(
       !!sR$table_headers$count := "n_own",
       !!sR$table_headers$rate := "pooled_own",
@@ -95,18 +105,16 @@ if (!is.null(sec_bsi) && sum(sec_bsi$n_own, na.rm = TRUE) > 0) {
         if (sec_followup) "followup_pooled_own" else character(0)))
 
   # The engine appends the follow-up columns last; the share is a measure of
-  # its own, so it leaves the block it belongs to beside the figure it
-  # qualifies: the department's share beside its rate, the reference's beside
-  # the pooled rate. It carries no interval of its own. Both columns carry the
-  # same header, but the data frame must not hold one name twice, so the
-  # reference's keeps its engine name and is labelled for display.
+  # its own, so the department's leaves the reference block for between its
+  # count and rate, where the spanner gathers them. The reference's stays
+  # after the quartiles, inside the reference's spanner. It carries no
+  # interval of its own. Both columns carry the same header, but the data
+  # frame must not hold one name twice, so the reference's keeps its engine
+  # name and is labelled for display.
   if (sec_followup) {
     tbl <- tbl |> dplyr::relocate(
       tidyselect::any_of(sR$table_headers$followed_up),
       .after = tidyselect::any_of(sR$table_headers$count))
-    tbl <- tbl |> dplyr::relocate(
-      tidyselect::any_of("followup_pooled_ref"),
-      .after = tidyselect::any_of(sR$table_headers$pooled))
   }
 
   ci_cols_to_drop <- character(0)
@@ -237,16 +245,19 @@ if (!is.null(sec_bsi) && sum(sec_bsi$n_own, na.rm = TRUE) > 0) {
       ) |>
       tab_spanner(
         label = sR$own_data_label,
-        columns = tidyselect::any_of(c(sR$table_headers$count, sR$table_headers$rate)),
+        columns = tidyselect::any_of(c(sR$table_headers$count,
+                                       sR$table_headers$followed_up,
+                                       sR$table_headers$rate)),
         id = "department_data"
       ) |>
       tab_spanner(
         label = sR$reference_data,
-        columns = c(
+        columns = tidyselect::any_of(c(
           sR$table_headers$pooled,
           sR$table_headers$q1,
           sR$table_headers$q2,
-          sR$table_headers$q3),
+          sR$table_headers$q3,
+          "followup_pooled_ref")),
         id = "reference_data"
       ) |>
       tab_spanner(

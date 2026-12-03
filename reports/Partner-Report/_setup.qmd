@@ -1337,10 +1337,6 @@ abr_table_note <- table_note(
   params$includeResistantPathogenInfectionRateTable,
   interpolate_translation(sR$`tbl-resistance-test-rate`$abr_table_note,
                           reference = "@tbl-abr-infection-rate"))
-abr_table_contrast <- table_note(
-  params$includeResistantPathogenInfectionRateTable,
-  interpolate_translation(sR$`tbl-organism-resistance-rate`$abr_table_contrast,
-                          reference = "@tbl-abr-infection-rate"))
 
 # ── Section visibility flags ─────────────────────────────────────
 # A section heading is shown iff at least one table in that section
@@ -1626,6 +1622,49 @@ if (!is.null(params$partnerDataFile)) {
   }
 }
 
+```
+
+```{r Methods shape checks}
+#| include: false
+
+# The measures and methods texts defining the infectious-agent measures print
+# the engine's or the earlier definition of the measure, following the shape
+# of the table they describe. The checks stand here because the content files
+# are included after every table chunk has run, and a table's own shape flag
+# would then name whichever table ran last. The slot lists mirror the slot
+# fallbacks of `_tbl-abr-infection-rate.qmd` and
+# `_tbl-organism-resistance-rate.qmd`, the detection marker that of
+# `_tbl-infectious-agent-detection-rate.qmd`.
+# NEOIPC-COMPAT(infectious-agent-engine): remove the earlier-wording branch
+# of these checks together with the fallbacks they mirror, under the
+# condition stated at `_tbl-abr-infection-rate.qmd`.
+abr_rate_engine <- ia_engine_table(
+  benchmark_data,
+  c(if (identical(infectious_agent_rows, "ontology"))
+      "abr_infection_rate_ontology_table",
+    "abr_infection_rate_table"))
+organism_rate_engine <- ia_engine_table(
+  benchmark_data,
+  c(if (identical(infectious_agent_rows, "ontology"))
+      "infectious_agent_resistance_rate_ontology_table",
+    "infectious_agent_resistance_rate_table",
+    "organism_resistance_rate_table"))
+detection_rate_engine <- local({
+  iad <- benchmark_data$infectious_agent_detection_rate_per_inf_type_table
+  !is.null(iad) && "tested_pooled_own" %in% names(iad)
+})
+
+# The contrast sentence of the infectious-agent resistance table's
+# introduction names the measures of both resistance tables, so it waits for
+# both checks above and takes the engine's wording only where both of them
+# are the engine's.
+abr_table_contrast <- table_note(
+  params$includeResistantPathogenInfectionRateTable,
+  interpolate_translation(
+    if (abr_rate_engine && organism_rate_engine)
+      sR$`tbl-organism-resistance-rate`$abr_table_contrast_engine else
+      sR$`tbl-organism-resistance-rate`$abr_table_contrast,
+    reference = "@tbl-abr-infection-rate"))
 ```
 
 ```{r Classify metrics}

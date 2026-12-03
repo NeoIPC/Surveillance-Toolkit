@@ -98,8 +98,10 @@ if (!is.null(tbl_data) &&
     tbl_data$taxon %in% c("species")
 
   tbl <- tbl_data |>
+    # NEOIPC-PERMANENT(dataset-format): see `_tbl-abr-infection-rate.qmd`.
     dplyr::select(-tidyselect::any_of(c(
-      "n_ref", ".ontology_path_own", ".ontology_path_ref", "ia_tst_tot_own",
+      "n_ref", ".ontology_path", ".ontology_path_own", ".ontology_path_ref",
+      "ia_tst_tot_own",
       "ia_tst_tot_ref", "node_id", "parent_id", "rank",
       "quartile_departments_ref",
       "total_own", "total_ref",

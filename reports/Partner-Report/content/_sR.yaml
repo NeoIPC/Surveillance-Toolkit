@@ -708,6 +708,10 @@ tbl-organism-resistance-rate:
   abr_table_contrast: >-
     While {reference} reports the rate of infections involving resistant
     pathogens, this table uses organism-level detections as the denominator.
+  abr_table_contrast_engine: >-
+    While {reference} reports the infections per 1000 patient-days with a
+    resistant infectious agent, this table counts the infections with a
+    result for the infectious agent of the row.
   n_footnote: "{column}: The number of resistant detections of this organism in your department's infants."
   n_footnote_engine: >-
     {column}: The infections in your department with at least one infectious
@@ -740,8 +744,10 @@ tbl-incidence-density-rates:
   rate_footnote: "{column}: The Incidence Density Rate for your department (infections per 1000 patient-days)."
 
 tbl-infectious-agent-detection-rate:
-  n_footnote: "{column}: The aggregated number of your department's infections of the type whose test recorded an infectious agent."
-  rate_footnote: "{column}: The share of your department's tested infections of the type whose test recorded an infectious agent, as a percentage."
+  n_footnote: "{column}: The aggregated number of infections with identified infectious agents in your department's infants."
+  rate_footnote: "{column}: The Infectious Agent Detection Rate for your department (percentage of infections with identified agent)."
+  n_footnote_engine: "{column}: The aggregated number of your department's infections of the type whose test recorded an infectious agent."
+  rate_footnote_engine: "{column}: The share of your department's tested infections of the type whose test recorded an infectious agent, as a percentage."
 
 tbl-resistance-test-rate:
   abr_table_note: "{reference} reports the detected resistant pathogens themselves."

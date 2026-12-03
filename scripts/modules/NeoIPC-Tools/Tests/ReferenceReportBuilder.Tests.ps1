@@ -205,6 +205,24 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
         }
     }
 
+    Context 'A case variant of the infectious-agent row version is forwarded lower-cased' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-rowcase'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out, '-InfectiousAgentRows', 'Ontology'
+            )
+        }
+
+        It 'hands the render the value the report setup compares' {
+            # Parameter binding folds the case of ValidateSet members, the setup's
+            # comparison does not: what reaches the render must be lower case.
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'infectiousAgentRows:*' }) |
+                Should -BeExactly 'infectiousAgentRows:ontology'
+        }
+    }
+
     It 'refuses a name the presets file lacks, without rendering' {
         Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
         $Out = Join-Path $TestDrive 'out-badname'

@@ -1,11 +1,12 @@
 # The render harness the report table tests share: the string resources and
 # helpers a report's chunk needs, the labelled chunk of a table's file read
 # through knitr's own extraction, one case run at a time, and the readers
-# that take the built table apart — its header as a reader sees it, one body
-# column's rendered text, the footnotes on a column's cells, and the widths
-# `cols_width()` declared. The tests that use it are the resistance,
-# microbiological-testing, and secondary-BSI table tests; they keep only
-# their own assertions and the readers specific to one table.
+# that take the built table apart — the labels its columns show in built
+# order, which columns a spanner covers, one body column's rendered text,
+# the footnotes on a column's cells, and the widths `cols_width()` declared.
+# The tests that use it are the resistance, microbiological-testing, and
+# secondary-BSI table tests; they keep only their own assertions and the
+# readers specific to one table.
 
 report_path <- function(...) {
   rel <- file.path("..", "..", ...)
@@ -46,20 +47,37 @@ install_render_setup <- function(report, ci) {
   infectious_agent_rows <<- "groups"
   setup_src <- knitr::purl("_setup.qmd", quiet = TRUE,
                            output = tempfile(fileext = ".R"))
-  setup_def <- function(name) {
-    e <- Filter(function(x) {
-      is.call(x) && identical(as.character(x[[1]]), "<-") &&
-        identical(as.character(x[[2]]), name)
-    }, as.list(parse(setup_src)))
-    stopifnot(length(e) == 1L)
-    eval(e[[1]], envir = globalenv())
-  }
+  setup_def <- function(name) setup_definition(report, name, src = setup_src)
   setup_def("compute_col_widths")
   setup_def("wrap_ci_default")
   setup_def("ci_pattern_wrap")
   setup_def("ci_pattern_default")
   sR <<- get_string_resources(localeObj)
   invisible(TRUE)
+}
+
+# One top-level assignment out of a report's _setup.qmd, evaluated in the
+# global environment: what `install_render_setup` uses for the helpers a
+# table chunk needs, offered to the tests that pin the shape flags and the
+# introductory sentences _setup.qmd computes for the prose files. The name
+# must be assigned exactly once at the file's top level, or the read refuses.
+# `src` is an already-purled _setup.qmd; without one the function purls the
+# report's own, resolved from the test working directory.
+setup_definition <- function(report, name, src = NULL) {
+  if (is.null(src)) {
+    src <- knitr::purl(report_path(report, "_setup.qmd"), quiet = TRUE,
+                       output = tempfile(fileext = ".R"))
+  }
+  e <- Filter(function(x) {
+    is.call(x) && identical(as.character(x[[1]]), "<-") &&
+      identical(as.character(x[[2]]), name)
+  }, as.list(parse(src)))
+  if (length(e) != 1L) {
+    rlang::abort(c(
+      paste0("`", name, "` is not assigned exactly once at the top level"),
+      i = "_setup.qmd must assign the name read once, for the harness to read it."))
+  }
+  eval(e[[1]], envir = globalenv())
 }
 
 # The English table headers, read the way a render reads them: the shared
@@ -98,7 +116,10 @@ build_table_chunk <- function(report, label) {
   region <- which(vapply(seq_along(sep), function(i) any(grepl(
     paste0("^#\\|[[:space:]]*label:[[:space:]]*", label, "[[:space:]]*$"),
     lines[(sep[i] + 1L):(ends[i] - 1L)])), logical(1)))
-  stopifnot(length(region) == 1L, ends[region] - 1L >= sep[region] + 1L)
+  if (length(region) != 1L || ends[region] - 1L < sep[region] + 1L) {
+    rlang::abort(paste0("the table file holds no labelled chunk `", label,
+                        "` with a body to read."))
+  }
   from <- sep[region] + 1L
   to <- ends[region] - 1L
   eval_from <- from
@@ -118,119 +139,71 @@ build_table_chunk <- function(report, label) {
 # Runs one case: the setup and the data in the global environment, the chunk
 # through it, the built table back, and every name the case added removed
 # again, so one case leaves nothing the next could read by mistake.
-render_case <- function(report, ci, data_name, data_value, label) {
+# `extras` stands in for the report parameters a case needs beyond the
+# defaults the setup gives, which is what the document's YAML front would
+# feed `params` in a render.
+render_case <- function(report, ci, data_name, data_value, label,
+                        extras = list()) {
   before <- ls(globalenv())
   on.exit({
     added <- setdiff(ls(globalenv()), before)
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup(report, ci)
+  if (length(extras) > 0L) params <<- modifyList(params, extras)
   assign(data_name, data_value, envir = globalenv())
   build_table_chunk(report, label)
 }
 
-# The header a reader sees, in visible column order, out of the rendered
-# HTML. `tab_spanner()` groups its columns into one block when it renders,
-# so the order of the built table is not the order that stands on the page,
-# and the order of the page is what these tests pin. The rows are taken
-# apart as an HTML table grid: a column label stands where its `<th>`
-# stands, one with a `rowspan` spans the header rows below it, and a
-# spanner only lends its label to the columns it covers, which a lower row
-# labels first. The stub's empty label leads the list; the footnote marks
-# gt appends to a label are cut. `as_raw_html()` returns the HTML itself —
-# `render_gt()` returns a Shiny render function, and gt fills nothing of
-# the formatted table before it renders.
-html_header <- function(gt_tbl) {
-  html <- gt::as_raw_html(gt_tbl)
-  start <- regexpr("<thead", html, fixed = TRUE)[1L]
-  stop <- regexpr("</thead>", html, fixed = TRUE)[1L] + 7
-  rows <- strsplit(substring(html, start, stop), "<tr", fixed = TRUE)[[1L]][-1L]
-  # gt renders a `tab_header()` title inside the same `<thead>`; those
-  # rows carry no column labels.
-  rows <- rows[!vapply(rows, function(r) grepl("gt_heading", r, fixed = TRUE),
-                       logical(1))]
-  to_text <- function(body) {
-    marks <- strsplit(body, "<span", fixed = TRUE)[[1L]]
-    text <- trimws(gsub("<[^>]*>", "", if (length(marks)) marks[[1L]] else ""))
-    text <- gsub("&thinsp;", "\u2009", text)
-    gsub("&nbsp;", " ", text)
-  }
-  cells <- function(row) {
-    ths <- strsplit(row, "<th", fixed = TRUE)[[1L]][-1L]
-    lapply(ths, function(th) {
-      open <- sub(">.*$", "", th)
-      attr_num <- function(attr) {
-        hit <- regexpr(paste0(attr, '="[0-9]+"'), open, perl = TRUE)
-        if (hit[1L] < 0L) 1L else
-          as.integer(sub('.*="([0-9]+)".*', "\\1",
-                        regmatches(open, hit)[[1L]]))
-      }
-      list(
-        text = to_text(sub("</th>.*$", "", sub("^[^>]*>", "", th))),
-        colspan = attr_num("colspan"),
-        rowspan = attr_num("rowspan"),
-        label = grepl("gt_col_heading", open, fixed = TRUE))
-    })
-  }
-  grid <- character(0)
-  remaining <- integer(0)
-  spanned <- list()
-  for (row in rows) {
-    cursor <- 1L
-    for (cell in cells(row)) {
-      while (cursor <= length(remaining) && remaining[[cursor]] > 0L)
-        cursor <- cursor + 1L
-      last <- cursor + cell$colspan - 1L
-      if (last > length(grid)) {
-        grid[(length(grid) + 1L):last] <- NA_character_
-        remaining[(length(remaining) + 1L):last] <- 0L
-      }
-      if (cell$label || cell$rowspan > 1L) {
-        grid[[cursor]] <- cell$text
-        if (cell$rowspan > 1L) remaining[[cursor]] <- cell$rowspan
-      } else if (cell$colspan > 1L) {
-        spanned[[length(spanned) + 1L]] <-
-          list(cols = cursor:last, text = cell$text)
-      }
-      cursor <- cursor + cell$colspan
-    }
-    remaining[remaining > 0L] <- remaining[remaining > 0L] - 1L
-  }
-  for (sp in rev(spanned))
-    for (cc in sp$cols)
-      if (is.na(grid[[cc]])) grid[[cc]] <- sp$text
-  as.character(unname(grid))
+# The labels a reader sees, in the order the built table's columns stand.
+# The boxhead's rows carry that order, which is the page's: gt's
+# `tab_spanner()` gathers its columns beside one another there while it
+# crowns them from a row above. Three boxhead entries are no column of the
+# header: the row-group key, the hidden helper columns, and the stub column,
+# which holds the row labels and shows no column heading — all three stay
+# out of the list.
+shown_labels <- function(gt_tbl) {
+  bh <- gt_tbl$`_boxhead`
+  as.character(unlist(bh$column_label[
+    !bh$type %in% c("hidden", "row_group", "stub")]))
 }
 
-# The rendered text of one body column, in row order, out of the rendered
-# HTML; `column` names the header text, which may stand for two columns,
-# and `nth` picks which of them. The stub's column is the rendered row's
-# leading cell, not a `<td>`, so the data columns start one later. The
-# reader cuts a cell at its first `<span`, which holds where gt puts a
-# cell's footnote mark on the right — the placement every table here uses.
-# A mark placed left of the text, or text gt itself wraps in a span, would
-# read as empty; no table read here does either.
+# The columns `tab_spanner()` gave its label: each spanner label of the
+# built table with the variables it covers, as its spanner store recorded
+# them. These are the variables, not the labels: the department's share is
+# renamed to its header text, and the reference's keeps the engine's name.
+spanner_members <- function(gt_tbl) {
+  sp <- gt_tbl$`_spanners`
+  stats::setNames(lapply(sp$vars, as.character), sp$spanner_label)
+}
+
+# The rendered text of one body column, in row order, out of the built
+# table's body — not the rendered HTML: a rate formula's footnote holds
+# `$$…$$`, which gt renders to HTML only through the katex package, and a
+# report's build machine has neither katex nor a reason to install one.
+# `column` names the header text, which may stand for two columns, and
+# `nth` picks which of them: the nth column of that label in the boxhead's
+# order names the variable to read. `extract_cells()` builds the body it
+# reads and returns its cells without footnote marks, as they render — the
+# replacement of the tables' `sub_missing()` among them, which gt 1.4.0's
+# own rendering carries into the extracted text (probed on the installed
+# package). Where gt still reports a cell missing, the reader stands the
+# em dash of gt's HTML context in its place, as the page does.
 body_cells <- function(gt_tbl, column, nth = 1L) {
-  html <- gt::as_raw_html(gt_tbl)
-  labels <- html_header(gt_tbl)
-  pos <- which(labels == column)
-  stopifnot(length(pos) >= nth)
-  td_index <- pos[[nth]] - 1L
-  start <- regexpr("<tbody", html, fixed = TRUE)[1L]
-  stop <- regexpr("</tbody>", html, fixed = TRUE)[1L] + 8
-  rows <- strsplit(substring(html, start, stop), "<tr", fixed = TRUE)[[1L]]
-  data_rows <- rows[vapply(rows, function(r) grepl("<td", r, fixed = TRUE),
-                           logical(1))]
-  to_text <- function(body) {
-    marks <- strsplit(body, "<span", fixed = TRUE)[[1L]]
-    text <- trimws(gsub("<[^>]*>", "", if (length(marks)) marks[[1L]] else ""))
-    text <- gsub("&thinsp;", "\u2009", text)
-    gsub("&nbsp;", " ", text)
+  bh <- gt_tbl$`_boxhead`
+  visible <- !bh$type %in% c("hidden", "row_group", "stub")
+  pos <- which(visible & as.character(unlist(bh$column_label)) == column)
+  if (length(pos) < nth) {
+    rlang::abort(paste0("the built table shows too few columns headed `",
+                        column, "`."))
   }
-  vapply(data_rows, function(r) {
-    tds <- strsplit(r, "<td", fixed = TRUE)[[1L]]
-    to_text(sub("</td>.*$", "", sub("^[^>]*>", "", tds[[td_index + 1L]])))
-  }, character(1))
+  var <- as.character(bh$var[[pos[[nth]]]])
+  cells <- gt::extract_cells(gt_tbl, columns = var, output = "html")
+  if (length(cells) != nrow(gt_tbl$`_data`)) {
+    rlang::abort("extract_cells did not answer one cell per body row.")
+  }
+  cells[is.na(cells)] <- "\u2014"
+  as.character(cells)
 }
 
 # The text of a table's footnotes on one column's cells, in row order,
@@ -255,6 +228,8 @@ declared_widths <- function(gt_tbl) {
   pct <- endsWith(w, "%")
   widths <- as.numeric(sub("%$", "", w[pct]))
   labels <- as.character(unlist(bh$column_label))[pct]
-  stopifnot(length(widths) > 0L)
+  if (length(widths) == 0L) {
+    rlang::abort("the built table declares no column width at all.")
+  }
   stats::setNames(widths, labels)
 }

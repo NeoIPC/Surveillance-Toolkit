@@ -16,6 +16,21 @@
 # an identity that names no row or more than one is a mismatch between the
 # reports and the engine, and is refused rather than resolved to a first match.
 
+# True where the infectious-agent table the report will render comes from the
+# classification engine. `slots` are the slot names the table tries, in the
+# order it tries them, and the first that exists is the one it renders. Rows
+# keyed by `node_id` are the engine's; rows keyed by `node_id` are the engine's; rows keyed
+# by their printed label come from the taxonomy that preceded it. The report
+# setups compute this before including the files that print the engine's or
+# the earlier definition of a measure.
+ia_engine_table <- function(data, slots) {
+  for (slot in slots) {
+    tbl <- data[[slot]]
+    if (!is.null(tbl)) return("node_id" %in% names(tbl))
+  }
+  FALSE
+}
+
 # The identity of every row of `table_data`, in the table's own order.
 ia_row_identities <- function(table_data) {
   ids <- if ("node_id" %in% names(table_data)) {

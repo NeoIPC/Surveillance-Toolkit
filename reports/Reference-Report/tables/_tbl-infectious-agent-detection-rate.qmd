@@ -177,7 +177,9 @@ if (iad_engine)
 
 gt_tbl <- gt_tbl |>
   tab_spanner(
-    label = sR$`tbl-infectious-agent-detection-rate`$`rate_name`,
+    label = if (iad_engine)
+      sR$`tbl-infectious-agent-detection-rate`$rate_name_engine
+      else sR$`tbl-infectious-agent-detection-rate`$`rate_name`,
     columns = tidyselect::any_of(
      c(
      sR$table_headers$pooled,
@@ -198,11 +200,17 @@ gt_tbl <- gt_tbl |>
     footnote = md(
       paste0(
         "$$\\text{",
-        sR$`tbl-infectious-agent-detection-rate`$`rate_name`,
+        if (iad_engine)
+          sR$`tbl-infectious-agent-detection-rate`$rate_name_engine
+          else sR$`tbl-infectious-agent-detection-rate`$`rate_name`,
         "} = \\frac{\\text{",
-        sR$`tbl-infectious-agent-detection-rate`$`rate_numerator`,
+        if (iad_engine)
+          sR$`tbl-infectious-agent-detection-rate`$rate_numerator_engine
+          else sR$`tbl-infectious-agent-detection-rate`$`rate_numerator`,
         "}}{\\text{",
-        sR$`tbl-infectious-agent-detection-rate`$`rate_denominator`,
+        if (iad_engine)
+          sR$`tbl-infectious-agent-detection-rate`$rate_denominator_engine
+          else sR$`tbl-infectious-agent-detection-rate`$`rate_denominator`,
         "}} \\times ",
         format_integer(100),
         "$$"
@@ -280,9 +288,14 @@ if (iad_engine && "tested_pooled" %in% names(tbl_data)) {
           rows = no_share),
         placement = "right")
 
+  # The second sentence of the NEC note — where such agents are otherwise
+  # given — joins only where the parameter includes the table it names.
+  nec_note <- sR$`tbl-infectious-agent-detection-rate`$nec_note
+  if (isTRUE(params$includeSecondaryBsiRateTable))
+    nec_note <- paste(nec_note,
+      sR$`tbl-infectious-agent-detection-rate`$nec_note_secondary_bsi)
   gt_tbl <- gt_tbl |>
-    gt::tab_source_note(
-      source_note = sR$`tbl-infectious-agent-detection-rate`$nec_note)
+    gt::tab_source_note(source_note = nec_note)
 }
 
 gt_tbl

@@ -97,7 +97,9 @@ if (!is.null(tbl_data) &&
     character(0)
 
   tbl <- tbl_data |>
-    dplyr::select(-tidyselect::any_of(c("n_ref", ".ontology_path_own"))) |>
+    # NEOIPC-PERMANENT(dataset-format): see `_tbl-abr-infection-rate.qmd`.
+    dplyr::select(-tidyselect::any_of(c(
+      "n_ref", ".ontology_path", ".ontology_path_own"))) |>
     dplyr::mutate(
       group = dplyr::if_else(
         !ia_engine & stringr::str_detect(group, "spp."),
