@@ -1,1 +1,1 @@
-@tbl-organism-resistance-rate presents organism-specific resistance rates, showing, for each detected pathogen species, the proportion of detections that fall into a given resistance category.`r abr_table_contrast` This distinction is clinically important: a high organism-specific resistance rate for a particular species may indicate local selective pressure, clonal spread, or gaps in antimicrobial stewardship targeting that organism.
+`r organism_resistance_intro` `r abr_table_contrast` `r organism_resistance_closing`

@@ -240,6 +240,56 @@ fixture_resistance_old <- function() {
                          "Low-G+C gram-positive bacteria"))
 }
 
+# The resistant-pathogen infection table as 0.0.0.9008's benchmark returns
+# it: rows keyed by their printed label, no `node_id`, and the node's path
+# under the unsuffixed `.ontology_path` the chunk's exclusion names.
+fixture_abr_old <- function() {
+  tibble::tribble(
+    ~abr, ~level, ~taxon, ~group,
+    "3gcr", 1L, "order", "Enterobacterales",
+    "mrsa", 1L, "genus", "Staphylococcus",
+  ) |>
+    dplyr::mutate(
+      abr = factor(.data$abr,
+                   levels = c("3gcr", "car", "cor", "mrsa", "vre")),
+      n_own = c(10L, 8L),
+      pooled_own = c(15.0, 18.0),
+      ci_lower_own = c(12.0, 14.5),
+      ci_upper_own = c(18.4, 22.1),
+      n_ref = c(100L, 80L),
+      pooled_ref = c(16.0, 19.0),
+      ci_lower_ref = c(15.0, 18.0),
+      ci_upper_ref = c(17.1, 20.1),
+      q1_ref = c(12.0, 15.0),
+      q2_ref = c(16.0, 19.0),
+      q3_ref = c(20.0, 23.0),
+      .ontology_path = c("Gram-negative enteric bacteria",
+                         "Low-G+C gram-positive bacteria"))
+}
+
+# The per-agent table in the same pre-engine shape.
+fixture_agent_old <- function() {
+  tibble::tribble(
+    ~level, ~taxon, ~group,
+    1L, "order", "Enterobacterales",
+    1L, "genus", "Staphylococcus",
+  ) |>
+    dplyr::mutate(
+      n_own = c(30L, 20L),
+      pooled_own = c(15.0, 18.0),
+      ci_lower_own = c(12.0, 14.5),
+      ci_upper_own = c(18.4, 22.1),
+      n_ref = c(300L, 200L),
+      pooled_ref = c(16.0, 19.0),
+      ci_lower_ref = c(15.0, 18.0),
+      ci_upper_ref = c(17.1, 20.1),
+      q1_ref = c(12.0, 15.0),
+      q2_ref = c(16.0, 19.0),
+      q3_ref = c(20.0, 23.0),
+      .ontology_path = c("Gram-negative enteric bacteria",
+                         "Low-G+C gram-positive bacteria"))
+}
+
 # The table of the microbiological testing of nosocomial infections, as the
 # classification engine returns it joined for the Partner Report: rows for the
 # three infection types with a testing measure (`bsi`, `hap`, `ssi`), the
@@ -303,18 +353,16 @@ fixture_detection_own <- function() {
 
 # The same department with every tested infection negative: the positive
 # counts are all 0 while its infections of the types and tested infections
-# stand, so the table must still print — the shares are zeros, not an absent
-# department.
+# stand, so the table must still print — each positive share is a zero or
+# stands without a denominator, never an absent department, and the tested
+# shares stand as the department's, the pneumonia row's among them.
 fixture_detection_own_no_positives <- function() {
   fixture_detection_own() |>
     dplyr::mutate(
       n_own = c(0L, 0L, 0L),
       pooled_own = c(0.0, 0.0, NA_real_),
       ci_lower_own = c(0.0, 0.0, NA_real_),
-      ci_upper_own = c(0.0, 0.0, NA_real_),
-      tested_pooled_own = c(NA_real_, 0.0, 0.0),
-      tested_ci_lower_own = c(NA_real_, 0.0, 0.0),
-      tested_ci_upper_own = c(NA_real_, 0.0, 7.1))
+      ci_upper_own = c(0.0, 0.0, NA_real_))
 }
 
 # The same department once more, with the reference's share tested lost on

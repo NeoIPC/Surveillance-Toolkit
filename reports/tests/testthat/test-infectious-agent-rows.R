@@ -158,3 +158,38 @@ test_that("ia_summary_rows names the summary block, not a rankless tree top", {
     NA_character_, 0L, NA_character_, NA_character_)
   expect_equal(ia_summary_rows(other), c(TRUE, FALSE, FALSE))
 })
+
+test_that("identifier folding maps ASCII letters only, so every fold agrees", {
+  expect_identical(ia_fold_identifier("NeoIPC|63"), "neoipc|63")
+  expect_identical(ia_fold_identifier("MRSA:NeoIPC|63"), "mrsa:neoipc|63")
+  lab <- ia_metric_labels(fixture_agent_per_infection_ontology())
+  expect_true("neoipc|63" %in% names(lab))
+})
+
+test_that("state lookups reach a key stored under its ASCII fold", {
+  # The map is keyed as classify_metrics() keys it, by the fold of the
+  # identity; the lookup arrives with the identity's own spelling and must
+  # still reach the literal lower-case key.
+  state_map <- list("above_q3")
+  names(state_map) <- "neoipc|63"
+  expect_identical(first_state(state_map, c("neoipc|64", "NeoIPC|63")),
+                   "above_q3")
+})
+
+test_that("folding keeps an identity ASCII where Turkish casing is in effect", {
+  # A locale whose case tables map the capital I to the dotless letter would
+  # fold `NeoIPC|63` to a key no literal ever matches. Whether such casing is
+  # in effect is decided by the casing itself, not by the setlocale return
+  # value, which Windows answers with the requested name; where it is not, the
+  # ASCII mapping is pinned by the tests above.
+  old <- Sys.getlocale("LC_CTYPE")
+  on.exit(Sys.setlocale("LC_CTYPE", old), add = TRUE)
+  ok <- nzchar(Sys.setlocale("LC_CTYPE", "tr_TR.UTF-8"))
+  if (!ok || !identical(tolower("I"), "\u0131")) {
+    skip("Turkish casing is not in effect on this platform")
+  }
+  expect_identical(ia_fold_identifier("NeoIPC|63"), "neoipc|63")
+  state_map <- list("above_q3")
+  names(state_map) <- "neoipc|63"
+  expect_identical(first_state(state_map, "NeoIPC|63"), "above_q3")
+})

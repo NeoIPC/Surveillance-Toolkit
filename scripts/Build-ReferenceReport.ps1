@@ -481,8 +481,10 @@ if ($SparseDataThreshold) { $qmdParams['sparseDataThreshold'] = $SparseDataThres
 # Parameter binding is not case-sensitive, the report setup's comparison
 # is: forward the lower-cased value it takes.
 if ($InfectiousAgentRows) { $qmdParams['infectiousAgentRows'] = $InfectiousAgentRows.ToLowerInvariant() }
+# Parameter binding is not case-sensitive, the report setup's comparison is:
+# forward the lower-cased values it takes.
 if ($ConfidenceIntervals) {
-    $qmdParams['includeConfidenceIntervals'] = $ConfidenceIntervals -join ','
+    $qmdParams['includeConfidenceIntervals'] = ($ConfidenceIntervals | ForEach-Object { $_.ToLowerInvariant() }) -join ','
 }
 
 # Map user-friendly element names to internal Quarto metadata keys.

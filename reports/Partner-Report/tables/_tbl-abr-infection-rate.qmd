@@ -95,7 +95,7 @@ if (!is.null(tbl_data) &&
   # The Total of each resistance category's block, named by its identity
   # and not by the printed label the engine may rename.
   ia_total_rows <- if (ia_engine)
-    grepl("(^|:)total$", tolower(ia_row_identities(tbl_data))) else
+    grepl("(^|:)total$", ia_fold_identifier(ia_row_identities(tbl_data))) else
     tbl_data$group == "Total"
 
   ci_pattern <- ci_pattern_inline

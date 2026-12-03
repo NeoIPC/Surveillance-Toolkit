@@ -712,6 +712,30 @@ tbl-organism-resistance-rate:
     While {reference} reports the infections per 1000 patient-days with a
     resistant infectious agent, this table counts the infections with a
     result for the infectious agent of the row.
+  # Translators: the introduction and closing sentences of the resistance
+  # table. "@tbl-organism-resistance-rate" is a cross-reference anchor Quarto
+  # replaces with the table's number; keep it untranslated and exactly where
+  # its sentence places it, as moving or altering it breaks the reference.
+  intro: >-
+    @tbl-organism-resistance-rate presents organism-specific resistance
+    rates, showing, for each detected pathogen species, the proportion of
+    detections that fall into a given resistance category.
+  # Translators: the engine's introduction sentence; keep the anchor
+  # "@tbl-organism-resistance-rate" untranslated and exactly where it stands.
+  intro_engine: >-
+    @tbl-organism-resistance-rate presents infectious-agent-specific
+    resistance rates, showing, for each infectious agent, the percentage of
+    the infections with a result for it in which it was recorded resistant in
+    a given resistance category.
+  closing: >-
+    This distinction is clinically important: a high organism-specific
+    resistance rate for a particular species may indicate local selective
+    pressure, clonal spread, or gaps in antimicrobial stewardship targeting
+    that organism.
+  closing_engine: >-
+    This distinction is clinically important: a high infectious-agent-specific
+    resistance rate may indicate local selective pressure, clonal spread, or
+    gaps in antimicrobial stewardship targeting that agent.
   n_footnote: "{column}: The number of resistant detections of this organism in your department's infants."
   n_footnote_engine: >-
     {column}: The infections in your department with at least one infectious
@@ -731,9 +755,11 @@ tbl-agent-per-infection-rate:
     microbiologically confirmed infections.
   rate_footnote: "{column}: The percentage of infections in your department where this infectious agent was detected."
   rate_footnote_engine: >-
-    {column}: The percentage of your department's microbiologically
-    confirmed infections in which an infectious agent at or beneath the row
-    was found. The Total gives the infectious agents per 100 such infections.
+    {column}: The percentage of your department's microbiologically confirmed
+    infections with an infectious agent other than Unidentifiable, Not
+    listed, or a code the released list lacks in which an infectious agent at
+    or beneath the row was found. The Total gives the infectious agents per
+    100 microbiologically confirmed infections.
 
 tbl-device-associated-incidence-density-rates:
   n_footnote: "{column}: The aggregated number of device-associated infections in your department's infants."

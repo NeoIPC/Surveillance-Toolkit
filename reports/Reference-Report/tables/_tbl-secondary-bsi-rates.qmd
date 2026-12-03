@@ -218,7 +218,7 @@ if (sec_followup) {
         # The share has no interval of its own in any setting, so the note
         # never names one.
         footnote = interpolate_translation(
-          sR$`tbl-secondary-bsi-rates`$followup_sparse_footnote,
+          sR$type_sparse_footnote_no_ci,
           threshold = sparse_threshold),
         locations = cells_body(
           columns = sR$table_headers$followed_up,

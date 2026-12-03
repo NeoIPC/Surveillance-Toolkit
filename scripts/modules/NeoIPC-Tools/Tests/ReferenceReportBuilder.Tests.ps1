@@ -223,6 +223,25 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
         }
     }
 
+    Context 'A case variant of the confidence-interval list is forwarded lower-cased' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-cicase'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out, '-ConfidenceIntervals', 'All'
+            )
+        }
+
+        It 'hands the render the value the report setup compares' {
+            # A spelling the case-insensitive ValidateSet accepts must still
+            # reach the setup in the case its comparison takes, or the report
+            # silently renders no interval.
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'includeConfidenceIntervals:*' }) |
+                Should -BeExactly 'includeConfidenceIntervals:all'
+        }
+    }
+
     It 'refuses a name the presets file lacks, without rendering' {
         Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
         $Out = Join-Path $TestDrive 'out-badname'

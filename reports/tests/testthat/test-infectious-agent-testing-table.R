@@ -244,13 +244,14 @@ test_that("the Partner testing table stands on infections alone: a
     label = "tbl-infectious-agent-detection-rate")
 
   # The no-data guard now tests the tested share's denominator: the
-  # department had infections and had them tested, so it prints, and both
-  # shares stand as zeros.
+  # department had infections and had them tested, so it prints. Its Tested
+  # shares stand as they are — 9 of 12 on the pneumonia row — while every
+  # positive share is a zero.
   expect_equal(shown_labels(tbl),
                c(header_en$count, header_en$tested, header_en$rate,
                  header_en$pooled, header_en$q1, header_en$q2,
                  header_en$q3, header_en$tested))
-  expect_match(body_cells(tbl, header_en$tested)[2], "0.0", fixed = TRUE)
+  expect_match(body_cells(tbl, header_en$tested)[2], "75.0", fixed = TRUE)
   expect_match(body_cells(tbl, header_en$rate)[2], "0.0", fixed = TRUE)
 
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
@@ -293,6 +294,41 @@ test_that("the NEC note points at the secondary-BSI table when the
                fixed = TRUE)
 })
 
+test_that("the engine's Reference testing table footnotes its count and pooled columns as the engine's measures", {
+  gt_tbl <- render_case("Reference-Report", "all", "reference_data", list(
+    infectious_agent_detection_rate_per_inf_type_table =
+      fixture_detection_ref()),
+    label = "tbl-infectious-agent-detection-rate")
+
+  notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
+  expect_match(notes, "tested infections whose test recorded", fixed = TRUE)
+  expect_match(
+    notes,
+    "positive share calculated across the tested infections of all departments",
+    fixed = TRUE)
+  expect_no_match(notes, "Infectious Agent Detection Rate calculated across",
+                  fixed = TRUE)
+})
+
+test_that("the engine's Partner testing table footnotes the pooled column with the positive share", {
+  gt_tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
+    infectious_agent_detection_rate_per_inf_type_table =
+      fixture_detection_own()),
+    label = "tbl-infectious-agent-detection-rate")
+
+  notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
+  expect_match(
+    notes,
+    "infections of the type whose test recorded an infectious agent",
+    fixed = TRUE)
+  expect_match(
+    notes,
+    "positive share calculated across the tested infections of all departments",
+    fixed = TRUE)
+  expect_no_match(notes, "Infectious Agent Detection Rate calculated across",
+                  fixed = TRUE)
+})
+
 test_that("a Reference testing table from before the engine prints no
            Tested column and keeps the earlier measure's formula", {
   gt_tbl <- render_case("Reference-Report", "all", "reference_data", list(
@@ -310,6 +346,10 @@ test_that("a Reference testing table from before the engine prints no
                "Infectious Agent Detection Rate")
   notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_match(notes, "\\text{No of infections}}", fixed = TRUE)
+  expect_match(notes, "aggregated number of infections where at least one",
+               fixed = TRUE)
+  expect_match(notes, "Infectious Agent Detection Rate calculated across all infants",
+               fixed = TRUE)
 
   expect_equal(sum(declared_widths(gt_tbl)), 100, tolerance = 1e-6)
 })

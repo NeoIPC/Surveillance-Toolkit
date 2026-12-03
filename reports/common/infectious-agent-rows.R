@@ -19,7 +19,7 @@
 # True where the infectious-agent table the report will render comes from the
 # classification engine. `slots` are the slot names the table tries, in the
 # order it tries them, and the first that exists is the one it renders. Rows
-# keyed by `node_id` are the engine's; rows keyed by `node_id` are the engine's; rows keyed
+# keyed by `node_id` are the engine's; rows keyed
 # by their printed label come from the taxonomy that preceded it. The report
 # setups compute this before including the files that print the engine's or
 # the earlier definition of a measure.
@@ -29,6 +29,17 @@ ia_engine_table <- function(data, slots) {
     if (!is.null(tbl)) return("node_id" %in% names(tbl))
   }
   FALSE
+}
+
+# The lower-cased form of an identity. The locale-aware `tolower()` must not
+# fold identifiers: its case tables are the platform's, and a Turkish casing
+# would map the capital I to a dotless letter, leaving an identity like
+# `NeoIPC|63` under a key no ASCII literal names. Every site that folds these
+# identifiers — the label map, the lookups here, and the outlier framework's
+# state map — goes through this one ASCII-only mapping, so that one identity
+# keeps one key everywhere.
+ia_fold_identifier <- function(x) {
+  chartr("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", x)
 }
 
 # The identity of every row of `table_data`, in the table's own order.
@@ -51,7 +62,7 @@ ia_row_identities <- function(table_data) {
 ia_metric_labels <- function(table_data) {
   stats::setNames(
     as.character(table_data$group),
-    tolower(ia_row_identities(table_data)))
+    ia_fold_identifier(ia_row_identities(table_data)))
 }
 
 # The index of the one row of `table_data` whose identity is `identity`,
@@ -59,7 +70,8 @@ ia_metric_labels <- function(table_data) {
 # one row carries, aborts: the outlier texts would otherwise drop a metric
 # without a word, which is the defect this mechanism replaces.
 ia_row_index <- function(table_data, identity, table_label = "table") {
-  hits <- which(tolower(ia_row_identities(table_data)) == tolower(identity))
+  hits <- which(ia_fold_identifier(ia_row_identities(table_data)) ==
+                  ia_fold_identifier(identity))
   if (length(hits) == 0L) {
     rlang::abort(c(
       paste0(
@@ -99,10 +111,11 @@ not_comparable_here <- function(slot, not_comparable) {
 # infectious-agent metric is named by its engine identity, and by the printed
 # label the reports keyed it by before the engine tables arrived: whichever of
 # the two the table was built with is present, the other is not, and the
-# interpretation reads the one that is. The state map lowercases its keys, so
-# the lookup lowercases the candidate keys.
+# interpretation reads the one that is. The state map folds its keys with
+# `ia_fold_identifier()`, so the lookup folds the candidate keys alike.
 first_state <- function(state_map, keys) {
-  hit <- tolower(keys)[tolower(keys) %in% names(state_map)]
+  folded <- ia_fold_identifier(keys)
+  hit <- folded[folded %in% names(state_map)]
   if (length(hit) == 0L) NULL else state_map[[hit[1]]]
 }
 

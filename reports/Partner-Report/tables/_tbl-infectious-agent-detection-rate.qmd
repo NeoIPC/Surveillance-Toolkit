@@ -338,7 +338,8 @@ if (!is.null(iad_table) &&
     tbl <- tbl |>
       tab_footnote(
         footnote = interpolate_translation(
-          sR$`tbl-infectious-agent-detection-rate`$pooled_footnote,
+          if (iad_engine) det_sR$pooled_footnote_engine else
+            det_sR$pooled_footnote,
           column = sR$table_headers$pooled),
         locations = cells_column_labels(columns = sR$table_headers$pooled),
         placement = "right")
@@ -379,7 +380,7 @@ if (!is.null(iad_table) &&
           footnote = interpolate_translation(
             if (include_rate_ci)
               sR$`tbl-infectious-agent-detection-rate`$tested_sparse_footnote else
-              sR$`tbl-infectious-agent-detection-rate`$tested_sparse_footnote_no_ci,
+              sR$type_sparse_footnote_no_ci,
             threshold = sparse_threshold),
           locations = cells_body(
             columns = sR$table_headers$tested,

@@ -67,7 +67,7 @@ named_keys <- unique(c(
                 \(slot) unlist(lapply(og[[slot]], `[[`, "metrics"))))))
 # The old-shape texts keyed their metrics by printed labels, which contain a
 # space or a full stop; the engine identities never do.
-engine_keys <- tolower(named_keys[!grepl("[ .]", named_keys)])
+engine_keys <- ia_fold_identifier(named_keys[!grepl("[ .]", named_keys)])
 abr_prefix <- "^(3gcr|car|cor|mrsa|vre):"
 
 test_that("the named infectious-agent identities are a non-empty set", {
@@ -106,7 +106,7 @@ test_that("every grouped identity resolves in the table of its own slot", {
   for (slot in names(grouping_slots)) {
     fixture <- grouping_slots[[slot]]()
     for (metric in unlist(lapply(og[[slot]], `[[`, "metrics"))) {
-      key <- tolower(metric)
+      key <- ia_fold_identifier(metric)
       # Printed labels key the tables that predate the engine; engine
       # identities must resolve in their own slot's table.
       if (grepl("[ .]", key)) next

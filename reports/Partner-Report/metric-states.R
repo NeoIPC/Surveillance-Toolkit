@@ -123,7 +123,7 @@ classify_metrics <- function(table_data, identifier_col = NULL,
 
   stats::setNames(
     factor(states, levels = metric_state_levels, ordered = TRUE),
-    tolower(identifiers)
+    ia_fold_identifier(identifiers)
   )
 }
 
@@ -238,8 +238,9 @@ localize_metric_name <- function(metric_id, sR, table_name = NULL,
   )
 
   # Apply key mapping (e.g., "a" → "access", "bsi" → "primary_sepsis_bsi_sc")
-  mapped_key <- metric_key_map[[tolower(metric_id)]]
-  lookup_key <- if (!is.null(mapped_key)) mapped_key else tolower(metric_id)
+  folded_id <- ia_fold_identifier(metric_id)
+  mapped_key <- metric_key_map[[folded_id]]
+  lookup_key <- if (!is.null(mapped_key)) mapped_key else folded_id
 
   # Map R internal table names to sR YAML keys
   table_name_map <- list(

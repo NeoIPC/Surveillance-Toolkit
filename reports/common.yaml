@@ -231,7 +231,10 @@ tbl-agent-per-infection-rate:
   no_data: "No infectious agent data available for these report settings."
   pooled_footnote: "{column}: The Agent-per-Infection Rate calculated across all infants from all departments."
   rate_denominator: "No of infections where an infectious agent was detected"
-  rate_denominator_engine: "No of microbiologically confirmed infections"
+  rate_denominator_engine: >-
+    No of microbiologically confirmed infections with an infectious agent
+    other than Unidentifiable, Not listed, or a code the released list lacks
+    (the Total: no of microbiologically confirmed infections)
   rate_name: "Agent-per-Infection Rate"
   rate_numerator: "No of infectious agents that were detected in infections"
   rate_numerator_engine: >-
@@ -247,8 +250,11 @@ tbl-agent-per-infection-rate:
     Total only.
   type_columns_label: "By infection type"
   type_share_footnote: >-
-    Each column gives the share of the microbiologically confirmed infections
-    of that type in which an infectious agent at or beneath the row was found.
+    Each column gives the share of that type's microbiologically confirmed
+    infections with an infectious agent other than Unidentifiable, Not
+    listed, or a code the released list lacks in which an infectious agent at
+    or beneath the row was found. The Total's share is over every
+    microbiologically confirmed infection of that type.
 tbl-device-associated-incidence-density-rates:
   dev_ass_incidence_density_rate: "Device-Associated Incidence Density Rate"
   grp_vc: "Vascular catheter associated sepsis / bloodstream infection"
@@ -284,6 +290,7 @@ tbl-infectious-agent-detection-rate:
     takes every episode, clinical sepsis included, and the row has no share
     tested.
   n_footnote: "{column}: The aggregated number of infections where at least one infectious agent was recorded."
+  n_footnote_engine: "{column}: The aggregated number of tested infections whose test recorded at least one infectious agent."
   # Translators: a note beneath the table of microbiological testing in both
   # reports. It explains why NEC has no row: the NEC form records no test of
   # its own, and its infectious agents reach the data only through the
@@ -299,6 +306,7 @@ tbl-infectious-agent-detection-rate:
     are given in the table of secondary bloodstream infections.
   no_data: "No infectious agent detection data available for these report settings."
   pooled_footnote: "{column}: The Infectious Agent Detection Rate calculated across all infants from all departments."
+  pooled_footnote_engine: "{column}: The positive share calculated across the tested infections of all departments."
   # Translators: the number {threshold} gives the sparse-data threshold in
   # whole numbers. What is counted are the tested infections — the positive
   # share's own denominator — not the positive infections the count column
@@ -338,9 +346,6 @@ tbl-infectious-agent-detection-rate:
   tested_sparse_footnote: >-
     Fewer than {threshold} infections of this type; interpret the share and its
     confidence interval with caution.
-  tested_sparse_footnote_no_ci: >-
-    Fewer than {threshold} infections of this type; interpret the share with
-    caution.
 tbl-reconciliation-summary:
   tbl-cap: "Records the NeoIPC coordinating centre reconciled"
   reconciliations:
@@ -458,12 +463,6 @@ tbl-secondary-bsi-rates:
   followed_up_footnote: >-
     Followed up: the share of the type's infections followed up for a secondary
     BSI; the infections not followed up are not in the rate.
-  # Translators: the number {threshold} gives the sparse-data threshold in
-  # whole numbers. What is counted are the infections of the type — the
-  # follow-up share's own denominator — not the secondary BSI the rate counts.
-  followup_sparse_footnote: >-
-    Fewer than {threshold} infections of this type; interpret the share with
-    caution.
   n_footnote: "{column}: The aggregated number of infections where a secondary BSI was recorded."
   no_data: "No secondary BSI data available for these report settings."
   pooled_footnote: "{column}: The secondary BSI rate calculated across all infants from all departments."
@@ -584,6 +583,15 @@ tbl-validation-summary:
 # no-break space before the colon.
 term_label: "{term}:"
 total: "Total"
+# Translators: the number {threshold} gives the sparse-data threshold in
+# whole numbers. Both reports print this one note under the Tested column of
+# the table of microbiological testing and under the Followed up column of
+# the table of secondary bloodstream infections; what is counted is every
+# infection of the type — the share's own denominator in both tables — not
+# the events those columns' measures count.
+type_sparse_footnote_no_ci: >-
+  Fewer than {threshold} infections of this type; interpret the share with
+  caution.
 unit_separator: " "
 methods:
   heading: "Methodology"
@@ -686,14 +694,14 @@ methods:
     carbapenem-resistant.
   organism_resistance_engine: >-
     This section reports infectious-agent-specific resistance rates — for each
-    infectious agent, the percentage of the infections with a result for it
-    in which at least one infectious agent was recorded resistant in a given
-    resistance category. Unlike the resistant-pathogen infection rate, which
-    counts the infections per 1000 patient-days with a resistant infectious
-    agent, this metric counts the infections with a result for the infectious
-    agent: for example, the percentage of the infections with a result for
-    Klebsiella pneumoniae in which a carbapenem-resistant infectious agent
-    was recorded.
+    infectious agent, the percentage of the infections in which it had a
+    result for a resistance category in which it was recorded resistant in
+    that category. Unlike the resistant-pathogen infection rate, which counts
+    the infections per 1000 patient-days with a resistant infectious agent,
+    this metric counts the infections with a result for the infectious agent:
+    for example, the percentage of the infections in which Klebsiella
+    pneumoniae had a result for carbapenems in which it was recorded
+    carbapenem-resistant.
   infectious_agent_detection: >-
     The infectious agent detection rate measures the proportion of infections in
     which at least one infectious agent was identified. Higher detection rates
@@ -702,13 +710,13 @@ methods:
     is based on radiological and clinical criteria, and pathogens are only
     recorded when a secondary bloodstream infection occurs.
   infectious_agent_detection_engine: >-
-    The infectious agent detection rate measures the proportion of the tested
-    infections in which at least one infectious agent was identified. Higher
-    detection rates for sepsis/BSI may reflect thorough microbiological workup
-    practices. Lower detection rates for NEC are expected because the NEC
-    surveillance definition is based on radiological and clinical criteria, and
-    infectious agents are only recorded when a secondary bloodstream infection
-    occurs.
+    The positive share measures the proportion of the tested infections in
+    which at least one infectious agent was identified. For a primary
+    sepsis/BSI the share is over every episode, clinical sepsis included,
+    because the form does not record whether a blood culture was taken.
+    Higher shares for sepsis/BSI may reflect thorough microbiological workup
+    practices. NEC has no row: its infectious agents are recorded only for a
+    secondary bloodstream infection.
   resistance_test: >-
     The antimicrobial susceptibility testing (AST) rate measures the proportion
     of eligible pathogens for which a resistance test result was recorded. Low
