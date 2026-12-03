@@ -283,6 +283,22 @@ test_that("the introduction to the resistance table names the measure its table 
   })())
 })
 
+# An inline R span is preserved verbatim by the translation pipeline, so the
+# lead-in sentence's words may not be built inside one: the two files select
+# string-resource keys and interpolate values, and no inline span — from knitr's
+# `r` opener to its closing backtick — carries prose as a string literal. The
+# double-quoted key in sR[["…"]] names a resource and stays; the sentence's
+# words appear only as translated values.
+test_that("the infectious-agent lead-ins keep their words out of inline R", {
+  lead_in_files <- list(
+    partner = report_path("Partner-Report", "content/_infectious-agents.Rmd"),
+    reference = report_path("Reference-Report", "content/_infectious_agents.Rmd"))
+  for (path in lead_in_files) {
+    text <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    expect_no_match(text, "`r [^`]*'")
+  }
+})
+
 # The infectious-agent sections quote the overall figure of all infections
 # with at least one agent recorded. The engine's testing table defines its
 # share over the tested infections and has no row of all the types, so the

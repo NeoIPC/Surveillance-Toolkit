@@ -770,6 +770,17 @@ tbl-incidence-density-rates:
   rate_footnote: "{column}: The Incidence Density Rate for your department (infections per 1000 patient-days)."
 
 tbl-infectious-agent-detection-rate:
+  # Translators: the tail of the infectious-agent section's lead-in sentence,
+  # which follows a comma after the reported counts. `{rate}` is replaced by
+  # the number of infections with at least one infectious agent per 100
+  # infections; the unit stands in the sentence, so keep the placeholder as
+  # written.
+  lead_in: >-
+    representing an infectious agent detection rate of {rate} per 100
+    infections
+  lead_in_engine: >-
+    so the share of all infections with at least one infectious agent recorded
+    is {rate} per 100 infections
   n_footnote: "{column}: The aggregated number of infections with identified infectious agents in your department's infants."
   rate_footnote: "{column}: The Infectious Agent Detection Rate for your department (percentage of infections with identified agent)."
   n_footnote_engine: "{column}: The aggregated number of your department's infections of the type whose test recorded an infectious agent."
