@@ -100,19 +100,36 @@ outlier:
     Pathogen detection rates are above the reference range across
     infection types. Higher detection rates may reflect thorough
     microbiological workup practices.
+  # Translators: the callouts of the engine's positive share, printed in the
+  # same places as the four sentences above; the table above them gives no
+  # detection rate, only the share of the tested infections.
+  agent_detection_per_inf_type_interpretation_all_above_engine: >-
+    Positive shares are above the reference range across infection types.
+    Higher positive shares may reflect thorough microbiological workup
+    practices.
 
   # ── Agent detection interpretation ─────────────────────────────────
   agent_detection_per_inf_type_interpretation_all_below: >-
     Pathogen detection rates are below the reference range across
     infection types. Lower detection rates may reflect differences in
     microbiological sampling practices or laboratory capacity.
+  agent_detection_per_inf_type_interpretation_all_below_engine: >-
+    Positive shares are below the reference range across infection types.
+    Lower positive shares may reflect differences in microbiological sampling
+    practices or laboratory capacity.
   agent_detection_per_inf_type_interpretation_some_above: >-
     Higher pathogen detection rates may reflect thorough
     microbiological workup practices for these infection types.
+  agent_detection_per_inf_type_interpretation_some_above_engine: >-
+    Higher positive shares may reflect thorough microbiological workup
+    practices for these infection types.
   agent_detection_per_inf_type_interpretation_some_below: >-
     Lower pathogen detection rates may reflect differences in
     microbiological sampling practices or laboratory capacity for
     these infection types.
+  agent_detection_per_inf_type_interpretation_some_below_engine: >-
+    Lower positive shares may reflect differences in microbiological sampling
+    practices or laboratory capacity for these infection types.
 
   # ── Zero early-exit strings (only for hierarchical total metrics) ─
   antibiotic_rate_ab_zero: >-
@@ -781,6 +798,32 @@ tbl-infectious-agent-detection-rate:
   lead_in_engine: >-
     so the share of all infections with at least one infectious agent recorded
     is {rate} per 100 infections
+  # Translators: the introduction sentence of the testing table.
+  # "@tbl-infectious-agent-detection-rate" is a cross-reference anchor Quarto
+  # replaces with the table's number; keep it untranslated and exactly where
+  # its sentence places it, as moving or altering it breaks the reference.
+  intro: >-
+    The pattern of pathogen detection across different infection types
+    provides valuable insights into your department's microbial ecology.
+    @tbl-infectious-agent-detection-rate shows how frequently specific
+    infectious agents are identified in various types of healthcare-associated
+    infections. Understanding these detection patterns helps in developing
+    targeted surveillance strategies, appropriate empirical therapy
+    guidelines, and infection prevention protocols tailored to your
+    department's specific pathogen profile.
+  # Translators: the engine's introduction sentence; the table it introduces
+  # gives how completely each infection type was tested and, of the tested
+  # infections, how many recorded an infectious agent — no agent-specific
+  # frequency. Keep the anchor "@tbl-infectious-agent-detection-rate"
+  # untranslated and exactly where it stands.
+  intro_engine: >-
+    @tbl-infectious-agent-detection-rate shows, for each infection type, the
+    share of that type's infections that were tested and the positive share of
+    those tested infections whose test recorded at least one infectious agent,
+    beside the reference's own figures. Understanding these testing and
+    positivity patterns helps in developing targeted surveillance strategies,
+    appropriate empirical therapy guidelines, and infection prevention
+    protocols tailored to your department.
   n_footnote: "{column}: The aggregated number of infections with identified infectious agents in your department's infants."
   rate_footnote: "{column}: The Infectious Agent Detection Rate for your department (percentage of infections with identified agent)."
   n_footnote_engine: "{column}: The aggregated number of your department's infections of the type whose test recorded an infectious agent."

@@ -252,7 +252,19 @@ test_that("the Partner testing table stands on infections alone: a
                  header_en$pooled, header_en$q1, header_en$q2,
                  header_en$q3, header_en$tested))
   expect_match(body_cells(tbl, header_en$tested)[2], "75.0", fixed = TRUE)
-  expect_match(body_cells(tbl, header_en$rate)[2], "0.0", fixed = TRUE)
+  # A zero positive share over nine tested infections carries the exact
+  # interval of that count, not a degenerate zero — the upper bound the
+  # fixture stores for 0 of 9. The rendered cell is folded to the harness's
+  # inline interval form for the comparison.
+  expected_ci <- local((function() {
+    before <- ls(globalenv())
+    on.exit(rm(list = setdiff(ls(globalenv()), before), envir = globalenv()))
+    install_render_setup("Partner-Report", "all")
+    sub("\\{1\\}", "0.0",
+        sub("\\{2\\}", "0.0", sub("\\{3\\}", "33.6", ci_pattern_inline)))
+  })())
+  expect_match(gsub("[[:space:]]+|<br>", " ", body_cells(tbl, header_en$rate)[2]),
+               expected_ci, fixed = TRUE)
 
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
 })
@@ -291,6 +303,10 @@ test_that("the NEC note points at the secondary-BSI table when the
   src <- paste(unlist(gt_tbl$`_source_notes`), collapse = "\n")
   expect_match(src, "NEC has no row", fixed = TRUE)
   expect_match(src, "given in the table of secondary bloodstream infections",
+               fixed = TRUE)
+  # The note promises what that table holds — the follow-up per primary
+  # infection type — not agent findings, which it gives nowhere.
+  expect_match(src, "How often a pneumonia, NEC, or SSI was followed by a secondary bloodstream infection",
                fixed = TRUE)
 })
 

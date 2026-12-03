@@ -162,6 +162,11 @@ test_that("ia_summary_rows names the summary block, not a rankless tree top", {
 test_that("identifier folding maps ASCII letters only, so every fold agrees", {
   expect_identical(ia_fold_identifier("NeoIPC|63"), "neoipc|63")
   expect_identical(ia_fold_identifier("MRSA:NeoIPC|63"), "mrsa:neoipc|63")
+  # The ASCII-only mapping is what the ASCII inputs above cannot tell from
+  # `tolower()`, whose case tables a Turkish locale replaces; the non-ASCII
+  # capitals stand untouched where `tolower()` would change them in any
+  # UTF-8 locale, Turkish casing in effect or not.
+  expect_identical(ia_fold_identifier("NeoIPC|Äİ"), "neoipc|Äİ")
   lab <- ia_metric_labels(fixture_agent_per_infection_ontology())
   expect_true("neoipc|63" %in% names(lab))
 })

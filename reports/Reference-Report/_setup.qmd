@@ -247,8 +247,9 @@ if (!is.null(params$referenceDataFile)) {
 # of the table they describe. The checks stand here because the content files
 # are included after every table chunk has run, and a table's own shape flag
 # would then name whichever table ran last. The slot lists mirror the slot
-# fallbacks of `_tbl-abr-infection-rate.qmd` and
-# `_tbl-organism-resistance-rate.qmd`, the detection marker that of
+# fallbacks of `_tbl-abr-infection-rate.qmd`,
+# `_tbl-organism-resistance-rate.qmd`, and
+# `_tbl-agent-per-infection-rate.qmd`, the detection marker that of
 # `_tbl-infectious-agent-detection-rate.qmd`.
 # NEOIPC-PERMANENT(dataset-format): never drop the earlier-wording branch of
 # these checks, whatever the compatibility list says: a stored dataset
@@ -268,6 +269,11 @@ detection_rate_engine <- local({
   iad <- reference_data$infectious_agent_detection_rate_per_inf_type_table
   !is.null(iad) && "tested_pooled" %in% names(iad)
 })
+agent_per_infection_engine <- ia_engine_table(
+  reference_data,
+  c(if (identical(infectious_agent_rows, "ontology"))
+      "infectious_agent_detection_rate_per_agent_ontology_table",
+    "infectious_agent_detection_rate_per_agent_table"))
 ```
 
 ```{r Department minimum check}

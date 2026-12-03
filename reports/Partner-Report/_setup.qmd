@@ -724,6 +724,9 @@ interpret_resistance_test <- function(state_map, sR, registry = NULL) {
 }
 
 interpret_agent_detection_per_inf_type <- function(state_map, sR, registry = NULL) {
+  # The callouts speak of the measure the testing table prints: the positive
+  # share on the engine's data, the Infectious Agent Detection Rate before it.
+  suffix <- if (detection_rate_engine) "_engine" else ""
   components <- c("bsi", "hap", "nec", "ssi")
   cs <- sapply(components, \(m) {
     if (m %in% names(state_map)) coarse_state(state_map[[m]]) else NA
@@ -731,14 +734,14 @@ interpret_agent_detection_per_inf_type <- function(state_map, sR, registry = NUL
   cs <- cs[!is.na(cs)]
   if (length(cs) == 0) return(character(0))
   if (all(cs == "low"))
-    return(Filter(Negate(is.null), interp(sR, "agent_detection_per_inf_type_interpretation_all_below")))
+    return(Filter(Negate(is.null), interp(sR, paste0("agent_detection_per_inf_type_interpretation_all_below", suffix))))
   if (all(cs == "high"))
-    return(Filter(Negate(is.null), interp(sR, "agent_detection_per_inf_type_interpretation_all_above")))
+    return(Filter(Negate(is.null), interp(sR, paste0("agent_detection_per_inf_type_interpretation_all_above", suffix))))
   parts <- character(0)
   if (any(cs == "high"))
-    parts <- c(parts, interp(sR, "agent_detection_per_inf_type_interpretation_some_above"))
+    parts <- c(parts, interp(sR, paste0("agent_detection_per_inf_type_interpretation_some_above", suffix)))
   if (any(cs == "low"))
-    parts <- c(parts, interp(sR, "agent_detection_per_inf_type_interpretation_some_below"))
+    parts <- c(parts, interp(sR, paste0("agent_detection_per_inf_type_interpretation_some_below", suffix)))
   Filter(Negate(is.null), parts)
 }
 
@@ -1633,8 +1636,9 @@ if (!is.null(params$partnerDataFile)) {
 # of the table they describe. The checks stand here because the content files
 # are included after every table chunk has run, and a table's own shape flag
 # would then name whichever table ran last. The slot lists mirror the slot
-# fallbacks of `_tbl-abr-infection-rate.qmd` and
-# `_tbl-organism-resistance-rate.qmd`, the detection marker that of
+# fallbacks of `_tbl-abr-infection-rate.qmd`,
+# `_tbl-organism-resistance-rate.qmd`, and
+# `_tbl-agent-per-infection-rate.qmd`, the detection marker that of
 # `_tbl-infectious-agent-detection-rate.qmd`.
 # NEOIPC-COMPAT(infectious-agent-engine): remove the earlier-wording branch
 # of these checks together with the fallbacks they mirror, under the
@@ -1654,6 +1658,11 @@ detection_rate_engine <- local({
   iad <- benchmark_data$infectious_agent_detection_rate_per_inf_type_table
   !is.null(iad) && "tested_pooled_own" %in% names(iad)
 })
+agent_per_infection_engine <- ia_engine_table(
+  benchmark_data,
+  c(if (identical(infectious_agent_rows, "ontology"))
+      "infectious_agent_detection_rate_per_agent_ontology_table",
+    "infectious_agent_detection_rate_per_agent_table"))
 
 # The contrast sentence of the infectious-agent resistance table's
 # introduction names the measures of both resistance tables, so it waits for

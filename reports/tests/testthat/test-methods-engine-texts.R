@@ -21,7 +21,9 @@ engine_tables <- function() {
   list(
     abr_infection_rate_table = fixture_abr_infection_rate_groups(),
     infectious_agent_resistance_rate_table = fixture_resistance_own(),
-    infectious_agent_detection_rate_per_inf_type_table = fixture_detection_own())
+    infectious_agent_detection_rate_per_inf_type_table = fixture_detection_own(),
+    infectious_agent_detection_rate_per_agent_table =
+      fixture_agent_per_infection_groups())
 }
 
 legacy_tables <- function() {
@@ -35,7 +37,7 @@ legacy_tables <- function() {
 read_shape_flags <- function(report, data_name, tables) {
   assign(data_name, tables, envir = globalenv())
   for (flag in c("abr_rate_engine", "organism_rate_engine",
-                 "detection_rate_engine")) {
+                 "detection_rate_engine", "agent_per_infection_engine")) {
     setup_definition(report, flag)
   }
 }
@@ -43,8 +45,8 @@ read_shape_flags <- function(report, data_name, tables) {
 test_that("the Partner Report's shape checks tell the engine's tables", {
   local((function() {
     leaked <- c("abr_rate_engine", "organism_rate_engine",
-                "detection_rate_engine", "benchmark_data",
-                "infectious_agent_rows")
+                "detection_rate_engine", "agent_per_infection_engine",
+                "benchmark_data", "infectious_agent_rows")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
     install_render_setup("Partner-Report", "none")
     infectious_agent_rows <<- "groups"
@@ -52,19 +54,21 @@ test_that("the Partner Report's shape checks tell the engine's tables", {
     expect_true(abr_rate_engine)
     expect_true(organism_rate_engine)
     expect_true(detection_rate_engine)
-    rm(list = leaked[1:3], envir = globalenv())
+    expect_true(agent_per_infection_engine)
+    rm(list = leaked[1:4], envir = globalenv())
     read_shape_flags("Partner-Report", "benchmark_data", legacy_tables())
     expect_false(abr_rate_engine)
     expect_false(organism_rate_engine)
     expect_false(detection_rate_engine)
+    expect_false(agent_per_infection_engine)
   })())
 })
 
 test_that("the Reference Report's shape checks tell the engine's tables", {
   local((function() {
     leaked <- c("abr_rate_engine", "organism_rate_engine",
-                "detection_rate_engine", "reference_data",
-                "infectious_agent_rows")
+                "detection_rate_engine", "agent_per_infection_engine",
+                "reference_data", "infectious_agent_rows")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
     install_render_setup("Reference-Report", "none")
     infectious_agent_rows <<- "groups"
@@ -75,11 +79,13 @@ test_that("the Reference Report's shape checks tell the engine's tables", {
     expect_true(abr_rate_engine)
     expect_true(organism_rate_engine)
     expect_true(detection_rate_engine)
-    rm(list = leaked[1:3], envir = globalenv())
+    expect_true(agent_per_infection_engine)
+    rm(list = leaked[1:4], envir = globalenv())
     read_shape_flags("Reference-Report", "reference_data", legacy_tables())
     expect_false(abr_rate_engine)
     expect_false(organism_rate_engine)
     expect_false(detection_rate_engine)
+    expect_false(agent_per_infection_engine)
   })())
 })
 
@@ -297,6 +303,132 @@ test_that("the infectious-agent lead-ins keep their words out of inline R", {
     text <- paste(readLines(path, warn = FALSE), collapse = "\n")
     expect_no_match(text, "`r [^`]*'")
   }
+})
+
+# The Reference Report's overview paragraph states the measures' denominators
+# for the whole report, and the Partner Report introduces its testing table
+# with the measures that table computes. On engine data both say otherwise:
+# the detection figures are positive shares over the tested infections, the
+# resistant-agent rate runs per 1000 patient-days, and the testing table
+# gives no agent-specific frequency at all. Each text therefore has an
+# `_engine` variant selected on the shape flags.
+test_that("the Reference introduction states the denominators the data's tables compute", {
+  local((function() {
+    leaked <- c("detection_rate_engine", "abr_rate_engine")
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    install_render_setup("Reference-Report", "none")
+    detection_rate_engine <<- FALSE
+    abr_rate_engine <<- FALSE
+    out <- methods_text("Reference-Report", "_introduction.Rmd")
+    detection_rate_engine <<- TRUE
+    abr_rate_engine <<- TRUE
+    engine_out <- methods_text("Reference-Report", "_introduction.Rmd")
+    expect_match(collapse_ws(out),
+                 "per infections in which a pathogen was detected")
+    expect_match(collapse_ws(engine_out),
+                 "share of the tested infections whose test recorded at least one infectious agent")
+    expect_match(collapse_ws(engine_out), "per 1000 patient-days")
+    expect_no_match(collapse_ws(engine_out),
+                    "in which a pathogen was detected")
+    # The paragraph's other denominators stand on both shapes.
+    expect_match(collapse_ws(engine_out), "per patient days")
+    expect_match(collapse_ws(engine_out), "per patients")
+    # The engine's sentence waits for both tables: where only the testing
+    # table is the engine's, the ABR table still counts per detected
+    # infections and the overview names that denominator.
+    detection_rate_engine <<- TRUE
+    abr_rate_engine <<- FALSE
+    mixed_out <- methods_text("Reference-Report", "_introduction.Rmd")
+    expect_match(collapse_ws(mixed_out),
+                 "per infections in which a pathogen was detected")
+  })())
+})
+
+test_that("the Partner testing-table introduction names the measures its table holds", {
+  local((function() {
+    leaked <- c("detection_rate_engine")
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    install_render_setup("Partner-Report", "none")
+    detection_rate_engine <<- FALSE
+    out <- methods_text("Partner-Report",
+                        "_tbl-intro-infectious-agent-detection.Rmd")
+    detection_rate_engine <<- TRUE
+    engine_out <- methods_text("Partner-Report",
+                               "_tbl-intro-infectious-agent-detection.Rmd")
+    expect_match(collapse_ws(out),
+                 "how frequently specific infectious agents are identified")
+    expect_match(collapse_ws(engine_out),
+                 "the share of that type's infections that were tested")
+    expect_match(collapse_ws(engine_out),
+                 "positive share of those tested infections")
+    expect_no_match(collapse_ws(engine_out),
+                    "how frequently specific infectious agents")
+    expect_no_match(collapse_ws(engine_out), "pathogen profile")
+    # The cross-reference anchor stands in the engine's text too.
+    expect_match(collapse_ws(engine_out), "@tbl-infectious-agent-detection-rate",
+                 fixed = TRUE)
+  })())
+})
+
+test_that("the per-agent methods paragraph names the engine's row and Total denominators", {
+  for (report in c("Partner-Report", "Reference-Report")) {
+    local((function() {
+      leaked <- c("agent_per_infection_engine")
+      on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+      install_render_setup(report, "none")
+      agent_per_infection_engine <<- FALSE
+      out <- methods_text(report, "_methods-agent-per-infection.Rmd")
+      agent_per_infection_engine <<- TRUE
+      engine_out <- methods_text(report, "_methods-agent-per-infection.Rmd")
+      expect_match(collapse_ws(out),
+                   "relative to the number of infections in which any infectious agent was identified")
+      expect_match(collapse_ws(engine_out),
+                   "other than Unidentifiable, Not listed, or a code the released list lacks")
+      expect_match(collapse_ws(engine_out),
+                   "every microbiologically confirmed infection")
+      expect_no_match(collapse_ws(engine_out),
+                      "relative to the number of infections in which any infectious agent")
+    })())
+  }
+})
+
+# The callouts the outlier framework prints beneath the testing table speak
+# of the measure that table computes: the Infectious Agent Detection Rate on
+# pre-engine data, the positive share on the engine's.
+test_that("the outlier callout under the testing table names the engine's measure", {
+  local((function() {
+    leaked <- c("detection_rate_engine", "coarse_state", "interp",
+                "interpret_agent_detection_per_inf_type")
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    install_render_setup("Partner-Report", "none")
+    setup_definition("Partner-Report", "coarse_state")
+    setup_definition("Partner-Report", "interp")
+    setup_definition("Partner-Report", "interpret_agent_detection_per_inf_type")
+    state_map <- c(bsi = "above_q3", hap = "above_q3")
+    detection_rate_engine <<- FALSE
+    expect_match(
+      collapse_ws(interpret_agent_detection_per_inf_type(state_map, sR)),
+      "Pathogen detection rates are above the reference range")
+    detection_rate_engine <<- TRUE
+    expect_match(
+      collapse_ws(interpret_agent_detection_per_inf_type(state_map, sR)),
+      "Positive shares are above the reference range")
+    state_map <- c(bsi = "below_q1", hap = "below_q1")
+    expect_match(
+      collapse_ws(interpret_agent_detection_per_inf_type(state_map, sR)),
+      "Positive shares are below the reference range")
+    state_map <- c(bsi = "above_q3", hap = "below_q1")
+    mixed <- collapse_ws(interpret_agent_detection_per_inf_type(state_map, sR))
+    expect_match(mixed,
+                 "Higher positive shares may reflect thorough microbiological workup practices")
+    expect_match(mixed,
+                 "Lower positive shares may reflect differences in microbiological sampling practices")
+    detection_rate_engine <<- FALSE
+    legacy_mixed <- collapse_ws(
+      interpret_agent_detection_per_inf_type(state_map, sR))
+    expect_match(legacy_mixed, "Higher pathogen detection rates may reflect")
+    expect_match(legacy_mixed, "Lower pathogen detection rates may reflect")
+  })())
 })
 
 # The infectious-agent sections quote the overall figure of all infections

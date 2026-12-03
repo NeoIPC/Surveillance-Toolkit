@@ -1,1 +1,1 @@
-`r sR$methods$agent_per_infection`
+`r if (agent_per_infection_engine) sR$methods$agent_per_infection_engine else sR$methods$agent_per_infection`

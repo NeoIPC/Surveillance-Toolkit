@@ -33,6 +33,16 @@ incidence_densities_reference: >-
   The incidence densities of primary sepsis/BSI, pneumonia and necrotizing
   enterocolitis, as well as the composite endpoint 'severe infection', are
   displayed in {reference}.
+# Translators: the sentence of the overview naming the denominators of the
+# infectious-agent measures. The report prints the engine's sentence only
+# where both its infectious-agent tables carry the engine's data.
+rates_denominators: >-
+  Infectious agent detection rates and resistant pathogen infection rates are
+  expressed per infections in which a pathogen was detected.
+rates_denominators_engine: >-
+  The infectious-agent figures give, for each infection type, the share of the
+  tested infections whose test recorded at least one infectious agent, and
+  resistant pathogen infection rates are expressed per 1000 patient-days.
 tbl-antibiotic-utilization:
   n_footnote: >-
     {column}: The aggregated number of substance-days recorded in all infants.

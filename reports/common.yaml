@@ -300,10 +300,11 @@ tbl-infectious-agent-detection-rate:
     bloodstream infection.
   # Translators: the second sentence of the NEC note, joined to the first
   # only where the report includes the table of secondary bloodstream
-  # infections; it says where else such agents reach the data.
+  # infections; it says where else NEC reaches the data. That table gives the
+  # follow-up rates of the primary infection types, not their agents.
   nec_note_secondary_bsi: >-
-    Infectious agents found in the blood following a pneumonia, NEC, or SSI
-    are given in the table of secondary bloodstream infections.
+    How often a pneumonia, NEC, or SSI was followed by a secondary bloodstream
+    infection is given in the table of secondary bloodstream infections.
   no_data: "No infectious agent detection data available for these report settings."
   pooled_footnote: "{column}: The Infectious Agent Detection Rate calculated across all infants from all departments."
   pooled_footnote_engine: "{column}: The positive share calculated across the tested infections of all departments."
@@ -671,6 +672,16 @@ methods:
     infections. Diagnostic challenges specific to neonates — including low blood
     volume reducing culture sensitivity and elevated contamination risk — may
     influence detection patterns.
+  agent_per_infection_engine: >-
+    The agent-per-infection rate measures how frequently specific infectious
+    agents are found relative to the number of microbiologically confirmed
+    infections with an infectious agent other than Unidentifiable, Not listed,
+    or a code the released list lacks; the Total counts the infectious agents
+    in every microbiologically confirmed infection. Values above 100% are
+    expected and indicate polymicrobial infections. Diagnostic challenges
+    specific to neonates — including low blood volume reducing culture
+    sensitivity and elevated contamination risk — may influence detection
+    patterns.
   resistant_pathogens: >-
     This section reports the rate at which detected pathogens fall into specific
     resistance categories. An empty table indicates that no resistant organisms were

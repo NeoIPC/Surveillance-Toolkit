@@ -355,14 +355,18 @@ fixture_detection_own <- function() {
 # counts are all 0 while its infections of the types and tested infections
 # stand, so the table must still print — each positive share is a zero or
 # stands without a denominator, never an absent department, and the tested
-# shares stand as the department's, the pneumonia row's among them.
+# shares stand as the department's, the pneumonia row's among them. A zero
+# over n tested infections carries the zero-count interval's upper bound,
+# 1 − 0.025^(1/n) of the exact method these fixtures follow throughout (as
+# the base fixture's 9 of 12 at 42.8 to 94.7 and 0 of 50 at 7.1 show):
+# 6.0 over the sepsis/BSI row's 60 and 33.6 over the pneumonia row's 9.
 fixture_detection_own_no_positives <- function() {
   fixture_detection_own() |>
     dplyr::mutate(
       n_own = c(0L, 0L, 0L),
       pooled_own = c(0.0, 0.0, NA_real_),
       ci_lower_own = c(0.0, 0.0, NA_real_),
-      ci_upper_own = c(0.0, 0.0, NA_real_))
+      ci_upper_own = c(6.0, 33.6, NA_real_))
 }
 
 # The same department once more, with the reference's share tested lost on
