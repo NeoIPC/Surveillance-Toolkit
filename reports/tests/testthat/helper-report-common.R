@@ -1,7 +1,9 @@
 # Sources the reports' shared helper files so the tests exercise the same
-# code the renders do. The files hold functions only; sourcing them runs no
-# render state. `logging.R` itself stays out — its `logger` setup is render
-# machinery — so the tests carry a quiet `logDebug` under the name the render
+# code the renders do. Besides the functions they hold, sourcing installs
+# the landscape chunk hook of `infectious-agent-rows.R`; it passes through
+# every chunk that does not set its option. `logging.R` itself stays out —
+# its `logger` setup is render machinery — so the tests carry a quiet
+# `logDebug` under the name the render
 # provides, and a helper that logs more than that would fail here unseen.
 
 report_common <- "../../common"

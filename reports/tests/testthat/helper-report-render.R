@@ -26,8 +26,10 @@ report_path <- function(...) {
 # to the report directory, as the render does. The report's own definitions
 # are read out of its _setup.qmd one top-level assignment at a time by target
 # name — _setup.qmd is render machinery and is not sourced whole.
-# `ci_pattern_wrap` keeps its `knitr::is_latex_output()` branch; under
-# testthat that is FALSE, so the non-LaTeX branch stands.
+# `ci_pattern_wrap` keeps its `knitr::is_latex_output()` branch, read when
+# this setup is installed: under testthat it stands for the non-LaTeX
+# format, and a test of the landscape branch drives
+# `opts_knit$rmarkdown.pandoc.to` to "latex" itself before installing.
 install_render_setup <- function(report, ci) {
   suppressMessages(library(gt))
   old <- setwd(report_path(report))
