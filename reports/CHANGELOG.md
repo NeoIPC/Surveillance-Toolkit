@@ -70,6 +70,20 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   both modes need Rscript now. A build whose dataset has fewer than 5 warns with the count
   it found, renders nothing, keeps the dataset for inspection, and reports itself cancelled
   with exit code 1; the dataset of a build that completed stays removed as before.
+- All five reports render with the LaTeX `article` class and `fancyhdr` page furniture instead of
+  the KOMA-Script `scrartcl` class, which the LaTeX Tagging Project's status table records as
+  incompatible with LaTeX tagging; the switch grounds a later accessibility declaration in a class
+  that can carry tagged structure. The look is unchanged: the title, headings, and description
+  labels keep the sans family and bold, and the running footer its slanted shape, each set through
+  plain class hooks rather than another package. The declarations stay archival `PDF/A-4` alone —
+  `PDF/UA-2` joins a report only when every package its render loads is recorded compatible and a
+  veraPDF run has passed the file — and a Pester case per report plus the manual
+  `Test-ReportPdfTagging.ps1` gate, qpdf a prerequisite, keep class and declaration from drifting
+  back.
+- The Validation Report sets explicit 25 mm margins, where the class defaults would otherwise
+  narrow its text block against KOMA-Script's type area. The Partner Certificate signature sits in
+  a fixed block directly above the signatory's name, its place following from the image's own
+  height, where a per-language flow offset could leave it far from the name it signs.
 - `Build-ValidationReport.ps1` whose filter matches no department warns, reports the build
   cancelled in its build report, and ends with exit code 1, where it ended with 0 and no report;
   a batch calling it can now tell an empty scope from a build that ran.

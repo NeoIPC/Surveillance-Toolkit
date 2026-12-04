@@ -6,17 +6,14 @@
 #| output: asis
 
 cat(
-  # The funding statement wraps beside the EU emblem the inner footer holds:
+  # The funding statement wraps beside the EU emblem the left footer holds:
   # the whole block is indented past the emblem, so where a line breaks is the
   # layout's decision rather than the translation's. It is the certificate's
   # own string rather than the glossary's term of the same text, because a
   # language's glossary reaches the reports only once that whole catalogue is
   # 80 % translated, and the certificate's translations would otherwise wait
   # on it.
-  paste0(
-    "\\cfoot*{\\parbox[b]{\\linewidth}{\\raggedright\\leftskip=1.5cm\\relax ",
-    sR$content[1],
-    "}}"),
+  paste0("\\renewcommand{\\CertFooterText}{", escape_latex(sR$content[1]), "}"),
   "\\selectlanguage{british}",
   "",
   "\\begin{center}",
@@ -59,22 +56,28 @@ cat(
     patient_count = paste0('**', format(data$nPatients), '**')
   ),
   "",
-  paste0("\\vspace*{", sR$signature_offset, "\\baselineskip}"),
+  # The signature keeps to a textblock* directly above the signatory's: the height graphicx
+  # reads from the file sets the block's top, so the signature stays with the name it signs
+  # whatever a translation leaves in the flow above it. The image is typeset into a savebox
+  # first, and narrowed to the block width when it would overflow — a raster that carries no
+  # dpi is laid out at 72.27 dots per inch, which a scanned signature would overshoot.
+  "\\newsavebox{\\SigBox}",
+  paste0("\\sbox{\\SigBox}{\\includegraphics[alt={", escape_latex(sR$signature_alt),
+         "}]{" , data$signatureImagePath, "}}"),
+  paste0("\\ifdim\\wd\\SigBox>10cm\\relax\\sbox{\\SigBox}{\\includegraphics[width=10cm,",
+         "keepaspectratio,alt={", escape_latex(sR$signature_alt), "}]{"
+         , data$signatureImagePath, "}}\\fi"),
+  "\\begin{textblock*}{10cm}(12cm,\\dimexpr 26cm-\\ht\\SigBox-0.2cm\\relax)",
+  "\\usebox{\\SigBox}",
+  "\\end{textblock*}",
   "\\begin{textblock*}{10cm}(12cm,26cm)",
-  paste0(data$signatory,"\\\\"),
-  paste0(sR$content[6],"\\\\"),
+  paste0(escape_latex(data$signatory),"\\\\"),
+  paste0(escape_latex(sR$content[6]),"\\\\"),
   "\\end{textblock*}",
   "\\begin{textblock*}{10cm}(2.5cm,26cm)",
-  paste(sR$content[7], format(Sys.Date(), format = "%x")),
+  paste(escape_latex(sR$content[7]),
+        escape_latex(format(Sys.Date(), format = "%x"))),
   "\\end{textblock*}",
-  # A double quote in the alt text would close `fig-alt="` early and make Pandoc
-  # abandon the whole attribute block — losing fig-align as well as the alt, and
-  # emitting the braces as literal text. Not reachable from the English source,
-  # but a translator writing a quoted term would hit it silently, so drop them.
-  paste0(
-    "![](", data$signatureImagePath,
-    '){fig-align="right" fig-alt="',
-    gsub('"', "", sR$signature_alt, fixed = TRUE), '"}'),
   sep = "\n"
 )
 ```
