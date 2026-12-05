@@ -373,8 +373,10 @@ problems:
     # `{enrolledAt}` is replaced by the admission date in the enrolment, `{admOccurredAt}` by the
     # admission date on the admission form, `{endOccurredAt}` by the surveillance end date, and
     # `{bsiOccurredAt}` by the date of the sepsis form, each a date in the date format of the
-    # report's language; `{admOccurredAt}` and `{endOccurredAt}` are the wording for a missing value
-    # ("not available") where that form has no date. Keep all four as written.
+    # report's language; `{endOccurredAt}` is the wording for a missing value ("not available")
+    # for an enrolment without a surveillance end date, the usual case while the stay is still
+    # under surveillance; `{admOccurredAt}` takes that wording too in the rare case of an
+    # admission form saved without a date. Keep all four as written.
     description: >-
       The patient record contains a sepsis form with an infection date that
       is not within the time frame of a documented enrolment (admission date
@@ -392,8 +394,10 @@ problems:
     # `{enrolledAt}` is replaced by the admission date in the enrolment, `{admOccurredAt}` by the
     # admission date on the admission form, `{endOccurredAt}` by the surveillance end date, and
     # `{necOccurredAt}` by the date of the necrotizing enterocolitis form, each a date in the date
-    # format of the report's language; `{admOccurredAt}` and `{endOccurredAt}` are the wording for a
-    # missing value ("not available") where that form has no date. Keep all four as written.
+    # format of the report's language; `{endOccurredAt}` is the wording for a missing value
+    # ("not available") for an enrolment without a surveillance end date, the usual case while
+    # the stay is still under surveillance; `{admOccurredAt}` takes that wording too in the rare
+    # case of an admission form saved without a date. Keep all four as written.
     description: >-
       The patient record contains a necrotizing enterocolitis form with an
       infection date that is not within the time frame of a documented
@@ -412,8 +416,10 @@ problems:
     # `{enrolledAt}` is replaced by the admission date in the enrolment, `{admOccurredAt}` by the
     # admission date on the admission form, `{endOccurredAt}` by the surveillance end date, and
     # `{hapOccurredAt}` by the date of the pneumonia form, each a date in the date format of the
-    # report's language; `{admOccurredAt}` and `{endOccurredAt}` are the wording for a missing value
-    # ("not available") where that form has no date. Keep all four as written.
+    # report's language; `{endOccurredAt}` is the wording for a missing value ("not available")
+    # for an enrolment without a surveillance end date, the usual case while the stay is still
+    # under surveillance; `{admOccurredAt}` takes that wording too in the rare case of an
+    # admission form saved without a date. Keep all four as written.
     description: >-
       The patient record contains a pneumonia form with an infection date
       that is not within the time frame of a documented enrolment (admission
@@ -431,8 +437,10 @@ problems:
     # `{enrolledAt}` is replaced by the admission date in the enrolment, `{admOccurredAt}` by the
     # admission date on the admission form, `{endOccurredAt}` by the surveillance end date, and
     # `{proOccurredAt}` by the date of the surgical procedure form, each a date in the date format
-    # of the report's language; `{admOccurredAt}` and `{endOccurredAt}` are the wording for a
-    # missing value ("not available") where that form has no date. Keep all four as written.
+    # of the report's language; `{endOccurredAt}` is the wording for a missing value
+    # ("not available") for an enrolment without a surveillance end date, the usual case while
+    # the stay is still under surveillance; `{admOccurredAt}` takes that wording too in the rare
+    # case of an admission form saved without a date. Keep all four as written.
     description: >-
       The patient record contains a surgical procedure form with a procedure
       date that is not within the time frame of a documented enrolment
@@ -625,11 +633,16 @@ problems:
     summary: The day of occurrence after admission stored in the sepsis form does not match the value calculated from the dates.
   "29":
     # Translators:
-    # `{dol}` is replaced by the day of life stored in the sepsis form, a whole number below 4; the
-    # day of birth is day of life 1. Keep it as written.
+    # `{dol}` is replaced by the day of life on which the sepsis occurred, a whole number from 1 to
+    # 3, the day of birth being day 1. The report derives it rather than reading it off the sepsis
+    # form: it counts the days from the admission in the enrolment to the sepsis date, starting from
+    # the day of life recorded on the admission form for an admission recorded as a transfer or
+    # readmission after the day of birth and from day 1 for every other admission. Keep it as
+    # written.
     description: >-
-      The sepsis occurred within the first 3 days of life (day of life is
-      {dol}).
+      The sepsis occurred on day of life {dol}, within the first 3 days of life;
+      the report derived this day from the dates and the admission form, and did
+      not read it off the sepsis form.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -638,17 +651,20 @@ problems:
     summary: A sepsis occurred within the first three days of life.
   "30":
     # Translators:
-    # `{dos}` is replaced by the day of hospitalization on which the sepsis occurred, 1 or 2, the
-    # day of admission being day 1. Keep it as written.
+    # `{dos}` is replaced by the day of the stay on which the sepsis occurred, a whole number 1 or
+    # 2, the day of admission being day 1. The report derives the day by counting from the admission
+    # in the enrolment to the sepsis date, rather than reading the day of occurrence stored on the
+    # sepsis form. Keep it as written.
     description: >-
-      The sepsis occurred within the first two days of hospitalization of a
-      referred or (re-)admitted patient (day of hospitalization is {dos}).
+      The sepsis occurred on day {dos} of the stay, before its third day; the
+      report derived this day from the admission and sepsis dates, and did not
+      read it off the sepsis form.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A sepsis occurred within the first two days of hospitalization of a referred or (re-)admitted patient.
+    summary: A sepsis occurred before the third day of the stay.
   "31":
     # Translators:
     # `{dol}` is replaced by the day of life stored in the pneumonia form and `{dol_calc}` by the
@@ -679,11 +695,16 @@ problems:
     summary: The day of occurrence after admission stored in the pneumonia form does not match the value calculated from the dates.
   "33":
     # Translators:
-    # `{dol}` is replaced by the day of life stored in the pneumonia form, a whole number below 4;
-    # the day of birth is day of life 1. Keep it as written.
+    # `{dol}` is replaced by the day of life on which the pneumonia occurred, a whole number from 1
+    # to 3, the day of birth being day 1. The report derives it rather than reading it off the
+    # pneumonia form: it counts the days from the admission in the enrolment to the pneumonia date,
+    # starting from the day of life recorded on the admission form for an admission recorded as a
+    # transfer or readmission after the day of birth and from day 1 for every other admission. Keep
+    # it as written.
     description: >-
-      The pneumonia occurred within the first 3 days of life (day of life is
-      {dol}).
+      The pneumonia occurred on day of life {dol}, within the first 3 days of
+      life; the report derived this day from the dates and the admission form,
+      and did not read it off the pneumonia form.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -692,17 +713,20 @@ problems:
     summary: A pneumonia occurred within the first three days of life.
   "34":
     # Translators:
-    # `{dos}` is replaced by the day of hospitalization on which the pneumonia occurred, 1 or 2, the
-    # day of admission being day 1. Keep it as written.
+    # `{dos}` is replaced by the day of the stay on which the pneumonia occurred, a whole number 1
+    # or 2, the day of admission being day 1. The report derives the day by counting from the
+    # admission in the enrolment to the pneumonia date, rather than reading the day of occurrence
+    # stored on the pneumonia form. Keep it as written.
     description: >-
-      The pneumonia occurred within the first two days of hospitalization of a
-      referred or (re-)admitted patient (day of hospitalization is {dos}).
+      The pneumonia occurred on day {dos} of the stay, before its third day; the
+      report derived this day from the admission and pneumonia dates, and did not
+      read it off the pneumonia form.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A pneumonia occurred within the first two days of hospitalization of a referred or (re-)admitted patient.
+    summary: A pneumonia occurred before the third day of the stay.
   "35":
     # Translators:
     # `{dol}` is replaced by the day of life stored in the necrotizing enterocolitis form and
@@ -735,11 +759,16 @@ problems:
     summary: The day of occurrence after admission stored in the necrotizing enterocolitis form does not match the value calculated from the dates.
   "37":
     # Translators:
-    # `{dol}` is replaced by the day of life stored in the necrotizing enterocolitis form, a whole
-    # number below 4; the day of birth is day of life 1. Keep it as written.
+    # `{dol}` is replaced by the day of life on which the necrotizing enterocolitis occurred, a
+    # whole number from 1 to 3, the day of birth being day 1. The report derives it rather than
+    # reading it off the necrotizing enterocolitis form: it counts the days from the admission in
+    # the enrolment to that form's date, starting from the day of life recorded on the admission
+    # form for an admission recorded as a transfer or readmission after the day of birth and from
+    # day 1 for every other admission. Keep it as written.
     description: >-
-      The necrotizing enterocolitis occurred within the first 3 days of life
-      (day of life is {dol}).
+      The necrotizing enterocolitis occurred on day of life {dol}, within the
+      first 3 days of life; the report derived this day from the dates and the
+      admission form, and did not read it off the necrotizing enterocolitis form.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -748,18 +777,20 @@ problems:
     summary: A necrotizing enterocolitis occurred within the first three days of life.
   "38":
     # Translators:
-    # `{dos}` is replaced by the day of hospitalization on which the necrotizing enterocolitis
-    # occurred, 1 or 2, the day of admission being day 1. Keep it as written.
+    # `{dos}` is replaced by the day of the stay on which the necrotizing enterocolitis occurred, a
+    # whole number 1 or 2, the day of admission being day 1. The report derives the day by counting
+    # from the admission in the enrolment to that form's date, rather than reading the day of
+    # occurrence stored on it. Keep it as written.
     description: >-
-      The necrotizing enterocolitis occurred within the first two days of
-      hospitalization of a referred or (re-)admitted patient (day of
-      hospitalization is {dos}).
+      The necrotizing enterocolitis occurred on day {dos} of the stay, before its
+      third day; the report derived this day from the admission and infection
+      dates, and did not read it off the necrotizing enterocolitis form.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A necrotizing enterocolitis occurred within the first two days of hospitalization of a referred or (re-)admitted patient.
+    summary: A necrotizing enterocolitis occurred before the third day of the stay.
   "39":
     # Translators:
     # `{dol}` is replaced by the day of life stored in the surgical procedure form and `{dol_calc}`
@@ -1035,7 +1066,7 @@ problems:
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: The same antibiotic substance is recorded in two substance entries; where its entries together record more days than the total antibiotic days, rule 62 reports them instead.
+    summary: The same antibiotic substance is recorded in two substance entries; where its entries together record more days than the total antibiotic days or the patient days, rule 62 or 63 reports them instead.
   "55":
     # Translators:
     # `{sec_bsi_label}` is replaced by the answer the form records for the secondary bloodstream
@@ -1172,6 +1203,137 @@ problems:
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
     summary: The entries of one antibiotic substance together record more days than the total antibiotic days.
+  "63":
+    # Translators:
+    # `{substance}` is replaced by the substance's name from the NeoIPC list of antimicrobial
+    # substances, or its code where the list has no name for it; `{substance_days}` by the days of
+    # all its antibiotic substance entries together and `{patient_days}` by the patient days
+    # recorded on the form, both whole numbers. Keep all three as written.
+    description: >-
+      The antibiotic substance {substance} is recorded in more than one entry,
+      and its entries together record more days ({substance_days}) than the
+      patient days ({patient_days}). Separate treatment courses cannot add up
+      to more than the patient days either, since a substance day is an
+      antibiotic day and an antibiotic day is a patient day, so either a course
+      was entered twice, an entry records too many days, or the patient days
+      are too few.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: The entries of one antibiotic substance together record more days than the patient days.
+  "64":
+    description: >-
+      The event is recorded under a department other than the one its stay
+      stands under. The analyses count an infection and its days for the
+      department of the stay wherever the record was recorded, so what the
+      message reports is a record the team wants to look at, not one the
+      analyses misread, and it asks which side of the pair carries the wrong
+      department.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: An event is recorded under a department other than the one its stay stands under.
+  "65":
+    description: >-
+      The patient record stands under a department none of the patient's stays
+      stands under. The analyses count each stay, and what it contributes, for
+      the department of that stay, so what this message reports is a record the
+      team wants to look at, not one the analyses misread; where the patient
+      moved between departments and the record stands under the department of
+      one of its stays, nothing is reported.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A patient record stands under a department none of the patient's stays stands under.
+  "66":
+    # Translators:
+    # `{procedure_code}` is replaced by the ICHI code whose tract-opening the rule found, exactly
+    # as it was entered on the form and untranslated, so it is quoted. Every finding of this rule
+    # records wound class I, which the sentence states in its own words rather than through a
+    # placeholder. Keep it as written.
+    description: >-
+      The surgical procedure is recorded with wound class I, although one of its
+      codes opens a tract ('{procedure_code}'). The NeoIPC Surveillance Protocol
+      rules an operation that opens a tract out of class I, and the full wound
+      criteria decide how high its class reaches, so either the wound class is
+      recorded too low or the codes do not describe the operation that was done.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A surgical procedure is recorded with wound class I although one of its codes opens a tract.
+  "67":
+    # Translators:
+    # `{procedure_code}` is replaced by the ICHI code of the approach the form records, exactly as
+    # it was entered on the form and untranslated, so it is quoted. Keep it as written.
+    description: >-
+      The surgical procedure is placed by its approach codes alone
+      ('{procedure_code}'). The code names the road taken (a laparoscopy, a
+      thoracotomy, or a craniotomy), and no other code of the procedure places
+      an operation in a group, so the operation itself may have been left out
+      of the codes.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A surgical procedure is placed by its approach codes alone, with no code placing the operation done through them.
+  "68":
+    # Translators:
+    # `{procedure_code}` is replaced by the ICHI code the report asks about, exactly as it was
+    # entered on the form and untranslated, so it is quoted. The finding names one of three cases:
+    # a code that no procedure group of NeoIPC places, a code whose meaning NeoIPC has asked the
+    # partners about, or a code whose group depends on the procedure's other codes or on what was
+    # done; a value no ICHI grammar reads belongs to another rule's report, not to this one. Keep
+    # it as written.
+    description: >-
+      The surgical procedure holds a code NeoIPC cannot group from the procedure's
+      codes ('{procedure_code}'): no procedure group places it, NeoIPC has asked the
+      partners what the code means, or its group depends on the procedure's other
+      codes or on what was done. The report asks what the form describes.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A surgical procedure holds a code NeoIPC cannot group from the procedure's codes.
+  "69":
+    # Translators:
+    # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
+    # its ICHI code, each exactly as it was entered on the form and untranslated;
+    # `{procedure_description}` is the wording for a missing value ("not available") where none was
+    # entered. Keep both as written.
+    description: >-
+      The surgical procedure ('{procedure_description}') carries a percutaneous
+      abdominal drainage ('{procedure_code}'), which is no surgical procedure,
+      so the report asks what the form describes beside it: an open drainage
+      coded percutaneous belongs among the abdominal procedures and should carry
+      their codes, while a true percutaneous drainage is no procedure and should
+      not stand on the surgical procedure form.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A surgical procedure carries a percutaneous abdominal drainage, which is no surgical procedure.
+  "73":
+    description: >-
+      The patient record holds no birth weight although a gestational age is
+      recorded. Without a birth weight the patient falls outside the reports
+      that group by birth weight.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A patient record holds no birth weight although its gestational age is recorded.
 ssi_problem_header_prefix: Surgical Site Infection event with the infection date
 ssi_types:
   superficial_incisional: superficial incisional SSI

@@ -1,0 +1,7 @@
+### The Patient Record Lacks the Birth Weight {#sec-problem-details-39}
+
+The reports group the patients by birth weight: a patient with no recorded birth weight falls outside every birth-weight range and is missing from the reports of those ranges, while the overall report and the reports of the gestational-age groups keep the patient.
+The registration form of a site outside the NeoDeco trial requires a birth weight only where the gestational age is missing, so a record that holds a gestational age and no birth weight is accepted by the form there; at a trial site the birth weight is required, and a record that lacks one reached the dataset around the form. Either way, this message asks whether the birth weight is known after all.
+
+Please open the patient record's dashboard (see @sec-solution-1) and edit its profile (see @sec-solution-17): enter the infant's weight immediately after birth, for instance from the birth register or the delivery or transfer records; where that weight is unknown, the NeoIPC Surveillance Protocol lets the treating physician estimate the birth weight, and the estimate is what the record should hold.
+The finding is a warning, and the patient stays in the surveillance whether the birth weight can be recorded or not; a record that holds neither a birth weight nor a gestational age is reported by a different message.

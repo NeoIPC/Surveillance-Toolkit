@@ -1,0 +1,23 @@
+### The Codes of a Surgical Procedure Leave a Question Open {#sec-problem-details-38}
+
+NeoIPC Surveillance groups a surgical procedure by the codes of the International Classification of Health Interventions (ICHI) recorded on its surgical procedure form: the code of the operation done and, where they apply, the codes of the approach taken and of any further procedures performed.
+The four messages below report codes whose relation to what was done the report cannot settle from the record.
+All four are warnings: the patient record stays in the analyses, and the message asks the team to look at the form.
+
+One message reports a procedure recorded with wound class I although one of its own codes names an operation that opens a tract.
+The NeoIPC Surveillance Protocol rules an operation that opens a tract out of class I, and the full wound criteria decide whether it is class II, III, or IV, so either the wound class was recorded too low or the codes do not describe the operation that was done.
+
+One message reports a procedure whose codes place it among the operations by the approach alone: the codes name a laparoscopy, a thoracotomy, or a craniotomy, and none names the operation done through it, so the operation itself may have been left out of the codes.
+
+One message reports a code NeoIPC cannot group from the codes on the form: no procedure group places it, NeoIPC has asked the partners what the code means, or its group depends on the procedure's other codes or on what was done.
+What is open is NeoIPC's grouping of the code, not the code's ICHI classification; where the other codes of the procedure could settle it they have not, and for one of these codes only the team can say what was done.
+
+One message reports one of the two codes of a percutaneous abdominal drainage among the codes of a surgical procedure.
+Neither code names a surgical procedure: an open drainage coded percutaneous belongs among the abdominal procedures and should carry their codes, while a drainage truly done through the skin is no procedure and should not stand on a surgical procedure form.
+The message asks what the form describes beside the code.
+
+Please open the surgical procedure form (see @sec-solution-15), reopen it for editing if it is complete (see @sec-solution-9) and check the wound class and the codes against the operation that was done.
+Correct a recording error where you find one; where the record is correct after all, tell the NeoIPC Surveillance support team what was done.
+If you reopened the form, complete it again after the correction (see @sec-solution-8).
+If the form does not describe a surgical procedure at all, delete it (see @sec-solution-12).
+Where you cannot find the correct code, please contact us and we will be happy to help.

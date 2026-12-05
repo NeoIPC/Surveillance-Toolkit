@@ -1,0 +1,7 @@
+### A Record Stands Under a Department Other Than Its Stay's {#sec-problem-details-40}
+
+The NeoIPC Surveillance counts an infection, and its days, for the department of its stay wherever the record was recorded. Two messages report a record whose own department differs from its stay's. Both are warnings: nothing is removed from the analyses, the figures already stand under the department of the stay, and the message asks the team to look at where the record sits.
+One message reports an event recorded under a department other than the one its stay stands under. Either the event was recorded under the wrong department or the enrolment itself stands under the wrong one, and where the care actually happened tells the team which side is out of place.
+The other message reports a patient record standing under a department none of the patient's stays stands under. Where a patient moved between departments, a record standing under the department of any one of the patient's stays is left alone; what is reported is a record that no stay of the patient can explain, and the team can look at where the patient's care stood to decide which department the record belongs under.
+
+Please check each record against the stay it belongs to, and tell the NeoIPC Surveillance support team which department is the right one, so the record can be placed under it.
