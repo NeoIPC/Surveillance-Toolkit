@@ -942,23 +942,29 @@ jobs:
               # jsonlite joins the list for the builder tests and Get-NeoIPCReferenceDatasetDepartmentCount,
               # which count contributing departments by decoding a serialized dataset with
               # jsonlite::unserializeJSON, and write their fixtures with jsonlite::serializeJSON.
+              # gt is what formats the reports' tables, and the decimal-mark gate reads gt's own
+              # output: it has no Ubuntu package, so it comes from CRAN's sources with its own
+              # dependencies, not its Suggests, several of which build against system libraries
+              # this runner does not carry. The build needs the compiler toolchain (r-base-dev),
+              # the libxml2 headers gt's xml2 dependency builds against, the libuv headers fs
+              # builds against, and the libcurl headers the curl package builds against — gt
+              # imports juicyjuice, which imports V8, which imports curl and uses it to obtain
+              # its static libv8 build. Builds go into the runner user's R library, as with
+              # yaml12 above, which R puts on its library path once it exists. The gate's mark
+              # expectations are written against gt 1.4.0, so gt is pinned as yaml12 is; the
+              # version line below refuses this step when it is absent — a gate that skips is a
+              # gate that never ran.
               #
               # Recommended packages are left out: r-base-core recommends the
               # recommended R packages, and r-cran-glue recommends dplyr, knitr, rmarkdown and testthat,
               # none of which the tests read. What the tests need is listed here instead, plus testthat
-              # and rlang for the reports' own helper suite below. gt, which that suite's resistance-table
-              # tests build their tables with, has no Ubuntu package, so it comes from CRAN's sources with
-              # the dependencies loading it needs — its own, not its Suggests, several of which build
-              # against system libraries this runner does not carry. Builds go into the runner user's R
-              # library, as with yaml12 above, which R puts on its library path once it exists; the build
-              # needs the compiler toolchain (r-base-dev), the libxml2 headers gt's xml2 dependency builds
-              # against, and the libcurl headers the curl package builds against — gt imports juicyjuice,
-              # which imports V8, which imports curl and uses it to obtain its static libv8 build.
+              # and rlang for the reports' own helper suite below, whose resistance-table tests build
+              # their tables with the gt this step installs.
               shell: bash
               run: |
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
-                  libcurl4-openssl-dev \
+                  libuv1-dev libcurl4-openssl-dev \
                   r-cran-glue r-cran-yaml r-cran-stringr \
                   r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
                   r-cran-testthat r-cran-rlang

@@ -231,7 +231,6 @@ localize_metric_name <- function(metric_id, sR, table_name = NULL,
     bsi = "primary_sepsis_bsi_sc",
     hap = "pneumonia_sc",
     probiotic = "probiotics",
-    all = "total",
     a = "access",
     w = "watch",
     r = "reserve"

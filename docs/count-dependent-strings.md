@@ -64,11 +64,23 @@ the obvious heuristic, which is why the list below was built by reading the sele
 | `headerList.country` / `.countries` | Partner-Report, Reference-Report | Selected in R by `length(countries) > 1`. No count is printed; the noun still agrees with one. |
 | `header.department` / `.departments` | Validation-Report | Selected in R by `nrow(departments) > 1`. Same shape. |
 | `days` | `reports/Patient-Data-Report/content/_sR.yaml` | `format_days_value()` in `_content.qmd` joins a count of days to the noun with `sR$unit_separator`, so one day reads "1 days". |
+| `agent-type-clauses` variants (`*_total_one`, `*_tested_one`, `*_total_one_tested_one`, `*_not_tested`, `*_total_one_not_tested`) | `reports/common.yaml` | `agent_type_clauses()` in `reports/common/helpers.R` selects the clause of each infection type by its raw totals and tested counts. The untested forms leave no figure to disagree with; the singular forms carry the agreement. No clause stands for one infection with several tested ones, because one infection is tested none or one times. |
+| `nosocomial_patients_clause` / `_one` | `reports/common.yaml` | Selected in both setups by the raw count of patients, on the kind 3 shape. |
+| `nosocomial_severe_infections_clause` / `_one` | `reports/common.yaml` | Selected in both setups by the raw count of severe infections; the setups print the opening's introduction block only where the dataset carries a count, and there a count that is not a single number stops the render; the content files keep only the prefix that cannot vary ("In your department," / "Overall,") and print the selected clause. |
+| `infectious_agents_recorded` / `_agents_one` / `_infections_one` / `_infections_one_agents_one` | `reports/common.yaml` | Selected in both setups by the raw counts of confirmed infections and of agents; the setups print the opening's introduction block only where both counts are carried, and there counts that are not each a single count stop the render, as do counts that contradict each other on a dataset of neoipcr 0.0.0.9009 or later, whose count contract rules them out (`dataset_agents_invariant_holds()` reads that from the dataset's stamp); an older stored dataset prints the counts it holds. The four forms read each count in the singular exactly where it is one, so the opening agrees even on an older dataset whose agent count is the smaller, where one agent stands against several infections. The agents count records each confirmed infection under each of the agents it names, so on a dataset under the newer contract the agent count is never the smaller of the two, and only the form of one agent against several infections cannot arise there. |
+| `nosocomial_reference_infections` / `_one` | `reports/Partner-Report/content/_sR.yaml` | Selected in `Partner-Report/_setup.qmd` by the reference dataset's raw severe-infection count. |
 
-**Nine, where the design note that preceded this named three.** The three it named were found by
+More families than the three the design note that preceded this named. The three it named were found by
 inspecting `reports/common.yaml`; four more live in a report's own `_sR.yaml` or in R code, which is
 why inspecting one file could not have found them, and two are the infectious-agent Total-only
-footnotes.
+footnotes. The most recent entered with the reworked report openings, each introduced together with
+the selection that reads its forms.
+
+Not every count-dependent sentence is a family yet. The surgery section of the Reference Report still
+prints its counts inline, and its sentences' grammar varies with them
+(`Reference-Report/content/_surgery.Rmd`: "… {n} surgical procedures", "performed on {n} neonates",
+"{departments} of the partner departments"); that work belongs to the surgical-procedures tables'
+rework, recorded here so that pass finds them.
 
 ### The hand-rolled selections are already slightly wrong
 
@@ -102,7 +114,10 @@ Every translatable string across `reports/common.yaml`, `glossary.yaml`, and the
 actually receives at the call site, not by its shape. The count-selected strings (kind 3) need a search
 of their own, of R for a conditional on a length or row count that chooses between two string resources,
 and the joined ones (kind 4) a third, of R for a count pasted onto a string resource with neither a
-placeholder nor a conditional.
+placeholder nor a conditional. Since the reworked openings moved their agreement into selected strings,
+the survey also reads the reports' `content/` files: a sentence whose grammar varies with a count an
+inline `` `r ` `` expression prints directly belongs to this register even though no string resource
+holds it, and earns a family or a justified exemption at its call site.
 
 Weblate's **Unpluralised** check should be enabled to cover the same ground mechanically. Expect it to
 disagree with this list in both directions — it will flag label-shaped strings it cannot know are fine, and

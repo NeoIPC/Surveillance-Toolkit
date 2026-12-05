@@ -290,16 +290,16 @@ test_that("the introduction to the resistance table names the measure its table 
 })
 
 # An inline R span is preserved verbatim by the translation pipeline, so the
-# lead-in sentence's words may not be built inside one: the two files select
+# opening's words may not be built inside one: the two files select
 # string-resource keys and interpolate values, and no inline span — from knitr's
 # `r` opener to its closing backtick — carries prose as a string literal. The
-# double-quoted key in sR[["…"]] names a resource and stays; the sentence's
+# double-quoted key in sR[["…"]] names a resource and stays; the openings'
 # words appear only as translated values.
-test_that("the infectious-agent lead-ins keep their words out of inline R", {
-  lead_in_files <- list(
+test_that("the infectious-agent openings keep their words out of inline R", {
+  opening_files <- list(
     partner = report_path("Partner-Report", "content/_infectious-agents.Rmd"),
     reference = report_path("Reference-Report", "content/_infectious_agents.Rmd"))
-  for (path in lead_in_files) {
+  for (path in opening_files) {
     text <- paste(readLines(path, warn = FALSE), collapse = "\n")
     expect_no_match(text, "`r [^`]*'")
   }
@@ -421,7 +421,7 @@ test_that("the outlier callout under the testing table names the engine's measur
     detection_rate_engine <<- FALSE
     expect_match(
       collapse_ws(interpret_agent_detection_per_inf_type(state_map, sR)),
-      "Pathogen detection rates are above the reference range")
+      "Shares of infections with an infectious agent recorded are above the reference range")
     detection_rate_engine <<- TRUE
     expect_match(
       collapse_ws(interpret_agent_detection_per_inf_type(state_map, sR)),
@@ -439,77 +439,126 @@ test_that("the outlier callout under the testing table names the engine's measur
     detection_rate_engine <<- FALSE
     legacy_mixed <- collapse_ws(
       interpret_agent_detection_per_inf_type(state_map, sR))
-    expect_match(legacy_mixed, "Higher pathogen detection rates may reflect")
-    expect_match(legacy_mixed, "Lower pathogen detection rates may reflect")
+    expect_match(legacy_mixed,
+                 "Higher shares of infections with an infectious agent recorded may reflect")
+    expect_match(legacy_mixed,
+                 "Lower shares of infections with an infectious agent recorded may reflect")
   })())
 })
 
-# The infectious-agent sections quote the overall figure of all infections
-# with at least one agent recorded. The engine's testing table defines its
-# share over the tested infections and has no row of all the types, so the
-# figure on engine data is named as a share, not as the rate that table
-# lacks, and the Reference Report cites no table for it.
+# The openings give the recorded agents and the confirmed infections they
+# stand in, with the per-type shares beside them. The opening is selected by
+# `infectious_agents_opening()` to agree with its counts, and neither content
+# file branches the opening on whether the dataset came from the
+# classification engine, so the opening renders identically on both flag
+# settings; where the counts themselves come from on each table shape is the
+# setups' read, pinned by the ReworkInfectionReads gate. The pooled
+# sentences that stood before the opening return on neither shape.
 section_files <- list(
   reference = "_infectious_agents.Rmd",
   partner = "_infectious-agents.Rmd")
 
-test_that("the Reference section names the figure as a share where the engine's table holds", {
+test_that("the Reference opening renders its counts and clauses on both shapes", {
   local((function() {
-    leaked <- c("dR", "detection_rate_engine", "params")
+    leaked <- c("dR", "detection_rate_engine", "params", "reference_data",
+                "ref_counts", "show_section_infectious",
+                "show_infectious_opening", "infectious_agents_recorded",
+                "agents_invariant_holds")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
     install_render_setup("Reference-Report", "none")
-    params <<- list(includeInfectiousAgentDetectionRateTable = TRUE,
+    params <<- list(includeIntroductionTexts = TRUE,
                     includeAgentPerInfectionRateTable = TRUE)
-    dR <<- list(numberOfInfectiousAgents = 42L,
-                numberOfInfectionsWithAgent = 100L,
-                overallNumberOfInfections = 250L,
-                infectiousAgentDetectionRate = 40.0,
-                refAgentPerInfTable = " (@tbl-agent-per-infection-rate)",
-                refDetectionTable = " (@tbl-infectious-agent-detection-rate)")
+    reference_data <<- list(metadata = list(neoipcr_version = "0.0.0.9009"))
+    setup_definition("Reference-Report", "agents_invariant_holds")
+    ref_counts <<- list(n_infectious_agents = 120L,
+                        n_infections_with_agent = 100L)
+    show_section_infectious <<- TRUE
+    dR <<- list(numberOfInfectiousAgents = "120",
+                numberOfInfectionsWithAgent = "100",
+                agentTypeClauses = paste0(
+                  "Of the 100 bloodstream infections, 95 (95.0%) were tested ",
+                  "microbiologically; of these, 40 (42.1%) had an infectious ",
+                  "agent recorded (@tbl-infectious-agent-detection-rate)."))
+    setup_definition("Reference-Report", "show_infectious_opening")
+    setup_definition("Reference-Report", "infectious_agents_recorded")
+    expect_true(show_infectious_opening)
     detection_rate_engine <<- FALSE
-    out <- methods_text("Reference-Report", section_files$reference)
+    out <- collapse_ws(methods_text("Reference-Report", section_files$reference))
     detection_rate_engine <<- TRUE
-    engine_out <- methods_text("Reference-Report", section_files$reference)
-    detection_rate_engine <<- FALSE
-    expect_match(collapse_ws(out), "Infectious Agent Detection Rate")
-    expect_match(collapse_ws(out),
-                 "infections (@tbl-infectious-agent-detection-rate)",
-                 fixed = TRUE)
-    expect_no_match(collapse_ws(engine_out),
-                    "Infectious Agent Detection Rate")
-    expect_match(collapse_ws(engine_out), "40", fixed = TRUE)
-    expect_match(collapse_ws(engine_out),
-                 "share of all infections with at least one infectious agent")
-    expect_no_match(collapse_ws(engine_out),
-                    "infections (@tbl-infectious-agent-detection-rate)",
-                    fixed = TRUE)
-    # The agent-per-infection citation is the other sentence's and stands.
-    expect_match(collapse_ws(engine_out), "@tbl-agent-per-infection-rate",
-                 fixed = TRUE)
+    engine_out <- collapse_ws(
+      methods_text("Reference-Report", section_files$reference))
+    # Neither content file branches the opening on the engine flag.
+    expect_identical(out, engine_out)
+    expect_match(
+      out,
+      "In total, 120 infectious agents were recorded in 100 microbiologically ",
+      fixed = TRUE)
+    expect_match(
+      out, "confirmed infections, in the primary infection or a secondary ",
+      fixed = TRUE)
+    expect_match(
+      out, "bloodstream infection following it.", fixed = TRUE)
+    # The opening passes the clauses through unchanged, closing table
+    # reference included; the setup's own wiring of that tail is pinned
+    # textually by the ReworkInfectionReads gate.
+    expect_match(
+      out, "had an infectious agent recorded (@tbl-infectious-agent-detection-rate).",
+      fixed = TRUE)
+    # The pooled sentences that stood before are gone from both shapes.
+    expect_no_match(out, "share of all infections with at least one infectious agent")
+    expect_no_match(out, "out of")
+    expect_no_match(out, "Infectious Agent Detection Rate")
   })())
 })
 
-test_that("the Partner section names the figure as a share where the engine's table holds", {
+test_that("the Partner opening renders its counts and clauses on both shapes", {
   local((function() {
-    leaked <- c("dR", "detection_rate_engine", "params")
+    leaked <- c("dR", "detection_rate_engine", "params", "benchmark_data",
+                "own_counts", "show_section_infectious",
+                "show_infectious_opening", "infectious_agents_recorded",
+                "agents_invariant_holds")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
     install_render_setup("Partner-Report", "none")
-    dR <<- list(own = list(numberOfInfectiousAgents = 42L,
-                           numberOfInfectionsWithAgent = 100L,
-                           overallNumberOfInfections = 250L,
-                           infectiousAgentDetectionRate = 40.0))
+    params <<- list(includeIntroductionTexts = TRUE,
+                    includeAgentPerInfectionRateTable = TRUE)
+    benchmark_data <<- list(
+      metadata = list(own = list(neoipcr_version = "0.0.0.9009")))
+    setup_definition("Partner-Report", "agents_invariant_holds")
+    own_counts <<- list(n_infectious_agents = 120L,
+                        n_infections_with_agent = 100L)
+    show_section_infectious <<- TRUE
+    dR <<- list(own = list(
+      numberOfInfectiousAgents = "120",
+      numberOfInfectionsWithAgent = "100",
+      agentTypeClauses = paste0(
+        "Of the 10 bloodstream infections, 9 (90.0%) were tested ",
+        "microbiologically; of these, 4 (44.4%) had an infectious agent ",
+        "recorded.")))
+    setup_definition("Partner-Report", "show_infectious_opening")
+    setup_definition("Partner-Report", "infectious_agents_recorded")
+    expect_true(show_infectious_opening)
     detection_rate_engine <<- FALSE
-    out <- methods_text("Partner-Report", section_files$partner)
+    out <- collapse_ws(methods_text("Partner-Report", section_files$partner))
     detection_rate_engine <<- TRUE
-    engine_out <- methods_text("Partner-Report", section_files$partner)
-    detection_rate_engine <<- FALSE
-    expect_match(collapse_ws(out), "infectious agent detection rate")
-    expect_no_match(collapse_ws(engine_out), "infectious agent detection rate")
-    expect_match(collapse_ws(engine_out), "40", fixed = TRUE)
+    engine_out <- collapse_ws(
+      methods_text("Partner-Report", section_files$partner))
+    # Neither content file branches the opening on the engine flag.
+    expect_identical(out, engine_out)
     expect_match(
-      collapse_ws(engine_out),
-      "so the share of all infections with at least one infectious agent recorded is")
-    expect_no_match(collapse_ws(engine_out), "are the share", fixed = TRUE)
+      out,
+      "In your department, 120 infectious agents were recorded in 100 ",
+      fixed = TRUE)
+    expect_match(
+      out, "microbiologically confirmed infections, in the primary infection ",
+      fixed = TRUE)
+    expect_match(
+      out, "or a secondary bloodstream infection following it.", fixed = TRUE)
+    expect_match(
+      out, "had an infectious agent recorded.", fixed = TRUE)
+    # The pooled sentences that stood before are gone from both shapes.
+    expect_no_match(out, "share of all infections with at least one infectious agent")
+    expect_no_match(out, "out of")
+    expect_no_match(out, "infectious agent detection rate")
   })())
 })
 

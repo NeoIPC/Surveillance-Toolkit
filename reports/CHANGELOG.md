@@ -15,6 +15,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Added
 
+- A new table, "Patients Exposed to Risk and Protective Factors and Their
+  Days of Exposure", stands beside the risk-factor table in the Partner and
+  Reference Reports: for each of the eight factors, the share of infants with
+  at least one day of it and the mean days among the infants exposed to it,
+  the quartiles of the reference beside it in the Partner Report and the
+  reference's own in the Reference Report. The mean prints without an
+  interval: the calculated datasets carry none for it.
 - `Build-ReferenceReport.ps1` takes `-Preset`: a named preset of the report's
   `presets.json`, applied beneath the parameters named on the command line, so an explicit
   parameter wins over the preset's value for it. The file adds `class-range-edition`, the
@@ -64,6 +71,46 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The Partner Report now defaults the secondary bloodstream infection table
+  and the antibiotic utilization table on, where both needed a parameter.
+- The nosocomial infections section of both reports opens with the counts the
+  methods define, the severe infections recorded and the infants among all
+  infants with at least one among them; each count's sentence agrees with it,
+  so one infection and one patient read in the singular. The patients with at
+  least one stand in a slot of the calculated datasets; a dataset saved before
+  the slot ends the sentence at the infections. The opening's introduction
+  prints only where the dataset carries a severe-infection count; where the
+  count is there but is not a single number, the render stops rather than
+  prints an opening without its figure.
+- The infectious-agent section of both reports opens with the recorded agents
+  and the confirmed infections they stand in, agreeing with both counts, and
+  gives, per infection type, the infections with an infectious agent recorded
+  and the share of the tested infections they are, and for pneumonia and
+  surgical site infection how many of the type's infections were tested; the
+  pooled detection share, which followed each department's mix of infection
+  types, is gone, and a type the dataset lacks or that has no infections
+  leaves its clause out. The section's introduction prints only where the
+  dataset carries its counts, so a dataset calculated before the
+  infectious-agent columns keeps rendering with that introduction left out;
+  where the introduction prints, a count that is not a single number stops
+  the render, and two counts that contradict each other stop it on a dataset
+  calculated by neoipcr 0.0.0.9009 or later, whose count contract rules them
+  out, while an older dataset prints the counts it holds.
+- The prose of both reports takes its decimal mark from gt's own formatter for
+  the report language and territory, the mark the tables print: the comma
+  that French, Turkish, Afrikaans, and Ukrainian take and the dot that
+  Spanish (Mexico) takes arrive where a fixed language list had missed them.
+  The mark is read where the report locale is built, and the formatted
+  decimals of the dataset resources — the average surveillance period and the
+  surgery measures — print at the same mark.
+- Where the calculated datasets carry them, the incidence density table grows
+  the kinds rows beneath primary sepsis/bloodstream infection and beneath
+  necrotizing enterocolitis: laboratory-confirmed bloodstream infection with
+  a recognized pathogen or a common commensal, clinical sepsis, and surgical
+  and medical NEC. The footnote of the recognized-pathogen row gives the
+  bloodstream infections whose positive culture names an infectious agent the
+  list cannot classify, and the surgical NEC footnote gives the criterion of
+  the NeoIPC Core Protocol, extensive bowel necrosis over 2 cm of bowel.
 - `Build-ReferenceReport.ps1` reads from the dataset it renders how many departments
   contribute to it: an online build acquires its dataset through R before rendering even
   when it asks for no json output, and a `-DataFile` build counts the file it names, so
