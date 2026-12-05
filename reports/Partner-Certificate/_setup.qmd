@@ -38,6 +38,57 @@ if (is.null(data$signatory)) rlang::abort("You have to provide a signatory")
 if (is.null(data$signatureImagePath)) rlang::abort("You have to provide a signatureImagePath")
 if (!file.exists(data$signatureImagePath)) rlang::abort(paste0("'", data$signatureImagePath,"' is not a valid file path."))
 
+# NEOIPC-COMPAT(partner-certificate-stay-department): see the fetch branch.
+# Whether the events name the department of the stay, as neoipcr's
+# import_dhis2() has given them since v0.0.0.9009. The guard reads the events
+# their join consumes rather than gating on the installed package's version,
+# so it checks the very column whose absence breaks that join. The reports' R
+# tests read this one assignment out of the purled setup by name, which is
+# why it stands at the top level, assigned once.
+events_carry_stay_department <- function(events) {
+  "enrollment_department_key" %in% names(events)
+}
+
+# The years in which the department's stays end. The events table carries the
+# department of the recording unit and the department of the stay beside one
+# another; the certified period follows the stay, so the join reads the stay's
+# department. The reports' R tests read this one assignment out of the purled
+# setup by name, which is why it stands at the top level, assigned once.
+stay_end_form_years <- function(events, department) {
+  events |>
+    dplyr::semi_join(department, dplyr::join_by(enrollment_department_key == department_key)) |>
+    dplyr::filter(event_type_key == "end") |>
+    dplyr::pull(occurredAt) |>
+    lubridate::year()
+}
+
+# NEOIPC-COMPAT(partner-certificate-stay-department): see the fetch branch.
+# The centre block of the certificate naming the certified period: the line,
+# the years in large type, and the spaces about them. Where a year could not
+# be computed — the events carry no department of the stay — it gives the
+# note naming the release the computation needs instead. The reports' R
+# tests read this one assignment out of the purled setup by name, which is
+# why it stands at the top level, assigned once.
+certificate_period_block <- function(sR, data) {
+  if (is.null(data$startYear) || is.null(data$endYear)) {
+    return(c(sR$period_unavailable_note, "\\vspace*{1.25\\baselineskip}"))
+  }
+  c(
+    if (data$startYear == data$endYear) {sR$content[2]} else {sR$content[3]},
+    "\\vspace*{1.25\\baselineskip}",
+    paste0(
+      "\\Huge \\bfseries ",
+      if (data$startYear == data$endYear) {
+        data$startYear
+      } else {
+        paste0(data$startYear, "-", data$endYear)
+      },
+      "\\normalsize \\normalfont"
+    ),
+    "\\vspace*{1.25\\baselineskip}"
+  )
+}
+
 # if we are missing any essential information we try fetch it directly from the
 # NeoIPC Surveillance Platform
 if (is.null(data$startYear) || is.null(data$endYear) || is.null(data$hospitalName) || is.null(data$nPatients)) {
@@ -88,21 +139,20 @@ if (is.null(data$startYear) || is.null(data$endYear) || is.null(data$hospitalNam
     unique() |>
     length()
 
-  if (is.null(data$startYear))
-    data$startYear <- ds$events |>
-    dplyr::semi_join(department, dplyr::join_by(department_key)) |>
-    dplyr::filter(event_type_key == "end") |>
-    dplyr::pull(occurredAt) |>
-    lubridate::year() |>
-    min()
+  # NEOIPC-COMPAT(partner-certificate-stay-department): remove once every
+  # environment that renders the certificate runs neoipcr v0.0.0.9009 or
+  # later, that is NeoIPC-Reporting's pinned neoipcr and the reports'
+  # declared minimum. The certified period follows the stays in the events
+  # table; where an older neoipcr's events carry no department of the stay,
+  # the years stay unset and the certificate prints its note naming the
+  # release instead of a period.
+  if (events_carry_stay_department(ds$events)) {
+    if (is.null(data$startYear))
+      data$startYear <- stay_end_form_years(ds$events, department) |> min()
 
-  if (is.null(data$endYear))
-    data$endYear <- ds$events |>
-    dplyr::semi_join(department, dplyr::join_by(department_key)) |>
-    dplyr::filter(event_type_key == "end") |>
-    dplyr::pull(occurredAt) |>
-    lubridate::year() |>
-    max()
+    if (is.null(data$endYear))
+      data$endYear <- stay_end_form_years(ds$events, department) |> max()
+  }
 
   if (is.null(data$hospitalName))
     data$hospitalName <- ds$metadata$hospitals  |>
@@ -113,9 +163,11 @@ if (is.null(data$startYear) || is.null(data$endYear) || is.null(data$hospitalNam
   rm(ds)
 }
 
-# Make sure numbers aren't strings
-data$startYear <- as.integer(data$startYear)
-data$endYear <- as.integer(data$endYear)
+# Make sure numbers aren't strings. A year that stands unset stays unset:
+# as.integer(NULL) is integer(0), which would make the period block's year
+# comparison an error of its own.
+if (!is.null(data$startYear)) data$startYear <- as.integer(data$startYear)
+if (!is.null(data$endYear)) data$endYear <- as.integer(data$endYear)
 data$nPatients <- as.integer(data$nPatients)
 
 invisible(Sys.setlocale(category = "LC_ALL", locale = locale))

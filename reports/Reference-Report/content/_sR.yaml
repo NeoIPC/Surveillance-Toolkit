@@ -59,6 +59,7 @@ tbl-infectious-agent-detection-rate:
     infections{reference}
   lead_in_engine: >-
     make up the share of all infections with at least one infectious agent
-    recorded: {rate} per 100 infections
+    recorded:
+    {rate} per 100 infections
 tbl-risk-density-rates:
   n_footnote: "{column}: The aggregated number of days the risk/protective factor was present in all infants."
