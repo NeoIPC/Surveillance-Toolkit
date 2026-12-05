@@ -10,7 +10,11 @@ profile:
     - [en, de]
 alwaysTrue: true
 execute:
-  error: true
+  # A chunk that fails fails the render. With error: true the halt is discarded
+  # where it happens: a hidden setup chunk's failure lets a later chunk go on
+  # without what it should have computed, the error message is typeset into the
+  # document, and the render still reports success.
+  error: false
 filters:
   - "../filters/pandoc-quotes.lua"
   - "../filters/fix-gt-footnote-display-math.lua"
