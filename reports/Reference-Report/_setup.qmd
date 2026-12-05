@@ -218,7 +218,7 @@ if (!is.null(params$referenceDataFile)) {
         file.info(params$referenceDataFile)$size))
 } else {
   reference_data <- with_error_trace(
-    import_dhis2(
+    neoipcr::import_dhis2(
       connection_options = get_connection_options(
         scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
         port = params$dhis2Port, path = params$dhis2Path),
