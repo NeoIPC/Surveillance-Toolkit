@@ -23,31 +23,8 @@ cat(
   "\\vspace*{-1.25\\baselineskip}",
   "",
   paste(
-  if (data$startYear == data$endYear) {sR$content[2]} else {sR$content[3]},
-  "\\vspace*{1.25\\baselineskip}",
-  paste0(
-    "\\Huge \\bfseries ",
-    if (data$startYear == data$endYear) {
-      data$startYear
-    } else {
-      paste0(data$startYear, "-", data$endYear)
-    },
-    "\\normalsize \\normalfont"
-  ),
-  "\\vspace*{1.25\\baselineskip}",
-  interpolate_translation(
-    sR$content[4],
-    hospital = paste(
-      "\\vspace*{1.25\\baselineskip}",
-      paste0(
-        "\\large \\bfseries ",
-        data$hospitalName,
-        "\\normalsize \\normalfont"
-      ),
-      "\\vspace*{1.25\\baselineskip}",
-      sep = "\n\n")
-    ),
-  sep = "\n\n"
+    certificate_period_block(sR, data),
+    collapse = "\n\n"
   ),
   "",
   "\\end{center}",

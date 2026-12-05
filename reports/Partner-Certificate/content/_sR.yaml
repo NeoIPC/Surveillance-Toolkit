@@ -21,3 +21,13 @@ content:
   - Through active monitoring of {patient_count} newborns with birth weights below 1500 grams and/or gestational ages below 32 weeks, the team collected valuable reference data that will be useful for assessing and reducing infection risks in neonatal departments. We are proud and delighted to have them as partners in our mission to improve infection prevention and control in the neonatal setting.
   - for the NeoIPC Surveillance team
   - Berlin, 
+
+# Translators: The version number 0.0.0.9009 and the package name neoipcr are
+# fixed tokens, leave both as they stand. The sentence says the certified
+# period could not be computed from the recorded data and needs a newer
+# neoipcr than the one that produced them.
+period_unavailable_note: The certified period cannot be shown, because computing it needs version 0.0.0.9009 or later of the NeoIPC R package, neoipcr.
+# Translators: the placeholder {hospital} stands for the department's location,
+# leave the braces and the name inside them as they stand. This sentence names
+# the department that participated, used where the certified period is omitted.
+department_participated: The neonatal department at {hospital} participated in the NeoIPC Surveillance network.
