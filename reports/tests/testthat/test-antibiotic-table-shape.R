@@ -1,0 +1,158 @@
+# The antibiotic tables changed shape at neoipcr's December release, and a
+# stored dataset keeps the earlier one forever. The reports read both and
+# detect which by the columns the getter returns, never by a version string.
+# These tests pin the helper that drives the scale and the AWaRe badge for the
+# two shapes, against fixtures in the shapes the getters return.
+
+test_that("the stored antibiotic table is read as the earlier shape at per 100", {
+  tbl <- fixture_antibiotic_old()
+  expect_false(abx_new_shape(tbl))
+  expect_equal(abx_rate_scale(tbl), 100L)
+})
+
+test_that("the December antibiotic table is read as the newer shape at per 1000", {
+  tbl <- fixture_antibiotic_new()
+  expect_true(abx_new_shape(tbl))
+  expect_equal(abx_rate_scale(tbl), 1000L)
+})
+
+test_that("a null or empty table reads as the earlier shape, not the newer", {
+  expect_false(abx_new_shape(NULL))
+  expect_false(abx_new_shape(tibble::tibble(n = 1, pooled = 1)))
+})
+
+test_that("the Reference Report's reference-only getter output, whose share column
+           is named bare `pooled_share`, reads as the newer shape", {
+  # get_antibiotic_utilization_table() on a reference dataset names its columns
+  # without a side, unlike get_benchmark_data(), which suffixes them _own/_ref.
+  expect_true(abx_new_shape(tibble::tibble(pooled = 1, pooled_share = 1)))
+})
+
+test_that("the AWaRe badge gives the bare letter in the PDF (non-HTML) branch", {
+  expect_equal(
+    abx_aware_badge(c("WHO_AWARE_ACCESS", "WHO_AWARE_WATCH", "WHO_AWARE_RESERVE"),
+                    html = FALSE, not_classified = "Not classified"),
+    c("A", "W", "R"))
+})
+
+test_that("the AWaRe badge wraps the letter in a coloured span in the HTML branch", {
+  badge <- abx_aware_badge("WHO_AWARE_ACCESS", html = TRUE, not_classified = "Not classified")
+  expect_match(badge, "border-radius:50%", fixed = TRUE)
+  expect_match(badge, "#6eb43d", fixed = TRUE)
+  expect_match(badge, ">A</span>", fixed = TRUE)
+})
+
+test_that("a not-classified substance takes the translated text in both branches", {
+  # The WHO AWaRe classification gives some substances no category; the report
+  # shows the value "Not classified" there, as plain text, never a badge, in PDF
+  # and HTML alike.
+  expect_equal(
+    abx_aware_badge("nc", html = FALSE, not_classified = "Not classified"),
+    "Not classified")
+  expect_equal(
+    abx_aware_badge("nc", html = TRUE, not_classified = "Not classified"),
+    "Not classified")
+  expect_false(grepl("border-radius",
+    abx_aware_badge("nc", html = TRUE, not_classified = "Not classified"), fixed = TRUE))
+})
+
+test_that("an unset category and an unmapped code print nothing, in both branches", {
+  for (html in c(TRUE, FALSE)) {
+    expect_equal(
+      abx_aware_badge(NA_character_, html = html, not_classified = "Not classified"), "")
+    expect_equal(
+      abx_aware_badge("ZZZ", html = html, not_classified = "Not classified"), "")
+  }
+})
+
+test_that("the badge map carries no names that would leak into the display column", {
+  # A named result would render its names beside the badge and fail an equality
+  # check downstream; the badge column is a plain character vector.
+  expect_null(names(abx_aware_badge("WHO_AWARE_ACCESS", html = FALSE,
+                                    not_classified = "Not classified")))
+})
+
+test_that("the December fixture's unclassified substance is the only badge-less row", {
+  # The badge column the report builds from the December table shows A/W/R for
+  # the categories and the translated Not-classified label for the "nc"
+  # substance, the case the reports must render as plain text rather than a badge.
+  tbl <- fixture_antibiotic_new()
+  badges <- abx_aware_badge(tbl$aware, html = FALSE, not_classified = "Not classified")
+  expect_equal(badges, c("A", "A", "W", "R", "A", "Not classified"))
+})
+
+test_that("a benchmark holding the share's own side alone still reads as the newer shape", {
+  # A department table not yet joined with a reference carries no `_ref` share
+  # column; the own share column alone marks the December shape.
+  tbl <- fixture_antibiotic_new() |>
+    dplyr::select(-tidyselect::contains("_ref"))
+  expect_true(abx_new_shape(tbl))
+})
+
+test_that("the share classifier reads the share as the rate, by the quartiles", {
+  # The share sits beside the rate in the same benchmark table, under `_share`
+  # names. The classifier classifies it by the reference quartiles of the share,
+  # not of the rate: J01CA's own share 90 is above Q3 70, J01XY's 10 below Q1 30,
+  # J01CE's 50 between Q1 and Q2, and J01XX's 0 at zero. That each state tracks
+  # the share column, not the rate, is the projection the classifier must build.
+  states <- classify_antibiotic_share(fixture_antibiotic_new())
+  expect_equal(as.character(states[["atc5:j01ca"]]), "above_q3")
+  expect_equal(as.character(states[["atc5:j01xy"]]), "below_q1")
+  expect_equal(as.character(states[["atc5:j01ce"]]), "q1_to_q2")
+  expect_equal(as.character(states[["atc5:j01xx"]]), "zero")
+})
+
+test_that("an earlier-shape dataset classifies no share", {
+  # A stored dataset holds no share columns, so the classifier returns an empty
+  # map and the registry gains no share key rather than an empty one.
+  expect_length(classify_antibiotic_share(fixture_antibiotic_old()), 0)
+})
+
+test_that("the share classifier reads only share columns, never the rate", {
+  # The projection holds no column of the rate, so the classifier meets one
+  # own-side column. Were a rate column left in, the classifier would find two
+  # own-side candidates and classify nothing; emptying the share's own column
+  # (and only it) must empty the result while every rate column stands.
+  tbl <- fixture_antibiotic_new()
+  tbl$pooled_share_own <- NA_real_
+  states <- classify_antibiotic_share(tbl)
+  expect_gt(length(states), 0L)
+  expect_true(all(as.character(states) == "na"))
+})
+
+test_that("the callout names an outlier ATC5 group and the no-ATC-group row on the real bare-code row_id", {
+  # The real neoipcr antibiotic table names its group rows by a bare uppercase
+  # ATC5 code (`J01CF`), with the substances-without-a-group rolled into one
+  # group whose `row_id` is `NA` and whose display name neoipcr's gettext gives
+  # as "No ATC group". classify_metrics() folds its state-map keys to lower
+  # case; the callout must match the group rows on the same fold and hold the
+  # `NA` row under one key it can look up, or neither the named group nor the
+  # ungrouped row is named. A department above Q3 on both metrics is named for
+  # the rate and the share; the ungrouped row, below Q1 on the rate and above
+  # Q3 on the share, is named on both too.
+  tbl <- tibble::tribble(
+    ~row_id, ~atc5_group, ~row_type, ~display_name, ~aware,
+    ~pooled_own, ~q1_ref, ~q2_ref, ~q3_ref,
+    ~pooled_share_own, ~q1_share_ref, ~q2_share_ref, ~q3_share_ref,
+    "J01CF", "J01CF", "atc5", "Beta-lactamase resistant penicillins",
+    "WHO_AWARE_ACCESS", 120, 10, 20, 30, 90, 30, 50, 70,
+    NA, NA, "atc5", "No ATC group", NA,
+    5, 10, 20, 30, 100, 30, 50, 70,
+  )
+  group_rows <- tbl[tbl$row_type == "atc5", ]
+  rate <- antibiotic_outlier_sections(
+    classify_metrics(tbl, identifier_col = "row_id"), group_rows,
+    "ABOVE", "BELOW")
+  share <- antibiotic_outlier_sections(
+    classify_antibiotic_share(tbl), group_rows, "ABOVE", "BELOW")
+  rate_text <- paste(rate, collapse = "\n")
+  share_text <- paste(share, collapse = "\n")
+  # The bare-code group is named on both metrics, never dropped for a case
+  # difference, and never rendered as a stray "NA".
+  expect_match(rate_text, "Beta-lactamase resistant penicillins", fixed = TRUE)
+  expect_match(share_text, "Beta-lactamase resistant penicillins", fixed = TRUE)
+  expect_match(rate_text, "No ATC group", fixed = TRUE)
+  expect_match(share_text, "No ATC group", fixed = TRUE)
+  expect_false(grepl("(^|[^A-Za-z])NA([^A-Za-z]|$)", rate_text))
+  expect_false(grepl("(^|[^A-Za-z])NA([^A-Za-z]|$)", share_text))
+})

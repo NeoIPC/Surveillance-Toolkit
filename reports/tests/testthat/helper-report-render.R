@@ -37,6 +37,7 @@ install_render_setup <- function(report, ci) {
   logDebug <<- function(...) invisible(NULL)
   source("../common/helpers.R")
   source("../common/infectious-agent-rows.R")
+  source("../common/antibiotic-table-shape.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci

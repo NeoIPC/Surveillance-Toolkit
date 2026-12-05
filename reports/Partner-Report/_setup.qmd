@@ -19,6 +19,7 @@ source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
 source("metric-states.R")
+source("../common/antibiotic-table-shape.R")
 configure_logging(report = "partner-report")
 # Under Quarto/knitr, configure_logging() installs an output hook that routes R
 # warnings and messages into the unified log channel and keeps them out of the
@@ -1745,6 +1746,21 @@ for (tbl_name in names(benchmark_data)) {
     c(list(table_data = tbl_data), args)
   )
 }
+
+# The antibiotic table's share of the patients given any antibiotic who
+# received each substance or group is a second metric in the same table, under
+# its own `_share` column names. `classify_antibiotic_share()` projects the
+# table over those columns renamed to the names `classify_metrics()` reads and
+# classifies the share exactly as the rate, from its quartile bands through the
+# withheld-quartile gate on the intervals. An earlier-shape dataset has no
+# share columns and classifies an empty map, so the registry gets no share key,
+# not an empty one. The key reaches no reader by iteration: every consumer
+# reads the registry by name, and the share key only this table's own outlier
+# chunk reads.
+share_states <- classify_antibiotic_share(
+  benchmark_data$antibiotic_utilization_table)
+if (length(share_states) > 0)
+  metric_registry$antibiotic_utilization_share <- share_states
 
 # The slots of the tables `get_benchmark_data()` did not join with the
 # reference because their rate definitions differ; each such table shows its

@@ -146,6 +146,17 @@ neoipc_surveillance: "NeoIPC Surveillance"
 # Non-invasive Ventilation.
 # flags: terminology
 niv: NIV
+# The AWaRe value of a substance the WHO AWaRe classification gives no category
+# (an antibiotic whose ATC code is not one of the Access, Watch, or Reserve
+# entries of the 2025 AWaRe classification the reports follow; its printed
+# antibiotics list carries only categorized entries, so the value arises from an
+# ATC code a dataset holds that the classification does not list). WHO AWaRe
+# names no category for such substances, so the reports print "Not classified"
+# beside the Access, Watch, and Reserve categories in the AWaRe stamp and
+# risk-density table. Translate it as a plain label and keep it sentence case,
+# since it names the state, not a category proper.
+# flags: terminology
+not_classified: "Not classified"
 pneumonia: pneumonia
 primary_sepsis_bsi: "primary sepsis/BSI"
 probiotics: probiotics

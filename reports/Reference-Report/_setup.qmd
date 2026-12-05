@@ -17,6 +17,7 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/antibiotic-table-shape.R")
 configure_logging(report = "reference-report")
 
 labels_bw <- function(x) {

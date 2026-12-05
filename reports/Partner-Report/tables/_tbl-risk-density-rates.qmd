@@ -46,6 +46,14 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
   has_reference <- "pooled_ref" %in% names(benchmark_data$usage_density_rate_table)
   check_outlier_interpretation <- has_reference
 
+  # The December shape carries the raw `access_share` factor code, which the
+  # earlier shape never has; its presence is the table's own shape. A stored
+  # earlier-shape dataset keeps the grouping it rendered before the December
+  # shape. NEOIPC-PERMANENT(dataset-format): a stored dataset holds the earlier
+  # shape forever.
+  rd_new_shape <- risk_density_access_share %in%
+    as.character(benchmark_data$usage_density_rate_table$factor)
+
   tbl_data <- benchmark_data$usage_density_rate_table
   cw <- compute_col_widths(tbl_data, stub_min = 18, has_reference = has_reference, n_w = 10)
 
@@ -90,7 +98,9 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
       "ab" ~ sR$`tbl-risk-density-rates`$any_antibiotic,
       "a" ~ sR$access,
       "w" ~ sR$watch,
-      "r" ~ sR$reserve)) |>
+      "r" ~ sR$reserve,
+      risk_density_not_classified ~ sR$not_classified,
+      risk_density_access_share ~ sR$`tbl-risk-density-rates`$access_share)) |>
     gt(rowname_col = "factor") |>
     sub_missing() |>
     gt::tab_options(
@@ -128,16 +138,44 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
         sR$human_milk_sc,
         sR$probiotics_sc,
         sR$kangaroo_care_sc)),
-      id = "grp_othr") |>
-    tab_row_group(
-      label = sR$antibiotics_sc,
-      rows = tidyselect::any_of(c(
-        sR$`tbl-risk-density-rates`$any_antibiotic,
-        sR$access,
-        sR$watch,
-        sR$reserve)),
-      id = "grp_ab") |>
-    row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_othr")) |>
+      id = "grp_othr")
+
+  # A stored earlier-shape dataset has no `access_share` code and no `nc`
+  # category: its Access, Watch, and Reserve rows stay in the single "Antibiotics"
+  # group as they rendered before the December shape. The December shape splits
+  # the AWaRe rows under "Days of therapy" and adds the Not-classified and
+  # Access-share rows.
+  if (rd_new_shape) {
+    tbl <- tbl |>
+      tab_row_group(
+        label = sR$antibiotics_sc,
+        rows = tidyselect::any_of(c(
+          sR$`tbl-risk-density-rates`$any_antibiotic)),
+        id = "grp_ab") |>
+      tab_row_group(
+        label = sR$`tbl-risk-density-rates`$days_of_therapy,
+        rows = tidyselect::any_of(c(
+          sR$access,
+          sR$watch,
+          sR$reserve,
+          sR$not_classified,
+          sR$`tbl-risk-density-rates`$access_share)),
+        id = "grp_dot") |>
+      row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_dot", "grp_othr"))
+  } else {
+    tbl <- tbl |>
+      tab_row_group(
+        label = sR$antibiotics_sc,
+        rows = tidyselect::any_of(c(
+          sR$`tbl-risk-density-rates`$any_antibiotic,
+          sR$access,
+          sR$watch,
+          sR$reserve)),
+        id = "grp_ab") |>
+      row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_othr"))
+  }
+
+  tbl <- tbl |>
     tab_spanner(
     label = sR$`tbl-risk-density-rates`$exposure_density_rate,
     columns = tidyselect::any_of(
@@ -184,19 +222,49 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
         sR$`tbl-risk-density-rates`$rate_footnote,
         column = sR$table_headers$rate),
       locations = cells_column_labels(columns = sR$table_headers$rate),
-      placement = "right") |>
-    tab_footnote(
-      footnote = md(
-        interpolate_translation(
-          sR$`tbl-risk-density-rates`$aware_footnote,
-          link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
-      locations = gt::cells_stub(
-        rows = tidyselect::any_of(c(
-          sR$access,
-          sR$watch,
-          sR$reserve))),
-      placement = "right"
-    ) |>
+      placement = "right")
+
+  # The aware footnote names the AWaRe grouping on the Access, Watch, and Reserve
+  # rows; the December shape replaces it with the days-of-therapy footnote over
+  # the four category rows and gives the Access share its own footnote.
+  if (rd_new_shape) {
+    tbl <- tbl |>
+      tab_footnote(
+        footnote = md(
+          interpolate_translation(
+            sR$`tbl-risk-density-rates`$days_of_therapy_footnote,
+            rows = paste(sR$access, sR$watch, sR$reserve, sR$not_classified, sep = ", "),
+            link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
+        locations = gt::cells_stub(
+          rows = tidyselect::any_of(c(
+            sR$access,
+            sR$watch,
+            sR$reserve,
+            sR$not_classified))),
+        placement = "right"
+      ) |>
+      tab_footnote(
+        footnote = sR$`tbl-risk-density-rates`$access_share_footnote,
+        locations = gt::cells_stub(
+          rows = tidyselect::any_of(sR$`tbl-risk-density-rates`$access_share)),
+        placement = "right"
+      )
+  } else {
+    tbl <- tbl |>
+      tab_footnote(
+        footnote = md(
+          interpolate_translation(
+            sR$`tbl-risk-density-rates`$aware_footnote,
+            link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
+        locations = gt::cells_stub(
+          rows = tidyselect::any_of(c(
+            sR$access,
+            sR$watch,
+            sR$reserve))),
+        placement = "right")
+  }
+
+  tbl <- tbl |>
     tab_footnote(
       footnote = sR$`tbl-risk-density-rates`$kmc_day_footnote,
       locations = gt::cells_stub(

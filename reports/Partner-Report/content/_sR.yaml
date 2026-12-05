@@ -290,6 +290,18 @@ outlier:
   framing_below_q1: >-
     The following metrics are below the 25th percentile of the
     reference population:
+  # ── Antibiotic share framing ────────────────────────────────────────
+  # The share of the patients given any antibiotic who received each group
+  # is its own metric beside the substance-days rate, so its outlier texts
+  # name the measure rather than saying "the following metrics".
+  share_framing_above_q3: >-
+    The share of the patients given any antibiotic who were given the
+    following groups is above the 75th percentile of the reference
+    population:
+  share_framing_below_q1: >-
+    The share of the patients given any antibiotic who were given the
+    following groups is below the 25th percentile of the reference
+    population:
   generic_summary: >-
     The values for {metric_names} are notably different from the
     reference population and should be reviewed in the context of
@@ -839,6 +851,9 @@ tbl-antibiotic-utilization:
     {column}: The aggregated number of substance-days recorded in your department's
     infants.
   rate_footnote: >-
+    {column}: The days of therapy per 1000 patient-days calculated for your
+    department's infants.
+  rate_footnote_stored: >-
     {column}: The Antibiotic Exposure Density Rate calculated for your department's
     infants.
 tbl-risk-density-rates:
