@@ -776,11 +776,15 @@ test_that("the introduction list renders on a patient count it cannot format", {
                     fixed = TRUE)
     # Two printable counts that differ bring the footnote back; equal ones
     # keep it out.
-    dR <<- modifyList(dR, list(numberOfPatients = "50"))
+    dR <<- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 50L,
+                   n_enrollments = 50L, n_patient_days = 300L), sR)
     out <- methods_text("Reference-Report", "_introduction-list.qmd")
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
-    dR <<- modifyList(dR, list(numberOfPatients = "47"))
+    dR <<- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 47L,
+                   n_enrollments = 50L, n_patient_days = 300L), sR)
     out <- methods_text("Reference-Report", "_introduction-list.qmd")
     expect_match(out, sR$headerList$admissionsExceedRecordsNote,
                  fixed = TRUE)
@@ -803,12 +807,9 @@ test_that("the introduction list renders on a patient count it cannot format", {
     expect_no_match(out, "NA days", fixed = TRUE)
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
-    dR <<- list(own = list(
-      numberOfDepartments = "1",
-      numberOfPatients = "47",
-      numberOfAdmissions = "50",
-      sumOfPatientDays = "300",
-      averageSurveillancePeriod = "10"))
+    dR <<- list(own = format_dataset_resources(
+      list(), list(n_departments = 1L, n_patients = 47L,
+                   n_enrollments = 50L, n_patient_days = 300L), sR))
     out <- methods_text("Partner-Report", "_introduction-list.qmd")
     expect_no_match(out, term_label(sR$headerList$numberOfDepartments, sR),
                     fixed = TRUE)
@@ -816,12 +817,9 @@ test_that("the introduction list renders on a patient count it cannot format", {
                  fixed = TRUE)
     # Equal admissions and patients keep the footnote out here too, with the
     # departments line back where its count is more than one.
-    dR <<- list(own = list(
-      numberOfDepartments = "3",
-      numberOfPatients = "50",
-      numberOfAdmissions = "50",
-      sumOfPatientDays = "300",
-      averageSurveillancePeriod = "10"))
+    dR <<- list(own = format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 50L,
+                   n_enrollments = 50L, n_patient_days = 300L), sR))
     out <- methods_text("Partner-Report", "_introduction-list.qmd")
     expect_match(out, term_label(sR$headerList$numberOfDepartments, sR),
                  fixed = TRUE)
