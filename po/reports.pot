@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-05 21:20+0100\n"
+"POT-Creation-Date: 2026-12-06 07:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -538,7 +538,7 @@ msgstr ""
 #. type: Hash Value: methods antibiotic_utilization
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Antibiotic utilization is reported per individual substance, grouped by their ATC 4th level. The exposure density rate measures substance-days per 100 patient-days. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive. Each substance is counted separately; a patient receiving two antibiotics on the same day contributes one day to each substance's tally. Because of combination therapy, the sum of individual substance rates can exceed the total antibiotic exposure rate shown in the risk and protective factors table."
+msgid "Antibiotic utilization is reported per individual substance, the substances grouped by their ATC 4th level. The exposure density rate measures substance-days per 100 patient-days. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive. Each substance is counted separately; a patient receiving two antibiotics on the same day contributes one day to each substance's tally. Because of combination therapy, the sum of individual substance rates can exceed the total antibiotic exposure rate shown in the risk and protective factors table."
 msgstr ""
 
 #. type: Hash Value: methods ci_quartile_auto_note

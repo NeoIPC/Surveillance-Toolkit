@@ -112,11 +112,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   note carries the pointer to the Validation Report too. An older dataset
   prints the counts it holds. The opening closes its own sentence now,
   secondary-infection tail included, so the note can replace the sentence
-  whole. The per-infection-type sentences stand and
-  fall with that opening: where it leaves its figures out they print
-  nothing, and where it prints but the type figures cannot, a sentence of
-  its own says so, the Validation Report hint riding on either where the
-  dataset's validation summary records a finding.
+  whole. The per-infection-type sentences stand and fall with that opening:
+  where it leaves its figures out they print nothing, and where it prints
+  but the type figures cannot, a sentence of its own says so, the Validation
+  Report hint riding on either where the dataset's validation summary
+  records a finding.
 - The prose of both reports takes its decimal mark from gt's own formatter for
   the report language and territory, the mark the tables print: the comma
   that French, Turkish, Afrikaans, and Ukrainian take and the dot that

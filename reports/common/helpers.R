@@ -1530,13 +1530,12 @@ format_dataset_resources <- function(metadata, counts, sR) {
 #' be one non-missing number wherever its clause prints, or the opening would
 #' name a figure that has no value. A standing count that is not one number
 #' never stops the render: the opening it backs leaves its figures out and
-#' says so, as [opening_omitted()] words it. The guards that decide whether
-#' an opening gives its own figures pair the raw count with the formatted
-#' one; the clause behind an opening and the per-infection-type guard read
-#' the raw counts alone, the printed figures being formatted from them. The
-#' setups compute the opening verdicts on every render and let them reach
-#' the printed text only where the section shows its opening; the
-#' per-infection-type verdict is computed only where that opening shows.
+#' says so, as [opening_omitted()] words it. Every guard that decides whether
+#' an opening gives its own figures reads the raw counts alone, the printed
+#' figures being formatted from them. The setups compute the opening verdicts
+#' on every render and let them reach the printed text only where the
+#' section shows its opening; the per-infection-type verdict is computed
+#' only where that opening shows.
 #' @param count A raw count as the render carries it, or a formatted figure
 #'   as the dataset resources hold it.
 #' @return TRUE where the value is one and not missing.
@@ -1928,13 +1927,13 @@ dataset_agents_invariant_holds <- function(metadata) {
 #' stand in. Each count reads in the singular exactly where it is one: one
 #' confirmed infection stands singular even with several agents, and one
 #' agent stands singular even against several infections. The setups call
-#' this only once every count behind the opening prints, raw and formatted
-#' alike, and once the dataset's count contract leaves no contradiction
-#' between the agents count and the infections count standing under it; a
-#' dataset whose counts fail either test leaves its figures out with
-#' [opening_omitted()] — see [dataset_agents_invariant_holds()] for the
-#' contract that tells a contradiction from two counts that legitimately
-#' differ.
+#' this only once every raw count behind the opening stands at one
+#' printable number, and once the dataset's count contract leaves no
+#' contradiction between the agents count and the infections count
+#' standing under it; a dataset whose counts fail either test leaves its
+#' figures out with [opening_omitted()] — see
+#' [dataset_agents_invariant_holds()] for the contract that tells a
+#' contradiction from two counts that legitimately differ.
 #' @param agents The raw count of infectious agents, as the dataset stored it.
 #' @param infections The raw count of infections with an agent, as stored.
 #' @param agents_text The formatted agent count.

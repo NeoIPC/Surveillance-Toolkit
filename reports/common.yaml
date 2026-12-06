@@ -784,9 +784,10 @@ methods:
     curve) and summary statistics (boxplot with quartiles and pooled arithmetic
     mean).
   antibiotic_utilization: >-
-    Antibiotic utilization is reported per individual substance, grouped by
-    their ATC 4th level. The exposure density rate measures substance-days
-    per 100 patient-days. Antibiotic days are counted from the first dose to the
+    Antibiotic utilization is reported per individual substance, the
+    substances grouped by their ATC 4th level. The exposure density rate
+    measures substance-days per 100 patient-days. Antibiotic days are
+    counted from the first dose to the
     last dose of a therapy inclusive. Each substance is counted separately; a
     patient receiving two antibiotics on the same day contributes one day to each
     substance's tally. Because of combination therapy, the sum of individual

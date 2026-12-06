@@ -1941,14 +1941,12 @@ show_infectious_opening <- params$includeIntroductionTexts &&
   show_section_infectious && length(own_counts$n_infectious_agents) >= 1L &&
   length(own_counts$n_infections_with_agent) >= 1L
 
-# The counts the opening's severe sentence gives: the dataset's own and the
-# figure printed from it. The patients' counts belong to the clause the
-# opening adds after these, which ends at the infections wherever its own
-# figures are absent or unprintable — they never take the severe figures
-# down with them.
+# The count the opening's severe sentence gives decides like every opening
+# count. The patients' counts belong to the clause the opening adds after
+# it, which ends at the infections wherever its own figures are absent or
+# unprintable — they never take the severe figures down with them.
 nosocomial_opening_printable <-
-  opening_count_printable(own_counts$n_severe_infections) &&
-  opening_count_printable(dR$own$numberOfSevereInfections)
+  opening_count_printable(own_counts$n_severe_infections)
 nosocomial_severe_infections_clause <- if (!show_nosocomial_opening) "" else
   if (nosocomial_opening_printable)
     severe_infections_clause(
@@ -1960,8 +1958,6 @@ nosocomial_severe_infections_clause <- if (!show_nosocomial_opening) "" else
 infectious_opening_printable <-
   opening_count_printable(own_counts$n_infectious_agents) &&
   opening_count_printable(own_counts$n_infections_with_agent) &&
-  opening_count_printable(dR$own$numberOfInfectiousAgents) &&
-  opening_count_printable(dR$own$numberOfInfectionsWithAgent) &&
   !(agents_invariant_holds && own_counts$n_infectious_agents <
     own_counts$n_infections_with_agent)
 infectious_agents_recorded <- if (!show_infectious_opening) "" else
@@ -2038,20 +2034,19 @@ nosocomial_patients_clause <- if (!show_nosocomial_opening ||
 # infections, as the department's own opening does where the department's own
 # dataset lacks the count.
 # The counts the sentence gives follow the rule of every opening count: the
-# severe count, the dataset's own and the printed one, decides whether the
-# sentence prints its figure or states the omission in its place; the
-# patients' counts belong to the clause inside it, and an absent or
-# unprintable one ends the sentence at the infections, as the department's
-# own opening does. The note stands bare: a partner can build a Validation
-# Report over their own departments only, so no validation finding rides the
-# hint onto the comparison. The sentence stands inside the nosocomial
-# introduction block, which prints only where that block prints.
+# severe count decides, raw, whether the sentence prints its figure or
+# states the omission in its place; the patients' counts belong to the
+# clause inside it, and an absent or unprintable one ends the sentence at
+# the infections, as the department's own opening does. The note stands
+# bare: a partner can build a Validation Report over their own departments
+# only, so no validation finding rides the hint onto the comparison. The
+# sentence stands inside the nosocomial introduction block, which prints
+# only where that block prints.
 # NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
 # stored reference dataset predating the patients slot gets the sentence
 # without the patients clause.
 reference_comparison_printable <-
-  opening_count_printable(ref_counts$n_severe_infections) &&
-  opening_count_printable(dR$ref$numberOfSevereInfections)
+  opening_count_printable(ref_counts$n_severe_infections)
 nosocomial_reference_comparison <- if (show_nosocomial_opening &&
                                        !is.null(ref_counts) &&
                                        length(ref_counts$n_severe_infections) > 0L &&

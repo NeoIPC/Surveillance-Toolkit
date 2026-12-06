@@ -760,7 +760,7 @@ cat(if (shown(present) && !shown(gone) && !shown(norow) &&
 
     Context 'the catalogues carry the strings the reports read' {
 
-        It 'the po4a key lists name the new keys and drop the removed one' {
+        It 'the po4a key lists name every key the reports read and no other' {
             # po4a's yaml module extracts only the keys the keys= list names,
             # so a string the list misses never reaches the template, Weblate,
             # or the translated layers.
@@ -991,7 +991,7 @@ cat(if (ok) "PASS" else "FAIL", "\n")
         $out | Should -MatchExactly '\bPASS\b' -Because 'every percentage, the quartile markers among them, leaves the code only through the percent resource, which holds the spacing'
     }
 
-    It 'report files place the percent sign only through the percent resource' {
+    It 'no report file reads a percent symbol key' {
         (Find-ReportSourceMatching 'sR\$percent_symbol') | Should -BeNullOrEmpty -Because 'the string layer holds no bare percent symbol, and a file reading one would place the sign where only the percent resource may put it'
     }
 
@@ -1008,7 +1008,7 @@ cat(if (ok) "PASS" else "FAIL", "\n")
 
 Describe 'The infectious-agent texts quote the types, not the pooled share' {
 
-    Context 'the pooled read is gone' -Skip:(-not $env:CI -and -not (Get-Command Rscript -ErrorAction SilentlyContinue)) {
+    Context 'the infectious-agent texts hold no pooled read' -Skip:(-not $env:CI -and -not (Get-Command Rscript -ErrorAction SilentlyContinue)) {
 
         It 'Rscript is present on CI because the behavioural half needs it' {
             $rscript | Should -Not -BeNullOrEmpty -Because 'the behavioural half of this gate needs Rscript'
@@ -1111,7 +1111,7 @@ cat(if (ok) "PASS" else "FAIL", "\n")
     Context 'no pooled read is left behind' {
 
         It 'no report source reads the pooled rate field' {
-            Find-ReportSourceMatching '\$(infectiousAgentDetectionRate|overallNumberOfInfections)\b' | Should -BeNullOrEmpty -Because 'the section quotes the types once the pooled rate is gone; the include parameter of the detection table keeps its name'
+            Find-ReportSourceMatching '\$(infectiousAgentDetectionRate|overallNumberOfInfections)\b' | Should -BeNullOrEmpty -Because 'the section quotes the types, and no report source reads the pooled rate field; the include parameter of the detection table keeps its name'
         }
 
         It 'both setups read the tested counts of the per-infection-type table' {
@@ -1141,8 +1141,8 @@ cat(if (ok) "PASS" else "FAIL", "\n")
             # closes them must reach the detection-rate table the figures
             # stand in, shown under that table's own parameter.
             $setup | Should -Match 'dR\$refAgentDetectionTable <- if \(params\$includeInfectiousAgentDetectionRateTable\)\s*\n\s*" \(@tbl-infectious-agent-detection-rate\)"' -Because 'the clauses close with a reference to the table that carries the shares'
-            $setup | Should -Match 'tail = dR\$refAgentDetectionTable' -Because 'the clauses take the reference through the new name'
-            $setup | Should -Not -Match 'refAgentPerInfTable' -Because 'the reference to the distribution table under the old name is gone'
+            $setup | Should -Match 'tail = dR\$refAgentDetectionTable' -Because 'the clauses take the reference from the detection-rate table that carries the shares'
+            $setup | Should -Not -Match 'refAgentPerInfTable' -Because 'no report source reads the distribution table under its old name'
         }
 
         It 'the exposed-patients table drops the interval columns by the names the table prints' {

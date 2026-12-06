@@ -452,22 +452,18 @@ show_infectious_opening <- params$includeIntroductionTexts &&
   show_section_infectious && length(ref_counts$n_infectious_agents) >= 1L &&
   length(ref_counts$n_infections_with_agent) >= 1L
 
-# The counts the opening's severe sentence gives: the dataset's own and the
-# figure printed from it. The patients' counts belong to the clause the
-# opening adds after these, which ends at the infections wherever its own
-# figures are absent or unprintable — they never take the severe figures
-# down with them.
+# The count the opening's severe sentence gives decides like every opening
+# count. The patients' counts belong to the clause the opening adds after
+# it, which ends at the infections wherever its own figures are absent or
+# unprintable — they never take the severe figures down with them.
 nosocomial_opening_printable <-
-  opening_count_printable(ref_counts$n_severe_infections) &&
-  opening_count_printable(dR$numberOfSevereInfections)
+  opening_count_printable(ref_counts$n_severe_infections)
 # The contract's test stands with the infectious opening: an agents count
 # below the infections standing under it contradicts the dataset's own
 # contract, and the opening then leaves its figures out with the note.
 infectious_opening_printable <-
   opening_count_printable(ref_counts$n_infectious_agents) &&
   opening_count_printable(ref_counts$n_infections_with_agent) &&
-  opening_count_printable(dR$numberOfInfectiousAgents) &&
-  opening_count_printable(dR$numberOfInfectionsWithAgent) &&
   !(agents_invariant_holds && ref_counts$n_infectious_agents <
     ref_counts$n_infections_with_agent)
 

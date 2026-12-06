@@ -133,19 +133,6 @@ test_that("the Reference patients clause follows the opening-count rule", {
                  "counts of severe infections", fixed = TRUE)
     expect_identical(setup_definition("Reference-Report",
                                       "nosocomial_patients_clause"), "")
-    # The rule reads the formatted figure of the severe infections too: a
-    # raw count that stands at one number still cannot print when the
-    # dataset resources carry no single value for it.
-    ref_counts <<- list(n_patients = 10L, n_severe_infections = 5L,
-                        n_patients_with_severe_infection = 3L)
-    dR <<- list(numberOfSevereInfections = NA_character_,
-                numberOfPatients = "10",
-                numberOfPatientsWithSevereInfection = "3")
-    setup_definition("Reference-Report", "nosocomial_opening_printable")
-    expect_false(nosocomial_opening_printable)
-    expect_identical(setup_definition("Reference-Report",
-                                      "nosocomial_severe_infections_clause"),
-                     opening_omitted(sR, opening_flags_records, "clause"))
     # The slot the dataset lacks leaves the clause out where the opening
     # prints, and the opening prints its figures: an absent count is no
     # disagreement to say anything about.
@@ -502,19 +489,6 @@ test_that("the reference comparison follows the opening-count rule", {
                            numberOfPatientsWithSevereInfection = "3"))
     setup_definition("Partner-Report", "reference_comparison_printable")
     expect_false(reference_comparison_printable)
-    # The formatted figure follows the same rule: a raw infection count that
-    # stands at one number cannot print when the reference dataset's own
-    # resources carry two values of it.
-    ref_counts <<- list(n_severe_infections = 5L, n_patients = 10L,
-                        n_patients_with_severe_infection = 3L)
-    dR <<- list(ref = list(numberOfSevereInfections = c("5", "5"),
-                           numberOfPatients = "10",
-                           numberOfPatientsWithSevereInfection = "3"))
-    setup_definition("Partner-Report", "reference_comparison_printable")
-    expect_false(reference_comparison_printable)
-    expect_identical(
-      setup_definition("Partner-Report", "nosocomial_reference_comparison"),
-      paste0(" ", opening_omitted(sR, FALSE, "sentence")))
     # A sound patients count completes the sentence in full.
     ref_counts <<- list(n_severe_infections = 5L, n_patients = 10L,
                         n_patients_with_severe_infection = 3L)
@@ -537,9 +511,10 @@ test_that("the reference comparison follows the opening-count rule", {
     # the omission of.
     ref_counts <<- list(n_severe_infections = integer(0), n_patients = 10L,
                         n_patients_with_severe_infection = 3L)
-    dR <<- list(ref = list(numberOfSevereInfections = "",
-                           numberOfPatients = "10",
-                           numberOfPatientsWithSevereInfection = "3"))
+    dR <<- list(ref = list(
+      numberOfSevereInfections = format_integer(integer(0)),
+      numberOfPatients = "10",
+      numberOfPatientsWithSevereInfection = "3"))
     expect_identical(
       setup_definition("Partner-Report", "nosocomial_reference_comparison"),
       "")
@@ -580,7 +555,7 @@ test_that("the reference comparison follows the opening-count rule", {
   })())
 })
 
-test_that("the Reference infectious opening reads its formatted figures and the dataset's count contract", {
+test_that("the Reference infectious opening reads the raw counts and the dataset's count contract", {
   local((function() {
     leaked <- c("agents_invariant_holds", "dR", "infectious_opening_printable",
                 "params", "reference_data", "ref_counts", "sR",
@@ -591,7 +566,7 @@ test_that("the Reference infectious opening reads its formatted figures and the 
                     includeAgentPerInfectionRateTable = TRUE)
     ref_counts <<- list(n_infectious_agents = 120L,
                         n_infections_with_agent = 100L)
-    dR <<- list(numberOfInfectiousAgents = NA_character_,
+    dR <<- list(numberOfInfectiousAgents = format_integer(120L),
                 numberOfInfectionsWithAgent = "100")
     reference_data <<- list(metadata = list(neoipcr_version = "0.0.0.9009"))
     setup_definition("Reference-Report", "show_section_infectious")
@@ -599,13 +574,15 @@ test_that("the Reference infectious opening reads its formatted figures and the 
     expect_true(show_infectious_opening)
     setup_definition("Reference-Report", "agents_invariant_holds")
     setup_definition("Reference-Report", "infectious_opening_printable")
-    # A raw agents count that stands at one number still cannot print when
-    # the dataset resources carry no value for it: the opening reads both.
-    expect_false(infectious_opening_printable)
-    dR <<- list(numberOfInfectiousAgents = "120",
-                numberOfInfectionsWithAgent = "100")
-    setup_definition("Reference-Report", "infectious_opening_printable")
     expect_true(infectious_opening_printable)
+    # The infections count decides with the agents count: a count that is
+    # not one number keeps the opening's figures out too.
+    ref_counts <<- list(n_infectious_agents = 120L,
+                        n_infections_with_agent = NA_integer_)
+    setup_definition("Reference-Report", "infectious_opening_printable")
+    expect_false(infectious_opening_printable)
+    ref_counts <<- list(n_infectious_agents = 120L,
+                        n_infections_with_agent = 100L)
     # The contradiction the newer count contract rules out falls back: an
     # agents count below the infections standing under it cannot print on a
     # dataset stamped 0.0.0.9009, and the same counts print on a dataset
@@ -623,7 +600,7 @@ test_that("the Reference infectious opening reads its formatted figures and the 
   })())
 })
 
-test_that("the Partner infectious opening reads the department dataset's count contract", {
+test_that("the Partner infectious opening reads the raw counts and the department dataset's count contract", {
   local((function() {
     leaked <- c("agents_invariant_holds", "benchmark_data", "dR",
                 "infectious_opening_printable", "own_counts", "params", "sR",
@@ -642,6 +619,15 @@ test_that("the Partner infectious opening reads the department dataset's count c
     setup_definition("Partner-Report", "show_infectious_opening")
     expect_true(show_infectious_opening)
     setup_definition("Partner-Report", "agents_invariant_holds")
+    setup_definition("Partner-Report", "infectious_opening_printable")
+    # The infections count decides with the agents count: a count that is
+    # not one number keeps the opening's figures out too.
+    own_counts <<- list(n_infectious_agents = 2L,
+                        n_infections_with_agent = NA_integer_)
+    setup_definition("Partner-Report", "infectious_opening_printable")
+    expect_false(infectious_opening_printable)
+    own_counts <<- list(n_infectious_agents = 2L,
+                        n_infections_with_agent = 3L)
     setup_definition("Partner-Report", "infectious_opening_printable")
     # An agents count below the infections standing under it contradicts the
     # 0.0.0.9009 count contract, and the opening falls back; the same counts
