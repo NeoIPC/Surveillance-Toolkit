@@ -1465,9 +1465,26 @@ format_dataset_resources <- function(metadata, counts, sR) {
     numberOfPatients = format_integer(counts$n_patients),
     numberOfAdmissions = format_integer(counts$n_enrollments),
     sumOfPatientDays = format_integer(counts$n_patient_days),
-    averageSurveillancePeriod = fmt_decimal(
-      counts$n_patient_days / counts$n_patients
-    ),
+    # The period keeps its "days" wording only where it has a value to
+    # word: a count the dataset lacks leaves character(0) and the list's
+    # empty value line, while counts with no ratio — a missing one, or no
+    # patients to divide by — stand as NA, printed unworded like every
+    # other NA count. The formatter turns those ratios into the strings
+    # "NA", "Inf", or "NaN", which pass the lists' printability guard and
+    # pick up the days wording.
+    averageSurveillancePeriod = {
+      period_days <- counts$n_patient_days
+      period_patients <- counts$n_patients
+      if (length(period_days) == 0L || length(period_patients) == 0L) {
+        character(0)
+      } else if (opening_count_printable(period_days) &&
+                 opening_count_printable(period_patients) &&
+                 period_patients > 0) {
+        fmt_decimal(period_days / period_patients)
+      } else {
+        NA_character_
+      }
+    },
     numberOfSevereInfections = format_integer(counts$n_severe_infections)
   )
 

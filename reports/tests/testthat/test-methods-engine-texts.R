@@ -738,19 +738,40 @@ test_that("the nosocomial openings render the omission note beside the lead-in",
 # The introduction list prints the dataset resources' formatted counts as
 # they stand and never compares one it cannot read: a count that is not one
 # printable value prints as it is, and neither the department-count heading
-# nor the admissions footnote compares on such a count.
+# nor the admissions footnote compares on such a count. The average
+# surveillance period keeps its days wording only where both counts behind
+# it stand at one printable number each and the patients count is above
+# zero; a period with no value prints as NA, an absent one leaves its line
+# empty.
 test_that("the introduction list renders on a patient count it cannot format", {
   local((function() {
     leaked <- c("dR", "sR")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    # Knitting the content file wraps the chunk's output in the harness's
+    # own markup, "## " comment prefixes and, depending on the chunk hooks
+    # in effect, fence lines; the shape reader drops that markup, collapses
+    # the whitespace, and reads the adjacency of the labels and the list's
+    # close.
+    list_shape <- function(report, file) {
+      lines <- strsplit(methods_text(report, file), "\n")[[1]]
+      lines <- lines[!grepl("^```", lines)]
+      trimws(collapse_ws(gsub("^## ", "", lines)))
+    }
+    # The counts as a render carries them, through format_dataset_resources:
+    # an NA patients count gives the period no value to word, so it prints
+    # as NA like every other NA count, and no patients count reads
+    # "NA days".
     install_render_setup("Reference-Report", "none")
-    dR <<- list(numberOfDepartments = "3",
-                numberOfPatients = format_integer(NA_integer_),
-                numberOfAdmissions = "50",
-                sumOfPatientDays = "300",
-                averageSurveillancePeriod = "10")
-    out <- methods_text("Reference-Report", "_introduction-list.qmd")
-    expect_match(out, ":   NA", fixed = TRUE)
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    dR <<- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = NA_integer_,
+                   n_enrollments = 50L, n_patient_days = 300L), sR)
+    out <- list_shape("Reference-Report", "_introduction-list.qmd")
+    expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
+                             " : NA"), fixed = TRUE)
+    expect_true(endsWith(out, paste0(
+      term_label(sR$headerList$averageSurveillancePeriod, sR), " : NA")))
+    expect_no_match(out, "NA days", fixed = TRUE)
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
     # Two printable counts that differ bring the footnote back; equal ones
@@ -765,18 +786,21 @@ test_that("the introduction list renders on a patient count it cannot format", {
                  fixed = TRUE)
     # The Partner Report's list stands on the department's own counts under
     # `own`; an unprintable department count neither hides the departments
-    # line nor stops the render.
+    # line nor stops the render, and its period from an NA patients count
+    # prints as NA without the days wording here too.
     install_render_setup("Partner-Report", "none")
-    dR <<- list(own = list(
-      numberOfDepartments = format_integer(NA_integer_),
-      numberOfPatients = format_integer(NA_integer_),
-      numberOfAdmissions = "50",
-      sumOfPatientDays = "300",
-      averageSurveillancePeriod = "10"))
-    out <- methods_text("Partner-Report", "_introduction-list.qmd")
-    expect_match(out, ":   NA", fixed = TRUE)
-    expect_match(out, term_label(sR$headerList$numberOfDepartments, sR),
-                 fixed = TRUE)
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    dR <<- list(own = format_dataset_resources(
+      list(), list(n_departments = NA_integer_, n_patients = NA_integer_,
+                   n_enrollments = 50L, n_patient_days = 300L), sR))
+    out <- list_shape("Partner-Report", "_introduction-list.qmd")
+    expect_match(out, paste0(term_label(sR$headerList$numberOfDepartments, sR),
+                             " : NA"), fixed = TRUE)
+    expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
+                             " : NA"), fixed = TRUE)
+    expect_true(endsWith(out, paste0(
+      term_label(sR$headerList$averageSurveillancePeriod, sR), " : NA")))
+    expect_no_match(out, "NA days", fixed = TRUE)
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
     dR <<- list(own = list(
@@ -807,17 +831,7 @@ test_that("the introduction list renders on a patient count it cannot format", {
     # for: format_dataset_resources() gives nothing for the patients and
     # nothing for the surveillance period built from it, so the list prints
     # both counts as bare value lines and closes with the period line's
-    # colon — no footnote, which compares nothing on such counts. Knitting
-    # the content file wraps the chunk's output in the harness's own
-    # markup, "## " comment prefixes and, depending on the chunk hooks in
-    # effect, fence lines; the shape reader drops that markup, collapses
-    # the whitespace, and reads the adjacency of the labels and the list's
-    # close.
-    list_shape <- function(report, file) {
-      lines <- strsplit(methods_text(report, file), "\n")[[1]]
-      lines <- lines[!grepl("^```", lines)]
-      trimws(collapse_ws(gsub("^## ", "", lines)))
-    }
+    # colon — no footnote, which compares nothing on such counts.
     install_render_setup("Reference-Report", "none")
     sR$decimal_mark <<- table_decimal_mark(locale_gt)
     dR <<- format_dataset_resources(
@@ -846,6 +860,42 @@ test_that("the introduction list renders on a patient count it cannot format", {
       term_label(sR$headerList$averageSurveillancePeriod, sR), " :")))
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
+    # A patients count of zero gives the period no value too, whether the
+    # patient-days are counted over it or are themselves zero: the list
+    # never reads "Inf days" or "NaN days", the period prints as NA, and
+    # the admissions footnote returns over the printed zero.
+    install_render_setup("Reference-Report", "none")
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    for (zero_days in list(300L, 0L)) {
+      dR <<- format_dataset_resources(
+        list(), list(n_departments = 3L, n_patients = 0L,
+                     n_enrollments = 50L, n_patient_days = zero_days), sR)
+      out <- list_shape("Reference-Report", "_introduction-list.qmd")
+      expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
+                               " : 0"), fixed = TRUE)
+      expect_true(endsWith(out, paste0(
+        term_label(sR$headerList$averageSurveillancePeriod, sR), " : NA")))
+      expect_no_match(out, "Inf days", fixed = TRUE)
+      expect_no_match(out, "NaN days", fixed = TRUE)
+      expect_match(out, sR$headerList$admissionsExceedRecordsNote,
+                   fixed = TRUE)
+    }
+    install_render_setup("Partner-Report", "none")
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    for (zero_days in list(300L, 0L)) {
+      dR <<- list(own = format_dataset_resources(
+        list(), list(n_departments = 3L, n_patients = 0L,
+                     n_enrollments = 50L, n_patient_days = zero_days), sR))
+      out <- list_shape("Partner-Report", "_introduction-list.qmd")
+      expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
+                               " : 0"), fixed = TRUE)
+      expect_true(endsWith(out, paste0(
+        term_label(sR$headerList$averageSurveillancePeriod, sR), " : NA")))
+      expect_no_match(out, "Inf days", fixed = TRUE)
+      expect_no_match(out, "NaN days", fixed = TRUE)
+      expect_match(out, sR$headerList$admissionsExceedRecordsNote,
+                   fixed = TRUE)
+    }
   })())
 })
 
