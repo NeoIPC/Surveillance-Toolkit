@@ -367,7 +367,7 @@ cat(if (refused_null && refused_absent && stood) "PASS" else "FAIL", "\n")
         }
     }
 
-    Context 'no read of the mean is left behind' {
+    Context 'no report source reads the mean per patient' {
 
         It 'no report source references averageSevereInfectionsPerPatient' {
             Find-ReportSourceMatching 'averageSevereInfectionsPerPatient' | Should -BeNullOrEmpty -Because 'the mean per patient leaves with the counts sentence that replaces it'
@@ -760,7 +760,7 @@ cat(if (shown(present) && !shown(gone) && !shown(norow) &&
 
     Context 'the catalogues carry the strings the reports read' {
 
-        It 'the po4a key lists name every key the reports read and no other' {
+        It 'the po4a key lists name the opening-count, infectious-agent, and reference-comparison keys and leave out the two that no report reads' {
             # po4a's yaml module extracts only the keys the keys= list names,
             # so a string the list misses never reaches the template, Weblate,
             # or the translated layers.
@@ -1014,7 +1014,7 @@ Describe 'The infectious-agent texts quote the types, not the pooled share' {
             $rscript | Should -Not -BeNullOrEmpty -Because 'the behavioural half of this gate needs Rscript'
         }
 
-        It 'the pooled detection rate leaves the dataset resources' {
+        It 'the dataset resources carry no pooled detection rate' {
             $out = Invoke-RSnippet -Guard @('format_dataset_resources') -Body @'
 counts <- list(n_departments = 7L, n_patients = 100L, n_enrollments = 120L,
                n_patient_days = 400L, n_severe_infections = 30L,
@@ -1108,7 +1108,7 @@ cat(if (ok) "PASS" else "FAIL", "\n")
         }
     }
 
-    Context 'no pooled read is left behind' {
+    Context 'the reports read no pooled detection rate' {
 
         It 'no report source reads the pooled rate field' {
             Find-ReportSourceMatching '\$(infectiousAgentDetectionRate|overallNumberOfInfections)\b' | Should -BeNullOrEmpty -Because 'the section quotes the types, and no report source reads the pooled rate field; the include parameter of the detection table keeps its name'
@@ -1142,7 +1142,8 @@ cat(if (ok) "PASS" else "FAIL", "\n")
             # stand in, shown under that table's own parameter.
             $setup | Should -Match 'dR\$refAgentDetectionTable <- if \(params\$includeInfectiousAgentDetectionRateTable\)\s*\n\s*" \(@tbl-infectious-agent-detection-rate\)"' -Because 'the clauses close with a reference to the table that carries the shares'
             $setup | Should -Match 'tail = dR\$refAgentDetectionTable' -Because 'the clauses take the reference from the detection-rate table that carries the shares'
-            $setup | Should -Not -Match 'refAgentPerInfTable' -Because 'no report source reads the distribution table under its old name'
+            Find-ReportSourceMatching 'refAgentPerInfTable' |
+                Should -BeNullOrEmpty -Because 'no report source reads the distribution table under refAgentPerInfTable'
         }
 
         It 'the exposed-patients table drops the interval columns by the names the table prints' {
@@ -1159,7 +1160,7 @@ cat(if (ok) "PASS" else "FAIL", "\n")
             $dropIndex | Should -BeLessThan $useIndex -Because 'the list names the columns where they still stand under those names when the drop applies'
         }
 
-        It 'the outlier strings dropped the all metric and do not name pathogens' {
+        It 'the outlier strings carry no all metric and no "pathogen" wording' {
             $sR = Get-EnglishStringLayer 'Partner-Report/content/_sR.yaml'
             # The all-same callouts speak of the four infection types lying
             # all above or all below the reference range, not of the pooled
