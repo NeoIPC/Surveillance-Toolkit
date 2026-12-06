@@ -206,7 +206,7 @@ if (show_section_nosocomial)
 
 ```{r}
 #| output: asis
-.show(params$includeIntroductionTexts)
+.show(show_nosocomial_opening)
 ```
 
 ```{r}
@@ -274,7 +274,7 @@ if (show_section_infectious)
 
 ```{r}
 #| output: asis
-.show(params$includeIntroductionTexts)
+.show(show_infectious_opening)
 ```
 
 ```{r}
@@ -411,6 +411,8 @@ include_localised("_risk-factors.Rmd")
 ```
 
 {{< include tables/_tbl-risk-density-rates.qmd >}}
+
+{{< include tables/_tbl-patients-exposed.qmd >}}
 
 {{< pagebreak >}}
 

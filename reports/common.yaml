@@ -10,6 +10,59 @@
 # Language: en
 
 3gcr_label: "3^rd^ gen. cephalosporin resistance (3GCR)"
+agent-type-clauses:
+  # Translators:
+  # The sentences opening the infectious-agent section of the Partner and
+  # Reference Reports. {total} is the infections of the type, {tested} those
+  # whose test searched for an infectious agent, {tested_share} their share of
+  # the {total}, {count} the infections with an infectious agent recorded and
+  # {share} their share of the {tested}. The pneumonia clause and the
+  # surgical-site-infection clause join one sentence over a semicolon, and the
+  # surgical-site-infection clause begins it in mid-sentence; {ssi_alone} is
+  # that clause opening a sentence of its own where no pneumonia clause
+  # precedes it. The code joins
+  # the sentences and closes the text with the final full stop.
+  # Keys carrying _total_one agree with one infection of the type, keys
+  # carrying _tested_one with one tested infection, and keys ending in
+  # _not_tested stand where none of the type's infections was tested and so
+  # name no figure for the agent. One infection is tested none or one times,
+  # so no key stands for one infection with several tested ones. The code
+  # selects the forms from the raw counts, and English takes the plural at
+  # zero.
+  bsi: "Of the {total} episodes of primary sepsis/BSI, {count} ({share}) had an infectious agent recorded"
+  bsi_total_one: "Of the {total} episode of primary sepsis/BSI, {count} ({share}) had an infectious agent recorded"
+  hap: "Of the {total} pneumonias, {tested} ({tested_share}) were tested microbiologically, and the test recorded an infectious agent in {count} ({share}) of them"
+  hap_tested_one: "Of the {total} pneumonias, {tested} ({tested_share}) was tested microbiologically, and the test recorded an infectious agent in {count} ({share})"
+  hap_total_one_tested_one: "Of the {total} pneumonia, {tested} ({tested_share}) was tested microbiologically, and the test recorded an infectious agent in {count} ({share})"
+  hap_not_tested: "Of the {total} pneumonias, {tested} ({tested_share}) were tested microbiologically"
+  hap_total_one_not_tested: "Of the {total} pneumonia, {tested} ({tested_share}) were tested microbiologically"
+  ssi: "of the {total} SSIs, {tested} ({tested_share}) were tested, and the test recorded one in {count} ({share})"
+  ssi_tested_one: "of the {total} SSIs, {tested} ({tested_share}) was tested, and the test recorded one in {count} ({share})"
+  ssi_total_one_tested_one: "of the {total} SSI, {tested} ({tested_share}) was tested, and the test recorded one in {count} ({share})"
+  ssi_not_tested: "of the {total} SSIs, {tested} ({tested_share}) were tested"
+  ssi_total_one_not_tested: "of the {total} SSI, {tested} ({tested_share}) were tested"
+  ssi_alone: "Of the {total} SSIs, {tested} ({tested_share}) were tested, and the test recorded one in {count} ({share})"
+  ssi_alone_tested_one: "Of the {total} SSIs, {tested} ({tested_share}) was tested, and the test recorded one in {count} ({share})"
+  ssi_alone_total_one_tested_one: "Of the {total} SSI, {tested} ({tested_share}) was tested, and the test recorded one in {count} ({share})"
+  ssi_alone_not_tested: "Of the {total} SSIs, {tested} ({tested_share}) were tested"
+  ssi_alone_total_one_not_tested: "Of the {total} SSI, {tested} ({tested_share}) were tested"
+# The whole sentence opening the infectious-agent section of the Partner and
+# Reference Reports; the openings introduce it with the words standing before
+# this text ("In your department," / "In total,") and each form closes its own
+# sentence.
+# Translators: the count {agent_count} is the infectious agents recorded and
+# {infection_count} the microbiologically confirmed infections they were
+# recorded in. The code selects the form, each count standing in the singular
+# exactly where it is one: _infections_one agrees with one confirmed infection,
+# _agents_one with one agent, and _infections_one_agents_one with one of both.
+# From neoipcr 0.0.0.9009 the agents count records each confirmed infection
+# under each of the agents it names, so it never falls below the infection
+# count and _agents_one does not arise; an older stored dataset can print such
+# counts. English takes the plural at zero.
+infectious_agents_recorded: "{agent_count} infectious agents were recorded in {infection_count} microbiologically confirmed infections, in the primary infection or a secondary bloodstream infection following it."
+infectious_agents_recorded_agents_one: "{agent_count} infectious agent was recorded in {infection_count} microbiologically confirmed infections, in the primary infection or a secondary bloodstream infection following it."
+infectious_agents_recorded_infections_one: "{agent_count} infectious agents were recorded in {infection_count} microbiologically confirmed infection, in the primary infection or a secondary bloodstream infection following it."
+infectious_agents_recorded_infections_one_agents_one: "{agent_count} infectious agent was recorded in {infection_count} microbiologically confirmed infection, in the primary infection or a secondary bloodstream infection following it."
 carbr_label: "Carbapenem resistance (CARBR)"
 colr_label: "Colistin resistance (COLR)"
 countryNames:
@@ -97,9 +150,63 @@ no_data: No data.
 not_available: Not available.
 other: Other
 patient_days: "Patient days"
-percent_symbol: "%"
+# The one resource that spells a percentage: English closes the percent
+# sign up, and a language that puts a space before it decides that in its
+# own translation.
+# Translators: the number {value} is formatted already and must survive
+# translation unchanged; only the position of the percent sign is yours.
+percent_value: "{value}%"
 si: "Severe infection"
 surgical_procedures: "Surgical Procedures"
+# The clause the nosocomial openings add after the severe infections.
+# Translators: the count {patient_count} is the patients, {infected_count}
+# those with at least one severe infection. The _one key agrees with one patient.
+nosocomial_patients_clause: ", and {infected_count} of {patient_count} patients had at least one"
+nosocomial_patients_clause_one: ", and {infected_count} of {patient_count} patient had at least one"
+# The core of the nosocomial openings of the Partner and Reference Reports,
+# which the openings introduce with their own words ("In your department," /
+# "Overall,") and continue with the patients clause above.
+# Translators: the count {count} is the severe infections recorded in the
+# period; the _one key agrees with one infection, and English takes the plural
+# at zero.
+nosocomial_severe_infections_clause: "{count} severe infections were recorded"
+nosocomial_severe_infections_clause_one: "{count} severe infection was recorded"
+# The note standing in an opening where the dataset's own counts no longer
+# support the figures it gives. Each note names what its sentence withholds:
+# the two keys here are the infectious-agent section's, one for its opening
+# slot and one for its per-infection-type clause block, and the severe-
+# infection pair below them serves the nosocomial opening of both reports
+# and the reference comparison of the Partner Report. The report never stops
+# on a disagreement; the opening leaves its figures out and says so.
+# Translators: these keys say that the counts of what they name are
+# incomplete or inconsistent in the dataset and that the figures they back
+# are therefore not printed. Neither carries a final full stop: the code
+# closes both of them. The opening's note stands after the lead-in "In
+# total," / "In your department,", which is why it opens in lower case; the
+# code closes it there, as it closes the block's note.
+opening_counts_omitted: "no figures can be given, because the dataset's counts of infectious agents are incomplete or inconsistent"
+infection_type_figures_omitted: "The figures by infection type cannot be given, because the dataset's counts of infectious agents are incomplete or inconsistent"
+# Translators: the opening's lead-in ("In your department," / "Overall,") may
+# stand before the first key, which then reads as the clause the sentence
+# goes on with; the static prose closes that one. The second key fills the
+# Partner Report's comparison with the reference dataset, a whole sentence
+# that names the reference data as the one whose counts are incomplete or
+# inconsistent, since the department's own figures print beside it; the code
+# closes it.
+severe_infection_counts_omitted: "no figures can be given, because the dataset's counts of severe infections are incomplete or inconsistent"
+severe_infection_counts_omitted_sentence: "No figures can be given for the reference data, because its counts of severe infections are incomplete or inconsistent"
+# The hint riding the note where a Validation Report can name the flagged
+# records behind the disagreement: those records are in the dataset, and the
+# Validation Report names them and how to correct them. The Partner Report's
+# comparison with the reference dataset never rides it: a partner can build
+# a Validation Report over their own departments only. The hint is phrased
+# as a statement: the reports' rule forbids the imperative in the Partner
+# Report's strings, and one key serves every report.
+# Translators: "Validation Report" is the name of the NeoIPC Surveillance
+# report built from the same dataset. The key carries no final full stop: where the code
+# closes the note it rides on, it closes the hint too; where the note stands
+# open as the clause the sentence goes on with, the static prose closes it.
+opening_counts_validation_hint: "A Validation Report names the records behind the flagged data and how to correct them; correcting what it reports restores these figures"
 nos_footnote: "n.o.s. = not otherwise specified; isolates identified to genus but not species level."
 not_comparable_note: >-
   The reference data for this table were calculated under other rate
@@ -162,7 +269,8 @@ tbl-antibiotic-utilization:
     WHO AWaRe classification (Access, Watch, Reserve). See {link}.
   atc_footnote: >-
     ATC: Anatomical Therapeutic Chemical classification (WHO). Substances are
-    grouped by pharmacological subgroup (ATC 5th level). See {link} for details.
+    grouped by their ATC 4th level (chemical, pharmacological, or therapeutic
+    subgroup). See {link} for details.
   exposure_density_rate: "Antibiotic Exposure Density Rate"
   n_footnote: >-
     {column}: The aggregated number of substance-days recorded across all infants.
@@ -171,7 +279,7 @@ tbl-antibiotic-utilization:
     {column}: The Antibiotic Exposure Density Rate calculated across all infants from
     all departments in the reference data.
   substance_days: "Substance-days"
-  tbl-cap: "Antibiotic utilization by pharmacological subgroup and substance"
+  tbl-cap: "Antibiotic Use by ATC 4th Level and Substance"
 tbl-organism-resistance-rate:
   n_footnote: "{column}: The aggregated number of resistant detections of the organism."
   n_footnote_engine: >-
@@ -273,10 +381,38 @@ tbl-device-associated-incidence-density-rates:
   pvc: "PVC-associated sepsis/BSI"
   vs: "Any ventilatory support-associated pneumonia"
 tbl-incidence-density-rates:
+  bsi_clinical: "Clinical sepsis"
+  bsi_commensal: "Laboratory-confirmed BSI with a common commensal"
+  bsi_kinds_footnote: >-
+    The 3 kinds of primary sepsis/BSI add up to it. A BSI with both a recognized
+    pathogen and a common commensal counts with the recognized pathogen;
+    'Not listed', 'Unidentifiable', and a positive culture whose infectious agent
+    the infectious-agent list cannot classify count as recognized pathogens, the
+    last in {count} BSIs; the common commensals are those the NeoIPC
+    infectious-agent list marks as such. Clinical sepsis includes sepsis without
+    a blood culture.
+  bsi_kinds_footnote_no_count: >-
+    The 3 kinds of primary sepsis/BSI add up to it. A BSI with both a recognized
+    pathogen and a common commensal counts with the recognized pathogen;
+    'Not listed', 'Unidentifiable', and a positive culture whose infectious agent
+    the infectious-agent list cannot classify count as recognized pathogens; the
+    common commensals are those the NeoIPC infectious-agent list marks as such.
+    Clinical sepsis includes sepsis without a blood culture.
+  bsi_recognized: "Laboratory-confirmed BSI with a recognized pathogen"
   grp_si: "Primary sepsis/BSI/Pneumonia"
   incidence_density_rate: "Incidence Density Rate"
   n_footnote: "{column}: The aggregated number of infections in all infants."
   n_inf: "Number of infections"
+  nec_kinds_footnote: >-
+    Surgical NEC has extensive bowel necrosis (> 2 cm of bowel affected) or
+    pneumatosis intestinalis found at surgery or on pathology, or a
+    pneumoperitoneum on imaging, which stands in for the intestinal
+    perforation the form does not record. It is thus wider than the surgical
+    criteria of the NeoIPC Core Protocol's definition of NEC, which counts a
+    pneumoperitoneum on imaging as a radiological sign. Medical NEC, a term
+    the protocol does not use, is the rest. Together they make up NEC.
+  nec_medical: "Medical NEC"
+  nec_surgical: "Surgical NEC"
   no_data: "No infection data available for these report settings."
   pooled_footnote: "{column}: The Incidence Density Rate calculated across all infants from all departments."
   si_footnote: "{endpoint} is a composite endpoint combining primary sepsis/BSI and pneumonia."
@@ -349,6 +485,15 @@ tbl-infectious-agent-detection-rate:
   tested_sparse_footnote: >-
     Fewer than {threshold} infections of this type; interpret the share and its
     confidence interval with caution.
+tbl-patients-exposed:
+  abbreviations_footnote: "Abbreviations: CI, confidence interval; CVC, central venous catheter; INV, invasive ventilation; NIV, non-invasive ventilation; PVC, peripheral venous catheter."
+  mean: "Mean"
+  mean_days: "Mean days per exposed patient"
+  no_data: "No exposure data available for these report settings."
+  patients_exposed: "Patients exposed (%)"
+  percent: "%"
+  tbl-cap: "Patients Exposed to Risk and Protective Factors and Their Days of Exposure"
+  total_days: "Total days"
 tbl-reconciliation-summary:
   tbl-cap: "Records the NeoIPC coordinating centre reconciled"
   reconciliations:
@@ -639,14 +784,14 @@ methods:
     curve) and summary statistics (boxplot with quartiles and pooled arithmetic
     mean).
   antibiotic_utilization: >-
-    Antibiotic utilization is reported per individual substance, grouped by ATC
-    pharmacological subgroup. The exposure density rate measures substance-days
-    per 100 patient-days. Antibiotic days are counted from the first dose to the
-    last dose of a therapy inclusive. Each substance is counted separately; a
-    patient receiving two antibiotics on the same day contributes one day to each
-    substance's tally. Because of combination therapy, the sum of individual
-    substance rates can exceed the total antibiotic exposure rate shown in the
-    risk and protective factors table.
+    Antibiotic utilization is reported per individual substance, the substances
+    grouped by their ATC 4th level. The exposure density rate measures
+    substance-days per 100 patient-days. Antibiotic days are counted from the
+    first dose to the last dose of a therapy inclusive. Each substance is
+    counted separately; a patient receiving two antibiotics on the same day
+    contributes one day to each substance's tally. Because of combination
+    therapy, the sum of individual substance rates can exceed the total
+    antibiotic exposure rate shown in the risk and protective factors table.
   incidence_density: >-
     Incidence density rates are calculated per 1,000 patient-days, allowing
     comparison between departments with different patient volumes and lengths of

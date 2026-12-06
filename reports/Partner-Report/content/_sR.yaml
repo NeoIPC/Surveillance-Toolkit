@@ -86,20 +86,32 @@ headings:
   gestational_age_distribution: Gestational Age Distribution
   presence_of_risk_and_protective_factors: Presence of Risk and Protective Factors in Your Department
 
-nosocomial_reference_comparison: >-
-  In the reference data, {infection_count} severe infections were recorded in
-  {patient_count} patients, an average of {average} infections per patient.
+# The reference comparison the nosocomial introduction adds: this sentence,
+# then the shared `nosocomial_patients_clause` of common.yaml when the
+# reference dataset carries the patients' count, then the final full stop.
+# Translators: the count {infection_count} is the severe infections recorded
+# in the reference; the _one key agrees with one.
+nosocomial_reference_infections: "In the reference data, {infection_count} severe infections were recorded"
+nosocomial_reference_infections_one: "In the reference data, {infection_count} severe infection was recorded"
 
 outlier:
 
-  # ── Existing interpretation strings ───────────────────────────
-  agent_detection_per_inf_type_all_zero: >-
-    No pathogens were detected across any infection type during the
-    surveillance period.
+  # ── Agent detection interpretation ─────────────────────────────────
   agent_detection_per_inf_type_interpretation_all_above: >-
-    Pathogen detection rates are above the reference range across
-    infection types. Higher detection rates may reflect thorough
-    microbiological workup practices.
+    Shares of infections with an infectious agent recorded are above the
+    reference range across infection types. Higher shares may reflect
+    thorough microbiological workup practices.
+  agent_detection_per_inf_type_interpretation_all_below: >-
+    Shares of infections with an infectious agent recorded are below the
+    reference range across infection types. Lower shares may reflect
+    differences in microbiological sampling practices or laboratory capacity.
+  agent_detection_per_inf_type_interpretation_some_above: >-
+    Higher shares of infections with an infectious agent recorded may reflect
+    thorough microbiological workup practices for these infection types.
+  agent_detection_per_inf_type_interpretation_some_below: >-
+    Lower shares of infections with an infectious agent recorded may reflect
+    differences in microbiological sampling practices or laboratory capacity
+    for these infection types.
   # Translators: the callouts of the engine's positive share, printed in the
   # same places as the four sentences above; the table above them gives no
   # detection rate, only the share of the tested infections.
@@ -107,26 +119,13 @@ outlier:
     Positive shares are above the reference range across infection types.
     Higher positive shares may reflect thorough microbiological workup
     practices.
-
-  # ── Agent detection interpretation ─────────────────────────────────
-  agent_detection_per_inf_type_interpretation_all_below: >-
-    Pathogen detection rates are below the reference range across
-    infection types. Lower detection rates may reflect differences in
-    microbiological sampling practices or laboratory capacity.
   agent_detection_per_inf_type_interpretation_all_below_engine: >-
     Positive shares are below the reference range across infection types.
     Lower positive shares may reflect differences in microbiological sampling
     practices or laboratory capacity.
-  agent_detection_per_inf_type_interpretation_some_above: >-
-    Higher pathogen detection rates may reflect thorough
-    microbiological workup practices for these infection types.
   agent_detection_per_inf_type_interpretation_some_above_engine: >-
     Higher positive shares may reflect thorough microbiological workup
     practices for these infection types.
-  agent_detection_per_inf_type_interpretation_some_below: >-
-    Lower pathogen detection rates may reflect differences in
-    microbiological sampling practices or laboratory capacity for
-    these infection types.
   agent_detection_per_inf_type_interpretation_some_below_engine: >-
     Lower positive shares may reflect differences in microbiological sampling
     practices or laboratory capacity for these infection types.
@@ -787,17 +786,6 @@ tbl-incidence-density-rates:
   rate_footnote: "{column}: The Incidence Density Rate for your department (infections per 1000 patient-days)."
 
 tbl-infectious-agent-detection-rate:
-  # Translators: the tail of the infectious-agent section's lead-in sentence,
-  # which follows a comma after the reported counts. `{rate}` is replaced by
-  # the number of infections with at least one infectious agent per 100
-  # infections; the unit stands in the sentence, so keep the placeholder as
-  # written.
-  lead_in: >-
-    representing an infectious agent detection rate of {rate} per 100
-    infections
-  lead_in_engine: >-
-    so the share of all infections with at least one infectious agent recorded
-    is {rate} per 100 infections
   # Translators: the introduction sentence of the testing table.
   # "@tbl-infectious-agent-detection-rate" is a cross-reference anchor Quarto
   # replaces with the table's number; keep it untranslated and exactly where

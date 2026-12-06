@@ -48,8 +48,9 @@
       installed, a test also has Pandoc read that Markdown.
     - The gt formatters of both summary tables: the dash and the note for a missing count, the font
       size and the column widths, the column groups, and the validation summary's column of
-      warnings, with the note on data built before warnings were counted apart. CI's R has no gt, so
-      this part runs only where gt is installed and is skipped elsewhere; the parts above need no gt.
+      warnings, with the note on data built before warnings were counted apart. The metadata job's R
+      carries gt, so this part runs on every push; where a local R has no gt it skips, and the parts
+      above need no gt.
 
     The report's other setup checks call neoipcr, which no CI runner installs, and are not covered here.
 
