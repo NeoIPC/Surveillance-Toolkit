@@ -1166,10 +1166,20 @@ cat(if (ok) "PASS" else "FAIL", "\n")
             # all above or all below the reference range, not of the pooled
             # "all" row, so they stay; only the zero string of that row goes.
             $sR.outlier.agent_detection_per_inf_type_all_zero | Should -BeNullOrEmpty
-            foreach ($key in 'agent_detection_per_inf_type_interpretation_all_above',
-                             'agent_detection_per_inf_type_interpretation_all_below',
-                             'agent_detection_per_inf_type_interpretation_some_above',
-                             'agent_detection_per_inf_type_interpretation_some_below') {
+            # The prefix names the whole family, the engine callouts
+            # included, so the check covers every member the layer carries.
+            $callouts = @($sR.outlier.Keys |
+                Where-Object { $_ -like 'agent_detection_per_inf_type_interpretation_*' })
+            $callouts | Should -Not -BeNullOrEmpty -Because 'the string layer carries the per-type detection callouts under their prefix'
+            foreach ($base in 'agent_detection_per_inf_type_interpretation_all_above',
+                              'agent_detection_per_inf_type_interpretation_all_below',
+                              'agent_detection_per_inf_type_interpretation_some_above',
+                              'agent_detection_per_inf_type_interpretation_some_below') {
+                # The four base names are the floor of the family: a rename
+                # out of the prefix fails here, not a silently narrower loop.
+                $callouts | Should -Contain $base -Because "the string layer keeps $base in the family"
+            }
+            foreach ($key in $callouts) {
                 # An absent key would let the wording assertion pass on $null.
                 $sR.outlier.$key | Should -Not -BeNullOrEmpty -Because "the per-type outlier keeps $key"
                 $sR.outlier.$key | Should -Not -Match 'athogen'
