@@ -803,6 +803,49 @@ test_that("the introduction list renders on a patient count it cannot format", {
                  fixed = TRUE)
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
+    # The absent patients count, the state the clause fallbacks are wired
+    # for: format_dataset_resources() gives nothing for the patients and
+    # nothing for the surveillance period built from it, so the list prints
+    # both counts as bare value lines and closes with the period line's
+    # colon — no footnote, which compares nothing on such counts. Knitting
+    # the content file wraps the chunk's output in the harness's own
+    # markup, "## " comment prefixes and, depending on the chunk hooks in
+    # effect, fence lines; the shape reader drops that markup, collapses
+    # the whitespace, and reads the adjacency of the labels and the list's
+    # close.
+    list_shape <- function(report, file) {
+      lines <- strsplit(methods_text(report, file), "\n")[[1]]
+      lines <- lines[!grepl("^```", lines)]
+      trimws(collapse_ws(gsub("^## ", "", lines)))
+    }
+    install_render_setup("Reference-Report", "none")
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    dR <<- format_dataset_resources(
+      list(), list(n_departments = 3L, n_enrollments = 50L,
+                   n_patient_days = 300L), sR)
+    out <- list_shape("Reference-Report", "_introduction-list.qmd")
+    expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
+                             " : ",
+                             term_label(sR$headerList$numberOfAdmissions, sR)),
+                 fixed = TRUE)
+    expect_true(endsWith(out, paste0(
+      term_label(sR$headerList$averageSurveillancePeriod, sR), " :")))
+    expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
+                    fixed = TRUE)
+    install_render_setup("Partner-Report", "none")
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    dR <<- list(own = format_dataset_resources(
+      list(), list(n_departments = 3L, n_enrollments = 50L,
+                   n_patient_days = 300L), sR))
+    out <- list_shape("Partner-Report", "_introduction-list.qmd")
+    expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
+                             " : ",
+                             term_label(sR$headerList$numberOfAdmissions, sR)),
+                 fixed = TRUE)
+    expect_true(endsWith(out, paste0(
+      term_label(sR$headerList$averageSurveillancePeriod, sR), " :")))
+    expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
+                    fixed = TRUE)
   })())
 })
 
