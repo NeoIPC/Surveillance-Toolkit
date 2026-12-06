@@ -1160,7 +1160,7 @@ cat(if (ok) "PASS" else "FAIL", "\n")
             $dropIndex | Should -BeLessThan $useIndex -Because 'the list names the columns where they still stand under those names when the drop applies'
         }
 
-        It 'the outlier strings carry no all metric and no "pathogen" wording' {
+        It 'the per-type detection callouts carry no all-zero string and no "pathogen" wording' {
             $sR = Get-EnglishStringLayer 'Partner-Report/content/_sR.yaml'
             # The all-same callouts speak of the four infection types lying
             # all above or all below the reference range, not of the pooled
