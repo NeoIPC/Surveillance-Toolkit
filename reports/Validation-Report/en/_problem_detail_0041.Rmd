@@ -1,0 +1,21 @@
+### The Record Cannot Say Which Operation Opened the Infected Site {#sec-problem-details-41}
+
+NeoIPC Surveillance attributes each surgical site infection by date to the most recent surgical procedure of the patient's record whose follow-up window holds the infection's date, the procedure's own date being the first day of that window: the window is 30 days, or 90 days after a procedure that recorded an implant and an infection is deep or reaches an organ or the space around one.
+The surgical site infection form names no procedure, so the attribution rests on the dates alone.
+The three messages below report infections the dates alone cannot place on one operation with confidence.
+All three are warnings: no record is removed and the figures stand as they are calculated, and each message asks the team to look at the surgical procedure forms of the record.
+
+One message reports a surgical site infection that another surgical procedure's follow-up window holds beside the window of the procedure the infection is attributed to.
+The rate counts the infection under the most recent holder alone; what the message reports is that the record cannot tell which of the operations opened the infected site, which the definition of an organ/space surgical site infection needs to know.
+
+One message reports a surgical site infection that two or more surgical procedures of the most recent date hold in their windows together.
+The rate counts the infection once, in the row of the procedures' group where they share a group and otherwise in the overall row alone; the message names one of the procedures that share the infection in the record, and which of them opened the infected site the record cannot tell.
+
+One message reports a surgical site infection that a surgical procedure form's window holds although no surgical procedure the report counts takes it: the operation the form describes stands in no procedure group, or the form carries no code at all, or it is an operation that is no surgical procedure such as a needle puncture, or a later procedure carrying no code or codes no group takes has voided the attribution, or the form records an operation on the date of the patient's death, which takes no infection.
+Because no counted procedure holds the infection against itself, it leaves the surgical site infection rate alone while every other count that holds surgical site infections keeps it.
+
+Please open the surgical procedure form the message names (see @sec-solution-15), reopen it for editing if it is complete (see @sec-solution-9), and check its date and its codes against the operation that was done, and look at the patient's other recent surgical procedure forms beside it.
+Correct a recording error where you find one; where the forms are right as recorded, the finding stands as a warning about what the record cannot tell, and you may tell the NeoIPC Surveillance support team what was done.
+If you reopened a form, complete it again after the correction (see @sec-solution-8).
+If a form does not describe a surgical procedure at all, delete it (see @sec-solution-12).
+Where you cannot find the correct code, please contact us and we will be happy to help.

@@ -1,8 +1,10 @@
 ### The Same Type of Infection Was Recorded Again Within 14 Days {#sec-problem-details-27}
 
 According to the NeoIPC Surveillance Protocol, the same type of infection is registered again for a patient only after a minimum of 14 days and a period without relevant symptoms of infection, and a new pathogen isolated in the same organ system while an infection is recorded is not a new infection.
-This message appears in the validation report when a patient has two forms of the same infection type (sepsis, necrotizing enterocolitis, pneumonia or surgical site infection) whose infection dates are fewer than 14 days apart, whether in one enrolment or in two enrolments of the patient.
-The later form is the one the message names; when both forms carry the same date, either may carry the message.
+This message appears in the validation report when a patient's infection of one type (sepsis, necrotizing enterocolitis, pneumonia, or surgical site infection) is dated fewer than 14 days after that patient's last infection of the same type that itself stands as a new infection, whether the two forms stand in one enrolment or in two enrolments of the patient.
+Only completed forms of enrolments that were not cancelled are compared, and an infection whose form carries no date is left out of the comparison.
+The later form is the one the message names; when two infections of one type carry the same date, the message names the one no microbiological test confirmed, or, where both are confirmed or both are unconfirmed, the one entered later.
+A form the message names is not treated as a new infection: the next infection of the type is measured against the same previous infection, for a form the message names opens no new interval.
 
 In most cases the later form records a continuation of the first infection or a further organism isolated during it, or one of the two infection dates was entered incorrectly.
 

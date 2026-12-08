@@ -116,10 +116,14 @@ problem_rule_label_warning: "Rule {rule} (warning):"
 # the label for a warning ("Rule {rule} (warning):").
 problems_warning_note: >-
   A problem labelled as a warning points to data that may be correct as
-  recorded, so unlike the other problems it does not make the validation
-  remove the patient record from the analyses. An enrolment that is still
-  open stays out of them until its surveillance has ended, warning or not.
-  Please check each warning all the same.
+  recorded, so the validation removes nothing because of it. The other
+  problems remove records: where a message reports an infection that the
+  analyses leave out on its own, the validation removes that infection with
+  its forms, its recorded infectious agents, and its secondary bloodstream
+  infection entries, while the patient record stays; the other messages
+  remove the patient record itself. An enrolment that is still open stays out of the
+  analyses until its surveillance has ended, warning or not. Please check
+  each warning all the same.
 # Translators:
 # The entry for the validation rules in the report's header when every rule was applied. `{count}`
 # is replaced by the number of rules, a whole number. Keep it as written.
@@ -946,18 +950,21 @@ problems:
   "49":
     # Translators:
     # `{occurredAt}` is replaced by the date of this infection and `{occurredAt_previous}` by the
-    # date of the patient's previous infection of the same type, each a date in the date format of
-    # the report's language. Keep both as written.
+    # date of the infection this one is measured against: the patient's previous infection of the
+    # same type that stands as a new infection, each a date in the date format of the report's
+    # language. `{days_between}` is replaced by the number of days between the two dates, a whole
+    # number. Keep all three as written.
     description: >-
-      The infection dated {occurredAt} is recorded fewer than 14 days after the
-      patient's previous infection of the same type, dated
-      {occurredAt_previous}.
+      The infection dated {occurredAt} is recorded {days_between} days after the
+      patient's last infection of the same type that stands as a new infection,
+      dated {occurredAt_previous}: fewer than the 14 days between two such
+      infections that the NeoIPC Surveillance Protocol requires.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: The same type of infection was recorded again fewer than 14 days after the previous one.
+    summary: The same type of infection was recorded again fewer than 14 days after the patient's last infection of the type that stood as a new one.
   "50":
     # Translators:
     # `{device_label}` is replaced by the abbreviation of a device, as translated in the strings
@@ -1323,6 +1330,65 @@ problems:
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
     summary: A surgical procedure carries a percutaneous abdominal drainage, which is no surgical procedure.
+  "70":
+    # Translators:
+    # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
+    # its ICHI code, each exactly as it was entered on the form and untranslated;
+    # `{procedure_description}` is the wording for a missing value ("not available") where none was
+    # entered. The message names one of the other procedures whose window holds the infection. Keep
+    # both as written.
+    description: >-
+      Another surgical procedure ('{procedure_description}') with its code
+      '{procedure_code}' holds this surgical site infection in its follow-up
+      window beside the one the infection is attributed to, and the record
+      cannot tell which of the operations opened the infected site.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: Another surgical procedure's window holds the surgical site infection as well, so the record cannot say which operation opened the infected site.
+  "71":
+    # Translators:
+    # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
+    # its ICHI code, each exactly as it was entered on the form and untranslated;
+    # `{procedure_description}` is the wording for a missing value ("not available") where none was
+    # entered. The message names one of the procedures of the shared date. Keep both as written.
+    description: >-
+      Two or more of the patient's surgical procedures of one date hold this
+      surgical site infection in their follow-up windows, so the surgical site
+      infection rate counts it once; one of them is the procedure
+      ('{procedure_description}') with its code '{procedure_code}', and the
+      record cannot tell which of the operations opened the infected site.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: Two or more surgical procedures of one date hold the surgical site infection together, so the rate counts it once.
+  "72":
+    # Translators:
+    # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
+    # its ICHI code, each exactly as it was entered on the form and untranslated;
+    # `{procedure_description}` is the wording for a missing value ("not available") where none was
+    # entered. The message names one of the forms whose window holds the infection. Keep both as
+    # written.
+    description: >-
+      A surgical procedure form ('{procedure_description}') with its code
+      '{procedure_code}' holds this surgical site infection in its follow-up
+      window, but no surgical procedure the report can attribute the infection
+      to takes it: the operation the form describes stands in no procedure
+      group, a later procedure the report cannot classify has voided the
+      attribution, the form describes no surgical procedure at all, or the
+      operation took place on the patient's death date, which takes no
+      infection, so the surgical site infection rate leaves the infection out
+      while every other count keeps it.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A procedure form holds the surgical site infection in its follow-up window although no surgical procedure takes it.
   "73":
     description: >-
       The patient record holds no birth weight although a gestational age is

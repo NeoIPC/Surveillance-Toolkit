@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-08 06:42+0100\n"
+"POT-Creation-Date: 2026-12-08 07:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -5074,13 +5074,13 @@ msgstr ""
 #. type: Hash Value: problems 49 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The infection dated {occurredAt} is recorded fewer than 14 days after the patient's previous infection of the same type, dated {occurredAt_previous}."
+msgid "The infection dated {occurredAt} is recorded {days_between} days after the patient's last infection of the same type that stands as a new infection, dated {occurredAt_previous}: fewer than the 14 days between two such infections that the NeoIPC Surveillance Protocol requires."
 msgstr ""
 
 #. type: Hash Value: problems 49 summary
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The same type of infection was recorded again fewer than 14 days after the previous one."
+msgid "The same type of infection was recorded again fewer than 14 days after the patient's last infection of the type that stood as a new one."
 msgstr ""
 
 #. type: Hash Value: problems 5 description
@@ -5377,6 +5377,42 @@ msgstr ""
 msgid "The enrolment or the surveillance end form is completed but a sepsis form is not."
 msgstr ""
 
+#. type: Hash Value: problems 70 description
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Another surgical procedure ('{procedure_description}') with its code '{procedure_code}' holds this surgical site infection in its follow-up window beside the one the infection is attributed to, and the record cannot tell which of the operations opened the infected site."
+msgstr ""
+
+#. type: Hash Value: problems 70 summary
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Another surgical procedure's window holds the surgical site infection as well, so the record cannot say which operation opened the infected site."
+msgstr ""
+
+#. type: Hash Value: problems 71 description
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Two or more of the patient's surgical procedures of one date hold this surgical site infection in their follow-up windows, so the surgical site infection rate counts it once; one of them is the procedure ('{procedure_description}') with its code '{procedure_code}', and the record cannot tell which of the operations opened the infected site."
+msgstr ""
+
+#. type: Hash Value: problems 71 summary
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Two or more surgical procedures of one date hold the surgical site infection together, so the rate counts it once."
+msgstr ""
+
+#. type: Hash Value: problems 72 description
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "A surgical procedure form ('{procedure_description}') with its code '{procedure_code}' holds this surgical site infection in its follow-up window, but no surgical procedure the report can attribute the infection to takes it: the operation the form describes stands in no procedure group, a later procedure the report cannot classify has voided the attribution, the form describes no surgical procedure at all, or the operation took place on the patient's death date, which takes no infection, so the surgical site infection rate leaves the infection out while every other count keeps it."
+msgstr ""
+
+#. type: Hash Value: problems 72 summary
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "A procedure form holds the surgical site infection in its follow-up window although no surgical procedure takes it."
+msgstr ""
+
 #. type: Hash Value: problems 73 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
@@ -5416,7 +5452,7 @@ msgstr ""
 #. type: Hash Value: problems_warning_note
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "A problem labelled as a warning points to data that may be correct as recorded, so unlike the other problems it does not make the validation remove the patient record from the analyses. An enrolment that is still open stays out of them until its surveillance has ended, warning or not. Please check each warning all the same."
+msgid "A problem labelled as a warning points to data that may be correct as recorded, so the validation removes nothing because of it. The other problems remove records: where a message reports an infection that the analyses leave out on its own, the validation removes that infection with its forms, its recorded infectious agents, and its secondary bloodstream infection entries, while the patient record stays; the other messages remove the patient record itself. An enrolment that is still open stays out of the analyses until its surveillance has ended, warning or not. Please check each warning all the same."
 msgstr ""
 
 #. type: Hash Value: rules_applied_all
@@ -6490,22 +6526,24 @@ msgid "The Same Type of Infection Was Recorded Again Within 14 Days {#sec-proble
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0027.Rmd:6
+#: reports/Validation-Report/en/_problem_detail_0027.Rmd:8
 #, markdown-text, no-wrap
 msgid ""
 "According to the NeoIPC Surveillance Protocol, the same type of infection is registered again for a patient only after a minimum of 14 days and a period without relevant symptoms of infection, and a new pathogen isolated in the same organ system while an infection is recorded is not a new infection.\n"
-"This message appears in the validation report when a patient has two forms of the same infection type (sepsis, necrotizing enterocolitis, pneumonia or surgical site infection) whose infection dates are fewer than 14 days apart, whether in one enrolment or in two enrolments of the patient.\n"
-"The later form is the one the message names; when both forms carry the same date, either may carry the message.\n"
+"This message appears in the validation report when a patient's infection of one type (sepsis, necrotizing enterocolitis, pneumonia, or surgical site infection) is dated fewer than 14 days after that patient's last infection of the same type that itself stands as a new infection, whether the two forms stand in one enrolment or in two enrolments of the patient.\n"
+"Only completed forms of enrolments that were not cancelled are compared, and an infection whose form carries no date is left out of the comparison.\n"
+"The later form is the one the message names; when two infections of one type carry the same date, the message names the one no microbiological test confirmed, or, where both are confirmed or both are unconfirmed, the one entered later.\n"
+"A form the message names is not treated as a new infection: the next infection of the type is measured against the same previous infection, for a form the message names opens no new interval.\n"
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0027.Rmd:8
+#: reports/Validation-Report/en/_problem_detail_0027.Rmd:10
 #, markdown-text, no-wrap
 msgid "In most cases the later form records a continuation of the first infection or a further organism isolated during it, or one of the two infection dates was entered incorrectly.\n"
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0027.Rmd:11
+#: reports/Validation-Report/en/_problem_detail_0027.Rmd:13
 #, markdown-text, no-wrap
 msgid ""
 "Please check both forms.\n"
@@ -6898,6 +6936,57 @@ msgstr ""
 #: reports/Validation-Report/en/_problem_detail_0040.Rmd:7
 #, markdown-text, no-wrap
 msgid "Please check each record against the stay it belongs to, and tell the NeoIPC Surveillance support team which department is the right one, so the record can be placed under it.\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0041.Rmd:1
+#, markdown-text, no-wrap
+msgid "The Record Cannot Say Which Operation Opened the Infected Site {#sec-problem-details-41}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0041.Rmd:7
+#, markdown-text, no-wrap
+msgid ""
+"NeoIPC Surveillance attributes each surgical site infection by date to the most recent surgical procedure of the patient's record whose follow-up window holds the infection's date, the procedure's own date being the first day of that window: the window is 30 days, or 90 days after a procedure that recorded an implant and an infection is deep or reaches an organ or the space around one.\n"
+"The surgical site infection form names no procedure, so the attribution rests on the dates alone.\n"
+"The three messages below report infections the dates alone cannot place on one operation with confidence.\n"
+"All three are warnings: no record is removed and the figures stand as they are calculated, and each message asks the team to look at the surgical procedure forms of the record.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0041.Rmd:10
+#, markdown-text, no-wrap
+msgid ""
+"One message reports a surgical site infection that another surgical procedure's follow-up window holds beside the window of the procedure the infection is attributed to.\n"
+"The rate counts the infection under the most recent holder alone; what the message reports is that the record cannot tell which of the operations opened the infected site, which the definition of an organ/space surgical site infection needs to know.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0041.Rmd:13
+#, markdown-text, no-wrap
+msgid ""
+"One message reports a surgical site infection that two or more surgical procedures of the most recent date hold in their windows together.\n"
+"The rate counts the infection once, in the row of the procedures' group where they share a group and otherwise in the overall row alone; the message names one of the procedures that share the infection in the record, and which of them opened the infected site the record cannot tell.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0041.Rmd:16
+#, markdown-text, no-wrap
+msgid ""
+"One message reports a surgical site infection that a surgical procedure form's window holds although no surgical procedure the report counts takes it: the operation the form describes stands in no procedure group, or the form carries no code at all, or it is an operation that is no surgical procedure such as a needle puncture, or a later procedure carrying no code or codes no group takes has voided the attribution, or the form records an operation on the date of the patient's death, which takes no infection.\n"
+"Because no counted procedure holds the infection against itself, it leaves the surgical site infection rate alone while every other count that holds surgical site infections keeps it.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0041.Rmd:21
+#, markdown-text, no-wrap
+msgid ""
+"Please open the surgical procedure form the message names (see @sec-solution-15), reopen it for editing if it is complete (see @sec-solution-9), and check its date and its codes against the operation that was done, and look at the patient's other recent surgical procedure forms beside it.\n"
+"Correct a recording error where you find one; where the forms are right as recorded, the finding stands as a warning about what the record cannot tell, and you may tell the NeoIPC Surveillance support team what was done.\n"
+"If you reopened a form, complete it again after the correction (see @sec-solution-8).\n"
+"If a form does not describe a surgical procedure at all, delete it (see @sec-solution-12).\n"
+"Where you cannot find the correct code, please contact us and we will be happy to help.\n"
 msgstr ""
 
 #. type: Title ###

@@ -367,6 +367,51 @@ cat(problem_text(65L, context, sR))
         Invoke-ValidationReportSnippet $body | Should -Match $expected
     }
 
+    It 'renders rule 70''s sentence, naming another procedure that holds the infection' {
+        $body = @'
+context <- tibble::tibble(procedure_description = "Revision of hip replacement", procedure_code = "ZFZ.GZ.AA")
+cat(problem_text(70L, context, sR, warning_rule_ids = 70L:72L))
+'@
+        $expected = '^\* Rule 70 \(warning\): Another surgical procedure \(''Revision of hip replacement''\) ' +
+            'with its code ''ZFZ\\\.GZ\\\.AA'' holds this surgical site infection in its follow-up window ' +
+            'beside the one the infection is attributed to, and the record cannot tell which of the ' +
+            'operations opened the infected site\. See @sec-problem-details-41\.'
+        Invoke-ValidationReportSnippet $body | Should -Match $expected
+    }
+
+    It 'renders rule 71''s sentence, naming one of the procedures of the shared date' {
+        $body = @'
+context <- tibble::tibble(procedure_description = "Laparoscopic cholecystectomy", procedure_code = "KND.JB.AA")
+cat(problem_text(71L, context, sR, warning_rule_ids = 70L:72L))
+'@
+        $expected = '^\* Rule 71 \(warning\): Two or more of the patient''s surgical procedures of one date ' +
+            'hold this surgical site infection in their follow-up windows, so the surgical site infection ' +
+            'rate counts it once; one of them is the procedure \(''Laparoscopic cholecystectomy''\) with its ' +
+            'code ''KND\\\.JB\\\.AA'', and the record cannot tell which of the operations opened the infected ' +
+            'site\. See @sec-problem-details-41\.'
+        Invoke-ValidationReportSnippet $body | Should -Match $expected
+    }
+
+    It 'renders rule 72''s sentence, and its wording for a missing description' {
+        $body = @'
+context <- tibble::tibble(procedure_description = "Percutaneous drainage of abdomen", procedure_code = "JHJ.FC.BA")
+cat(problem_text(72L, context, sR, warning_rule_ids = 70L:72L), "\n", sep = "")
+context <- tibble::tibble(procedure_description = NA_character_, procedure_code = "JHJ.FC.BA")
+cat(problem_text(72L, context, sR, warning_rule_ids = 70L:72L))
+'@
+        $entered, $missing = (Invoke-ValidationReportSnippet $body) -split "`n"
+        $expected = '^\* Rule 72 \(warning\): A surgical procedure form \(''Percutaneous drainage of abdomen''\) ' +
+            'with its code ''JHJ\\\.FC\\\.BA'' holds this surgical site infection in its follow-up window, ' +
+            'but no surgical procedure the report can attribute the infection to takes it: the operation ' +
+            'the form describes stands in no procedure group, a later procedure the report cannot ' +
+            'classify has voided the attribution, the form describes no surgical procedure at all, or ' +
+            'the operation took place on the patient''s death date, which takes no infection, so the ' +
+            'surgical site infection rate leaves the infection out while every other count keeps it\. ' +
+            'See @sec-problem-details-41\.'
+        $entered | Should -Match $expected
+        $missing | Should -Match "^\* Rule 72 \(warning\): A surgical procedure form \('not available'\) with its code"
+    }
+
     It 'summarizes the four surgical warnings for the header list' {
         $body = @'
 cat(sR$problems[["66"]]$summary, sR$problems[["67"]]$summary, sR$problems[["68"]]$summary,
@@ -412,11 +457,44 @@ cat(sR$problems[["64"]]$summary, sR$problems[["65"]]$summary, sep = "\n")
             'A patient record stands under a department none of the patient''s stays stands under.')
     }
 
+    It 'summarizes the three attribution warnings for the header list' {
+        $body = @'
+cat(sR$problems[["70"]]$summary, sR$problems[["71"]]$summary, sR$problems[["72"]]$summary, sep = "\n")
+'@
+        $summaries = (Invoke-ValidationReportSnippet $body) -split "`n"
+        $summaries[0] | Should -BeExactly (
+            'Another surgical procedure''s window holds the surgical site infection as well, so the record ' +
+            'cannot say which operation opened the infected site.')
+        $summaries[1] | Should -BeExactly (
+            'Two or more surgical procedures of one date hold the surgical site infection together, so ' +
+            'the rate counts it once.')
+        $summaries[2] | Should -BeExactly (
+            'A procedure form holds the surgical site infection in its follow-up window although no ' +
+            'surgical procedure takes it.')
+    }
+
     It 'routes the two department warnings to their problem detail' {
         $body = @'
 cat(vapply(c(64L, 65L), problem_primary_detail, integer(1)), sep = "|")
 '@
         Invoke-ValidationReportSnippet $body | Should -BeExactly '40|40'
+    }
+
+    It 'routes the three attribution warnings to their problem detail' {
+        $body = @'
+cat(vapply(70L:72L, problem_primary_detail, integer(1)), sep = "|")
+'@
+        Invoke-ValidationReportSnippet $body | Should -BeExactly '41|41|41'
+    }
+
+    It 'routes the attribution warnings to the surgical forms'' solutions' {
+        # Detail 41 sends the team to the surgery forms like detail 38: correct the record, reopen
+        # for editing, complete again, delete a form that is no procedure — the same set.
+        $body = @'
+cat(identical(problem_detail_info$usedSolutions[[which(problem_detail_info$id == 41L)]],
+              c(15L, 9L, 8L, 12L)))
+'@
+        Invoke-ValidationReportSnippet $body | Should -BeExactly 'TRUE'
     }
 
     It 'summarizes rule 54''s pair with both rules that supplant it' {
@@ -535,6 +613,77 @@ cat(all(vapply(problem_info$usedDetails[hit], function(d) 10L %in% d, logical(1)
         $detail | Should -Match (
             'tell the NeoIPC Surveillance support team which department is the right one, so the ' +
             'record can be placed under it\.')
+    }
+
+    It 'carries problem detail 41 for the attribution warnings' {
+        $detail = Get-Content -LiteralPath (
+            Join-Path $repoRoot 'reports' 'Validation-Report' 'en' '_problem_detail_0041.Rmd') -Raw
+        $detail | Should -Match (
+            '### The Record Cannot Say Which Operation Opened the Infected Site \{#sec-problem-details-41\}')
+        $detail | Should -Match (
+            'attributes each surgical site infection by date to the most recent surgical procedure of ' +
+            'the patient''s record whose follow-up window holds the infection''s date')
+        $detail | Should -Match (
+            'All three are warnings: no record is removed and the figures stand as they are calculated')
+        $detail | Should -Match (
+            'the record cannot tell which of the operations opened the infected site, which the ' +
+            'definition of an organ/space surgical site infection needs to know\.')
+        $detail | Should -Match (
+            'counts the infection once, in the row of the procedures'' group where they share a group ' +
+            'and otherwise in the overall row alone')
+        $detail | Should -Match (
+            'leaves the surgical site infection rate alone while every other count that holds surgical ' +
+            'site infections keeps it')
+        $detail | Should -Match (
+            'where the forms are right as recorded, the finding stands as a warning about what the ' +
+            'record cannot tell')
+        $detail | Should -Match (
+            'see @sec-solution-15\), reopen it for editing if it is complete \(see @sec-solution-9\)')
+        $detail | Should -Match (
+            'If you reopened a form, complete it again after the correction \(see @sec-solution-8\)\.')
+    }
+
+    It 'gives rule 49''s sentence the days between the two infections' {
+        $body = @'
+cat(sR$problems[["49"]]$description, sR$problems[["49"]]$summary, sep = "\n")
+'@
+        $description, $summary = (Invoke-ValidationReportSnippet $body) -split "`n"
+        $description | Should -Match ('\{days_between\} days after the patient''s last infection of the ' +
+            'same type that stands as a new infection, dated \{occurredAt_previous\}') -Because (
+            'the walk measures the interval to the previous infection that is itself no repeat, and ' +
+            'the report now records that interval beside both dates')
+        $description | Should -Not -Match (
+            'fewer than 14 days after the patient''s previous infection of the same type, dated ' +
+            '\{occurredAt_previous\}\.') -Because (
+            'a failing repeat is not the base the next infection is judged against, so the bare pair ' +
+            'the old sentence described is not what the rule compares')
+        $summary | Should -Match ('recorded again fewer than 14 days after the patient''s last infection ' +
+            'of the type that stood as a new one\.')
+    }
+
+    It 'writes the 14-day detail as the validation now walks the patient''s infections' {
+        $detail = Get-Content -LiteralPath (
+            Join-Path $repoRoot 'reports' 'Validation-Report' 'en' '_problem_detail_0027.Rmd') -Raw
+        $detail | Should -Match (
+            'dated fewer than 14 days after that patient''s last infection of the same type that ' +
+            'itself stands as a new infection')
+        $detail | Should -Match 'the message names the one no microbiological test confirmed' -Because (
+            'infections of one date are ordered by confirmation, and the unconfirmed one fails')
+        $detail | Should -Match 'a form the message names opens no new interval'
+        $detail | Should -Not -Match 'either may carry the message' -Because (
+            'a tie on the date is decided, not left to chance')
+    }
+
+    It 'says what the note on warnings holds now: warnings remove nothing, and not every error removes the patient' {
+        $note = Invoke-ValidationReportSnippet 'cat(sR$problems_warning_note)'
+        $note | Should -Match 'so the validation removes nothing because of it\.'
+        $note | Should -Match 'while the patient record stays; the other messages remove the patient record itself\.' -Because (
+            'the errors that report an infection the analyses leave out on its own remove that ' +
+            'infection, not the patient')
+        $note | Should -Not -Match 'unlike the other problems'
+        $note | Should -Match (
+            'An enrolment that is still open stays out of the analyses until its surveillance has ' +
+            'ended, warning or not\.')
     }
 
     It 'takes the patient days into problem detail 30' {
@@ -1101,10 +1250,10 @@ Describe 'The Validation Report''s rule sentences against the rules neoipcr defi
         # check_validation_rule_texts() is given the rule ids, so it runs without neoipcr. Each case
         # prints `ok`, or the class of the error raised and its message, on a line of its own. The ids
         # given are the ones the English string resources carry sentences for, and each case changes
-        # one side. The last three cases name rules by number whose sentences the resources must carry
+        # one side. The last four cases name rules by number whose sentences the resources must carry
         # whatever the installed neoipcr registers: the four surgical warnings, rules 66 to 69, rules
-        # 63 and 73, and the two department warnings, rules 64 and 65, so that a resources file
-        # missing one of their sentences fails here.
+        # 63 and 73, the two department warnings, rules 64 and 65, and the three attribution warnings,
+        # rules 70 to 72, so that a resources file missing one of their sentences fails here.
         $body = @'
 check <- function(sR, ids) tryCatch(
   {
@@ -1126,7 +1275,7 @@ no_same_days$problems[["54"]]$description_same_days <- NULL
 cat(check(sR, ids), check(extra, ids), check(sR, c(ids, 16L)), check(blank, ids),
     check(one_sentence, ids), check(bare_text, ids), check(no_same_days, ids),
     check(sR, union(ids, 66L:69L)), check(sR, union(ids, c(63L, 73L))),
-    check(sR, union(ids, c(64L, 65L))), sep = "\n")
+    check(sR, union(ids, c(64L, 65L))), check(sR, union(ids, 70L:72L)), sep = "\n")
 '@
         $lines = (Invoke-ReportSnippet -Report 'Validation-Report' -Body $body) -split "`n"
     }
@@ -1161,6 +1310,10 @@ cat(check(sR, ids), check(extra, ids), check(sR, c(ids, 16L)), check(blank, ids)
 
     It 'carries sentences for the two department warnings, rules 64 and 65' {
         $lines[9] | Should -BeExactly 'ok'
+    }
+
+    It 'carries sentences for the three attribution warnings, rules 70 to 72' {
+        $lines[10] | Should -BeExactly 'ok'
     }
 }
 

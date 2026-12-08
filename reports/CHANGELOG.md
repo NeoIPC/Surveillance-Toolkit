@@ -83,6 +83,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   than its stay's (rule 64), and a patient record standing under a department none of the patient's
   stays stands under (rule 65). A new problem detail explains the two together and says why the
   record, not the figures, is what these warnings ask the team to look at.
+- The Validation Report lists three attribution warnings of the surgical site infection: an infection
+  a second surgical procedure's follow-up window also holds (rule 70), one two or more procedures of
+  one date hold together (rule 71), and one a surgical procedure form's window holds although no
+  counted procedure takes it (rule 72). A new problem detail explains the attribution by date once
+  and then says what each warning asks the team to look at.
 
 ### Changed
 
@@ -93,6 +98,15 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   for the estimate the NeoIPC Surveillance Protocol allows the treating physician where that weight
   is unknown; the first weight taken in the department can be a later one, which the Protocol's
   definition of the birth weight excludes.
+- The Validation Report's message of rule 49 now gives the days between the infection and the one it
+  is measured against, the patient's last infection of the same type that itself stands as a new
+  infection, and the detail on the 14-day rule walks the validation's own steps: on one date the
+  infection no microbiological test confirmed is the one reported, and a reported form opens no new
+  interval.
+- The Validation Report's note on warnings no longer says that warnings alone keep the patient record
+  out of removal. It says what holds: warnings remove nothing, the messages that report an infection
+  the analyses leave out on its own remove that infection while the patient record stays, and the
+  other messages remove the patient record.
 - The Partner Certificate reads its certified period from the department's stays: the two
   year values now join the events by the stay's department (`enrollment_department_key`)
   instead of the plain `department_key` neoipcr retired from the events table. The certificate
