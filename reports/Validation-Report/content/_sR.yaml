@@ -118,13 +118,13 @@ problems_warning_note: >-
   A problem labelled as a warning points to data that may be correct as
   recorded, so the validation removes nothing because of it. The other
   problems remove records: where a message reports an infection that the
-  analyses leave out on its own, the messages of rules 19, 29, 30, 33, 34,
-  37, 38, and 49, the validation removes that infection with its forms, its
-  recorded infectious agents, and its secondary bloodstream infection
-  entries, while the patient record stays; the other messages remove the
-  patient record itself. An enrolment that is still open stays out of the
-  analyses until its surveillance has ended, warning or not. Please check
-  each warning all the same.
+  analyses leave out on its own (rules 19, 29, 30, 33, 34, 37, 38, and 49),
+  the validation removes that infection with its forms, its recorded
+  infectious agents, and its secondary bloodstream infection entries, while
+  the patient record stays; the other messages remove the patient record
+  itself. An enrolment that is still open stays out of the analyses until
+  its surveillance has ended, warning or not. Please check each warning
+  all the same.
 # Translators:
 # The entry for the validation rules in the report's header when every rule was applied. `{count}`
 # is replaced by the number of rules, a whole number. Keep it as written.
@@ -957,17 +957,17 @@ problems:
     # number from 0 to 13; it is 0 when the two infections carry the same date. Keep all three as
     # written.
     description: >-
-      The infection dated {occurredAt} is recorded after the patient's last
-      infection of the same type that stands as a new infection, dated
-      {occurredAt_previous} ({days_between} days): fewer than the 14 days
-      between two such infections that the NeoIPC Surveillance Protocol
-      requires.
+      Between the infection dated {occurredAt} and the patient's last infection
+      of the same type that stands as a new infection, dated
+      {occurredAt_previous}, lie fewer than the 14 days the NeoIPC Surveillance
+      Protocol requires between two such infections (days between them:
+      {days_between}).
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: The same type of infection was recorded again fewer than 14 days after the patient's last infection of the type that stood as a new one.
+    summary: The same type of infection was recorded again fewer than 14 days from the patient's last infection of the type that stood as a new one.
   "50":
     # Translators:
     # `{device_label}` is replaced by the abbreviation of a device, as translated in the strings
@@ -1380,13 +1380,13 @@ problems:
       A surgical procedure form ('{procedure_description}') with its code
       '{procedure_code}' holds this surgical site infection in its follow-up
       window, but no surgical procedure the report can attribute the infection
-      to takes it: no procedure group places the operation the form describes,
+      to takes it: no procedure group places the operation the form describes;
       a recorded revision closed the window of the operation the form
-      describes before the infection's date, a procedure of the same date as
-      the one the infection is attributed to, or later, that no procedure
-      group places has voided the attribution, the form describes no surgical
-      procedure at all, or the operation took place on the patient's death
-      date, which takes only the infection recorded as present at that
+      describes before the infection's date; a procedure that no procedure
+      group places, dated on or after the most recent procedure whose window
+      holds the infection, has voided the attribution; the form describes no
+      surgical procedure at all; or the operation took place on the patient's
+      death date, which takes only the infection recorded as present at that
       surgery, so the surgical site infection rate leaves the infection out
       while every other count keeps it.
     # Translators:

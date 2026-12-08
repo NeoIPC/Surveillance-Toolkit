@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-08 10:33+0100\n"
+"POT-Creation-Date: 2026-12-08 13:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -5074,13 +5074,13 @@ msgstr ""
 #. type: Hash Value: problems 49 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The infection dated {occurredAt} is recorded after the patient's last infection of the same type that stands as a new infection, dated {occurredAt_previous} ({days_between} days): fewer than the 14 days between two such infections that the NeoIPC Surveillance Protocol requires."
+msgid "Between the infection dated {occurredAt} and the patient's last infection of the same type that stands as a new infection, dated {occurredAt_previous}, lie fewer than the 14 days the NeoIPC Surveillance Protocol requires between two such infections (days between them: {days_between})."
 msgstr ""
 
 #. type: Hash Value: problems 49 summary
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The same type of infection was recorded again fewer than 14 days after the patient's last infection of the type that stood as a new one."
+msgid "The same type of infection was recorded again fewer than 14 days from the patient's last infection of the type that stood as a new one."
 msgstr ""
 
 #. type: Hash Value: problems 5 description
@@ -5404,7 +5404,7 @@ msgstr ""
 #. type: Hash Value: problems 72 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "A surgical procedure form ('{procedure_description}') with its code '{procedure_code}' holds this surgical site infection in its follow-up window, but no surgical procedure the report can attribute the infection to takes it: no procedure group places the operation the form describes, a recorded revision closed the window of the operation the form describes before the infection's date, a procedure of the same date as the one the infection is attributed to, or later, that no procedure group places has voided the attribution, the form describes no surgical procedure at all, or the operation took place on the patient's death date, which takes only the infection recorded as present at that surgery, so the surgical site infection rate leaves the infection out while every other count keeps it."
+msgid "A surgical procedure form ('{procedure_description}') with its code '{procedure_code}' holds this surgical site infection in its follow-up window, but no surgical procedure the report can attribute the infection to takes it: no procedure group places the operation the form describes; a recorded revision closed the window of the operation the form describes before the infection's date; a procedure that no procedure group places, dated on or after the most recent procedure whose window holds the infection, has voided the attribution; the form describes no surgical procedure at all; or the operation took place on the patient's death date, which takes only the infection recorded as present at that surgery, so the surgical site infection rate leaves the infection out while every other count keeps it."
 msgstr ""
 
 #. type: Hash Value: problems 72 summary
@@ -5452,7 +5452,7 @@ msgstr ""
 #. type: Hash Value: problems_warning_note
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "A problem labelled as a warning points to data that may be correct as recorded, so the validation removes nothing because of it. The other problems remove records: where a message reports an infection that the analyses leave out on its own, the messages of rules 19, 29, 30, 33, 34, 37, 38, and 49, the validation removes that infection with its forms, its recorded infectious agents, and its secondary bloodstream infection entries, while the patient record stays; the other messages remove the patient record itself. An enrolment that is still open stays out of the analyses until its surveillance has ended, warning or not. Please check each warning all the same."
+msgid "A problem labelled as a warning points to data that may be correct as recorded, so the validation removes nothing because of it. The other problems remove records: where a message reports an infection that the analyses leave out on its own (rules 19, 29, 30, 33, 34, 37, 38, and 49), the validation removes that infection with its forms, its recorded infectious agents, and its secondary bloodstream infection entries, while the patient record stays; the other messages remove the patient record itself. An enrolment that is still open stays out of the analyses until its surveillance has ended, warning or not. Please check each warning all the same."
 msgstr ""
 
 #. type: Hash Value: rules_applied_all
@@ -6960,7 +6960,7 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "Rule 70 reports a surgical site infection that another surgical procedure's follow-up window holds beside the window of the procedure the infection is attributed to.\n"
-"The rate counts the infection under the most recent procedure whose window holds it alone; what the message reports is that the record cannot tell which of the operations opened the infected site, which the definition of an organ/space surgical site infection needs to know.\n"
+"The rate counts the infection only under the most recent procedure whose window holds it; what the message reports is that the record cannot tell which of the operations opened the infected site, which the definition of an organ/space surgical site infection needs to know.\n"
 msgstr ""
 
 #. type: Plain text
@@ -6975,7 +6975,7 @@ msgstr ""
 #: reports/Validation-Report/en/_problem_detail_0041.Rmd:17
 #, markdown-text, no-wrap
 msgid ""
-"Rule 72 reports a surgical site infection that a surgical procedure form's window holds although no surgical procedure the report counts takes it: no procedure group places the operation the form describes, a recorded revision closed the window of the operation the form describes before the infection's date, a procedure of the same date as the one the infection is attributed to, or later, that no procedure group places has voided the attribution, the form describes no surgical procedure at all, or the operation took place on the patient's death date, which takes only the infection recorded as present at that surgery.\n"
+"Rule 72 reports a surgical site infection that a surgical procedure form's window holds although no surgical procedure the report counts takes it: no procedure group places the operation the form describes; a recorded revision closed the window of the operation the form describes before the infection's date; a procedure that no procedure group places, dated on or after the most recent procedure whose window holds the infection, has voided the attribution; the form describes no surgical procedure at all; or the operation took place on the patient's death date, which takes only the infection recorded as present at that surgery.\n"
 "Because no counted procedure holds the infection against itself, it leaves the surgical site infection rate alone while every other count that holds surgical site infections keeps it.\n"
 msgstr ""
 

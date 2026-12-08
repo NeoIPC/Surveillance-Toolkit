@@ -405,10 +405,10 @@ cat(problem_text(72L, context, sR, warning_rule_ids = 70L:72L))
         $expected = '^\* Rule 72 \(warning\): A surgical procedure form \(''Percutaneous drainage of abdomen''\) ' +
             'with its code ''JHJ\\\.FC\\\.BA'' holds this surgical site infection in its follow-up window, ' +
             'but no surgical procedure the report can attribute the infection to takes it: no procedure ' +
-            'group places the operation the form describes, a recorded revision closed the window of the ' +
-            'operation the form describes before the infection''s date, a procedure of the same date as ' +
-            'the one the infection is attributed to, or later, that no procedure group places has voided ' +
-            'the attribution, the form describes no surgical procedure at all, ' +
+            'group places the operation the form describes; a recorded revision closed the window of the ' +
+            'operation the form describes before the infection''s date; a procedure that no procedure ' +
+            'group places, dated on or after the most recent procedure whose window holds the infection, ' +
+            'has voided the attribution; the form describes no surgical procedure at all; ' +
             'or the operation took place on the patient''s death date, which takes only the infection ' +
             'recorded as present at that surgery, so the surgical site infection rate leaves the ' +
             'infection out while every other count keeps it\. See @sec-problem-details-41\.'
@@ -650,6 +650,16 @@ cat(all(vapply(problem_info$usedDetails[hit], function(d) 10L %in% d, logical(1)
             'Rule 70 reports a surgical site infection') -Because (
             'a reader who arrives from "Rule 70 (warning)" must find the paragraph that explains it')
         $detail | Should -Match (
+            'Rule 71 reports a surgical site infection') -Because (
+            'every rule''s paragraph opens with its number, not only two of the three')
+        $detail | Should -Match (
+            'The rate counts the infection only under the most recent procedure whose window holds it') -Because (
+            'rule 70 reports one window holding the infection beside another, so the rate''s single ' +
+            'placement must not read as the only window holding it')
+        $detail | Should -Not -Match 'window holds it alone' -Because (
+            '"holds it alone" describes a window no other window shares, which rule 70 reports the ' +
+            'opposite of')
+        $detail | Should -Match (
             'the record cannot tell which of the operations opened the infected site, which the ' +
             'definition of an organ/space surgical site infection needs to know\.')
         $detail | Should -Match (
@@ -657,6 +667,15 @@ cat(all(vapply(problem_info$usedDetails[hit], function(d) 10L %in% d, logical(1)
             'and otherwise in the overall row alone')
         $detail | Should -Match (
             'Rule 72 reports a surgical site infection')
+        $detail | Should -Match (
+            'a procedure that no procedure group places, dated on or after the most recent procedure ' +
+            'whose window holds the infection, has voided the attribution') -Because (
+            'the voiding procedure''s date stands against the most recent procedure whose window holds ' +
+            'the infection, which is what the message''s own terms name it by')
+        $detail | Should -Match (
+            'the form describes; a recorded revision closed') -Because (
+            'items that carry commas of their own are separated by semicolons, which the AMA Manual ' +
+            'requires where a series is not simple')
         $detail | Should -Match (
             'which takes only the infection recorded as present at that surgery') -Because (
             'a procedure on the death date does take one infection, and it leaves the rate alone ' +
@@ -682,17 +701,39 @@ cat(all(vapply(problem_info$usedDetails[hit], function(d) 10L %in% d, logical(1)
 cat(sR$problems[["49"]]$description, sR$problems[["49"]]$summary, sep = "\n")
 '@
         $description, $summary = (Invoke-ValidationReportSnippet $body) -split "`n"
-        $description | Should -Match ('recorded after the patient''s last infection of the same type ' +
-            'that stands as a new infection, dated \{occurredAt_previous\} \(\{days_between\} days\)') -Because (
+        $description | Should -Match ('Between the infection dated \{occurredAt\} and the patient''s ' +
+            'last infection of the same type that stands as a new infection, dated ' +
+            '\{occurredAt_previous\}, lie fewer than the 14 days the NeoIPC Surveillance Protocol ' +
+            'requires between two such infections \(days between them: \{days_between\}\)\.') -Because (
             'the walk measures the interval to the previous infection that is itself no repeat, and ' +
             'the count in parentheses reads whatever it is, one day or none')
-        $description | Should -Not -Match (
-            'fewer than 14 days after the patient''s previous infection of the same type, dated ' +
-            '\{occurredAt_previous\}\.') -Because (
-            'a failing repeat is not the base the next infection is judged against, so the bare pair ' +
-            'the old sentence described is not what the rule compares')
-        $summary | Should -Match ('recorded again fewer than 14 days after the patient''s last infection ' +
-            'of the type that stood as a new one\.')
+        $description | Should -Not -Match '\{days_between\} days\)' -Because (
+            'the noun beside the number inside the parentheses prints as "1 days", where the ' +
+            'antibiotic rules set the bare count inside and the noun outside')
+        $description | Should -Not -Match 'is recorded after' -Because (
+            'two infections of one date carry no after, and the rule reports the unconfirmed one of ' +
+            'them, or the later-created of two alike')
+        $summary | Should -Match ('recorded again fewer than 14 days from the patient''s last infection ' +
+            'of the type that stood as a new one\.') -Because (
+            'two infections of one date leave no after in the summary either, which shows beside ' +
+            'the rule''s checkbox on its own')
+        $body = @'
+context <- tibble::tibble(occurredAt = as.Date("2024-01-16"),
+                          occurredAt_previous = as.Date("2024-01-15"), days_between = 1L)
+cat(problem_text(49L, context, sR), "\n", sep = "")
+context <- tibble::tibble(occurredAt = as.Date("2024-01-16"),
+                          occurredAt_previous = as.Date("2024-01-16"), days_between = 0L)
+cat(problem_text(49L, context, sR))
+'@
+        $oneDay, $noDay = (Invoke-ValidationReportSnippet $body) -split "`n"
+        $oneDay | Should -Match ('^\* Rule 49: Between the infection dated .+ and the patient''s last ' +
+            'infection of the same type that stands as a new infection, dated .+, lie fewer than the ' +
+            '14 days the NeoIPC Surveillance Protocol requires between two such infections ' +
+            '\(days between them: 1\)\. See @sec-problem-details-27\.') -Because (
+            'a one-day interval reads as one day, not as "1 days"')
+        $noDay | Should -Match '\* Rule 49: .+\(days between them: 0\)\. See @sec-problem-details-27\.' -Because (
+            'two infections of one date give the count 0, and the sentence says neither stands after ' +
+            'the other')
     }
 
     It 'writes the 14-day detail as the validation now walks the patient''s infections' {
@@ -721,9 +762,11 @@ cat(sR$problems[["49"]]$description, sR$problems[["49"]]$summary, sep = "\n")
         $note = Invoke-ValidationReportSnippet 'cat(sR$problems_warning_note)'
         $note | Should -Match 'so the validation removes nothing because of it\.'
         $note | Should -Match (
-            'the messages of rules 19, 29, 30, 33, 34, 37, 38, and 49') -Because (
-            'the labels beside the note print rule numbers, so the note can name which messages remove ' +
-            'only the infection')
+            'on its own \(rules 19, 29, 30, 33, 34, 37, 38, and 49\), the validation') -Because (
+            'the labels beside the note print rule numbers, and the rules belong in parentheses, as ' +
+            'an appositive would read as the subject of the clause that follows')
+        $note | Should -Not -Match 'on its own, the messages of rules' -Because (
+            'the bare appositive reads as the subject of "the validation removes"')
         $note | Should -Match 'while the patient record stays; the other messages remove the patient record itself\.' -Because (
             'the errors that report an infection the analyses leave out on its own remove that ' +
             'infection, not the patient')
