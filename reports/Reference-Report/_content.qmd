@@ -178,7 +178,7 @@ if (show_section_nosocomial)
 
 ```{r}
 #| output: asis
-.show(params$includeIntroductionTexts && show_section_nosocomial)
+.show(show_nosocomial_opening)
 ```
 
 ```{r}
@@ -256,7 +256,7 @@ if (show_section_infectious)
 
 ```{r}
 #| output: asis
-.show(params$includeIntroductionTexts && show_section_infectious)
+.show(show_infectious_opening)
 ```
 
 ```{r}
@@ -370,6 +370,8 @@ include_localised("_risk_and_protective_factors.Rmd")
 ```
 
 {{< include tables/_tbl-risk-density-rates.qmd >}}
+
+{{< include tables/_tbl-patients-exposed.qmd >}}
 
 {{< pagebreak >}}
 

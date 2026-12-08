@@ -835,8 +835,7 @@ outlier_groupings <- list(
   ),
   infectious_agent_detection_rate_per_inf_type_table = list(
     agent_detection_per_inf_type = list(
-      metrics = c("all", "bsi", "hap", "nec", "ssi"),
-      total_metric = "all",
+      metrics = c("bsi", "hap", "nec", "ssi"),
       template_prefix = "agent_detection_per_inf_type",
       interpret = interpret_agent_detection_per_inf_type
     )
@@ -1038,6 +1037,21 @@ group_outliers <- function(state_map, table_name = NULL, sR = NULL,
           grouped$ungrouped$above_q3, group_metrics)
       }
     }
+  }
+
+  # A dataset stored before neoipcr's classification engine arrived carries
+  # the pooled share over all types as an "all" row of the per-infection-type
+  # table. No group claims it — the text quotes the types alone — so the
+  # grouping must drop it itself, or the generic fallback calls it out under
+  # its internal name.
+  # NEOIPC-PERMANENT(dataset-format): never drop this block. A stored dataset
+  # outlives every release, and this report renders a dataset saved before
+  # the engine arrived no matter how far compatibility moves on.
+  if (identical(table_name, "infectious_agent_detection_rate_per_inf_type_table")) {
+    grouped$ungrouped$below_q1 <- remove_case_insensitive(
+      grouped$ungrouped$below_q1, "all")
+    grouped$ungrouped$above_q3 <- remove_case_insensitive(
+      grouped$ungrouped$above_q3, "all")
   }
 
   return(grouped)
@@ -1302,6 +1316,10 @@ if(is.null(localeObj$territory)){
 options(`gt.locale` = locale_gt)
 
 sR <- get_string_resources(localeObj)
+
+# The prose takes the decimal mark gt prints for this very locale, read once
+# here where the locale is built.
+sR$decimal_mark <- table_decimal_mark(locale_gt)
 
 # The reconciliation table labels each reconciliation neoipcr applies; a
 # reconciliation without a label is shown by its number, and the log says so.
@@ -1779,6 +1797,10 @@ extract_counts <- function(bm, suffix) {
     n_patients = pull_col(bm$n_patients, "total"),
     n_enrollments = pull_col(bm$n_enrollments, "total"),
     n_patient_days = pull_col(bm$n_patient_days, "total"),
+    # NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
+    # stored dataset outlives every release, and its opening gets no clause.
+    n_patients_with_severe_infection = pull_col(
+      bm$n_patients_with_severe_infection, "n"),
     n_severe_infections = pull_filtered(
       bm$incidence_density_rate_table, "inf", "si", "n"),
     # The engine's Total row is keyed by its identity, not its printed label.
@@ -1818,11 +1840,15 @@ extract_counts <- function(bm, suffix) {
       pull_filtered(
         bm$infectious_agent_detection_rate_per_inf_type_table,
         "inf", "all", "n")
-    },
-    n_infections_overall = pull_filtered(
-      bm$n_infections, "inf_type", "overall", "total")
+    }
   )
 }
+
+# The raw counts behind both figures: the formatted fields carry digit-group
+# separators, so a sentence that agrees with a count reads the raw value.
+own_counts <- extract_counts(benchmark_data, "_own")
+ref_counts <- if ("ref" %in% benchmark_data$dataset_names)
+  extract_counts(benchmark_data, "_ref") else NULL
 
 dR <- list(
   own = c(
@@ -1830,36 +1856,234 @@ dR <- list(
       lubridate::now("UTC"), format = "%x %X", tz = "UTC", usetz = TRUE)),
     format_dataset_resources(
       benchmark_data$metadata$own,
-      extract_counts(benchmark_data, "_own"), sR)
+      own_counts, sR)
   ),
-  ref = if ("ref" %in% benchmark_data$dataset_names) {
+  ref = if (!is.null(ref_counts)) {
     c(
       list(creationTimestamp = format(
         benchmark_data$metadata$ref$calculated,
         format = "%x %X", tz = "UTC", usetz = TRUE)),
       format_dataset_resources(
         benchmark_data$metadata$ref,
-        extract_counts(benchmark_data, "_ref"), sR)
+        ref_counts, sR)
     )
   } else {
     NULL
   }
 )
 
-# The reference data's severe-infection figures, a sentence the nosocomial
-# infections introduction adds when the report carries reference data. A
-# reference dataset that carries no incidence-density table, or no count in it,
-# has no figure to give, and the sentence is left out: interpolate_translation()
-# refuses a value that is not there.
-reference_severe_infections <- dR$ref[c("numberOfSevereInfections", "numberOfPatients",
-                                        "averageSevereInfectionsPerPatient")]
-nosocomial_reference_comparison <- if (!is.null(dR$ref) &&
-                                       all(lengths(reference_severe_infections) == 1L))
-  paste0(" ", interpolate_translation(
-    sR$nosocomial_reference_comparison,
-    infection_count = dR$ref$numberOfSevereInfections,
-    patient_count = dR$ref$numberOfPatients,
-    average = dR$ref$averageSevereInfectionsPerPatient)) else ""
+# The per-infection-type infectious-agent figures the section text gives: a
+# pooled share would follow the department's mix of infection types rather
+# than what it tests, so the text gives the shares per type from the
+# per-infection-type table, which counts the tested infections of each type
+# beside its infections with an agent; the table has no NEC row. A type
+# missing from the table is absent from the result, and its clause too; a
+# type the table carries with a count that is not a single number keeps the
+# clause block from printing, and the block then stands in place of its
+# clauses with its own sentence of the missing per-type figures, provided
+# the opening itself prints — the picks hand on the raw column, malformed or
+# not, so the rule can reach it.
+agent_type_raw_fields <- function(suffix) {
+  detection <- benchmark_data$infectious_agent_detection_rate_per_inf_type_table
+  pick <- function(tbl, col, key_col, type) {
+    col_name <- paste0(col, suffix)
+    if (is.null(tbl) || !col_name %in% names(tbl)) return(NULL)
+    tbl[[col_name]][tbl[[key_col]] == type]
+  }
+  types <- c("bsi", "hap", "ssi")
+  type_list <- function(col) {
+    stats::setNames(lapply(types, \(t) pick(detection, col, "inf", t)), types)
+  }
+  list(with_agent = type_list("n"), tested = type_list("tested"),
+       totals = type_list("total"))
+}
+
+# The count contract the department's figures stand in: only a dataset
+# calculated by neoipcr 0.0.0.9009 or later rules out an agents count below
+# the infections those agents stand in, and only its opening is held to
+# that. NEOIPC-PERMANENT(dataset-format): see the marker in
+# common/helpers.R.
+agents_invariant_holds <- dataset_agents_invariant_holds(benchmark_data$metadata$own)
+
+# Whether the validation pass recorded any finding in the department's own
+# dataset: an opening that leaves its figures out adds the hint pointing at
+# the Validation Report only where that report could name the records behind
+# the disagreement to a reader who can correct them — a partner can build it
+# over their own departments only. A dataset rendered without a validation
+# pass, or stored before the slot existed, gets the bare note. The
+# comparison with the reference dataset never rides the hint: its summary
+# covers the whole network.
+# NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R.
+opening_flags_records_own <- validation_summary_has_findings(
+  benchmark_data$validationSummary$own)
+
+# The severe-infections core of the nosocomial section's opening and the
+# infectious-agent opening, each selected in reports/common/helpers.R to
+# agree with the counts it gives, one reading in the singular. Each opening
+# is shown only where the section shows it, the report asks for the
+# introduction texts, and the dataset carries its counts: a dataset
+# calculated before neoipcr added the infectious-agent columns, or one whose
+# tables carry no row for the count, yields no value, and its report keeps
+# rendering with that introduction left out. Where the introduction is
+# shown, a standing count that is not a single number, or a pair of counts
+# the dataset's own contract says cannot differ yet do, makes the opening
+# leave its figures out and say so — the note, with the hint where the
+# dataset's validation summary records a finding. The report never stops on
+# a count its data can produce. The content file prints each section's
+# introduction block — the opening and the sentences standing with it —
+# under the flag.
+# NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
+# stored dataset outlives every release and keeps its openings where its
+# counts reach them.
+show_nosocomial_opening <- params$includeIntroductionTexts &&
+  show_section_nosocomial && length(own_counts$n_severe_infections) >= 1L
+show_infectious_opening <- params$includeIntroductionTexts &&
+  show_section_infectious && length(own_counts$n_infectious_agents) >= 1L &&
+  length(own_counts$n_infections_with_agent) >= 1L
+
+# The count the opening's severe sentence gives decides like every opening
+# count. The patients' counts belong to the clause the opening adds after
+# it, which ends at the infections wherever its own figures are absent or
+# unprintable — they never take the severe figures down with them.
+nosocomial_opening_printable <-
+  opening_count_printable(own_counts$n_severe_infections)
+nosocomial_severe_infections_clause <- if (!show_nosocomial_opening) "" else
+  if (nosocomial_opening_printable)
+    severe_infections_clause(
+      own_counts$n_severe_infections, dR$own$numberOfSevereInfections, sR) else
+    opening_omitted(sR, opening_flags_records_own, "clause")
+# The contract's test stands with the infectious opening: an agents count
+# below the infections standing under it contradicts the dataset's own
+# contract, and the opening then leaves its figures out with the note.
+infectious_opening_printable <-
+  opening_count_printable(own_counts$n_infectious_agents) &&
+  opening_count_printable(own_counts$n_infections_with_agent) &&
+  !(agents_invariant_holds && own_counts$n_infectious_agents <
+    own_counts$n_infections_with_agent)
+infectious_agents_recorded <- if (!show_infectious_opening) "" else
+  if (infectious_opening_printable)
+    infectious_agents_opening(
+      own_counts$n_infectious_agents, own_counts$n_infections_with_agent,
+      dR$own$numberOfInfectiousAgents, dR$own$numberOfInfectionsWithAgent,
+      sR) else
+    opening_omitted(sR, opening_flags_records_own, "opening")
+
+# The per-infection-type figures and their clauses print where the section's
+# opening prints, and fall back with it: a render that keeps the opening out
+# never reads the per-infection-type table's counts, and neither does a
+# render whose opening left its own figures out — the note standing there
+# already says the section's figures are missing, and a second one in the
+# same lead-in sentence would only repeat it. Where the opening prints and a
+# standing count of the table is not one number, the per-type figures' own
+# sentence stands in place of the whole clause block, the hint riding where
+# the department's validation summary records a finding.
+infectious_opening_type_counts <- if (show_infectious_opening)
+  agent_type_raw_fields("_own") else NULL
+infectious_opening_types_printable <- !is.null(infectious_opening_type_counts) &&
+  agent_type_fields_printable(infectious_opening_type_counts$with_agent,
+                              infectious_opening_type_counts$tested,
+                              infectious_opening_type_counts$totals)
+infectious_opening_types <- if (isTRUE(infectious_opening_types_printable))
+  format_agent_type_fields(infectious_opening_type_counts$with_agent,
+                           infectious_opening_type_counts$tested,
+                           infectious_opening_type_counts$totals, sR) else NULL
+infectious_opening_clauses <- if (!show_infectious_opening ||
+                                    !infectious_opening_printable) "" else
+  if (infectious_opening_types_printable)
+    agent_type_clauses(infectious_opening_types, sR) else
+    opening_omitted(sR, opening_flags_records_own, "types")
+dR$own <- c(dR$own, list(agentTypes = infectious_opening_types,
+                         agentTypeClauses = infectious_opening_clauses))
+
+# The clause the section's opening adds after the severe infections: the
+# patients with at least one among the department's patients, where the
+# opening prints and both counts the clause itself gives are print-ready. A
+# slot the dataset lacks and a count that is not one number end the clause
+# at the infections; the printed figures are formatted from these same raw
+# counts, so they stand or fall with them, and the severe figures the
+# opening gives stand regardless.
+# NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
+# stored dataset outlives every release and gets no clause.
+# The clause agrees with the patients it counts: one patient reads
+# "1 of 1 patient", English taking the plural at zero and at two or more.
+nosocomial_patients_clause <- if (!show_nosocomial_opening ||
+    !nosocomial_opening_printable ||
+    length(own_counts$n_patients_with_severe_infection) == 0L ||
+    length(own_counts$n_patients) == 0L ||
+    !opening_count_printable(own_counts$n_patients_with_severe_infection) ||
+    !opening_count_printable(own_counts$n_patients)) {
+  ""
+} else {
+  if (is_count_one(own_counts$n_patients)) {
+    interpolate_translation(
+      sR$nosocomial_patients_clause_one,
+      infected_count = dR$own$numberOfPatientsWithSevereInfection,
+      patient_count = dR$own$numberOfPatients)
+  } else {
+    interpolate_translation(
+      sR$nosocomial_patients_clause,
+      infected_count = dR$own$numberOfPatientsWithSevereInfection,
+      patient_count = dR$own$numberOfPatients)
+  }
+}
+
+# The reference data's severe-infection figure, a sentence the nosocomial
+# infections introduction adds when the report carries reference data. The
+# figure needs only the infection count: a reference dataset stored before the
+# patients slot carries it, and the comparison then ends at the recorded
+# infections, as the department's own opening does where the department's own
+# dataset lacks the count.
+# The counts the sentence gives follow the rule of every opening count: the
+# severe count decides, raw, whether the sentence prints its figure or
+# states the omission in its place; the patients' counts belong to the
+# clause inside it, and an absent or unprintable one ends the sentence at
+# the infections, as the department's own opening does. The note stands
+# bare: a partner can build a Validation Report over their own departments
+# only, so no validation finding rides the hint onto the comparison. The
+# sentence stands inside the nosocomial introduction block, which prints
+# only where that block prints.
+# NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
+# stored reference dataset predating the patients slot gets the sentence
+# without the patients clause.
+reference_comparison_printable <-
+  opening_count_printable(ref_counts$n_severe_infections)
+nosocomial_reference_comparison <- if (show_nosocomial_opening &&
+                                       !is.null(ref_counts) &&
+                                       length(ref_counts$n_severe_infections) > 0L &&
+                                       !is.null(dR$ref$numberOfSevereInfections)) {
+  if (!reference_comparison_printable) {
+    paste0(" ", opening_omitted(sR, FALSE, "sentence"))
+  } else {
+    ref_patients_clause <- if (length(ref_counts$n_patients_with_severe_infection) == 0L ||
+                               length(ref_counts$n_patients) == 0L ||
+                               !opening_count_printable(ref_counts$n_patients_with_severe_infection) ||
+                               !opening_count_printable(ref_counts$n_patients)) {
+      ""
+    } else {
+      if (is_count_one(ref_counts$n_patients)) {
+        interpolate_translation(
+          sR$nosocomial_patients_clause_one,
+          infected_count = dR$ref$numberOfPatientsWithSevereInfection,
+          patient_count = dR$ref$numberOfPatients)
+      } else {
+        interpolate_translation(
+          sR$nosocomial_patients_clause,
+          infected_count = dR$ref$numberOfPatientsWithSevereInfection,
+          patient_count = dR$ref$numberOfPatients)
+      }
+    }
+    reference_infections <- if (is_count_one(ref_counts$n_severe_infections)) {
+      interpolate_translation(
+        sR$nosocomial_reference_infections_one,
+        infection_count = dR$ref$numberOfSevereInfections)
+    } else {
+      interpolate_translation(
+        sR$nosocomial_reference_infections,
+        infection_count = dR$ref$numberOfSevereInfections)
+    }
+    paste0(" ", reference_infections, ref_patients_clause, ".")
+  }
+} else ""
 
 # Detect metadata differences for highlighting
 metadata_diff <- if (!is.null(dR$ref)) {

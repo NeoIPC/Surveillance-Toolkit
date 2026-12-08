@@ -2,6 +2,11 @@
 #| echo: false
 #| output: asis
 
+# A count the dataset resources could not print stands in the list as it
+# is, the surveillance period included, which keeps its "days" wording only
+# where it has a value to word; the admissions footnote compares nothing on
+# such a count: it needs both counts at one printable value each, and an
+# unprintable one takes the comparison, not the render, down.
 cat(sep = "\n", c(
   term_label(sR$headerList$numberOfDepartments, sR),
   "",
@@ -14,7 +19,9 @@ cat(sep = "\n", c(
   term_label(sR$headerList$numberOfAdmissions, sR),
   "",
   paste0(":   ", dR$numberOfAdmissions,
-    if (dR$numberOfAdmissions != dR$numberOfPatients)
+    if (opening_count_printable(dR$numberOfAdmissions) &&
+        opening_count_printable(dR$numberOfPatients) &&
+        dR$numberOfAdmissions != dR$numberOfPatients)
       paste0("^[", sR$headerList$admissionsExceedRecordsNote, "]")
     else ""),
   "",
@@ -24,7 +31,10 @@ cat(sep = "\n", c(
   "",
   term_label(sR$headerList$averageSurveillancePeriod, sR),
   "",
-  paste0(":   ", interpolate_translation(
-    sR$headerList$averageSurveillancePeriodValue, days = dR$averageSurveillancePeriod))
+  paste0(":   ", if (opening_count_printable(dR$averageSurveillancePeriod))
+    interpolate_translation(
+      sR$headerList$averageSurveillancePeriodValue,
+      days = dR$averageSurveillancePeriod)
+    else dR$averageSurveillancePeriod)
 ))
 ```

@@ -52,8 +52,9 @@
       installed, a test also has Pandoc read that Markdown.
     - The gt formatters of both summary tables: the dash and the note for a missing count, the font
       size and the column widths, the column groups, and the validation summary's column of
-      warnings, with the note on data built before warnings were counted apart. CI's R has no gt, so
-      this part runs only where gt is installed and is skipped elsewhere; the parts above it need no gt.
+      warnings, with the note on data built before warnings were counted apart. The metadata job's R
+      carries gt, so this part runs on every push; where a local R has no gt it skips, and the parts
+      above need no gt.
     - The Validation Report's day-of-onset sentences and the two problem details they cite and the
       solution one of them sends the reader to: that the stay rules name no admission type and keep
       the third-day boundary in the one sentence the header and the NeoIPC app show, that the

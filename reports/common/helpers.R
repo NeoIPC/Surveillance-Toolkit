@@ -189,6 +189,62 @@ get_string_resources <- function(x) {
   return(sR)
 }
 
+#' The decimal mark gt prints for a locale
+#'
+#' One read, called where the report's gt locale is built: the prose carries
+#' the mark the gt tables print, and gt is the formatter that knows the comma
+#' that French, Turkish, Afrikaans, and Ukrainian take, and the dot that
+#' Spanish (Mexico) takes. A text formatter cannot read the mark from the
+#' session: the Windows output routines ignore LC_NUMERIC and R's formatting
+#' family follows options("OutDec") instead of the locale. The setups hand gt
+#' this very string as options(gt.locale), so prose and tables read one
+#' locale. Where gt is not installed or does not know the locale, the read
+#' stops with an error: no list of languages stands in for the formatter
+#' whose output this must equal.
+#' @param gt_locale The locale string the setups hand to options(gt.locale).
+#' @return The decimal mark gt's formatter prints.
+table_decimal_mark <- function(gt_locale) {
+  if (!requireNamespace("gt", quietly = TRUE)) {
+    rlang::abort(paste0("gt is not installed, and the report's decimal mark ",
+                        "is the one gt prints for the report locale."))
+  }
+  failure <- NULL
+  warned <- NULL
+  formatted <- withCallingHandlers(
+    tryCatch(
+      gt::vec_fmt_number(0.5, decimals = 1, locale = gt_locale),
+      error = function(e) {
+        failure <<- sprintf("gt cannot format a number for the locale %s: %s",
+                            gt_locale, conditionMessage(e))
+        NULL
+      }
+    ),
+    warning = function(w) {
+      warned <<- sprintf("gt does not know the locale %s: %s",
+                         gt_locale, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  # gt 1.4.0 raises an error on an unknown locale, the failure branch above.
+  # The warning branch stands guard: were gt ever to warn and then format at
+  # some mark of its own, a mark taken from that output would be gt's guess,
+  # not the locale's.
+  if (!is.null(warned)) {
+    rlang::abort(warned)
+  }
+  if (!is.null(failure)) {
+    rlang::abort(failure)
+  }
+  mark <- gsub("\\p{N}", "", formatted, perl = TRUE)
+  if (nchar(mark) != 1L) {
+    rlang::abort(sprintf(paste0("gt printed 0.5 for the locale %s with more ",
+                                "than one separating character (%s); the ",
+                                "prose carries one mark only."),
+                         gt_locale, encodeString(mark, quote = "\"")))
+  }
+  mark
+}
+
 # Interpolate {name} placeholders into a TRANSLATED string.
 #
 # Use this for every string that came out of a catalogue; never glue::glue().
@@ -230,6 +286,12 @@ interpolate_translation <- function(.template, ...) {
   # discarding the literal text with it, so a NULL argument deletes the sentence
   # rather than failing (measured on glue 1.8.1). Both are refused rather than
   # rendered, because either one loses text without saying so.
+  if (length(.template) != 1L || is.na(.template))
+    rlang::abort(paste0(
+      "the template is missing (", length(.template), " value",
+      if (length(.template) == 1L) "" else "s",
+      ") — glue_safe returns nothing for it, deleting the sentence ",
+      "where a key was mistyped or the layer does not carry it."))
   if (length(args) > 0L) {
     names_given <- names(args)
     if (is.null(names_given) || any(!nzchar(names_given)))
@@ -1350,8 +1412,19 @@ format_reconciliation_summary_table <- function(summaries, sR, font_size = NULL)
 #' @param sR String resources
 #' @return Named list of formatted display values
 format_dataset_resources <- function(metadata, counts, sR) {
+  if (is.null(sR$decimal_mark)) {
+    rlang::abort(paste0("The string resources carry no decimal mark; the ",
+                        "setups read it from gt with table_decimal_mark() ",
+                        "where they build the report locale."))
+  }
   fmt_decimal <- function(x) {
-    format(x, digits = 2, nsmall = 1, scientific = FALSE)
+    # The same mark the shares carry: format() follows options(OutDec), so it
+    # is pinned to the dot and the mark arrives from the resources the setups
+    # read from gt — an opening prints "12,5 days" beside its "100,0 %".
+    sub(".", sR$decimal_mark,
+        format(x, digits = 2, nsmall = 1, scientific = FALSE,
+               decimal.mark = "."),
+        fixed = TRUE)
   }
 
   result <- list(
@@ -1392,38 +1465,60 @@ format_dataset_resources <- function(metadata, counts, sR) {
     numberOfPatients = format_integer(counts$n_patients),
     numberOfAdmissions = format_integer(counts$n_enrollments),
     sumOfPatientDays = format_integer(counts$n_patient_days),
-    averageSurveillancePeriod = fmt_decimal(
-      counts$n_patient_days / counts$n_patients
-    ),
-    numberOfSevereInfections = format_integer(counts$n_severe_infections),
-    averageSevereInfectionsPerPatient = fmt_decimal(
-      counts$n_severe_infections / counts$n_patients
-    )
+    # The period keeps its "days" wording only where it has a value to
+    # word: a count the dataset lacks leaves character(0) and the list's
+    # empty value line, while counts with no ratio — a missing one, or no
+    # patients to divide by — stand as NA, printed unworded like every
+    # other NA count. The formatter turns those ratios into the strings
+    # "NA", "Inf", or "NaN", which pass the lists' printability guard and
+    # pick up the days wording.
+    averageSurveillancePeriod = {
+      period_days <- counts$n_patient_days
+      period_patients <- counts$n_patients
+      if (length(period_days) == 0L || length(period_patients) == 0L) {
+        character(0)
+      } else if (opening_count_printable(period_days) &&
+                 opening_count_printable(period_patients) &&
+                 period_patients > 0) {
+        fmt_decimal(period_days / period_patients)
+      } else {
+        NA_character_
+      }
+    },
+    numberOfSevereInfections = format_integer(counts$n_severe_infections)
   )
 
-  # Infectious agent fields (optional — present in Reference-Report and Partner-Report)
+  # The patients with at least one severe infection: an optional field like the
+  # infectious agents', so a dataset without the slot leaves no field for the
+  # opening sentence to print, and its clause is left out.
+  # NEOIPC-PERMANENT(dataset-format): never make this field required. A stored
+  # dataset outlives every release, and these reports render a dataset saved
+  # before the slot existed no matter how far compatibility moves on.
+  if (!is.null(counts$n_patients_with_severe_infection)) {
+    result$numberOfPatientsWithSevereInfection <- format_integer(
+      counts$n_patients_with_severe_infection
+    )
+  }
+
+  # Infectious agent fields (optional — present in Reference-Report and
+  # Partner-Report): like the patients' slot above, a stored dataset before
+  # the infectious-agent columns leaves no field for the openings, and the
+  # setups then keep those openings out; where the fields are there, the
+  # setups let the opening through only under a printability test on these
+  # counts, and infectious_agents_opening() then agrees with them.
   if (!is.null(counts$n_infectious_agents)) {
     result$numberOfInfectiousAgents <- format_integer(counts$n_infectious_agents)
   }
   if (!is.null(counts$n_infections_with_agent)) {
     result$numberOfInfectionsWithAgent <- format_integer(counts$n_infections_with_agent)
   }
-  if (!is.null(counts$n_infections_overall)) {
-    result$overallNumberOfInfections <- format_integer(counts$n_infections_overall)
-  }
-  if (!is.null(counts$n_infections_with_agent) && !is.null(counts$n_infections_overall)) {
-    result$infectiousAgentDetectionRate <- fmt_decimal(
-      counts$n_infections_with_agent / counts$n_infections_overall * 100
-    )
-  }
 
   # Surgery fields (optional — present in Reference-Report)
   if (!is.null(counts$n_surgical_departments)) {
     result$numberOfSurgicalDepartments <- format_integer(counts$n_surgical_departments)
-    result$proportionOfSurgicalDepartments <- paste0(
+    result$proportionOfSurgicalDepartments <- format_percent_value(
       fmt_decimal(counts$n_surgical_departments / counts$n_departments * 100),
-      sR$unit_separator, sR$percent_symbol
-    )
+      sR)
   }
   if (!is.null(counts$n_surgical_procedures)) {
     result$numberOfSurgicalProcedures <- format_integer(counts$n_surgical_procedures)
@@ -1443,6 +1538,447 @@ format_dataset_resources <- function(metadata, counts, sR) {
   }
 
   result
+}
+
+#' Whether a standing opening count can fill a printed figure
+#'
+#' One rule governs every count the openings print: a count the dataset does
+#' not carry is absent and leaves its clause out; a count it does carry must
+#' be one non-missing number wherever its clause prints, or the opening would
+#' name a figure that has no value. A standing count that is not one number
+#' never stops the render: the opening it backs leaves its figures out and
+#' says so, as [opening_omitted()] words it. Every guard that decides whether
+#' an opening gives its own figures reads the raw counts alone, the printed
+#' figures being formatted from them. The setups compute the opening verdicts
+#' on every render and let them reach the printed text only where the
+#' section shows its opening; the per-infection-type verdict is computed
+#' only where that opening shows.
+#' @param count A raw count as the render carries it, or a formatted figure
+#'   as the dataset resources hold it.
+#' @return TRUE where the value is one and not missing.
+opening_count_printable <- function(count) {
+  length(count) == 1L && !is.na(count)
+}
+
+#' The note an opening prints in place of figures it leaves out
+#'
+#' A report never stops on a situation its data can produce. Where the counts
+#' behind an opening cannot all be printed, the opening leaves its figures
+#' out and this note says so, naming the counts its own sentence withholds;
+#' where a Validation Report can name the flagged records behind the
+#' disagreement, the hint rides along and points at it, since that report
+#' names the records and how to correct them, so that building one and
+#' correcting what it raises resolves the disagreement.
+#' @param sR String resources; `opening_counts_omitted` and
+#'   `infection_type_figures_omitted` give the infectious-agent section's
+#'   note, `severe_infection_counts_omitted` and its capital companion the
+#'   severe opening's, and `opening_counts_validation_hint` the hint.
+#' @param findings TRUE where the reader can have the flagged records listed
+#'   by a Validation Report over the dataset, as
+#'   [validation_summary_has_findings()] reads it. The comparison with the
+#'   reference dataset passes FALSE: a partner can build a Validation Report
+#'   over their own departments only, so the reference dataset's findings
+#'   name no record its reader could correct.
+#' @param form `"clause"` where the severe clause of the nosocomial opening
+#'   stands and the static prose closes the sentence after the note,
+#'   `"sentence"` where the reference comparison of the Partner Report holds
+#'   the whole sentence and the code closes it, `"opening"` where the content
+#'   file's lead-in stands before the infectious-agent slot and the code
+#'   closes the note, and `"types"` where the note replaces the
+#'   infectious-agent section's per-infection-type clause block, which the
+#'   resources word as its own sentence.
+#' @return One character string.
+opening_omitted <- function(sR, findings, form) {
+  form <- rlang::arg_match(form, c("clause", "opening", "sentence", "types"))
+  note <- switch(form,
+                 clause = sR$severe_infection_counts_omitted,
+                 opening = sR$opening_counts_omitted,
+                 sentence = sR$severe_infection_counts_omitted_sentence,
+                 types = sR$infection_type_figures_omitted)
+  closed <- !identical(form, "clause")
+  if (!findings) {
+    if (closed) paste0(note, ".") else note
+  } else if (closed) {
+    paste0(note, ". ", sR$opening_counts_validation_hint, ".")
+  } else {
+    paste0(note, ". ", sR$opening_counts_validation_hint)
+  }
+}
+
+#' Whether a dataset's validation summary records any finding
+#'
+#' The hint on an omitted opening's figures rides only where a Validation
+#' Report could say something: neoipcr's validation pass counts its findings
+#' in the dataset's `validationSummary`, one row per rule that flagged a
+#' record; a warned record stays in the dataset and a removed record leaves
+#' it, and either kind can stand behind counts that disagree. A dataset
+#' rendered without a validation pass carries a 0-row summary and one
+#' serialized before the slot existed carries none, and nothing then names
+#' any record: bare note.
+#' NEOIPC-PERMANENT(dataset-format): never drop the reading of a dataset
+#' without the slot: a stored dataset outlives every release, and its
+#' openings still render, only without the hint.
+#' @param summary The dataset's `validationSummary`, or NULL where the slot
+#'   carries nothing.
+#' @return TRUE where any row counts a removed or a warned record.
+validation_summary_has_findings <- function(summary) {
+  if (!is.data.frame(summary) || nrow(summary) == 0L) return(FALSE)
+  flagged <- intersect(c("n_removed", "n_warned"), names(summary))
+  sum(vapply(flagged, \(col) sum(summary[[col]], na.rm = TRUE), numeric(1))) > 0
+}
+
+#' Join a number and the percent sign as the language spells them
+#'
+#' Whether the percent sign stands closed on the number ("42.1%") or after a
+#' space ("42.1 %") is the language's to decide, not the code's: the percent
+#' resource holds the whole form and the number enters through its `value`
+#' placeholder, so a translation moves the sign without a code change.
+#' @param number_text The number, formatted at the locale's marks already.
+#' @param sR The string resources, which carry the percent resource.
+#' @return The number with the percent sign where the language puts it.
+format_percent_value <- function(number_text, sR) {
+  # The interpolator hands back its glue object, as the catalogue strings'
+  # clause assembly needs; the formatted figure goes into table fields and
+  # text pieces that compared plain strings before, so it leaves as one.
+  as.character(interpolate_translation(sR$percent_value, value = number_text))
+}
+
+#' Whether every standing per-type count can fill a printed figure
+#'
+#' The clause block a type's figures stand in prints whole or not at all, so
+#' the setups ask this once before formatting: a type the counts are absent
+#' for takes no figure and no check, and the same holds of its tested and
+#' agent counts once its infection count stands at none — a type whose
+#' infections are none keeps its clause out whatever else its counts hold. A
+#' standing count that is not one number keeps the whole clause block from
+#' printing, and the setups then replace it with [opening_omitted()].
+#' @param with_agent Named list of the infections with an infectious agent
+#'   recorded, by type key.
+#' @param tested Named list of the tested infections of the same keys.
+#' @param totals Named list of the infection counts of the same keys.
+#' @return TRUE where no standing count of the keys all three lists name is
+#'   missing its single number.
+agent_type_fields_printable <- function(with_agent, tested, totals) {
+  absent <- \(v) is.null(v) || length(v) == 0L
+  types <- Reduce(intersect, list(names(with_agent), names(tested),
+                                  names(totals)))
+  types <- types[vapply(types, \(t) !(absent(with_agent[[t]]) ||
+                                      absent(tested[[t]]) ||
+                                      absent(totals[[t]])), logical(1))]
+  # The total decides before the zero-drop: a type stands out as having no
+  # infection only once its own infection count is one number, and only then
+  # do its tested and agent counts enter the clause.
+  for (type in types) {
+    if (!opening_count_printable(totals[[type]])) return(FALSE)
+  }
+  types <- types[vapply(types, \(t) totals[[t]] > 0, logical(1))]
+  for (type in types) {
+    if (!opening_count_printable(tested[[type]]) ||
+        !opening_count_printable(with_agent[[type]])) return(FALSE)
+  }
+  TRUE
+}
+
+#' Format the per-infection-type infectious-agent figures the texts give
+#'
+#' The infectious-agent sections of both reports give, per infection type, the
+#' infections with an infectious agent recorded and the share of the tested
+#' infections they are, and for the types whose form records testing also how
+#' many of the type's infections were tested and the share they are. A pooled
+#' share over all types would follow each department's mix of infection types
+#' rather than what the departments test. A type a count is absent for, or one
+#' whose infections stand at none, is absent from the result, and the text then
+#' omits its clause. The setups call this only once
+#' [agent_type_fields_printable()] has cleared the counts, so no standing
+#' count of a printed type lacks its single number here. A tested count of 0
+#' leaves the share among the tested without a denominator, and the clause
+#' assembler takes the form that names no figure for the agent.
+#'
+#' @param with_agent Named list of the infections with an infectious agent
+#'   recorded, by type key (`bsi`, `hap`, `ssi`).
+#' @param tested Named list of the tested infections of the same keys.
+#' @param totals Named list of the infection counts of the same keys.
+#' @param sR String resources; the percent is formatted with one decimal at the
+#'   resources' `decimal_mark` and spelled by their percent resource.
+#' @return Named list per type, of the formatted `count`, `tested`, `total`,
+#'   `tested_share` and `share`, and the raw `total_n` and `tested_n` the
+#'   clause selection reads.
+format_agent_type_fields <- function(with_agent, tested, totals, sR) {
+  types <- intersect(names(with_agent), names(tested))
+  types <- intersect(types, names(totals))
+  absent <- \(v) is.null(v) || length(v) == 0L
+  types <- types[vapply(types, \(t) !(absent(with_agent[[t]]) ||
+                                      absent(tested[[t]]) ||
+                                      absent(totals[[t]])), logical(1))]
+  types <- types[vapply(types, \(t) totals[[t]] > 0, logical(1))]
+  fmt_pct <- function(x) {
+    mark <- if (!is.null(sR$decimal_mark)) sR$decimal_mark else "."
+    format_percent_value(sub(".", mark, sprintf("%.1f", x), fixed = TRUE), sR)
+  }
+  not_available <- if (!is.null(sR$not_available)) sR$not_available else "n/a"
+  lapply(types, function(type) {
+    count <- with_agent[[type]]
+    n_tested <- tested[[type]]
+    total <- totals[[type]]
+    list(
+      count = format_integer(count),
+      tested = format_integer(n_tested),
+      total = format_integer(total),
+      tested_share = fmt_pct(if (total > 0) n_tested / total * 100 else 0),
+      share = if (n_tested > 0) fmt_pct(count / n_tested * 100) else not_available,
+      # The raw counts the clause selection reads: the formatted figures carry
+      # digit-group separators and cannot be compared.
+      total_n = total,
+      tested_n = n_tested
+    )
+  }) |> stats::setNames(types)
+}
+
+#' Assemble the infectious-agent sentences from the formatted type fields
+#'
+#' The sentences of the section's opening: the BSI sentence stands alone,
+#' and the pneumonia and SSI clauses join into one sentence over a
+#' semicolon. A type absent from the fields leaves its clause out, and no
+#' sentence stands where none of its types is present; the tail then
+#' stands alone, so the paragraph still refers to the table. Each clause
+#' takes the form that agrees with its counts: one infection of the type,
+#' one tested infection, and none tested at all, where the sentence names
+#' no figure for the agent.
+#' @param fields The result of [format_agent_type_fields()].
+#' @param sR String resources; the `agent-type-clauses` block gives them.
+#' @param tail Text closed by the final full stop, the sentence's table
+#'   reference where the report prints one.
+#' @return One character string; where no type is present, the tail alone
+#'   closed, or empty where no tail was given.
+agent_type_clauses <- function(fields, sR, tail = "") {
+  clauses <- character(0)
+  if (!is.null(fields$bsi)) {
+    clauses <- c(clauses, if (fields$bsi$total_n == 1) {
+      interpolate_translation(
+        sR$`agent-type-clauses`$bsi_total_one, total = fields$bsi$total,
+        count = fields$bsi$count, share = fields$bsi$share)
+    } else {
+      interpolate_translation(
+        sR$`agent-type-clauses`$bsi, total = fields$bsi$total,
+        count = fields$bsi$count, share = fields$bsi$share)
+    })
+  }
+  mid <- character(0)
+  if (!is.null(fields$hap)) {
+    # Each clause is interpolated by name so the placeholders and the values
+    # stay visible beside each other.
+    mid <- c(mid, if (fields$hap$tested_n == 0) {
+      if (fields$hap$total_n == 1) {
+        interpolate_translation(
+          sR$`agent-type-clauses`$hap_total_one_not_tested,
+          total = fields$hap$total, tested = fields$hap$tested,
+          tested_share = fields$hap$tested_share)
+      } else {
+        interpolate_translation(
+          sR$`agent-type-clauses`$hap_not_tested,
+          total = fields$hap$total, tested = fields$hap$tested,
+          tested_share = fields$hap$tested_share)
+      }
+    } else if (fields$hap$total_n == 1 && fields$hap$tested_n == 1) {
+      interpolate_translation(
+        sR$`agent-type-clauses`$hap_total_one_tested_one,
+        total = fields$hap$total, tested = fields$hap$tested,
+        tested_share = fields$hap$tested_share,
+        count = fields$hap$count, share = fields$hap$share)
+    } else if (fields$hap$tested_n == 1) {
+      interpolate_translation(
+        sR$`agent-type-clauses`$hap_tested_one,
+        total = fields$hap$total, tested = fields$hap$tested,
+        tested_share = fields$hap$tested_share,
+        count = fields$hap$count, share = fields$hap$share)
+    } else {
+      interpolate_translation(
+        sR$`agent-type-clauses`$hap,
+        total = fields$hap$total, tested = fields$hap$tested,
+        tested_share = fields$hap$tested_share,
+        count = fields$hap$count, share = fields$hap$share)
+    })
+  }
+  if (!is.null(fields$ssi)) {
+    # The SSI clause begins mid-sentence behind the pneumonia clause and opens
+    # a sentence of its own alone, so it carries both families of forms.
+    mid <- c(mid, if (fields$ssi$tested_n == 0) {
+      if (length(mid) > 0L) {
+        if (fields$ssi$total_n == 1) {
+          interpolate_translation(
+            sR$`agent-type-clauses`$ssi_total_one_not_tested,
+            total = fields$ssi$total, tested = fields$ssi$tested,
+            tested_share = fields$ssi$tested_share)
+        } else {
+          interpolate_translation(
+            sR$`agent-type-clauses`$ssi_not_tested,
+            total = fields$ssi$total, tested = fields$ssi$tested,
+            tested_share = fields$ssi$tested_share)
+        }
+      } else if (fields$ssi$total_n == 1) {
+        interpolate_translation(
+          sR$`agent-type-clauses`$ssi_alone_total_one_not_tested,
+          total = fields$ssi$total, tested = fields$ssi$tested,
+          tested_share = fields$ssi$tested_share)
+      } else {
+        interpolate_translation(
+          sR$`agent-type-clauses`$ssi_alone_not_tested,
+          total = fields$ssi$total, tested = fields$ssi$tested,
+          tested_share = fields$ssi$tested_share)
+      }
+    } else if (length(mid) > 0L) {
+      if (fields$ssi$total_n == 1 && fields$ssi$tested_n == 1) {
+        interpolate_translation(
+          sR$`agent-type-clauses`$ssi_total_one_tested_one,
+          total = fields$ssi$total, tested = fields$ssi$tested,
+          tested_share = fields$ssi$tested_share,
+          count = fields$ssi$count, share = fields$ssi$share)
+      } else if (fields$ssi$tested_n == 1) {
+        interpolate_translation(
+          sR$`agent-type-clauses`$ssi_tested_one,
+          total = fields$ssi$total, tested = fields$ssi$tested,
+          tested_share = fields$ssi$tested_share,
+          count = fields$ssi$count, share = fields$ssi$share)
+      } else {
+        interpolate_translation(
+          sR$`agent-type-clauses`$ssi,
+          total = fields$ssi$total, tested = fields$ssi$tested,
+          tested_share = fields$ssi$tested_share,
+          count = fields$ssi$count, share = fields$ssi$share)
+      }
+    } else if (fields$ssi$total_n == 1 && fields$ssi$tested_n == 1) {
+      interpolate_translation(
+        sR$`agent-type-clauses`$ssi_alone_total_one_tested_one,
+        total = fields$ssi$total, tested = fields$ssi$tested,
+        tested_share = fields$ssi$tested_share,
+        count = fields$ssi$count, share = fields$ssi$share)
+    } else if (fields$ssi$tested_n == 1) {
+      interpolate_translation(
+        sR$`agent-type-clauses`$ssi_alone_tested_one,
+        total = fields$ssi$total, tested = fields$ssi$tested,
+        tested_share = fields$ssi$tested_share,
+        count = fields$ssi$count, share = fields$ssi$share)
+    } else {
+      interpolate_translation(
+        sR$`agent-type-clauses`$ssi_alone,
+        total = fields$ssi$total, tested = fields$ssi$tested,
+        tested_share = fields$ssi$tested_share,
+        count = fields$ssi$count, share = fields$ssi$share)
+    })
+  }
+  if (length(mid) > 0L) clauses <- c(clauses, paste(mid, collapse = "; "))
+  if (length(clauses) == 0L) {
+    if (nzchar(tail)) paste0(trimws(tail), ".") else ""
+  } else {
+    paste0(paste(clauses, collapse = ". "), tail, ".")
+  }
+}
+
+#' Whether a raw dataset count is the single number one
+#'
+#' The openings agree with the counts they print, and only the single number
+#' one takes the singular form. A stored dataset can carry no count, one
+#' missing value, or several values; none of those is one, and a missing value
+#' compared to 1 is NA, which aborts a render at the if.
+#' @param x The raw count, as the dataset stored it.
+#' @return TRUE only when x is one value, not missing, and equal to 1.
+is_count_one <- function(x) length(x) == 1L && !is.na(x) && x == 1
+
+#' Pick the severe-infections text of a nosocomial section's opening
+#'
+#' The same selection in both reports' setups, so the shape lives once: the
+#' text agrees with the count it gives, English taking the plural at zero and
+#' at two or more. The setups reach it only once the opening's counts are all
+#' printable, as [opening_count_printable()] reads them; where a standing
+#' count is not one number, the setups leave its figures out with
+#' [opening_omitted()] instead.
+#' @param count The raw severe-infection count, as the dataset stored it.
+#' @param count_text The formatted count, as the dataset resources give it.
+#' @param sR String resources; `nosocomial_severe_infections_clause` gives them.
+#' @return One character string.
+severe_infections_clause <- function(count, count_text, sR) {
+  if (is_count_one(count)) {
+    interpolate_translation(sR$nosocomial_severe_infections_clause_one,
+                            count = count_text)
+  } else {
+    interpolate_translation(sR$nosocomial_severe_infections_clause,
+                            count = count_text)
+  }
+}
+
+#' Read whether the dataset's counts carry the agents invariant
+#'
+#' neoipcr 0.0.0.9009 and later count an infection as one with an infectious
+#' agent only where one of its findings names one, and record it in the
+#' agents count under every agent named there, the placeholder and
+#' unclassified codes included; every infection with an agent then stands
+#' beneath at least one entry of the agents count, and the two totals cannot
+#' contradict each other. Older stored datasets counted the infections with
+#' an agent by event membership, before the join to the infectious-agent
+#' catalogue, while findings the catalogue did not classify dropped out of
+#' the agents count: an infection standing on such a finding alone entered
+#' the infections count with no agent beneath it, so its agents count can be
+#' the smaller of the two. The stamp the dataset stores separates the
+#' contracts; a stamp that is missing or does not parse counts as earlier,
+#' so no newer contract is imposed on it.
+#' NEOIPC-PERMANENT(dataset-format): never drop the older branch of this
+#' reading. A stored dataset of 0.0.0.9008 and earlier counts an infection
+#' with any finding row as one with an agent, even rows the catalogue does
+#' not classify, while its agents come from after that join, so its smaller
+#' agents count follows from how it was calculated; a dataset stored before
+#' 0.0.0.9009 outlives every release and keeps rendering its own counts.
+#' @param metadata The dataset's metadata, as the dataset stored it.
+#' @return TRUE where `neoipcr_version` stands 0.0.0.9009 or later, FALSE
+#'   for an older, a missing, or an unparseable stamp.
+dataset_agents_invariant_holds <- function(metadata) {
+  stamp <- if (is.list(metadata)) metadata$neoipcr_version else NULL
+  if (length(stamp) != 1L || is.na(stamp)) return(FALSE)
+  version <- tryCatch(package_version(as.character(stamp)),
+                      error = function(e) NULL)
+  !is.null(version) && version >= package_version("0.0.0.9009")
+}
+
+#' Pick the infectious-agent opening's counts so they agree
+#'
+#' The opening gives the recorded agents and the confirmed infections they
+#' stand in. Each count reads in the singular exactly where it is one: one
+#' confirmed infection stands singular even with several agents, and one
+#' agent stands singular even against several infections. The setups call
+#' this only once every raw count behind the opening stands at one
+#' printable number, and once the dataset's count contract leaves no
+#' contradiction between the agents count and the infections count
+#' standing under it; a dataset whose counts fail either test leaves its
+#' figures out with [opening_omitted()] — see
+#' [dataset_agents_invariant_holds()] for the contract that tells a
+#' contradiction from two counts that legitimately differ.
+#' @param agents The raw count of infectious agents, as the dataset stored it.
+#' @param infections The raw count of infections with an agent, as stored.
+#' @param agents_text The formatted agent count.
+#' @param infections_text The formatted infection count.
+#' @param sR String resources; `infectious_agents_recorded` and its three
+#'   singular forms give them.
+#' @return One character string, closed with its own full stop.
+infectious_agents_opening <- function(agents, infections, agents_text,
+                                      infections_text, sR) {
+  if (is_count_one(infections)) {
+    if (is_count_one(agents)) {
+      interpolate_translation(
+        sR$infectious_agents_recorded_infections_one_agents_one,
+        agent_count = agents_text, infection_count = infections_text)
+    } else {
+      interpolate_translation(
+        sR$infectious_agents_recorded_infections_one,
+        agent_count = agents_text, infection_count = infections_text)
+    }
+  } else if (is_count_one(agents)) {
+    interpolate_translation(
+      sR$infectious_agents_recorded_agents_one,
+      agent_count = agents_text, infection_count = infections_text)
+  } else {
+    interpolate_translation(
+      sR$infectious_agents_recorded,
+      agent_count = agents_text, infection_count = infections_text)
+  }
 }
 
 #' Escape text for insertion into LaTeX as literal text
