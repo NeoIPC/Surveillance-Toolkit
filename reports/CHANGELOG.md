@@ -84,10 +84,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   stays stands under (rule 65). A new problem detail explains the two together and says why the
   record, not the figures, is what these warnings ask the team to look at.
 - The Validation Report lists three attribution warnings of the surgical site infection: an infection
-  a second surgical procedure's follow-up window also holds (rule 70), one two or more procedures of
-  one date hold together (rule 71), and one a surgical procedure form's window holds although no
-  counted procedure takes it (rule 72). A new problem detail explains the attribution by date once
-  and then says what each warning asks the team to look at.
+  a second surgical procedure's follow-up window also holds (rule 70), an infection that two or more
+  procedures of one date hold together (rule 71), and an infection that a surgical procedure form's
+  window holds although no counted procedure takes it (rule 72). A new problem detail explains the
+  attribution by date once and then says what each warning asks the team to look at.
 
 ### Changed
 

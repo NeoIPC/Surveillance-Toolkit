@@ -392,24 +392,33 @@ cat(problem_text(71L, context, sR, warning_rule_ids = 70L:72L))
         Invoke-ValidationReportSnippet $body | Should -Match $expected
     }
 
-    It 'renders rule 72''s sentence, and its wording for a missing description' {
+    It 'renders rule 72''s sentence, and its wording for a missing description and code' {
         $body = @'
 context <- tibble::tibble(procedure_description = "Percutaneous drainage of abdomen", procedure_code = "JHJ.FC.BA")
 cat(problem_text(72L, context, sR, warning_rule_ids = 70L:72L), "\n", sep = "")
 context <- tibble::tibble(procedure_description = NA_character_, procedure_code = "JHJ.FC.BA")
+cat(problem_text(72L, context, sR, warning_rule_ids = 70L:72L), "\n", sep = "")
+context <- tibble::tibble(procedure_description = NA_character_, procedure_code = NA_character_)
 cat(problem_text(72L, context, sR, warning_rule_ids = 70L:72L))
 '@
-        $entered, $missing = (Invoke-ValidationReportSnippet $body) -split "`n"
+        $entered, $missing, $codeless = (Invoke-ValidationReportSnippet $body) -split "`n"
         $expected = '^\* Rule 72 \(warning\): A surgical procedure form \(''Percutaneous drainage of abdomen''\) ' +
             'with its code ''JHJ\\\.FC\\\.BA'' holds this surgical site infection in its follow-up window, ' +
-            'but no surgical procedure the report can attribute the infection to takes it: the operation ' +
-            'the form describes stands in no procedure group, a later procedure the report cannot ' +
-            'classify has voided the attribution, the form describes no surgical procedure at all, or ' +
-            'the operation took place on the patient''s death date, which takes no infection, so the ' +
-            'surgical site infection rate leaves the infection out while every other count keeps it\. ' +
-            'See @sec-problem-details-41\.'
+            'but no surgical procedure the report can attribute the infection to takes it: no procedure ' +
+            'group places the operation the form describes, a recorded revision closed the window of the ' +
+            'operation the form describes before the infection''s date, a procedure of the same date as ' +
+            'the one the infection is attributed to, or later, that no procedure group places has voided ' +
+            'the attribution, the form describes no surgical procedure at all, ' +
+            'or the operation took place on the patient''s death date, which takes only the infection ' +
+            'recorded as present at that surgery, so the surgical site infection rate leaves the ' +
+            'infection out while every other count keeps it\. See @sec-problem-details-41\.'
         $entered | Should -Match $expected
         $missing | Should -Match "^\* Rule 72 \(warning\): A surgical procedure form \('not available'\) with its code"
+        $codeless | Should -Match (
+            "^\* Rule 72 \(warning\): A surgical procedure form \('not available'\) with its code " +
+            "'not available' holds this surgical site infection") -Because (
+            'a form without any code reaches this message as readily as one with it, and the sentence ' +
+            'has to read with the wording for a missing value in the code place too')
     }
 
     It 'summarizes the four surgical warnings for the header list' {
@@ -463,14 +472,15 @@ cat(sR$problems[["70"]]$summary, sR$problems[["71"]]$summary, sR$problems[["72"]
 '@
         $summaries = (Invoke-ValidationReportSnippet $body) -split "`n"
         $summaries[0] | Should -BeExactly (
-            'Another surgical procedure''s window holds the surgical site infection as well, so the record ' +
-            'cannot say which operation opened the infected site.')
+            'A second surgical procedure holds a surgical site infection in its follow-up window beside ' +
+            'the one the infection is attributed to, so the record cannot say which operation opened the ' +
+            'infected site.')
         $summaries[1] | Should -BeExactly (
-            'Two or more surgical procedures of one date hold the surgical site infection together, so ' +
-            'the rate counts it once.')
+            'Two or more surgical procedures of one date hold a surgical site infection in their ' +
+            'follow-up windows together, so the surgical site infection rate counts it once.')
         $summaries[2] | Should -BeExactly (
-            'A procedure form holds the surgical site infection in its follow-up window although no ' +
-            'surgical procedure takes it.')
+            'A surgical procedure form holds a surgical site infection in its follow-up window although ' +
+            'no surgical procedure takes it.')
     }
 
     It 'routes the two department warnings to their problem detail' {
@@ -624,13 +634,37 @@ cat(all(vapply(problem_info$usedDetails[hit], function(d) 10L %in% d, logical(1)
             'attributes each surgical site infection by date to the most recent surgical procedure of ' +
             'the patient''s record whose follow-up window holds the infection''s date')
         $detail | Should -Match (
+            'an infection whose type the form does not record') -Because (
+            'the 90-day window after an implant holds an infection of an unrecorded type as well')
+        $detail | Should -Match (
+            'A procedure recorded as a revision closes the windows of the procedures before it, its own ' +
+            'date included in every window it closes') -Because (
+            'a revision can leave an infection held by no open window although every form reads right, ' +
+            'and an infection on the revision''s own date is still held by the earlier window')
+        $detail | Should -Match (
+            'opens a window of its own if a procedure group places it') -Because (
+            'a revision no procedure group places closes windows without opening one')
+        $detail | Should -Match (
             'All three are warnings: no record is removed and the figures stand as they are calculated')
+        $detail | Should -Match (
+            'Rule 70 reports a surgical site infection') -Because (
+            'a reader who arrives from "Rule 70 (warning)" must find the paragraph that explains it')
         $detail | Should -Match (
             'the record cannot tell which of the operations opened the infected site, which the ' +
             'definition of an organ/space surgical site infection needs to know\.')
         $detail | Should -Match (
             'counts the infection once, in the row of the procedures'' group where they share a group ' +
             'and otherwise in the overall row alone')
+        $detail | Should -Match (
+            'Rule 72 reports a surgical site infection')
+        $detail | Should -Match (
+            'which takes only the infection recorded as present at that surgery') -Because (
+            'a procedure on the death date does take one infection, and it leaves the rate alone ' +
+            'silently')
+        $detail | Should -Match (
+            'whether the infection was recorded as present at that surgery') -Because (
+            'that item of the infection form is what the team checks when the form names a procedure ' +
+            'on the death date')
         $detail | Should -Match (
             'leaves the surgical site infection rate alone while every other count that holds surgical ' +
             'site infections keeps it')
@@ -648,10 +682,10 @@ cat(all(vapply(problem_info$usedDetails[hit], function(d) 10L %in% d, logical(1)
 cat(sR$problems[["49"]]$description, sR$problems[["49"]]$summary, sep = "\n")
 '@
         $description, $summary = (Invoke-ValidationReportSnippet $body) -split "`n"
-        $description | Should -Match ('\{days_between\} days after the patient''s last infection of the ' +
-            'same type that stands as a new infection, dated \{occurredAt_previous\}') -Because (
+        $description | Should -Match ('recorded after the patient''s last infection of the same type ' +
+            'that stands as a new infection, dated \{occurredAt_previous\} \(\{days_between\} days\)') -Because (
             'the walk measures the interval to the previous infection that is itself no repeat, and ' +
-            'the report now records that interval beside both dates')
+            'the count in parentheses reads whatever it is, one day or none')
         $description | Should -Not -Match (
             'fewer than 14 days after the patient''s previous infection of the same type, dated ' +
             '\{occurredAt_previous\}\.') -Because (
@@ -670,6 +704,15 @@ cat(sR$problems[["49"]]$description, sR$problems[["49"]]$summary, sep = "\n")
         $detail | Should -Match 'the message names the one no microbiological test confirmed' -Because (
             'infections of one date are ordered by confirmation, and the unconfirmed one fails')
         $detail | Should -Match 'a form the message names opens no new interval'
+        $detail | Should -Match (
+            'opens no new interval: the next infection of the type is measured ' +
+            'against the same previous infection\.') -Because (
+            'the sentence opens with the rule so the reader learns the consequence first')
+        $detail | Should -Match 'a new infectious agent isolated in the same organ system' -Because (
+            'what causes an infection is an infectious agent, which may be neither a pathogen nor an ' +
+            'organism')
+        $detail | Should -Not -Match 'pathogen|organism' -Because (
+            'the report''s own term is infectious agent')
         $detail | Should -Not -Match 'either may carry the message' -Because (
             'a tie on the date is decided, not left to chance')
     }
@@ -677,6 +720,10 @@ cat(sR$problems[["49"]]$description, sR$problems[["49"]]$summary, sep = "\n")
     It 'says what the note on warnings holds now: warnings remove nothing, and not every error removes the patient' {
         $note = Invoke-ValidationReportSnippet 'cat(sR$problems_warning_note)'
         $note | Should -Match 'so the validation removes nothing because of it\.'
+        $note | Should -Match (
+            'the messages of rules 19, 29, 30, 33, 34, 37, 38, and 49') -Because (
+            'the labels beside the note print rule numbers, so the note can name which messages remove ' +
+            'only the infection')
         $note | Should -Match 'while the patient record stays; the other messages remove the patient record itself\.' -Because (
             'the errors that report an infection the analyses leave out on its own remove that ' +
             'infection, not the patient')

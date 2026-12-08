@@ -1,13 +1,13 @@
 ### The Same Type of Infection Was Recorded Again Within 14 Days {#sec-problem-details-27}
 
-According to the NeoIPC Surveillance Protocol, the same type of infection is registered again for a patient only after a minimum of 14 days and a period without relevant symptoms of infection, and a new pathogen isolated in the same organ system while an infection is recorded is not a new infection.
+According to the NeoIPC Surveillance Protocol, the same type of infection is registered again for a patient only after a minimum of 14 days and a period without relevant symptoms of infection, and a new infectious agent isolated in the same organ system while an infection is recorded is not a new infection.
 This message appears in the validation report when a patient's infection of one type (sepsis, necrotizing enterocolitis, pneumonia, or surgical site infection) is dated fewer than 14 days after that patient's last infection of the same type that itself stands as a new infection, whether the two forms stand in one enrolment or in two enrolments of the patient.
 Only completed forms of enrolments that were not cancelled are compared, and an infection whose form carries no date is left out of the comparison.
 The later form is the one the message names; when two infections of one type carry the same date, the message names the one no microbiological test confirmed, or, where both are confirmed or both are unconfirmed, the one entered later.
-A form the message names is not treated as a new infection: the next infection of the type is measured against the same previous infection, for a form the message names opens no new interval.
+A form the message names opens no new interval: the next infection of the type is measured against the same previous infection.
 
-In most cases the later form records a continuation of the first infection or a further organism isolated during it, or one of the two infection dates was entered incorrectly.
+In most cases the later form records a continuation of the first infection or a further infectious agent isolated during it, or one of the two infection dates was entered incorrectly.
 
 Please check both forms.
-If the later form does not record a new infection, delete it (see @sec-solution-12) and record any additional organism in the first form instead.
+If the later form does not record a new infection, delete it (see @sec-solution-12) and record any additional infectious agent in the first form instead.
 If a date was entered incorrectly, correct it (see @sec-solution-7).
