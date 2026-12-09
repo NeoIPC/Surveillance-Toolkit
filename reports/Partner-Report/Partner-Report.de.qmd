@@ -41,6 +41,13 @@ subtitle: '`r paste0(params$unitCodes, collapse = ", ")`'
 ---
 
 ```{r}
+#| label: Halt the render when a chunk errors
+#| include: false
+source("../common/error-halt-guard.R")
+register_render_halt_guard()
+```
+
+```{r}
 #| label: Make sure the locale is initialised correctly
 Sys.setenv(LC_ALL = "de_DE.UTF-8")
 ```

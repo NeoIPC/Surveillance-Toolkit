@@ -70,6 +70,13 @@ params:
 ---
 
 ```{r}
+#| label: Halt the render when a chunk errors
+#| include: false
+source("../common/error-halt-guard.R")
+register_render_halt_guard()
+```
+
+```{r}
 #| label: Initialise Locale
 Sys.setenv(LC_ALL = "en_GB.UTF-8")
 ```

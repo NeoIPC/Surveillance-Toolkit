@@ -10,7 +10,10 @@ profile:
     - [en, de]
 alwaysTrue: true
 execute:
-  error: true
+  # `error: false` halts a failing chunk; the render halt guard (reports/common/error-halt-guard.R)
+  # stops the render whenever knitr formats a chunk's error, even a numeric `error` hidden with
+  # `include: false`.
+  error: false
 filters:
   - "../filters/pandoc-quotes.lua"
   - "../filters/fix-gt-footnote-display-math.lua"

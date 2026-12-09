@@ -141,9 +141,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Deprecated
 
-- `NeoIPC-Pathogen-Concepts.csv` and `NeoIPC-Pathogen-Synonyms.csv` are frozen: kept byte for byte for the readers
-  outside this repository that download them, a legacy reporting service and neoipcr's data-preparation script, and
-  to be removed once neither does and the Core Protocol's list of infectious agents is built from the ontology.
+- `NeoIPC-Pathogen-Concepts.csv` and `NeoIPC-Pathogen-Synonyms.csv` are frozen: kept byte for byte for the one
+  reader outside this repository that still downloads them, a legacy reporting service (neoipcr reads the pinned
+  infectious-agents release instead), and to be removed once it stops and the Core Protocol's list of infectious
+  agents is built from the ontology.
 
 ## [0.1.0-alpha] - 2026-09-07
 

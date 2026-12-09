@@ -1607,11 +1607,11 @@ if (!is.null(params$partnerDataFile)) {
     typedParams$unitCodes <- data_unit_codes
   }
 } else {
-  get_unit_data <- function() with_error_trace(import_dhis2(
+  get_unit_data <- function() with_error_trace(neoipcr::import_dhis2(
       connection_options = get_connection_options(
         scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
         port = params$dhis2Port, path = params$dhis2Path),
-      dataset_options = dhis2_dataset_options(
+      dataset_options = neoipcr::dhis2_dataset_options(
         department_filter = typedParams$unitCodes,
         surveillance_end_from = typedParams$reportingPeriodFrom,
         surveillance_end_to = typedParams$reportingPeriodTo,
