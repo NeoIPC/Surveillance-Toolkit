@@ -83,6 +83,44 @@ data_scale <- if (tested_w > 0)
 # Reset to the default CI pattern in case an earlier sibling table mutated
 # the shared `ci_pattern` to inline.
 ci_pattern <- ci_pattern_default
+ci_pattern_text <- ci_pattern_text_default
+
+# The interval texts the merged cells print, open sides included. A stored
+# table from before the interval engine carries plain bounds and no flags,
+# and the same helper stands — both bounds there, no side open.
+fmt_ci <- function(x) format_ci_number(
+  x, big_mark = sR$digit_group_separator,
+  decimal_mark = table_decimal_mark(locale_gt))
+tbl <- tbl |>
+  dplyr::mutate(
+    pooled_ci_text = interval_display(
+      tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
+      minimum = 0, open_text = sR$interval_open, fmt = fmt_ci))
+tbl <- tbl |>
+  dplyr::mutate(
+    q1_ci_text = interval_display(
+      tbl_data$q1_ci_lower, tbl_data$q1_ci_upper,
+      stored_flag(tbl_data, "q1_ci_lower_open"),
+      stored_flag(tbl_data, "q1_ci_upper_open"),
+      0, sR$interval_open, fmt_ci),
+    q2_ci_text = interval_display(
+      tbl_data$q2_ci_lower, tbl_data$q2_ci_upper,
+      stored_flag(tbl_data, "q2_ci_lower_open"),
+      stored_flag(tbl_data, "q2_ci_upper_open"),
+      0, sR$interval_open, fmt_ci),
+    q3_ci_text = interval_display(
+      tbl_data$q3_ci_lower, tbl_data$q3_ci_upper,
+      stored_flag(tbl_data, "q3_ci_lower_open"),
+      stored_flag(tbl_data, "q3_ci_upper_open"),
+      0, sR$interval_open, fmt_ci))
+if (iad_engine)
+  # The tested interval is a pooled share, and the engine stores open bounds
+  # only for the quartiles: its bounds are never open.
+  tbl <- tbl |>
+    dplyr::mutate(
+      tested_ci_text = interval_display(
+        tbl_data$tested_ci_lower, tbl_data$tested_ci_upper, FALSE, FALSE,
+        0, sR$interval_open, fmt_ci))
 
 gt_tbl <- tbl |>
   gt(rowname_col = "inf") |>
@@ -94,7 +132,11 @@ gt_tbl <- tbl |>
     footnotes.marks = "extended"
   ) |>
   fmt_number(
-    columns = !sR$table_headers$count,
+    columns = tidyselect::any_of(c(sR$table_headers$pooled,
+                                   sR$table_headers$tested,
+                                   sR$table_headers$q1,
+                                   sR$table_headers$q2,
+                                   sR$table_headers$q3)),
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
@@ -104,57 +146,55 @@ gt_tbl <- tbl |>
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2)
 
-# Pooled rate CI merge
-if (include_pooled_ci && "ci_lower" %in% colnames(gt_tbl$`_data`)) {
-  gt_tbl <- gt_tbl |>
-    cols_merge(
-      columns = c(sR$table_headers$pooled, "ci_lower", "ci_upper"),
-      pattern = ci_pattern,
-      rows = !is.na(tbl_data$pooled))
-} else if ("ci_lower" %in% colnames(gt_tbl$`_data`)) {
+# Pooled share interval merge
+if ("ci_lower" %in% colnames(gt_tbl$`_data`)) {
+  if (include_pooled_ci) {
+    gt_tbl <- gt_tbl |>
+      cols_merge(
+        columns = c(sR$table_headers$pooled, "pooled_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$pooled) & !is.na(tbl$pooled_ci_text))
+  }
   gt_tbl <- gt_tbl |> gt::cols_hide(columns = c("ci_lower", "ci_upper"))
 }
 
 # Tested share's interval merge, as the resistance tables do for theirs.
 if (sR$table_headers$tested %in% colnames(gt_tbl$`_data`) &&
-    all(c("tested_ci_lower", "tested_ci_upper") %in%
-          colnames(gt_tbl$`_data`))) {
+    "tested_ci_text" %in% colnames(gt_tbl$`_data`)) {
   if (include_pooled_ci) {
     gt_tbl <- gt_tbl |>
       gt::cols_merge(
-        columns = c(sR$table_headers$tested, "tested_ci_lower",
-                    "tested_ci_upper"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$tested_pooled))
-  } else {
-    gt_tbl <- gt_tbl |>
-      gt::cols_hide(columns = c("tested_ci_lower", "tested_ci_upper"))
+        columns = c(sR$table_headers$tested, "tested_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$tested_pooled) & !is.na(tbl$tested_ci_text))
   }
+  gt_tbl <- gt_tbl |>
+    gt::cols_hide(columns = c("tested_ci_lower", "tested_ci_upper",
+                              "tested_ci_text"))
 }
 
-# Quartile bootstrap CI merge
+# Order-statistic quartile interval merge
 if ("q1_ci_lower" %in% colnames(gt_tbl$`_data`)) {
   if (include_quartile_ci) {
-    has_boot <- !is.na(gt_tbl$`_data`[["q1_ci_lower"]])
     gt_tbl <- gt_tbl |>
       gt::cols_merge(
-        columns = c(sR$table_headers$q1, "q1_ci_lower", "q1_ci_upper"),
-        pattern = ci_pattern,
-        rows = has_boot) |>
+        columns = c(sR$table_headers$q1, "q1_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$q1) & !is.na(tbl$q1_ci_text)) |>
       gt::cols_merge(
-        columns = c(sR$table_headers$q2, "q2_ci_lower", "q2_ci_upper"),
-        pattern = ci_pattern,
-        rows = has_boot) |>
+        columns = c(sR$table_headers$q2, "q2_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$q2) & !is.na(tbl$q2_ci_text)) |>
       gt::cols_merge(
-        columns = c(sR$table_headers$q3, "q3_ci_lower", "q3_ci_upper"),
-        pattern = ci_pattern,
-        rows = has_boot)
-  } else {
-    gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-      "q1_ci_lower", "q1_ci_upper",
-      "q2_ci_lower", "q2_ci_upper",
-      "q3_ci_lower", "q3_ci_upper")))
+        columns = c(sR$table_headers$q3, "q3_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$q3) & !is.na(tbl$q3_ci_text))
   }
+  gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
+    "q1_ci_lower", "q1_ci_upper",
+    "q2_ci_lower", "q2_ci_upper",
+    "q3_ci_lower", "q3_ci_upper",
+    "pooled_ci_text", "q1_ci_text", "q2_ci_text", "q3_ci_text")))
 }
 
 gt_tbl <- gt_tbl |>
@@ -237,22 +277,43 @@ gt_tbl <- gt_tbl |>
 # Each share flags on its own denominator: a row may be sparse in the
 # infections of its type, the Tested share's denominator, and sound in the
 # tested infections, the positive share's, or the reverse; the notes say which
-# denominator fell below the threshold.
-positive_sparse <- !is.na(tbl_data$pooled) &
-  if (iad_engine) tbl_data$tested < sparse_threshold else
-    tbl_data$n < sparse_threshold
+# denominator fell short. In the interval engine's table the stored flags say
+# this directly, and a row printed without an interval says only that. A
+# table stored before the interval engine carries no flags, and its notes
+# stand where the raw counts fall below the threshold, as they always did
+# (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
+# reports/common/interval-flags.R).
+use_flags <- "sparse_data" %in% names(tbl_data)
+with_positive <- !is.na(tbl_data$pooled)
+positive_no_interval <- if (use_flags && "no_interval" %in% names(tbl_data)) {
+  stored_flag(tbl_data, "no_interval") & with_positive
+} else {
+  rep(FALSE, nrow(tbl_data))
+}
+positive_df_low <- if (use_flags && "df_low" %in% names(tbl_data)) {
+  stored_flag(tbl_data, "df_low") & with_positive & !positive_no_interval
+} else {
+  rep(FALSE, nrow(tbl_data))
+}
+positive_sparse <- if (use_flags) {
+  stored_flag(tbl_data, "sparse_data") & with_positive & !positive_no_interval
+} else if (iad_engine) {
+  with_positive & tbl_data$tested < sparse_threshold
+} else {
+  with_positive & tbl_data$n < sparse_threshold
+}
 if (any(positive_sparse, na.rm = TRUE)) {
-  if (iad_engine)
-    fn_text <- interpolate_translation(
-      if (include_pooled_ci)
-        sR$`tbl-infectious-agent-detection-rate`$positive_sparse_footnote else
-        sR$`tbl-infectious-agent-detection-rate`$positive_sparse_footnote_no_ci,
-      threshold = sparse_threshold)
-  else
-    fn_text <- interpolate_translation(
-      if (include_pooled_ci) sR$sparse_data_footnote else
-        sR$sparse_data_footnote_no_ci,
-      threshold = sparse_threshold)
+  # The positive share denominates on the tested infections, the older
+  # dataset's rate on the type's infections; each names its own units in the
+  # share form of the shared sparse-data footnote.
+  fn_text <- interpolate_translation(
+    if (include_pooled_ci) sR$sparse_data_share_footnote else
+      sR$sparse_data_share_footnote_no_ci,
+    units = if (iad_engine)
+      sR$`tbl-infectious-agent-detection-rate`$positive_sparse_units
+    else
+      sR$`tbl-infectious-agent-detection-rate`$sparse_units,
+    threshold = sparse_threshold)
   gt_tbl <- gt_tbl |>
     gt::tab_footnote(
       footnote = fn_text,
@@ -261,20 +322,72 @@ if (any(positive_sparse, na.rm = TRUE)) {
         rows = positive_sparse),
       placement = "right")
 }
+if (any(positive_no_interval))
+  gt_tbl <- gt_tbl |>
+    gt::tab_footnote(
+      footnote = if (include_pooled_ci) sR$no_interval_note
+                 else sR$no_interval_note_short,
+      locations = cells_body(
+        columns = sR$table_headers$pooled,
+        rows = positive_no_interval),
+      placement = "right")
+if (include_pooled_ci && any(positive_df_low))
+  gt_tbl <- gt_tbl |>
+    gt::tab_footnote(
+      footnote = sR$df_low_footnote,
+      locations = cells_body(
+        columns = sR$table_headers$pooled,
+        rows = positive_df_low),
+      placement = "right")
 if (iad_engine && "tested_pooled" %in% names(tbl_data)) {
-  tested_sparse <- !is.na(tbl_data$tested_pooled) &
-    tbl_data$total < sparse_threshold
+  with_tested <- !is.na(tbl_data$tested_pooled)
+  tested_no_interval <-
+    if (use_flags && "tested_no_interval" %in% names(tbl_data)) {
+      stored_flag(tbl_data, "tested_no_interval") & with_tested
+    } else {
+      rep(FALSE, nrow(tbl_data))
+    }
+  tested_df_low <-
+    if (use_flags && "tested_df_low" %in% names(tbl_data)) {
+      stored_flag(tbl_data, "tested_df_low") & with_tested & !tested_no_interval
+    } else {
+      rep(FALSE, nrow(tbl_data))
+    }
+  tested_sparse <- if (use_flags) {
+    stored_flag(tbl_data, "tested_sparse_data") & with_tested &
+      !tested_no_interval
+  } else {
+    with_tested & tbl_data$total < sparse_threshold
+  }
   if (any(tested_sparse, na.rm = TRUE))
     gt_tbl <- gt_tbl |>
       gt::tab_footnote(
+        # The Tested share denominates on every infection of the type.
         footnote = interpolate_translation(
-          if (include_pooled_ci)
-            sR$`tbl-infectious-agent-detection-rate`$tested_sparse_footnote else
-            sR$type_sparse_footnote_no_ci,
+          if (include_pooled_ci) sR$sparse_data_share_footnote else
+            sR$sparse_data_share_footnote_no_ci,
+          units = sR$`tbl-infectious-agent-detection-rate`$sparse_units,
           threshold = sparse_threshold),
         locations = cells_body(
           columns = sR$table_headers$tested,
           rows = tested_sparse),
+        placement = "right")
+  if (any(tested_no_interval))
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = if (include_pooled_ci) sR$no_interval_note
+                   else sR$no_interval_note_short,
+        locations = cells_body(
+          columns = sR$table_headers$tested,
+          rows = tested_no_interval),
+        placement = "right")
+  if (include_pooled_ci && any(tested_df_low))
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = sR$df_low_footnote,
+        locations = cells_body(
+          columns = sR$table_headers$tested,
+          rows = tested_df_low),
         placement = "right")
 
   # A row with a positive share but no share tested: the form cannot tell a
@@ -300,6 +413,30 @@ if (iad_engine && "tested_pooled" %in% names(tbl_data)) {
   gt_tbl <- gt_tbl |>
     gt::tab_source_note(source_note = nec_note)
 }
+
+# The zero note explains why this Q1 interval can only start at zero; its
+# counts are the row's own, so each row carries its own note.
+if (include_quartile_ci && isTRUE(any(stored_flag(tbl_data, "q1_zero_note")))) {
+  zero_rows <- which(stored_flag(tbl_data, "q1_zero_note") &
+                       !is.na(tbl_data$q1))
+  for (i in zero_rows) {
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = interpolate_translation(
+          sR$q1_zero_note,
+          zeros = format(tbl_data$zero_departments[i]),
+          departments = format(tbl_data$entering_departments[i])),
+        locations = cells_body(
+          columns = sR$table_headers$q1,
+          rows = i),
+        placement = "right")
+  }
+}
+
+# The engine's workings — effective values, degrees of freedom, and flags —
+# stand beside both shares' figures, the tested share's under its prefix, and
+# are never printed.
+gt_tbl <- hide_engine_columns(gt_tbl, prefixes = c("", "tested_"))
 
 gt_tbl
 ```

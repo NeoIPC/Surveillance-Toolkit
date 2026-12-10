@@ -1,0 +1,192 @@
+#### `{r} sR$headings$ssi_rate`
+
+```{r}
+#| label: tbl-ssi-rate-per-100-procedures
+#| tbl-cap: !expr 'sR$`tbl-ssi-rate-per-100-procedures`$`tbl-cap`'
+#| tbl-cap-location: top
+
+# The SSI rate table as the calculation stores it.
+# NEOIPC-PERMANENT(dataset-format): never let this read fail. A stored
+# reference dataset outlives every release, and this report renders a
+# dataset saved before the table existed no matter how far compatibility
+# moves on; the table then prints its own brief no-data note, never silence
+# and never an abort.
+tbl_data <- reference_data$ssi_rate_table
+if (!is.null(tbl_data)) {
+  ssi_s <- sR$`tbl-ssi-rate-per-100-procedures`
+  ci_pattern_text <- ci_pattern_text_inline
+  ssi_groups <- unlist(sR$procedure_groups)
+  ssi_depths <- unlist(ssi_s$depths)
+  ssi_strata <- unlist(ssi_s$strata)
+
+  # By default rows 1 and 2 of §13.10.2 — the overall row and its three
+  # depths; the parameter adds rows 3 and 4, the groups with their strata
+  # and remainders. The engine's stored row order is §13.10.2's, so the
+  # table keeps the rows as stored and only drops what the parameter keeps
+  # out.
+  keep <- if (isTRUE(params$includeSsiRateGroupsAndStrata)) {
+    rep(TRUE, nrow(tbl_data))
+  } else {
+    tbl_data$row_kind %in% c("overall", "depth")
+  }
+  rows_data <- tbl_data[keep, , drop = FALSE]
+
+  # The row labels: the overall row's own, the depths' and the strata's by
+  # their stored keys, the groups' under the shared §13.9.2 names. The five
+  # names the build creates are all new beside the stored columns, so
+  # mutate(.keep = "none") leaves exactly them, in the order written.
+  tbl <- rows_data |>
+    dplyr::mutate(
+      .keep = "none",
+      ssi_row = dplyr::case_when(
+        .data$row_kind == "overall" ~ ssi_s$overall,
+        .data$row_kind == "depth" ~
+          as.character(ssi_depths[as.character(.data$level)]),
+        .data$row_kind == "group" ~
+          as.character(ssi_groups[as.character(.data$level)]),
+        .data$row_kind == "stratum" ~
+          as.character(ssi_strata[as.character(.data$level)]),
+        .data$row_kind == "remainder" ~ ssi_s$remainder),
+      !!ssi_s$ssis := .data$n_ssi,
+      !!ssi_s$procedures := .data$n_procedures,
+      !!sR$table_headers$rate := .data$pooled,
+      !!ssi_s$present := .data$n_present_at_surgery)
+
+  cw <- compute_col_widths(rows_data, stub_min = 30)
+  data_w <- (100 - cw$stub) / 4
+
+  # The gamma interval, one text per row beside its rate. The SSI table
+  # stores no open-side flags — the interval is the gamma interval of the
+  # SSIs' effective count and stands closed — so both limits print as
+  # stored, the lower over its minimum of 0. Bounds a stored table lacks
+  # leave no text column, and the cells then stand with their bare
+  # figures, as the shared helpers give them
+  # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
+  # interval-flags.R).
+  fmt_ci <- function(x) format_ci_number(
+    x, big_mark = sR$digit_group_separator,
+    decimal_mark = table_decimal_mark(locale_gt))
+  if ("ci_lower" %in% names(rows_data))
+    tbl <- tbl |>
+      dplyr::mutate(
+        pooled_ci_text = interval_display(
+          rows_data$ci_lower, rows_data$ci_upper, FALSE, FALSE,
+          minimum = 0, open_text = sR$interval_open, fmt = fmt_ci))
+
+  gt_tbl <- tbl |>
+    gt(rowname_col = "ssi_row") |>
+    sub_missing() |>
+    gt::tab_options(
+      latex.use_longtable = TRUE,
+      table.width = pct(100),
+      table.font.size = cw$font_size,
+      footnotes.marks = "extended"
+    ) |>
+    fmt_number(
+      columns = sR$table_headers$rate,
+      decimals = 1,
+      sep_mark = sR$digit_group_separator,
+      min_sep_threshold = 2,
+      locale = locale_gt) |>
+    fmt_integer(
+      columns = c(ssi_s$ssis, ssi_s$procedures, ssi_s$present),
+      sep_mark = sR$digit_group_separator,
+      min_sep_threshold = 2)
+
+  # The rate with its interval, one cell per row that carries a rate; the
+  # rows of groups that held no procedure keep the bare empty cell —
+  # §13.10.4's cell of no procedures, which needs no protection.
+  rate_rows <- !is.na(rows_data$pooled)
+  if (include_pooled_ci && "pooled_ci_text" %in% names(tbl)) {
+    gt_tbl <- gt_tbl |>
+      cols_merge(
+        columns = c(sR$table_headers$rate, "pooled_ci_text"),
+        pattern = ci_pattern_text,
+        rows = rate_rows & !is.na(tbl$pooled_ci_text))
+  }
+
+  gt_tbl <- gt_tbl |>
+    cols_width(
+      stub() ~ pct(cw$stub),
+      ssi_s$ssis ~ pct(data_w),
+      ssi_s$procedures ~ pct(data_w),
+      sR$table_headers$rate ~ pct(data_w),
+      ssi_s$present ~ pct(data_w)) |>
+    cols_hide(columns = tidyselect::any_of("pooled_ci_text")) |>
+    tab_style(
+      style = cell_text(weight = "bold"),
+      locations = list(
+        cells_column_labels(),
+        cells_row_groups()
+      )
+    ) |>
+    tab_footnote(
+      footnote = md(
+        paste0(
+          "$$\\text{", ssi_s$rate_name,
+          "} = \\frac{\\text{", ssi_s$ssis,
+          "}}{\\text{", sR$surgical_procedures,
+          "}} \\times ", format_integer(100), "$$"
+        )),
+      locations = cells_column_labels(columns = sR$table_headers$rate),
+      placement = "right") |>
+    tab_footnote(
+      footnote = interpolate_translation(
+        ssi_s$n_footnote, column = ssi_s$ssis),
+      locations = cells_column_labels(columns = ssi_s$ssis),
+      placement = "right") |>
+    tab_footnote(
+      footnote = interpolate_translation(
+        ssi_s$procedures_footnote, column = ssi_s$procedures),
+      locations = cells_column_labels(columns = ssi_s$procedures),
+      placement = "right") |>
+    tab_footnote(
+      footnote = interpolate_translation(
+        ssi_s$pooled_footnote, column = sR$table_headers$rate),
+      locations = cells_column_labels(columns = sR$table_headers$rate),
+      placement = "right") |>
+    tab_footnote(
+      footnote = interpolate_translation(
+        ssi_s$present_footnote, column = ssi_s$present),
+      locations = cells_column_labels(columns = ssi_s$present),
+      placement = "right")
+
+  # The stored flag chooses the footnote, not the raw count: a flagged row
+  # that prints a rate explains its own uncertainty; the empty rows of
+  # groups that held no procedure print no figure to footnote.
+  sparse_rows <- stored_flag(rows_data, "sparse_data") & rate_rows
+  if (any(sparse_rows)) {
+    fn_text <- if (include_pooled_ci) {
+      sR$sparse_data_footnote
+    } else {
+      sR$sparse_data_footnote_no_ci
+    }
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = interpolate_translation(
+          fn_text, threshold = sparse_threshold),
+        locations = cells_body(
+          columns = ssi_s$ssis, rows = sparse_rows),
+        placement = "right")
+  }
+
+  # The remainder of a group — its procedures in none of the strata,
+  # §13.10.2 item 4 — says what stands in the row.
+  remainder_rows <- rows_data$row_kind == "remainder"
+  if (any(remainder_rows)) {
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = ssi_s$remainder_note,
+        locations = cells_stub(rows = remainder_rows),
+        placement = "right")
+  }
+
+  # The build above leaves no engine workings in the table; this call
+  # keeps the hiding uniform with the other table chunks.
+  gt_tbl <- hide_engine_columns(gt_tbl)
+
+  gt_tbl
+} else {
+  no_data_table(sR$`tbl-ssi-rate-per-100-procedures`$no_data)
+}
+```

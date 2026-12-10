@@ -18,7 +18,8 @@
       "includeValidationSummaryTable": false,
       "includeAgentPerInfectionRateTable": false,
       "includeInfectiousAgentDetectionRateTable": false,
-      "includeSurgicalProcedureRateTable": false
+      "includeSurgicalProcedureRateTable": false,
+      "includeSsiRateTable": false
     }
   }
 }

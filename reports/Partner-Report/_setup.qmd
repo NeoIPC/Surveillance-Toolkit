@@ -18,6 +18,7 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/interval-flags.R")
 source("metric-states.R")
 configure_logging(report = "partner-report")
 # Under Quarto/knitr, configure_logging() installs an output hook that routes R
@@ -1363,7 +1364,8 @@ abr_table_note <- table_note(
 # ── Section visibility flags ─────────────────────────────────────
 # A section heading is shown iff at least one table in that section
 # (or a child section) will be rendered. Computed bottom-up.
-show_section_surgical    <- params$includeSurgicalProcedureRateTable
+show_section_surgical    <- params$includeSurgicalProcedureRateTable ||
+  params$includeSsiRateTable
 show_section_infectious  <- params$includeAgentPerInfectionRateTable ||
   params$includeResistantPathogenInfectionRateTable ||
   params$includeOrganismResistanceRateTable
@@ -1441,6 +1443,18 @@ wrap_ci_default    <- include_quartile_ci && (include_rate_ci || include_pooled_
 # back must opt in explicitly via `ci_pattern <- ci_pattern_default`.
 ci_pattern_default <- if (wrap_ci_default) ci_pattern_wrap else ci_pattern_inline
 ci_pattern         <- ci_pattern_default
+# A merged cell that stands one preformatted interval text in its own column
+# — the text of an open-sided interval carries the measure's minimum and the
+# word for open, which the three-column pattern cannot print — takes the
+# `_text` pattern; the text already holds the dash and both limits.
+ci_pattern_text_inline <- "{1} ({2})"
+ci_pattern_text_wrap   <- if (knitr::is_latex_output()) {
+  "{1} \\newline({2})"
+} else {
+  "{1}<br>({2})"
+}
+ci_pattern_text_default <- if (wrap_ci_default) ci_pattern_text_wrap else ci_pattern_text_inline
+ci_pattern_text         <- ci_pattern_text_default
 
 # Compute adaptive column widths and font size for benchmark tables.
 # Bare-number columns get a fixed width; CI-annotated columns share the

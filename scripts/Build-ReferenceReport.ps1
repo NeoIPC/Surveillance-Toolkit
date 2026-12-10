@@ -95,6 +95,10 @@
 .PARAMETER HideMethodsTexts
     Leave the sections' methods texts out of the rendered report.
 
+.PARAMETER IncludeSsiRateGroupsAndStrata
+    Show the surgical-site infection rate table's reporting-group and stratum rows beside the overall
+    rows it always renders; omitted, the table renders its overall rows only.
+
 .PARAMETER ConfidenceIntervals
     Which confidence intervals the report shows: all, none, or the families pooled and quartiles, one or
     more. Passed to the report as a comma-joined display mode; omitted, the report keeps its own default.
@@ -202,6 +206,8 @@ param(
     [switch]$HideIntroductionTexts,
     [Parameter()]
     [switch]$HideMethodsTexts,
+    [Parameter()]
+    [switch]$IncludeSsiRateGroupsAndStrata,
     # Rows with fewer than this many events are flagged with a footnote
     # indicating statistical instability. Based on the relative standard
     # error of the Poisson distribution (1/sqrt(n)):
@@ -260,6 +266,7 @@ param(
         'AntibioticUtilisationRates',
         'RiskDensityRates',
         'SurgicalProcedureRates',
+        'SurgicalSiteInfectionRates',
         'SecondaryBloodstreamInfectionRates'
     )]
     [string[]]$EnableElements = @(),
@@ -286,6 +293,7 @@ param(
         'AntibioticUtilisationRates',
         'RiskDensityRates',
         'SurgicalProcedureRates',
+        'SurgicalSiteInfectionRates',
         'SecondaryBloodstreamInfectionRates'
     )]
     [string[]]$DisableElements = @()
@@ -402,11 +410,12 @@ $authForEnv = if (-not $isDataFileMode) { Resolve-NeoIPCAuth -Token $Token } els
 # (empty) dictionary, so the scriptblock reads the resolved arrays via closure.
 $debugRequested   = $PSBoundParameters.ContainsKey('Debug')
 $verboseRequested = $PSBoundParameters.ContainsKey('Verbose')
-# Snapshot whether the two hide switches were named at all, for the preset overrides in
+# Snapshot whether the switches below were named at all, for the preset overrides in
 # the render scriptblock below: there $PSBoundParameters is the scriptblock's own empty
 # dictionary, so mere presence cannot be asked from inside it.
 $hideIntroductionTextsRequested = $PSBoundParameters.ContainsKey('HideIntroductionTexts')
 $hideMethodsTextsRequested = $PSBoundParameters.ContainsKey('HideMethodsTexts')
+$includeSsiRateGroupsAndStrataRequested = $PSBoundParameters.ContainsKey('IncludeSsiRateGroupsAndStrata')
 $logLevel =
     if ($Quiet) { 'quiet' }
     elseif ($debugRequested) { 'debug' }
@@ -477,6 +486,9 @@ if ($hideIntroductionTextsRequested) {
 if ($hideMethodsTextsRequested) {
     $qmdParams['includeMethodsTexts'] = if ($HideMethodsTexts) { 'false' } else { 'true' }
 }
+if ($includeSsiRateGroupsAndStrataRequested) {
+    $qmdParams['includeSsiRateGroupsAndStrata'] = if ($IncludeSsiRateGroupsAndStrata) { 'true' } else { 'false' }
+}
 if ($SparseDataThreshold) { $qmdParams['sparseDataThreshold'] = $SparseDataThreshold }
 # Parameter binding is not case-sensitive, the report setup's comparison
 # is: forward the lower-cased value it takes.
@@ -500,7 +512,8 @@ $elementMapping = @{
     'InfectiousAgents'                  = @('includeAgentPerInfectionRateTable',
                                             'includeResistantPathogenInfectionRateTable')
     'RiskFactors'                       = @('includeRiskDensityRateTable')
-    'Surgery'                           = @('includeSurgicalProcedureRateTable')
+    'Surgery'                           = @('includeSurgicalProcedureRateTable',
+                                            'includeSsiRateTable')
     'ValidationSummary'                 = @('includeValidationSummaryTable')
     'BirthWeightDistribution'           = @('includeBirthWeightFigure')
     'GestationalAgeDistribution'        = @('includeGestationalAgeFigure')
@@ -514,6 +527,7 @@ $elementMapping = @{
     'AntibioticUtilisationRates'        = @('includeAntibioticUtilisationTable')
     'RiskDensityRates'                  = @('includeRiskDensityRateTable')
     'SurgicalProcedureRates'            = @('includeSurgicalProcedureRateTable')
+    'SurgicalSiteInfectionRates'        = @('includeSsiRateTable')
     'SecondaryBloodstreamInfectionRates' = @('includeSecondaryBsiRateTable')
 }
 

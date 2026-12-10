@@ -840,6 +840,14 @@ tbl-secondary-bsi-rates:
   n_footnote: "{column}: The aggregated number of infections with secondary bloodstream infection in your department's infants."
   rate_footnote: "{column}: The Secondary Bloodstream Infection Rate for your department (percentage of infections with secondary BSI)."
 
+tbl-ssi-rate-per-100-procedures:
+  # Translators: in the footnotes beginning {column}, {column} is replaced by
+  # the column's own heading from this table, already translated; keep it as
+  # written.
+  n_footnote: "{column}: The surgical site infections attributed to your department's procedures of this row."
+  procedures_footnote: "{column}: Your department's surgical procedures of this row; the rate stands per 100 of them."
+  rate_footnote: "{column}: The Surgical Site Infection Rate for your department."
+
 tbl-surgical-procedure-rates:
   n_footnote: "{column}: The aggregated number of surgical procedures performed in your department's infants."
   rate_footnote: "{column}: The Surgical Procedure Rate for your department (procedures per 100 patients)."

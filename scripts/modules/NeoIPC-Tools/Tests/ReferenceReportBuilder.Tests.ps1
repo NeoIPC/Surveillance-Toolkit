@@ -242,6 +242,80 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
         }
     }
 
+    Context 'An element override forces the surgical-site infection rate table' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-ssi-element'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out, '-EnableElements', 'SurgicalSiteInfectionRates'
+            )
+        }
+
+        It 'hands the render the visibility flag the table file reads' {
+            $Result.Exit | Should -Be 0
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'includeSsiRateTable:*' }) | Should -BeExactly 'includeSsiRateTable:True'
+        }
+    }
+
+    Context 'Disabling the Surgery element hides both surgery tables' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-surgery-off'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out, '-DisableElements', 'Surgery'
+            )
+        }
+
+        It 'turns off the procedure-rates table' {
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'includeSurgicalProcedureRateTable:*' }) |
+                Should -BeExactly 'includeSurgicalProcedureRateTable:False'
+        }
+
+        It 'turns off the surgical-site infection rate table with it' {
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'includeSsiRateTable:*' }) | Should -BeExactly 'includeSsiRateTable:False'
+        }
+    }
+
+    Context 'The groups-and-strata switch reaches the render' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-ssi-columns'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out, '-IncludeSsiRateGroupsAndStrata'
+            )
+        }
+
+        It 'lifts the table default of hiding them' {
+            $Result.Exit | Should -Be 0
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'includeSsiRateGroupsAndStrata:*' }) |
+                Should -BeExactly 'includeSsiRateGroupsAndStrata:true'
+        }
+    }
+
+    Context 'The groups-and-strata switch given false stands' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-ssi-columns-false'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out, '-IncludeSsiRateGroupsAndStrata:$false'
+            )
+        }
+
+        It 'names the hide and does not stay silent on the parameter' {
+            # The switch's bound value belongs in the call either way, as with
+            # -HideIntroductionTexts: naming the switch false must hand the render a false
+            # and win over any preset's value, not stay silent and let one stand.
+            $Result.Exit | Should -Be 0
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'includeSsiRateGroupsAndStrata:*' }) |
+                Should -BeExactly 'includeSsiRateGroupsAndStrata:false'
+        }
+    }
+
     It 'refuses a name the presets file lacks, without rendering' {
         Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
         $Out = Join-Path $TestDrive 'out-badname'

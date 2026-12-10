@@ -1,0 +1,9 @@
+# The neoipcr commit the report fixtures under reports/tests/fixtures/ and the
+# render tests' engine-shaped datasets were built against. The pin and the
+# fixtures move together: a regeneration regenerates the fixtures and rewrites
+# this line in the same commit. The CI install step reads the non-comment line
+# alone. The commit is the head of neoipcr pull request 67, which carries both
+# the clustering engine's columns and the patients-exposed getter merged from
+# main; the step therefore fetches `pull/67/head` before its checkout, and the
+# fetch leaves when this line names a commit on main.
+10ab2561b0d68300931de27f5853df641d122b8b

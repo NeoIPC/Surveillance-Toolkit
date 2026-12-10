@@ -57,13 +57,13 @@ test_that("the Partner exposed-patients table renders the benchmark join over
   expect_equal(unname(body_cells(tbl, "%")[2]), "12.5 (1.6–38.3)")
   expect_equal(unname(body_cells(tbl, "%")[6]), "50.0 (24.7–75.3)")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[1]),
-               "50.0 (31.3–68.7)")
+               "50.0 (17.3–82.7)")
   expect_equal(unname(body_cells(tbl, header_en$q1, nth = 1L)[1]),
                "33.3 (0.0–66.7)")
   expect_equal(unname(body_cells(tbl, header_en$q2, nth = 1L)[1]),
-               "50.0 (16.7–83.3)")
+               "50.0 (0.0–open)")
   expect_equal(unname(body_cells(tbl, header_en$q3, nth = 1L)[1]),
-               "66.7 (33.3–100.0)")
+               "66.7 (33.3–open)")
 
   # The mean days print without intervals anywhere in their block: the
   # dataset carries none for the mean, and none may reach the cells.
@@ -87,11 +87,21 @@ test_that("the Partner exposed-patients table renders the benchmark join over
 
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_match(notes, "Abbreviations: CI, confidence interval", fixed = TRUE)
-  expect_match(notes, "Fewer than 16 events", fixed = TRUE)
+  # The exposed share denominates on patients, so its sparse-data footnote
+  # names them as the units of the share form.
+  expect_match(notes, "16 independent patients in the denominator",
+               fixed = TRUE)
   # The with-interval wording: the no-interval footnote shares the
   # threshold clause, so only this tail tells the variants apart.
-  expect_match(notes, "interpret rate and confidence interval with caution",
+  expect_match(notes, "the share is uncertain, as its confidence interval shows",
                fixed = TRUE)
+  # The engine stores no interval on the mean and flags its rows sparse, so
+  # both blocks' means carry the interval-free mean-days footnote; the
+  # reference's degrees of freedom below eight get their own note.
+  expect_match(notes, "16 independent exposed patients; the mean is uncertain.",
+               fixed = TRUE)
+  expect_match(notes, "cannot be estimated", fixed = TRUE)
+  expect_match(notes, "fewer than 8 degrees of freedom", fixed = TRUE)
 
   # The distribution, not only its total: the pool's columns are wide,
   # the quartiles narrow, and the two blocks mirror each other.
@@ -101,8 +111,8 @@ test_that("the Partner exposed-patients table renders the benchmark join over
 })
 
 test_that("the Partner exposed-patients table keeps only the intervals its
-           interval configuration includes, and picks the footnote variant
-           the rate's own presence decides", {
+           interval configuration includes, and its notes follow the stored
+           flags out of the configuration", {
   rate <- render_case("Partner-Report", "rate", "benchmark_data", list(
     patients_exposed_table = fixture_patients_exposed_benchmark_with_reference()),
     label = "tbl-patients-exposed")
@@ -120,12 +130,25 @@ test_that("the Partner exposed-patients table keeps only the intervals its
   expect_equal(unname(body_cells(rate, header_en$pooled, nth = 1L)[1]), "50.0")
   expect_equal(unname(body_cells(rate, header_en$q2, nth = 1L)[1]), "50.0")
 
-  # The sparse-data footnote keys on the rate's interval, not the pool's:
-  # here the rate carries one, so the with-interval wording stands even
-  # though every pooled cell is bare.
+  # The department's own share clears the threshold on its effective
+  # patients, so no share note is due on its own columns. The pool's rows
+  # stand below theirs, so the reference block's pooled column carries the
+  # short-form note: the configuration leaves the pool's interval out, and
+  # the note then names no interval. Only the stored flags decide, and the
+  # mean-days note — the engine gives the mean no interval in any
+  # configuration — stays.
   rate_notes <- paste(unlist(rate$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(rate_notes,
-               "Fewer than 16 events; interpret rate and confidence interval with caution",
+  expect_match(rate_notes, "16 independent exposed patients; the mean is uncertain.",
+               fixed = TRUE)
+  rate_fns <- rate$`_footnotes`
+  own_notes <- paste(unlist(
+    rate_fns$footnotes[rate_fns$colname %in% c("count_exp", "rate_exp")]),
+    collapse = "\n")
+  expect_false(grepl("share is uncertain", own_notes, fixed = TRUE))
+  pool_notes <- paste(unlist(
+    rate_fns$footnotes[rate_fns$colname == "pooled_exp"]), collapse = "\n")
+  expect_match(pool_notes,
+               "The equivalent of fewer than 16 independent patients in the denominator; the share is uncertain.",
                fixed = TRUE)
 
   none <- render_case("Partner-Report", "none", "benchmark_data", list(
@@ -143,8 +166,22 @@ test_that("the Partner exposed-patients table keeps only the intervals its
     body_cells(none, header_en$q2, nth = 1L),
     body_cells(none, header_en$q3, nth = 1L)))
   expect_false(any(grepl("(", bare, fixed = TRUE)))
+  # The same division in the bare configuration: the own columns keep no
+  # share note, and the pool's sparse rows keep the short-form note on the
+  # reference block's pooled column.
   none_notes <- paste(unlist(none$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(none_notes, "Fewer than 16 events; interpret rate with caution",
+  expect_match(none_notes,
+               "16 independent exposed patients; the mean is uncertain.",
+               fixed = TRUE)
+  none_fns <- none$`_footnotes`
+  own_notes <- paste(unlist(
+    none_fns$footnotes[none_fns$colname %in% c("count_exp", "rate_exp")]),
+    collapse = "\n")
+  expect_false(grepl("share is uncertain", own_notes, fixed = TRUE))
+  pool_notes <- paste(unlist(
+    none_fns$footnotes[none_fns$colname == "pooled_exp"]), collapse = "\n")
+  expect_match(pool_notes,
+               "The equivalent of fewer than 16 independent patients in the denominator; the share is uncertain.",
                fixed = TRUE)
 })
 
@@ -189,9 +226,9 @@ test_that("the Reference exposed-patients table renders the reference table
   expect_equal(unname(body_cells(tbl, header_en$count)),
                c("15", "0", "0", "0", "0", "27", "0", "0"))
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[1]),
-               "50.0 (31.3–68.7)")
+               "50.0 (17.3–82.7)")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[2]),
-               "0.0 (0.0–11.6)")
+               "0.0")
   expect_equal(unname(body_cells(tbl, header_en$q1, nth = 1L)[1]),
                "33.3 (0.0–66.7)")
   # The quartiles the bootstrap left without bounds print bare, em-dashed
@@ -200,9 +237,9 @@ test_that("the Reference exposed-patients table renders the reference table
   # Each median and upper quartile by name: swapping two of the rename
   # sources would otherwise permute the block invisibly.
   expect_equal(unname(body_cells(tbl, header_en$q2, nth = 1L)[1]),
-               "50.0 (16.7–83.3)")
+               "50.0 (0.0–open)")
   expect_equal(unname(body_cells(tbl, header_en$q3, nth = 1L)[1]),
-               "66.7 (33.3–100.0)")
+               "66.7 (33.3–open)")
 
   expect_equal(unname(body_cells(tbl, "Total days")[1]), "56")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 2L)[1]), "3.7")
@@ -220,9 +257,18 @@ test_that("the Reference exposed-patients table renders the reference table
 
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_match(notes, "Abbreviations: CI, confidence interval", fixed = TRUE)
-  expect_match(notes, "Fewer than 16 events", fixed = TRUE)
-  expect_match(notes, "interpret rate and confidence interval with caution",
+  expect_match(notes, "16 independent patients in the denominator",
                fixed = TRUE)
+  expect_match(notes, "the share is uncertain, as its confidence interval shows",
+               fixed = TRUE)
+  # Every row of this five-department pool sits below the threshold, the
+  # shares without an interval carry the no-interval note, and the means
+  # their interval-free mean-days footnote; the reference degrees of freedom
+  # below eight have a note of their own.
+  expect_match(notes, "cannot be estimated", fixed = TRUE)
+  expect_match(notes, "16 independent exposed patients; the mean is uncertain.",
+               fixed = TRUE)
+  expect_match(notes, "fewer than 8 degrees of freedom", fixed = TRUE)
   expect_equal(unname(declared_widths(tbl)),
                c(16, 7, 11, 8, 8, 8, 7, 11, 8, 8, 8),
                tolerance = 1e-6)
@@ -247,9 +293,10 @@ test_that("the Reference exposed-patients table prints its shares bare when
   expect_equal(unname(body_cells(rate, header_en$pooled, nth = 1L)[1]), "50.0")
   expect_equal(unname(body_cells(rate, header_en$q1, nth = 1L)[1]), "33.3")
   rate_notes <- paste(unlist(rate$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(rate_notes, "Fewer than 16 events; interpret rate with caution",
+  expect_match(rate_notes,
+               "The equivalent of fewer than 16 independent patients in the denominator; the share is uncertain.",
                fixed = TRUE)
-  expect_false(grepl("interpret rate and confidence interval", rate_notes,
+  expect_false(grepl("as its confidence interval shows", rate_notes,
                      fixed = TRUE))
 
   none <- render_case("Reference-Report", "none", "reference_data", list(
@@ -266,7 +313,8 @@ test_that("the Reference exposed-patients table prints its shares bare when
     body_cells(none, header_en$q3, nth = 1L)))
   expect_false(any(grepl("(", bare, fixed = TRUE)))
   none_notes <- paste(unlist(none$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(none_notes, "Fewer than 16 events; interpret rate with caution",
+  expect_match(none_notes,
+               "The equivalent of fewer than 16 independent patients in the denominator; the share is uncertain.",
                fixed = TRUE)
 })
 

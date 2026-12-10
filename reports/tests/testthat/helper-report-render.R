@@ -37,6 +37,7 @@ install_render_setup <- function(report, ci) {
   logDebug <<- function(...) invisible(NULL)
   source("../common/helpers.R")
   source("../common/infectious-agent-rows.R")
+  source("../common/interval-flags.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci
@@ -44,6 +45,7 @@ install_render_setup <- function(report, ci) {
   include_pooled_ci <<- ci %in% c("all", "pooled")
   include_quartile_ci <<- ci %in% c("all", "quartiles")
   ci_pattern_inline <<- "{1} ({2}–{3})"
+  ci_pattern_text_inline <<- "{1} ({2})"
   sparse_threshold <<- 16L
   params <<- list()
   infectious_agent_rows <<- "groups"
@@ -54,6 +56,9 @@ install_render_setup <- function(report, ci) {
   setup_def("wrap_ci_default")
   setup_def("ci_pattern_wrap")
   setup_def("ci_pattern_default")
+  setup_def("ci_pattern_text_wrap")
+  setup_def("ci_pattern_text_default")
+  setup_def("ci_pattern_text")
   sR <<- get_string_resources(localeObj)
   invisible(TRUE)
 }
@@ -177,6 +182,18 @@ shown_labels <- function(gt_tbl) {
 spanner_members <- function(gt_tbl) {
   sp <- gt_tbl$`_spanners`
   stats::setNames(lapply(sp$vars, as.character), sp$spanner_label)
+}
+
+# The workings the interval engine stores beside the figures — effective
+# values, degrees of freedom, flags, open-side marks, zero-note marks,
+# department counts, and the utilization table's unconsumed share columns —
+# and the interval text columns the merges consume are never printed, under
+# whatever prefix or suffix the table's naming gives them.
+engine_workings_shown <- function(gt_tbl) {
+  shown <- shown_labels(gt_tbl)
+  shown[grepl(
+    "effective_value|ci_df|no_interval|sparse_data|df_low|few_patients|n_contributing_patients|zero_departments|entering_departments|quartile_departments|q1_zero_note|_ci_lower_open|_ci_upper_open|_share|n_receiving|n_any_antibiotic|ci_text|_open$",
+    shown)]
 }
 
 # The rendered text of one body column, in row order, out of the built

@@ -126,6 +126,83 @@ test_that("resistance-fixture rows are named by category and row together", {
     "CARBR: Enterobacterales with carbapenemase")
 })
 
+# One row with its quartiles hidden, the pooled interval narrow (9 to 11 of
+# 10) or wide (4 to 25 of 10), the department's own interval disjoint above,
+# and the engine's flags as the caller's benchmark join hands them over with
+# the `_ref` suffix.
+one_suppressed_row <- function(ci_lower_ref, ci_upper_ref,
+                               no_interval_ref = FALSE,
+                               df_low_ref = FALSE,
+                               sparse_data_ref = FALSE) {
+  tibble::tibble(
+    node_id = "x", group = "X", pooled_own = 200, pooled_ref = 10,
+    ci_lower_ref = ci_lower_ref, ci_upper_ref = ci_upper_ref,
+    ci_lower_own = 190, ci_upper_own = 220,
+    q1_ref = NA_real_, q2_ref = NA_real_, q3_ref = NA_real_,
+    no_interval_ref = no_interval_ref, df_low_ref = df_low_ref,
+    sparse_data_ref = sparse_data_ref)
+}
+
+test_that("the flags, not the width, gate the extreme callout of a flagged table", {
+  # A design-effect interval of a few departments is legitimately wide; where
+  # the table carries the engine's flags, those flags — not a width ratio —
+  # say whether the pooled interval can carry an extreme callout.
+  states <- classify_metrics(
+    one_suppressed_row(4, 25), identifiers = "row-x")
+  expect_identical(as.character(states), "extreme_above_pooled")
+})
+
+test_that("the degrees-of-freedom flag on the pooled row suppresses the callout", {
+  states <- classify_metrics(
+    one_suppressed_row(9, 11, df_low_ref = TRUE), identifiers = "row-x")
+  expect_identical(as.character(states), "no_benchmark")
+})
+
+test_that("the sparse-data flag on the pooled row suppresses the callout", {
+  states <- classify_metrics(
+    one_suppressed_row(9, 11, sparse_data_ref = TRUE), identifiers = "row-x")
+  expect_identical(as.character(states), "no_benchmark")
+})
+
+test_that("an unknown flag on the pooled row suppresses the callout", {
+  # A stored dataset whose flag the caller cannot read must not be read as
+  # "not flagged": err on the side of naming no extreme.
+  states <- classify_metrics(
+    one_suppressed_row(9, 11, df_low_ref = NA), identifiers = "row-x")
+  expect_identical(as.character(states), "no_benchmark")
+})
+
+test_that("the pooled row of a no-interval row reads no extreme", {
+  # The engine stores a pooled 0 or 100 % with `no_interval`, no limits and
+  # the sparse flag forced; the bound checks of the non-overlap gate are what
+  # turn the callout away here, the flag term standing behind them.
+  states <- classify_metrics(
+    one_suppressed_row(NA_real_, NA_real_, no_interval_ref = TRUE,
+                       sparse_data_ref = TRUE),
+    identifiers = "row-x")
+  expect_identical(as.character(states), "no_benchmark")
+})
+
+test_that("an absent flag column leaves a well-flagged row's callout standing", {
+  # A caller that hands no flag columns — a dataset stored before the engine —
+  # keeps the non-overlap, magnitude, and width gates alone. A narrow pooled
+  # interval passes all three, so the callout stands.
+  tbl <- one_suppressed_row(9, 11) |>
+    dplyr::select(-no_interval_ref, -df_low_ref, -sparse_data_ref)
+  states <- classify_metrics(tbl, identifiers = "row-x")
+  expect_identical(as.character(states), "extreme_above_pooled")
+})
+
+test_that("a wide pooled interval suppresses the callout where no flags stand", {
+  # A dataset stored before the engine carries none of the three flag columns,
+  # so the width gate `narrow_enough` decides for it: a pooled interval wider
+  # than twice the figure cannot carry an extreme verdict.
+  tbl <- one_suppressed_row(4, 25) |>
+    dplyr::select(-no_interval_ref, -df_low_ref, -sparse_data_ref)
+  states <- classify_metrics(tbl, identifiers = "row-x")
+  expect_identical(as.character(states), "no_benchmark")
+})
+
 test_that("the labels of an identity win over the glossary, and the category
            stands beside them", {
   sR <- list("3gcr_label" = "3GCR")

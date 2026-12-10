@@ -17,6 +17,7 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/interval-flags.R")
 configure_logging(report = "reference-report")
 
 labels_bw <- function(x) {
@@ -156,6 +157,18 @@ wrap_ci_default    <- include_quartile_ci && include_pooled_ci
 # back must opt in explicitly via `ci_pattern <- ci_pattern_default`.
 ci_pattern_default <- if (wrap_ci_default) ci_pattern_wrap else ci_pattern_inline
 ci_pattern         <- ci_pattern_default
+# A merged cell that stands one preformatted interval text in its own column
+# — the text of an open-sided interval carries the measure's minimum and the
+# word for open, which the three-column pattern cannot print — takes the
+# `_text` pattern; the text already holds the dash and both limits.
+ci_pattern_text_inline <- "{1} ({2})"
+ci_pattern_text_wrap   <- if (knitr::is_latex_output()) {
+  "{1} \\newline({2})"
+} else {
+  "{1}<br>({2})"
+}
+ci_pattern_text_default <- if (wrap_ci_default) ci_pattern_text_wrap else ci_pattern_text_inline
+ci_pattern_text         <- ci_pattern_text_default
 
 # ── Adaptive column widths ─────────────────────────────────────────
 # Reference Report layout: stub | N | Pooled(CI) | Q1(CI) | Q2(CI) | Q3(CI)
@@ -413,7 +426,8 @@ opening_flags_records <- validation_summary_has_findings(
   reference_data$validationSummary)
 
 # ── Section visibility flags ─────────────────────────────────────
-show_section_surgical    <- params$includeSurgicalProcedureRateTable
+show_section_surgical    <- params$includeSurgicalProcedureRateTable ||
+  params$includeSsiRateTable
 show_section_infectious  <- params$includeAgentPerInfectionRateTable ||
   params$includeResistantPathogenInfectionRateTable ||
   params$includeOrganismResistanceRateTable

@@ -15,6 +15,19 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Added
 
+- The Surgical Site Infection Rate per 100 Surgical Procedures stands in the
+  Partner and Reference Reports: the overall rate per 100 procedures with its
+  gamma interval, split into its three depths: superficial incisional, deep
+  incisional, and organ/space. Beside the rate stand the SSIs and the
+  procedures, and the SSIs present at surgery, which leave the rate together
+  with their procedures. The parameter `includeSsiRateGroupsAndStrata` adds
+  the eight procedure groups, the four infection-risk strata within them, and
+  the remainder of procedures that stand in no stratum; the
+  `class-range-edition` preset leaves the table out, which reports of a
+  birth-weight class or gestational-age range do not print. In the Partner
+  Report the department's figures stand beside the reference's rate; a dataset
+  calculated before the engine carried the table prints a brief note in its
+  place.
 - A new table, "Patients Exposed to Risk and Protective Factors and Their
   Days of Exposure", stands beside the risk-factor table in the Partner and
   Reference Reports: for each of the eight factors, the share of infants with

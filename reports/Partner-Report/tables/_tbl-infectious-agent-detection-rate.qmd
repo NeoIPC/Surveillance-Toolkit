@@ -83,8 +83,20 @@ if (!is.null(iad_table) &&
   cw <- compute_col_widths(tbl_data, stub_min = 18, has_reference = has_reference)
 
   # Reset to the default CI pattern in case an earlier sibling table mutated
-  # the shared `ci_pattern` to inline.
-  ci_pattern <- ci_pattern_default
+  # the shared `ci_pattern_text` to inline.
+  ci_pattern_text <- ci_pattern_text_default
+
+  # The interval texts the merged cells print: the department's own intervals
+  # never open a side, the reference's quartiles print an open lower limit as
+  # the minimum of this measure, 0, and an open upper as open.
+  fmt_ci <- function(x) format_ci_number(
+    x, big_mark = sR$digit_group_separator,
+    decimal_mark = table_decimal_mark(locale_gt))
+  tbl_data <- tbl_data |>
+    partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
+    partner_own_ci_text(sR, fmt_ci, "tested_own_ci_text",
+      lower = "tested_ci_lower_own", upper = "tested_ci_upper_own") |>
+    partner_ref_ci_texts(sR, fmt_ci)
 
   tbl <- tbl_data |>
     dplyr::rename(
@@ -142,7 +154,11 @@ if (!is.null(iad_table) &&
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^inf$")),
+      columns = tidyselect::any_of(c(
+        sR$table_headers$rate, sR$table_headers$tested,
+        sR$table_headers$pooled,
+        sR$table_headers$q1, sR$table_headers$q2,
+        sR$table_headers$q3, "tested_pooled_ref")),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -166,61 +182,25 @@ if (!is.null(iad_table) &&
     tbl <- tbl |> gt::cols_label(
       tested_pooled_ref = sR$table_headers$tested)
 
-  if (include_rate_ci && "ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_own)
-      )
-  }
-  if (include_pooled_ci && "ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref)
-      )
-  }
-  # The department's share tested folds in its interval under the same
-  # setting as its rate does; the reference's share tested stands bare, as
-  # the reference block's quartiles of the share are not printed.
-  if (iad_engine && include_rate_ci &&
-      "tested_ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$tested, "tested_ci_lower_own",
-                    "tested_ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$tested_pooled_own)
-      )
-  }
-  if ("q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_ref"]])
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        )
-    } else {
-      tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
-    }
-  }
+  # The department's rate and its share tested each fold in their intervals
+  # under the same setting; the reference's share tested stands bare, as the
+  # reference block's quartiles of the share are not printed.
+  tbl <- tbl |>
+    partner_own_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      figure = !is.na(tbl_data$pooled_own),
+      value_column = sR$table_headers$rate,
+      text_column = "pooled_own_ci_text") |>
+    partner_own_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      figure = !is.na(tbl_data$tested_pooled_own),
+      value_column = sR$table_headers$tested,
+      text_column = "tested_own_ci_text",
+      lower = "tested_ci_lower_own", upper = "tested_ci_upper_own") |>
+    partner_ref_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      include_pooled_ci = include_pooled_ci,
+      include_quartile_ci = include_quartile_ci)
 
   # Add reference data spanner (only if reference data exists)
   # The Tested shares' width comes out of the stub, as the resistance tables
@@ -348,47 +328,72 @@ if (!is.null(iad_table) &&
 
   # Each share flags on its own denominator: a department may have few tested
   # infections under a type it tested every infection of, or the reverse, and
-  # the notes say which denominator fell below the threshold.
-  positive_sparse <- !is.na(iad_table$pooled_own) &
-    if (iad_engine) iad_table$tested_own < sparse_threshold else
-      iad_table$n_own < sparse_threshold
-  if (any(positive_sparse, na.rm = TRUE)) {
-    if (iad_engine)
-      sparse_note <- interpolate_translation(
-        if (include_rate_ci)
-          sR$`tbl-infectious-agent-detection-rate`$positive_sparse_footnote else
-          sR$`tbl-infectious-agent-detection-rate`$positive_sparse_footnote_no_ci,
-        threshold = sparse_threshold)
-    else
-      sparse_note <- interpolate_translation(
-        if (include_rate_ci) sR$sparse_data_footnote else
-          sR$sparse_data_footnote_no_ci,
-        threshold = sparse_threshold)
-    tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = sparse_note,
-        locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = positive_sparse),
-        placement = "right")
-  }
+  # the notes say which denominator fell below the threshold. The stored
+  # flags decide on engine data, where each share's footnote names its own
+  # denominator; a dataset stored before the engine carries no flags, and its
+  # note stands where the raw count falls below the threshold, as it always
+  # did.
+  tbl <- tbl |>
+    partner_own_notes(
+      tbl_data, sR, sparse_threshold,
+      include_rate_ci = include_rate_ci,
+      figure = !is.na(iad_table$pooled_own),
+      count_column = sR$table_headers$count,
+      value_column = sR$table_headers$rate,
+      raw = if (iad_engine) iad_table$tested_own else iad_table$n_own,
+      sparse_text_flag = interpolate_translation(
+        if (include_rate_ci) sR$sparse_data_share_footnote
+        else sR$sparse_data_share_footnote_no_ci,
+        units = det_sR$positive_sparse_units,
+        threshold = sparse_threshold),
+      sparse_text_fallback = if (iad_engine)
+        interpolate_translation(
+          if (include_rate_ci) sR$sparse_data_share_footnote
+          else sR$sparse_data_share_footnote_no_ci,
+          units = det_sR$positive_sparse_units,
+          threshold = sparse_threshold)
+        # The older dataset's rate is a share of the type's infections, so
+        # its footnote names those units.
+        else
+          interpolate_translation(
+            if (include_rate_ci) sR$sparse_data_share_footnote
+            else sR$sparse_data_share_footnote_no_ci,
+            units = sR$`tbl-infectious-agent-detection-rate`$sparse_units,
+            threshold = sparse_threshold)) |>
+    partner_ref_notes(
+      tbl_data, sR, sparse_threshold,
+      include_pooled_ci = include_pooled_ci,
+      has_reference = has_reference,
+      sparse_text = interpolate_translation(
+        if (include_pooled_ci) sR$sparse_data_share_footnote
+        else sR$sparse_data_share_footnote_no_ci,
+        units = det_sR$positive_sparse_units,
+        threshold = sparse_threshold))
   if (iad_engine) {
-    tested_sparse <- !is.na(iad_table$tested_pooled_own) &
-      iad_table$total_own < sparse_threshold
-    if (any(tested_sparse, na.rm = TRUE)) {
-      tbl <- tbl |>
-        gt::tab_footnote(
-          footnote = interpolate_translation(
-            if (include_rate_ci)
-              sR$`tbl-infectious-agent-detection-rate`$tested_sparse_footnote else
-              sR$type_sparse_footnote_no_ci,
-            threshold = sparse_threshold),
-          locations = cells_body(
-            columns = sR$table_headers$tested,
-            rows = tested_sparse),
-          placement = "right")
-    }
-
+    tbl <- tbl |>
+      partner_own_notes(
+        tbl_data, sR, sparse_threshold,
+        include_rate_ci = include_rate_ci,
+        figure = !is.na(iad_table$tested_pooled_own),
+        count_column = sR$table_headers$tested,
+        value_column = sR$table_headers$tested,
+        raw = iad_table$total_own,
+        prefix = "tested_",
+        # The Tested share denominates on every infection of the type.
+        sparse_text_flag = interpolate_translation(
+          if (include_rate_ci) sR$sparse_data_share_footnote
+          else sR$sparse_data_share_footnote_no_ci,
+          units = det_sR$sparse_units,
+          threshold = sparse_threshold),
+        sparse_text_fallback = interpolate_translation(
+          if (include_rate_ci) sR$sparse_data_share_footnote
+          else sR$sparse_data_share_footnote_no_ci,
+          units = det_sR$sparse_units,
+          threshold = sparse_threshold)) |>
+      partner_q1_zero_notes(
+        tbl_data, sR,
+        include_quartile_ci = include_quartile_ci,
+        has_reference = has_reference)
     # A row with a positive share but no share tested: the form cannot tell
     # a blood culture never taken from a negative one, so the note says what
     # stands in its place. Each Tested column marks its own rows, read from
@@ -432,6 +437,11 @@ if (!is.null(iad_table) &&
     tbl <- tbl |>
       gt::tab_source_note(source_note = nec_note)
   }
+
+  # The engine's workings stand beside the figures and are never printed, the
+  # tested share's under their own prefix.
+  tbl <- hide_engine_columns(
+    tbl, prefixes = c("", "tested_"), suffixes = c("_own", "_ref"))
 
   tbl
 } else {

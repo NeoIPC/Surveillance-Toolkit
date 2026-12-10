@@ -105,8 +105,33 @@ if (!is.null(tbl_data) &&
   cw <- compute_col_widths(tbl_data, stub_min = 32, has_reference = has_reference, base_font_size = 9)
 
   # Reset to the default CI pattern in case an earlier sibling table mutated
-  # the shared `ci_pattern` to inline.
-  ci_pattern <- ci_pattern_default
+  # the shared `ci_pattern_text` to inline.
+  ci_pattern_text <- ci_pattern_text_default
+
+  # The interval texts the merged cells print: the department's own intervals
+  # — the pooled share's and each infection type's — never open a side, the
+  # reference's quartiles print an open lower limit as the minimum of their
+  # measure and an open upper as open. That minimum is 100 on the Total —
+  # infectious agents per 100 confirmed infections, where every infection
+  # holds at least one agent — and 0 on the shares (§13.1.4 of the engine's
+  # API-DESIGN.md).
+  ia_ref_q_min <- if ("level" %in% names(tbl_data)) {
+    ifelse(tbl_data$level == 0, 100, 0)
+  } else {
+    0
+  }
+  fmt_ci <- function(x) format_ci_number(
+    x, big_mark = sR$digit_group_separator,
+    decimal_mark = table_decimal_mark(locale_gt))
+  tbl_data <- tbl_data |>
+    partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
+    partner_ref_ci_texts(sR, fmt_ci, quartile_minimum = ia_ref_q_min)
+  for (ia_type in names(ia_types)) {
+    tbl_data <- partner_own_ci_text(
+      tbl_data, sR, fmt_ci, paste0("ci_text_", ia_type),
+      lower = paste0("ci_lower_", ia_type, "_own"),
+      upper = paste0("ci_upper_", ia_type, "_own"))
+  }
 
   tbl <- tbl_data |>
     # NEOIPC-PERMANENT(dataset-format): see `_tbl-abr-infection-rate.qmd`.
@@ -206,7 +231,10 @@ if (!is.null(tbl_data) &&
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^(group|level|taxon)$")),
+      columns = tidyselect::any_of(c(
+        sR$table_headers$rate, sR$table_headers$pooled,
+        sR$table_headers$q1, sR$table_headers$q2,
+        sR$table_headers$q3, unname(ia_types))),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -258,61 +286,37 @@ if (!is.null(tbl_data) &&
       placement = "right"
     )
 
-  if (include_rate_ci && "ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_own)
-      )
-  }
-  if (include_pooled_ci && "ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref)
-      )
-  }
+  # The department's own interval, then the reference's pooled interval and
+  # order-statistic quartile intervals; a row whose figure carries no interval
+  # keeps its cell bare.
+  tbl <- tbl |>
+    partner_own_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      figure = !is.na(tbl_data$pooled_own),
+      value_column = sR$table_headers$rate,
+      text_column = "pooled_own_ci_text") |>
+    partner_ref_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      include_pooled_ci = include_pooled_ci,
+      include_quartile_ci = include_quartile_ci)
 
-  # The infection-type shares, each with its own interval.
+  # The infection-type shares, each with its own interval; a type a row has
+  # no interval for stands bare.
   for (ia_type in names(ia_types)) {
     ia_type_col <- ia_types[[ia_type]]
-    ia_type_ci <- paste0(c("ci_lower_", "ci_upper_"), ia_type, "_own")
-    if (include_rate_ci && all(ia_type_ci %in% colnames(tbl$`_data`))) {
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = c(ia_type_col, ia_type_ci[1], ia_type_ci[2]),
-          pattern = ci_pattern_inline,
-          rows = !is.na(tbl_data[[paste0("pooled_", ia_type, "_own")]])
-        )
-    }
-  }
-
-  if ("q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_ref"]])
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        )
-    } else {
+    ia_text_col <- paste0("ci_text_", ia_type)
+    if (ia_text_col %in% colnames(tbl$`_data`)) {
+      if (include_rate_ci) {
+        tbl <- tbl |>
+          gt::cols_merge(
+            columns = tidyselect::all_of(c(ia_type_col, ia_text_col)),
+            pattern = ci_pattern_text_inline,
+            rows = !is.na(tbl_data[[paste0("pooled_", ia_type, "_own")]]) &
+              !is.na(tbl$`_data`[[ia_text_col]]))
+      }
       tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
+        paste0("ci_lower_", ia_type, "_own"),
+        paste0("ci_upper_", ia_type, "_own"), ia_text_col)))
     }
   }
 
@@ -436,30 +440,82 @@ if (!is.null(tbl_data) &&
   if (ia_engine) {
     # A share is flagged where its denominator is sparse; the Total, a count
     # and not a share, is flagged on its own count. The denominators are not
-    # printed, so the footnote marks the share itself.
-    ia_sparse <- !is.na(tbl_data$pooled_own) & tbl_data$level > 0 &
+    # printed, so the footnote marks the share itself. The stored flag
+    # decides where the engine stored one; a table stored before the flags
+    # falls back to the raw denominators, as it always did.
+    ia_flag_fig <- !is.na(tbl_data$pooled_own)
+    ia_sparse_own <- if ("sparse_data_own" %in% names(tbl_data)) {
+      stored_flag(tbl_data, "sparse_data_own")
+    } else {
       tbl_data$total_own < sparse_threshold
-    ia_sparse_total <- !is.na(tbl_data$pooled_own) & tbl_data$level == 0 &
+    }
+    ia_sparse_total_own <- if ("sparse_data_own" %in% names(tbl_data)) {
+      stored_flag(tbl_data, "sparse_data_own")
+    } else {
       tbl_data$n_own < sparse_threshold
-    if (any(ia_sparse, na.rm = TRUE) || any(ia_sparse_total, na.rm = TRUE)) {
-      sparse_note <- interpolate_translation(if (include_rate_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci, threshold = sparse_threshold)
-      if (any(ia_sparse, na.rm = TRUE))
+    }
+    ia_sparse_share <- ia_flag_fig & tbl_data$level > 0 & ia_sparse_own
+    ia_sparse_total <- ia_flag_fig & tbl_data$level == 0 & ia_sparse_total_own
+    ia_no_interval <- ia_flag_fig &
+      stored_flag(tbl_data, "no_interval_own")
+    ia_df_low <- ia_flag_fig & stored_flag(tbl_data, "df_low_own") &
+      !ia_no_interval
+    if (any(ia_sparse_share, na.rm = TRUE) ||
+        any(ia_sparse_total, na.rm = TRUE)) {
+      # A group or agent row prints a share over microbiologically confirmed
+      # infections, so its footnote takes the share form.
+      sparse_note <- interpolate_translation(
+        if (include_rate_ci) sR$sparse_data_share_footnote
+        else sR$sparse_data_share_footnote_no_ci,
+        units = sR$`tbl-agent-per-infection-rate`$sparse_units_engine,
+        threshold = sparse_threshold)
+      if (any(ia_sparse_share & !ia_no_interval, na.rm = TRUE))
         tbl <- tbl |>
           gt::tab_footnote(
             footnote = sparse_note,
             locations = cells_body(
               columns = sR$table_headers$rate,
-              rows = ia_sparse),
+              rows = ia_sparse_share & !ia_no_interval),
             placement = "right")
-      if (any(ia_sparse_total, na.rm = TRUE))
+      if (any(ia_sparse_total & !ia_no_interval, na.rm = TRUE))
+        # The Total is a count of agents flagged on that count, not a share:
+        # its footnote takes the rate keys.
         tbl <- tbl |>
           gt::tab_footnote(
-            footnote = sparse_note,
+            footnote = interpolate_translation(
+              if (include_rate_ci) sR$sparse_data_footnote
+              else sR$sparse_data_footnote_no_ci,
+              threshold = sparse_threshold),
             locations = cells_body(
               columns = sR$table_headers$count,
-              rows = ia_sparse_total),
+              rows = ia_sparse_total & !ia_no_interval),
             placement = "right")
     }
+    if (any(ia_no_interval, na.rm = TRUE))
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = if (include_rate_ci) sR$no_interval_note
+                     else sR$no_interval_note_short,
+          locations = cells_body(
+            columns = sR$table_headers$rate, rows = ia_no_interval),
+          placement = "right")
+    if (include_rate_ci && any(ia_df_low, na.rm = TRUE))
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = sR$df_low_footnote,
+          locations = cells_body(
+            columns = sR$table_headers$rate, rows = ia_df_low),
+          placement = "right")
+    if (include_rate_ci &&
+        any(ia_flag_fig & stored_flag(tbl_data, "few_patients_own"),
+            na.rm = TRUE))
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = sR$few_patients_footnote,
+          locations = cells_body(
+            columns = sR$table_headers$rate,
+            rows = ia_flag_fig & stored_flag(tbl_data, "few_patients_own")),
+          placement = "right")
 
     # The Total's infectious agents that no row counts, from the engine's
     # `n_total_only_own` on the Total row.
@@ -488,6 +544,25 @@ if (!is.null(tbl_data) &&
     }
   }
 
+  # The reference block's footnotes stand where its own flags say, as every
+  # other table has them: its sparse share rows take the share form over the
+  # confirmed infections, its Total — a count, not a share — the rate keys,
+  # and its Q1 zero note counts the reference's departments.
+  tbl <- partner_ref_notes(
+    tbl, tbl_data, sR, sparse_threshold,
+    include_pooled_ci = include_pooled_ci,
+    has_reference = has_reference,
+    sparse_text = interpolate_translation(
+      if (include_pooled_ci) sR$sparse_data_share_footnote
+      else sR$sparse_data_share_footnote_no_ci,
+      units = sR$`tbl-agent-per-infection-rate`$sparse_units_engine,
+      threshold = sparse_threshold),
+    sparse_total_rows = if (ia_engine) tbl_data$level == 0 else NULL) |>
+    partner_q1_zero_notes(
+      tbl_data, sR,
+      include_quartile_ci = include_quartile_ci,
+      has_reference = has_reference)
+
   # n.o.s. definition source note: the engine marks a residual row by its
   # identity, the older table by its taxon. The footnote beside `nos_footnote`
   # explains residuals above the genus, where the genus footnote stops short.
@@ -510,6 +585,12 @@ if (!is.null(tbl_data) &&
       gt::tab_source_note(
         source_note = sR$summary_block_note)
   }
+
+  # The engine's workings stand beside the figures and are never printed,
+  # each infection type's under its own suffix and the department's under
+  # `_own`.
+  tbl <- hide_engine_columns(
+    tbl, suffixes = c(paste0("_", names(ia_types), "_own"), "_own", "_ref"))
 
   tbl
 } else {

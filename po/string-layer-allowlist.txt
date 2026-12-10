@@ -21,3 +21,28 @@
 # (fallback vs primary paired label) in their respective pairing definitions.
 Partner-Report:outlier.pairing_hap.fallback_paired_label
 Partner-Report:outlier.pairing_hap.fallback_paired_label_sc
+
+# Units of the sparse-data share notes: the detection table's share and the
+# secondary BSI table's follow-up share both denominate on all infections of
+# the type, so the same wording stands in two tables' notes. The keys stay
+# separate so either table's wording can change on its own; while both values
+# read the same text, po4a gives the two keys the one catalogue entry.
+common:tbl-infectious-agent-detection-rate.sparse_units
+common:tbl-secondary-bsi-rates.followup_share_units
+
+# The §13.9.2 group names and the surgical-procedure table's category
+# labels: the surgical-procedure table's category labels match two
+# procedure-group names, "Abdominal surgery" and "Neurosurgery" standing in
+# both blocks with the same text. They stay separate keys so either block's
+# wording can change on its own; while both values read the same text, po4a
+# gives the two keys the one catalogue entry.
+common:procedure_groups.abdominal_surgery
+common:tbl-surgical-procedure-rates.abdominal_surgery
+common:procedure_groups.neurosurgery
+common:tbl-surgical-procedure-rates.neurosurgery
+
+# The overall row's label of the SSI rate table and the surgical-procedure
+# table's: two tables' row labels with the same word, kept separate so
+# either table can change it on its own.
+common:tbl-ssi-rate-per-100-procedures.overall
+common:tbl-surgical-procedure-rates.overall
