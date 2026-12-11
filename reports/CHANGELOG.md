@@ -91,6 +91,20 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The surgery tables of both reports are rebuilt on neoipcr's two-measure
+  surgery table: each procedure group's row, replacing the old categories,
+  gives the share of patients with at least one surgical procedure of that
+  group and the operations per patient operated on, the reference quartiles
+  beside the department's own figures in the Partner Report and the
+  reference's own in the Reference Report. "No." replaces "N", standing for
+  each measure's Counted, and every interval merges into the cell it
+  qualifies; a department that departs from the reference is called out per
+  measure, against that measure's reference. The Reference Report's surgery
+  paragraph now quotes the table's own figures, and neither the old average
+  of operations per surgical patient nor the sentence that surgical site
+  infection rates are not calculated remains. Both reports read the engine's
+  table and the counts the engine derives from it; a dataset saved before
+  the surgery table existed prints the table's no-data note.
 - The Validation Report's summary of rule 54 now names both rules that report a repeated
   substance's entries instead of that rule, one for each bound the entries' sum exceeds.
 - The Validation Report's problem detail on the missing birth weight now asks for the infant's

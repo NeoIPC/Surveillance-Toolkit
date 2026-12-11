@@ -246,7 +246,6 @@ localize_metric_name <- function(metric_id, sR, table_name = NULL,
     incidence_density_rate_table = "tbl-incidence-density-rates",
     dev_ass_incidence_density_rate_table = "tbl-device-associated-incidence-density-rates",
     usage_density_rate_table = "tbl-risk-density-rates",
-    surgery_rate_table = "tbl-surgical-procedure-rates",
     infectious_agent_detection_rate_per_inf_type_table = "tbl-infectious-agent-detection-rate",
     resistance_test_rate_table = "tbl-resistance-test-rate",
     secondary_bsi_rate_table = "tbl-secondary-bsi-rates"
@@ -268,7 +267,6 @@ localize_metric_name <- function(metric_id, sR, table_name = NULL,
   table_sections <- c(
     "tbl-risk-density-rates",
     "tbl-device-associated-incidence-density-rates",
-    "tbl-surgical-procedure-rates",
     "tbl-incidence-density-rates",
     "tbl-infectious-agent-detection-rate",
     "tbl-resistance-test-rate"

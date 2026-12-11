@@ -1,4 +1,4 @@
-#### `{r} sR$headings$surgical_procedures_by_category`
+#### `{r} sR$surgical_procedures`
 
 ```{r}
 #| output: asis
@@ -35,229 +35,429 @@ include_localised("_methods-surgical-procedures.Rmd")
 #| label: tbl-surgical-procedure-rates
 #| tbl-cap: !expr 'sR$`tbl-surgical-procedure-rates`$`tbl-cap`'
 #| tbl-cap-location: top
-has_data <- !is.null(benchmark_data$surgery_rate_table) && 
-    sum(benchmark_data$surgery_rate_table$n_own, na.rm = TRUE) > 0
+# The benchmark join appends each dataset's name to every column, so the joined
+# surgery table carries the department's `..._own` figures beside the reference's
+# `..._ref` pooled and quartile figures, both measures suffixed `_share` or
+# `_operations`. NEOIPC-PERMANENT(dataset-format): never let this read fail. A
+# stored dataset outlives every release, and one saved before the two-measure
+# table existed has no slot to read; where only the department's dataset lacks
+# it, get_benchmark_data() hands over the reference's table alone. The no-data
+# note therefore stands wherever the department's own share columns are absent.
+surgery_data <- benchmark_data$surgery_rate_table
+own_share_columns <- c(
+  "pooled_share_own", "ci_lower_share_own", "ci_upper_share_own")
+has_data <- all(own_share_columns %in% names(surgery_data)) &&
+  sum(surgery_data$n_patients_operated_own, na.rm = TRUE) > 0
 check_outlier_interpretation <- FALSE
 
 if (has_data) {
-  
-  # Check if reference data columns exist
-  has_reference <- "pooled_ref" %in% names(benchmark_data$surgery_rate_table)
+  has_reference <- "pooled_share_ref" %in% names(surgery_data) &&
+    "q1_share_ref" %in% names(surgery_data)
   check_outlier_interpretation <- has_reference
 
-  tbl_data <- benchmark_data$surgery_rate_table
-  cw <- compute_col_widths(tbl_data, stub_min = 23, has_reference = has_reference, base_font_size = 10)
+  # Rename the benchmark's measure-suffixed columns to the internal names the
+  # table layout uses: `count_share`/`pooled`/`q1`... for the share, and the
+  # `_operations` family for the operations, each split own (department) and ref
+  # (reference). Only the columns the joined table carries are renamed, so a
+  # department-only table (no reference) renames just its own side.
+  rename_own <- c(
+    count_share = "n_patients_operated_own",
+    count_operations = "n_operations_own",
+    pooled = "pooled_share_own",
+    ci_lower_share = "ci_lower_share_own",
+    ci_upper_share = "ci_upper_share_own",
+    pooled_operations = "pooled_operations_own")
+  own_ci_operations <- c("ci_lower_operations_own", "ci_upper_operations_own")
+  tbl_data <- surgery_data |>
+    dplyr::rename(!!!rename_own[rename_own %in% names(surgery_data)])
+  if (all(own_ci_operations %in% names(tbl_data)))
+    tbl_data <- tbl_data |>
+      dplyr::rename(
+        ci_lower_operations = "ci_lower_operations_own",
+        ci_upper_operations = "ci_upper_operations_own")
+
+  if (has_reference) {
+    rename_ref <- c(
+      pooled_ref = "pooled_share_ref",
+      ci_lower_pooled_ref = "ci_lower_share_ref",
+      ci_upper_pooled_ref = "ci_upper_share_ref",
+      q1 = "q1_share_ref", q2 = "q2_share_ref", q3 = "q3_share_ref",
+      q1_ci_lower_ref = "q1_ci_lower_share_ref",
+      q1_ci_upper_ref = "q1_ci_upper_share_ref",
+      q2_ci_lower_ref = "q2_ci_lower_share_ref",
+      q2_ci_upper_ref = "q2_ci_upper_share_ref",
+      q3_ci_lower_ref = "q3_ci_lower_share_ref",
+      q3_ci_upper_ref = "q3_ci_upper_share_ref",
+      pooled_ref_operations = "pooled_operations_ref",
+      q1_ref_operations = "q1_operations_ref",
+      q2_ref_operations = "q2_operations_ref",
+      q3_ref_operations = "q3_operations_ref")
+    tbl_data <- tbl_data |>
+      dplyr::rename(!!!rename_ref[rename_ref %in% names(tbl_data)])
+  }
+
+  # Drop what the configuration leaves out and what the layout never prints:
+  # the reference's operation intervals, the department's operation intervals
+  # (the operations print bare in the Partner table too), and the columns
+  # behind the reference quartiles — department counts, zero notes and open
+  # interval sides — which no column of this table prints.
+  cols_to_drop <- character(0)
+  if (!include_rate_ci)
+    cols_to_drop <- c(cols_to_drop, "ci_lower_share", "ci_upper_share")
+  cols_to_drop <- c(cols_to_drop, "ci_lower_operations", "ci_upper_operations")
+  if (has_reference) {
+    if (!include_pooled_ci)
+      cols_to_drop <- c(cols_to_drop,
+        "ci_lower_pooled_ref", "ci_upper_pooled_ref")
+    if (!include_quartile_ci)
+      cols_to_drop <- c(cols_to_drop,
+        "q1_ci_lower_ref", "q1_ci_upper_ref",
+        "q2_ci_lower_ref", "q2_ci_upper_ref",
+        "q3_ci_lower_ref", "q3_ci_upper_ref")
+    cols_to_drop <- c(cols_to_drop,
+      "q1_ci_lower_operations_ref", "q1_ci_upper_operations_ref",
+      "q2_ci_lower_operations_ref", "q2_ci_upper_operations_ref",
+      "q3_ci_lower_operations_ref", "q3_ci_upper_operations_ref")
+  }
+  cols_to_drop <- cols_to_drop[cols_to_drop %in% names(tbl_data)]
+  if (length(cols_to_drop) > 0)
+    tbl_data <- tbl_data |> dplyr::select(-tidyselect::all_of(cols_to_drop))
+
+  # The engine's sparse-data flag stands behind each measure's own figure where
+  # the effective count it tests falls under the threshold, design effect
+  # included; the table renders the flag rather than rederive it, and leaves a
+  # row without a figure of its own unmarked.
+  sparse_share_own <- !is.na(tbl_data$pooled) &
+    replace(as.logical(tbl_data$sparse_data_share_own),
+            is.na(tbl_data$sparse_data_share_own), FALSE)
+  sparse_operations_own <- !is.na(tbl_data$pooled_operations) &
+    replace(as.logical(tbl_data$sparse_data_operations_own),
+            is.na(tbl_data$sparse_data_operations_own), FALSE)
+
+  # The eight procedure groups by the codes all of them share; the overall row
+  # first, then the groups in neoipcr's fixed factor order.
+  tbl_data <- tbl_data |>
+    dplyr::mutate(
+      pro_cat = dplyr::recode_values(
+        as.character(.data$pro_cat),
+        "overall" ~ sR$`tbl-surgical-procedure-rates`$overall,
+        "neurosurgery" ~ sR$procedure_groups$neurosurgery,
+        "cardiac_great_vessel_surgery" ~ sR$procedure_groups$cardiac_great_vessel_surgery,
+        "non_cardiac_thoracic_surgery" ~ sR$procedure_groups$non_cardiac_thoracic_surgery,
+        "abdominal_surgery" ~ sR$procedure_groups$abdominal_surgery,
+        "abdominal_wall_surgery" ~ sR$procedure_groups$abdominal_wall_surgery,
+        "inguinal_umbilical_hernia_repair" ~ sR$procedure_groups$inguinal_umbilical_hernia_repair,
+        "head_neck_upper_airway_surgery" ~ sR$procedure_groups$head_neck_upper_airway_surgery,
+        "skin_soft_tissue_urogenital_surgery" ~ sR$procedure_groups$skin_soft_tissue_urogenital_surgery))
+
+  # The displayed column order: the share measure (department count and rate,
+  # then the reference pooled and quartiles), then the operations measure.
+  ref_share_order <- c("pooled_ref", "q1", "q2", "q3")
+  ref_operations_order <- c("pooled_ref_operations", "q1_ref_operations",
+                            "q2_ref_operations", "q3_ref_operations")
+  # The interval columns of the cells that merge carry along to the table,
+  # where `cols_merge()` hides them; the configuration has already dropped the
+  # intervals it leaves out, and the operations intervals never reach it.
+  column_order <- c(
+    "pro_cat", "count_share", "pooled",
+    if (has_reference) ref_share_order,
+    "count_operations", "pooled_operations",
+    if (has_reference) ref_operations_order,
+    if (include_rate_ci) c("ci_lower_share", "ci_upper_share"),
+    if (has_reference && include_pooled_ci)
+      c("ci_lower_pooled_ref", "ci_upper_pooled_ref"),
+    if (has_reference && include_quartile_ci)
+      c("q1_ci_lower_ref", "q1_ci_upper_ref",
+        "q2_ci_lower_ref", "q2_ci_upper_ref",
+        "q3_ci_lower_ref", "q3_ci_upper_ref"))
+  column_order <- column_order[column_order %in% names(tbl_data)]
+  tbl_data <- tbl_data |> dplyr::select(dplyr::all_of(column_order))
 
   ci_pattern <- ci_pattern_inline
 
+  labels <- c(
+    count_share = sR$table_headers$count_no,
+    pooled = sR$table_headers$pooled,
+    pooled_ref = sR$table_headers$pooled,
+    q1 = sR$table_headers$q1, q2 = sR$table_headers$q2, q3 = sR$table_headers$q3,
+    count_operations = sR$table_headers$count_no,
+    pooled_operations = sR$table_headers$pooled,
+    pooled_ref_operations = sR$table_headers$pooled,
+    q1_ref_operations = sR$table_headers$q1,
+    q2_ref_operations = sR$table_headers$q2,
+    q3_ref_operations = sR$table_headers$q3)
+  labels <- labels[names(labels) %in% names(tbl_data)]
+
+  count_cols <- c("count_share", "count_operations")
   tbl <- tbl_data |>
-    dplyr::select(-tidyselect::any_of("n_ref")) |>
-    dplyr::rename(
-      !!sR$table_headers$count := "n_own",
-      !!sR$table_headers$rate := "pooled_own",
-      !!sR$table_headers$pooled := tidyselect::any_of("pooled_ref"),
-      !!sR$table_headers$q1 := tidyselect::any_of("q1_ref"),
-      !!sR$table_headers$q2 := tidyselect::any_of("q2_ref"),
-      !!sR$table_headers$q3 := tidyselect::any_of("q3_ref"))
-
-  ci_cols_to_drop <- character(0)
-  if (!include_rate_ci)
-    ci_cols_to_drop <- c(ci_cols_to_drop, "ci_lower_own", "ci_upper_own")
-  if (!include_pooled_ci)
-    ci_cols_to_drop <- c(ci_cols_to_drop, "ci_lower_ref", "ci_upper_ref")
-  if (!include_quartile_ci)
-    ci_cols_to_drop <- c(ci_cols_to_drop,
-      "q1_ci_lower_ref", "q1_ci_upper_ref",
-      "q2_ci_lower_ref", "q2_ci_upper_ref",
-      "q3_ci_lower_ref", "q3_ci_upper_ref")
-  if (length(ci_cols_to_drop) > 0)
-    tbl <- tbl |> dplyr::select(-tidyselect::any_of(ci_cols_to_drop))
-
-  tbl <- tbl |>
-    dplyr::mutate(
-      pro_cat = dplyr::recode_values(
-        .data$pro_cat,
-        "overall" ~ sR$`tbl-surgical-procedure-rates`$overall,
-        "abdominal_surgery" ~ sR$`tbl-surgical-procedure-rates`$abdominal_surgery,
-        "neurosurgery" ~ sR$`tbl-surgical-procedure-rates`$neurosurgery,
-        "inguinal_hernia_surgery" ~ sR$`tbl-surgical-procedure-rates`$inguinal_hernia_surgery,
-        "cardiac_and_large_vessel_surgery" ~ sR$`tbl-surgical-procedure-rates`$cardiac_and_large_vessel_surgery,
-        "lung_pleural_space_thoracic_surgery" ~ sR$`tbl-surgical-procedure-rates`$lung_pleural_space_thoracic_surgery,
-        "oesophageal_surgery" ~ sR$`tbl-surgical-procedure-rates`$oesophageal_surgery,
-        "other" ~ sR$other,
-        "not_surgery" ~ sR$`tbl-surgical-procedure-rates`$not_surgery,
-        "to_be_categorized" ~ sR$`tbl-surgical-procedure-rates`$to_be_categorized,
-        # NEOIPC-PERMANENT(dataset-format): never remove this. `pro_cat` is a
-        # column of `surgery_rate_table`, which arrives inside a dataset that
-        # may have been serialized before the category code took its -ize
-        # spelling. A file on disk outlives the code, so no condition retires
-        # this; dropping the older code would leave those rows unlabelled.
-        "to_be_categorised" ~ sR$`tbl-surgical-procedure-rates`$to_be_categorized)) |>
     gt(rowname_col = "pro_cat") |>
     sub_missing() |>
     gt::tab_options(
       latex.use_longtable = TRUE,
       table.width = pct(100),
-      table.font.size = cw$font_size,
+      table.font.size = if (has_reference) 8 else 10,
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^pro_cat$")),
+      columns = !tidyselect::any_of(count_cols),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
       locale = locale_gt) |>
     fmt_integer(
-      columns = sR$table_headers$count,
+      columns = tidyselect::all_of(count_cols[count_cols %in% names(tbl_data)]),
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2) |>
-    tab_spanner(
-      label = sR$`tbl-surgical-procedure-rates`$rate_name,
-      columns = tidyselect::any_of(
-        c(
-          sR$table_headers$rate,
-          sR$table_headers$pooled,
-          sR$table_headers$q1,
-          sR$table_headers$q2,
-          sR$table_headers$q3)),
-      id = "procedure_rate"
-      ) |>
+    cols_label(!!!labels)
+
+  # The measure spanners, each over its measure's columns; within a measure with
+  # reference data, the department's own columns and the reference's stand under
+  # a "Your data" and a "Reference data" spanner, as every benchmarked table.
+  if (has_reference) {
+    tbl <- tbl |>
+      tab_spanner(label = sR$`tbl-surgical-procedure-rates`$patients_operated_on,
+                  columns = tidyselect::any_of(c(
+                    "count_share", "pooled", ref_share_order)), id = "span_share") |>
+      tab_spanner(label = sR$`tbl-surgical-procedure-rates`$operations_per_patient,
+                  columns = tidyselect::any_of(c(
+                    "count_operations", "pooled_operations", ref_operations_order)),
+                  id = "span_operations") |>
+      tab_spanner(label = sR$own_data_label,
+                  columns = tidyselect::any_of(c("count_share", "pooled")),
+                  id = "span_share_own") |>
+      tab_spanner(label = sR$reference_data,
+                  columns = tidyselect::any_of(c("pooled_ref", ref_share_order)),
+                  id = "span_share_ref") |>
+      tab_spanner(label = sR$own_data_label,
+                  columns = tidyselect::any_of(c("count_operations", "pooled_operations")),
+                  id = "span_operations_own") |>
+      tab_spanner(label = sR$reference_data,
+                  columns = tidyselect::any_of(c("pooled_ref_operations", ref_operations_order)),
+                  id = "span_operations_ref")
+  } else {
+    tbl <- tbl |>
+      tab_spanner(label = sR$`tbl-surgical-procedure-rates`$patients_operated_on,
+                  columns = tidyselect::any_of(c("count_share", "pooled")),
+                  id = "span_share") |>
+      tab_spanner(label = sR$`tbl-surgical-procedure-rates`$operations_per_patient,
+                  columns = tidyselect::any_of(c("count_operations", "pooled_operations")),
+                  id = "span_operations")
+  }
+
+  tbl <- tbl |>
     tab_style(
       style = cell_text(weight = "bold"),
       locations = list(
         cells_column_spanners(),
         cells_column_labels(),
-        cells_row_groups()
-      )
-    ) |>
-    tab_footnote(
-      footnote = interpolate_translation(
-        sR$`tbl-surgical-procedure-rates`$n_footnote,
-        column = sR$table_headers$count),
-      locations = cells_column_labels(columns = sR$table_headers$count),
-      placement = "right"
-    ) |>
-    tab_footnote(
-      footnote = interpolate_translation(
-        sR$`tbl-surgical-procedure-rates`$rate_footnote,
-        column = sR$table_headers$rate),
-      locations = cells_column_labels(columns = sR$table_headers$rate),
-      placement = "right"
-    ) |>
-      tab_footnote(
-        footnote = md(
-          paste0(
-            "$$\\text{",
-            sR$`tbl-surgical-procedure-rates`$rate_name,
-            "} = \\frac{\\text{",
-            sR$`tbl-surgical-procedure-rates`$rate_numerator,
-            "}}{\\text{",
-            sR$`tbl-surgical-procedure-rates`$rate_denominator,
-            "}} \\times ",
-            format_integer(100),
-            "$$"
-          )),
-        locations = cells_column_spanners(spanners = "procedure_rate"),
-        placement = "right"
-      )
+        cells_row_groups()))
 
-  if (include_rate_ci && "ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_own)
-      )
-  }
-  if (include_pooled_ci && "ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref)
-      )
-  }
-  if ("q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_ref"]])
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        )
-    } else {
-      tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
+  # The intervals splice onto their cells; the operations print bare (no
+  # operation interval columns reach the table). An interval splices only
+  # where both of its bounds stand: the engine leaves a bound it cannot take
+  # `NA` with its open flag set (the reference's zero-share rows carry a
+  # pooled figure of `0.0` with no interval at all), and a pattern merged over
+  # an open bound would print the substitution text inside the parentheses.
+  if (include_rate_ci && "ci_lower_share" %in% colnames(tbl$`_data`))
+    tbl <- tbl |> gt::cols_merge(
+      columns = c(pooled, ci_lower_share, ci_upper_share),
+      pattern = ci_pattern,
+      rows = !is.na(tbl_data$pooled) & !is.na(tbl_data$ci_lower_share) &
+        !is.na(tbl_data$ci_upper_share))
+  if (has_reference && include_pooled_ci &&
+      "ci_lower_pooled_ref" %in% colnames(tbl$`_data`))
+    tbl <- tbl |> gt::cols_merge(
+      columns = c(pooled_ref, ci_lower_pooled_ref, ci_upper_pooled_ref),
+      pattern = ci_pattern,
+      rows = !is.na(tbl_data$pooled_ref) &
+        !is.na(tbl_data$ci_lower_pooled_ref) &
+        !is.na(tbl_data$ci_upper_pooled_ref))
+  if (has_reference && include_quartile_ci &&
+      "q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
+    has_ci <- function(lower, upper) {
+      !is.na(tbl$`_data`[[lower]]) & !is.na(tbl$`_data`[[upper]])
     }
+    tbl <- tbl |>
+      gt::cols_merge(columns = c(q1, q1_ci_lower_ref, q1_ci_upper_ref),
+                     pattern = ci_pattern,
+                     rows = has_ci("q1_ci_lower_ref", "q1_ci_upper_ref")) |>
+      gt::cols_merge(columns = c(q2, q2_ci_lower_ref, q2_ci_upper_ref),
+                     pattern = ci_pattern,
+                     rows = has_ci("q2_ci_lower_ref", "q2_ci_upper_ref")) |>
+      gt::cols_merge(columns = c(q3, q3_ci_lower_ref, q3_ci_upper_ref),
+                     pattern = ci_pattern,
+                     rows = has_ci("q3_ci_lower_ref", "q3_ci_upper_ref"))
   }
+
+  # Footnotes: the shared definition and counting footnotes, the two "No."
+  # column footnotes and the two department rate footnotes.
+  tbl <- tbl |>
+    gt::tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-surgical-procedure-rates`$no_share_footnote,
+        column = sR$table_headers$count_no),
+      locations = cells_column_labels(columns = "count_share"),
+      placement = "right") |>
+    gt::tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-surgical-procedure-rates`$no_operations_footnote,
+        column = sR$table_headers$count_no),
+      locations = cells_column_labels(columns = "count_operations"),
+      placement = "right") |>
+    gt::tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-surgical-procedure-rates`$share_rate_footnote,
+        column = sR$table_headers$pooled),
+      locations = cells_column_labels(columns = "pooled"),
+      placement = "right") |>
+    gt::tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-surgical-procedure-rates`$operations_rate_footnote,
+        column = sR$table_headers$pooled),
+      locations = cells_column_labels(columns = "pooled_operations"),
+      placement = "right") |>
+    gt::tab_footnote(
+      footnote = sR$`tbl-surgical-procedure-rates`$procedure_definition_footnote,
+      locations = NULL, placement = "right") |>
+    gt::tab_footnote(
+      footnote = sR$`tbl-surgical-procedure-rates`$procedure_counting_footnote,
+      locations = NULL, placement = "right")
+
+  if (has_reference)
+    tbl <- tbl |> gt::tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-surgical-procedure-rates`$share_pooled_footnote,
+        column = sR$table_headers$pooled),
+      locations = cells_column_labels(columns = "pooled_ref"),
+      placement = "right") |>
+    gt::tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-surgical-procedure-rates`$operations_pooled_footnote,
+        column = sR$table_headers$pooled),
+      locations = cells_column_labels(columns = "pooled_ref_operations"),
+      placement = "right")
 
   if (has_reference) {
-    tbl <- tbl |>
-      cols_width(
-        stub() ~ pct(cw$stub),
-        sR$table_headers$count ~ pct(cw$n),
-        sR$table_headers$rate ~ pct(cw$rate),
-        sR$table_headers$pooled ~ pct(cw$pooled),
-        sR$table_headers$q1 ~ pct(cw$q),
-        sR$table_headers$q2 ~ pct(cw$q),
-        sR$table_headers$q3 ~ pct(cw$q)
-      ) |>
-      tab_spanner(
-        label = sR$own_data_label,
-        columns = tidyselect::any_of(c(sR$table_headers$count, sR$table_headers$rate)),
-        id = "department_data"
-      ) |>
-      tab_spanner(
-        label = sR$reference_data,
-        columns = c(
-          sR$table_headers$pooled,
-          sR$table_headers$q1,
-          sR$table_headers$q2,
-          sR$table_headers$q3),
-        id = "reference_data"
-      ) |>
-      tab_footnote(
-        footnote = interpolate_translation(
-          sR$`tbl-surgical-procedure-rates`$pooled_footnote,
-          column = sR$table_headers$pooled),
-        locations = cells_column_labels(columns = sR$table_headers$pooled),
-        placement = "right")
+    tbl <- tbl |> cols_width(
+      stub() ~ pct(15),
+      count_share ~ pct(5), pooled ~ pct(9),
+      pooled_ref ~ pct(9), q1 ~ pct(4), q2 ~ pct(4), q3 ~ pct(4),
+      count_operations ~ pct(5), pooled_operations ~ pct(9),
+      pooled_ref_operations ~ pct(9), q1_ref_operations ~ pct(4),
+      q2_ref_operations ~ pct(4), q3_ref_operations ~ pct(4))
   } else {
-    tbl <- tbl |>
-      cols_width(
-        stub() ~ pct(cw$stub),
-        sR$table_headers$count ~ pct(cw$n),
-        sR$table_headers$rate ~ pct(cw$rate)
-      )
+    tbl <- tbl |> cols_width(
+      stub() ~ pct(28),
+      count_share ~ pct(12), pooled ~ pct(22),
+      count_operations ~ pct(12), pooled_operations ~ pct(22))
   }
 
-  if (any(!is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold, na.rm = TRUE)) {
-    sparse_note <- interpolate_translation(if (include_rate_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci, threshold = sparse_threshold)
-    tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = sparse_note,
-        locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = !is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold),
-        placement = "right")
-  }
+  # The sparse-data note under each measure's own count where the flag marks
+  # it, as every benchmarked Partner table. The share prints its interval, the
+  # operations bare, so each takes its variant of the note.
+  if (any(sparse_share_own))
+    tbl <- tbl |> gt::tab_footnote(
+      footnote = interpolate_translation(
+        if (include_rate_ci) sR$sparse_data_footnote
+        else sR$sparse_data_footnote_no_ci, threshold = sparse_threshold),
+      locations = cells_body(columns = "count_share",
+        rows = sparse_share_own),
+      placement = "right")
+  if (any(sparse_operations_own))
+    tbl <- tbl |> gt::tab_footnote(
+      footnote = interpolate_translation(
+        sR$sparse_data_footnote_no_ci, threshold = sparse_threshold),
+      locations = cells_body(columns = "count_operations",
+        rows = sparse_operations_own),
+      placement = "right")
+
+  # Each measure is classified against its own reference measure, so a
+  # department that departs on one but not the other is named only for the one.
+  # The shared classify_metrics reads `pooled_own` and `q1_ref`/`q3_ref`; each
+  # measure is projected onto those names and classified, once per measure.
+  # A department-only join carries no reference columns at all; the renames take
+  # only the columns the join actually carries, and the classification of a
+  # measure without reference quartiles answers empty. The overall row leaves
+  # the classification: the notes name procedure groups, and the overall row
+  # aggregates over them, so a departure of the whole stays a table observation
+  # rather than becoming a group the note misnames.
+  share_rename <- c(
+    pooled_own = "pooled_share_own",
+    ci_lower_own = "ci_lower_share_own",
+    ci_upper_own = "ci_upper_share_own",
+    pooled_ref = "pooled_share_ref",
+    ci_lower_ref = "ci_lower_share_ref",
+    ci_upper_ref = "ci_upper_share_ref",
+    q1_ref = "q1_share_ref", q2_ref = "q2_share_ref", q3_ref = "q3_share_ref",
+    q1_ci_lower_ref = "q1_ci_lower_share_ref",
+    q1_ci_upper_ref = "q1_ci_upper_share_ref",
+    q2_ci_lower_ref = "q2_ci_lower_share_ref",
+    q2_ci_upper_ref = "q2_ci_upper_share_ref",
+    q3_ci_lower_ref = "q3_ci_lower_share_ref",
+    q3_ci_upper_ref = "q3_ci_upper_share_ref")
+  operations_rename <- c(
+    pooled_own = "pooled_operations_own",
+    pooled_ref = "pooled_operations_ref",
+    q1_ref = "q1_operations_ref", q2_ref = "q2_operations_ref",
+    q3_ref = "q3_operations_ref")
+  surgery_share_map <- classify_metrics(
+    surgery_data |>
+      dplyr::filter(.data$pro_cat != "overall") |>
+      dplyr::rename(!!!share_rename[share_rename %in% names(surgery_data)]) |>
+      dplyr::select("pro_cat", tidyselect::any_of(c(
+        "pooled_own", "ci_lower_own", "ci_upper_own",
+        "pooled_ref", "ci_lower_ref", "ci_upper_ref",
+        "q1_ref", "q2_ref", "q3_ref",
+        "q1_ci_lower_ref", "q1_ci_upper_ref",
+        "q2_ci_lower_ref", "q2_ci_upper_ref",
+        "q3_ci_lower_ref", "q3_ci_upper_ref"))),
+    identifier_col = "pro_cat")
+  surgery_operations_map <- classify_metrics(
+    surgery_data |>
+      dplyr::filter(.data$pro_cat != "overall") |>
+      dplyr::rename(!!!operations_rename[operations_rename %in%
+                                           names(surgery_data)]) |>
+      dplyr::select("pro_cat", tidyselect::any_of(c(
+        "pooled_own", "pooled_ref", "q1_ref", "q2_ref", "q3_ref"))),
+    identifier_col = "pro_cat")
+  # One interpolation call per measure and direction, each naming its template
+  # as a literal path under `sR`: the interpolation hygiene check follows
+  # every template to its string statically, and a path computed through a
+  # loop variable is one it cannot read.
+  surgery_outlier_texts <- character(0)
+  share_above <- get_outliers_above(surgery_share_map)
+  share_below <- get_outliers_below(surgery_share_map)
+  operations_above <- get_outliers_above(surgery_operations_map)
+  operations_below <- get_outliers_below(surgery_operations_map)
+  if (length(share_above) > 0)
+    surgery_outlier_texts <- c(surgery_outlier_texts, as.character(
+      interpolate_translation(
+        sR$outlier$surgery_share_above, .open = "{", .close = "}",
+        groups = join_group_names(
+          localize_procedure_groups(share_above, sR), sR))))
+  if (length(share_below) > 0)
+    surgery_outlier_texts <- c(surgery_outlier_texts, as.character(
+      interpolate_translation(
+        sR$outlier$surgery_share_below, .open = "{", .close = "}",
+        groups = join_group_names(
+          localize_procedure_groups(share_below, sR), sR))))
+  if (length(operations_above) > 0)
+    surgery_outlier_texts <- c(surgery_outlier_texts, as.character(
+      interpolate_translation(
+        sR$outlier$surgery_operations_above, .open = "{", .close = "}",
+        groups = join_group_names(
+          localize_procedure_groups(operations_above, sR), sR))))
+  if (length(operations_below) > 0)
+    surgery_outlier_texts <- c(surgery_outlier_texts, as.character(
+      interpolate_translation(
+        sR$outlier$surgery_operations_below, .open = "{", .close = "}",
+        groups = join_group_names(
+          localize_procedure_groups(operations_below, sR), sR))))
 
   tbl
 } else {
-  no_data_table()
+  surgery_outlier_texts <- character(0)
+  no_data_table(sR$`tbl-surgical-procedure-rates`$no_data)
 }
 ```
 
@@ -268,18 +468,11 @@ if (has_data) {
 
 ```{r}
 #| output: asis
-if (check_outlier_interpretation) {
-  states <- metric_registry$surgery_rate_table
-  if (has_outliers(states)) {
-    grouped <- group_outliers(states, "surgery_rate_table", sR, metric_registry)
-    outlier_text <- format_outlier_text(grouped, sR)
-    if (nchar(outlier_text) > 0) {
-      cat("\n\n::: {.callout-tip}\n")
-      cat("## ", sR$outlier$heading, "\n\n")
-      cat(outlier_text, "\n")
-      cat(":::\n")
-    }
-  }
+if (check_outlier_interpretation && length(surgery_outlier_texts) > 0) {
+  cat("\n\n::: {.callout-tip}\n")
+  cat("## ", sR$outlier$heading, "\n\n")
+  cat(paste(surgery_outlier_texts, collapse = "\n\n"), "\n")
+  cat(":::\n")
 }
 ```
 

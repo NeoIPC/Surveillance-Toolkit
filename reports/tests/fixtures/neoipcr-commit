@@ -1,0 +1,9 @@
+# The neoipcr commit the fixtures in this directory stand at: the engine-built
+# tables in `surgery-tables.rds` and the table shapes the render tests read.
+# The generators in `reports/tests/tools/` require a clean checkout of exactly
+# this commit, so a regeneration cannot drift from the shape the fixtures hold;
+# the reports-test step of `.github/workflows/build.yml` installs neoipcr from
+# this pointer rather than from a release, so the tests exercise the same shape
+# the fixtures hold and fail rather than skip. Regenerating the fixtures
+# against a newer commit and updating CI's install move together here.
+8194d94ef07b9d5b372a445b1664a363899f0fff

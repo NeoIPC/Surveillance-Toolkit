@@ -697,21 +697,6 @@ interpret_dev_ass_ventilatory_support <- function(state_map, sR, registry = NULL
     pairing_prefix = "pairing_dev_ass_")
 }
 
-interpret_surgery <- function(state_map, sR, registry = NULL) {
-  categories <- c("abdominal_surgery", "neurosurgery",
-                   "inguinal_hernia_surgery",
-                   "cardiac_and_large_vessel_surgery",
-                   "lung_pleural_space_thoracic_surgery",
-                   "oesophageal_surgery", "other")
-  cs <- sapply(categories, \(m) {
-    if (m %in% names(state_map)) coarse_state(state_map[[m]]) else NA
-  })
-  cs <- cs[!is.na(cs)]
-  if (sum(cs == "high", na.rm = TRUE) >= 2)
-    return(Filter(Negate(is.null), interp(sR, "surgery_rate_interpretation_multiple_above")))
-  character(0)
-}
-
 interpret_resistance_test <- function(state_map, sR, registry = NULL) {
   cs <- sapply(names(state_map), \(m) coarse_state(state_map[[m]]))
   cs <- cs[!is.na(cs)]
@@ -810,18 +795,6 @@ outlier_groupings <- list(
       total_metric = "vs",
       template_prefix = "dev_ass_ventilatory_support",
       interpret = interpret_dev_ass_ventilatory_support
-    )
-  ),
-  surgery_rate_table = list(
-    surgery = list(
-      metrics = c("overall", "abdominal_surgery", "neurosurgery",
-                   "inguinal_hernia_surgery",
-                   "cardiac_and_large_vessel_surgery",
-                   "lung_pleural_space_thoracic_surgery",
-                   "oesophageal_surgery", "other"),
-      total_metric = "overall",
-      template_prefix = "surgery_rate",
-      interpret = interpret_surgery
     )
   ),
   resistance_test_rate_table = list(
@@ -1055,6 +1028,35 @@ group_outliers <- function(state_map, table_name = NULL, sR = NULL,
   }
 
   return(grouped)
+}
+
+# The procedure-group codes the surgery outlier states are keyed by, as the
+# table's rows print them: the overall row named by the table's own block, the
+# groups by the shared `procedure_groups` block. A code no block names stays as
+# it stands, so a group the strings have not caught up with surfaces in the
+# prose rather than vanishing from it.
+localize_procedure_groups <- function(codes, sR) {
+  labels <- c(
+    overall = sR$`tbl-surgical-procedure-rates`$overall,
+    unlist(sR$procedure_groups, use.names = TRUE))
+  vapply(codes, function(code)
+    if (code %in% names(labels)) labels[[code]] else code, character(1))
+}
+
+# Join localized group names into one sentence. The conjunction, the
+# separator of the names before the last, and the pattern a list of three or
+# more names follows are string resources, so a translated report joins them
+# in its own language: `headerList$and` between two names,
+# `headerList$listJoin` ({rest}, {last}) for three or more, whose {rest} the
+# names before the last carry separated by `headerList$listSeparator`.
+join_group_names <- function(names, sR) {
+  n <- length(names)
+  if (n <= 1L) return(names)
+  if (n == 2L) return(paste0(names[[1L]], sR$headerList$and, names[[2L]]))
+  as.character(interpolate_translation(
+    sR$headerList$listJoin, .open = "{", .close = "}",
+    rest = paste(names[-n], collapse = sR$headerList$listSeparator),
+    last = names[[n]]))
 }
 
 # `localize_metric_name()` is sourced from `metric-states.R` at the top of

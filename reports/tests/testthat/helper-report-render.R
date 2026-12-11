@@ -5,8 +5,8 @@
 # order, which columns a spanner covers, one body column's rendered text,
 # the footnotes on a column's cells, and the widths `cols_width()` declared.
 # The tests that use it are the resistance, microbiological-testing,
-# secondary-BSI, and exposed-patients table tests; they keep only their own
-# assertions and the readers specific to one table.
+# secondary-BSI, exposed-patients, and surgery table tests; they keep only
+# their own assertions and the readers specific to one table.
 
 report_path <- function(...) {
   rel <- file.path("..", "..", ...)

@@ -1525,15 +1525,20 @@ format_dataset_resources <- function(metadata, counts, sR) {
   }
   if (!is.null(counts$n_surgical_patients)) {
     result$numberOfSurgicalPatients <- format_integer(counts$n_surgical_patients)
+    # The share of the dataset's patients operated on, worded like the
+    # departments' share above. A dataset without patients leaves the ratio
+    # without value, which stands as NA like the surveillance period's.
+    result$proportionOfOperatedPatients <- if (length(counts$n_patients) != 0L &&
+      opening_count_printable(counts$n_patients) && counts$n_patients > 0) {
+      format_percent_value(
+        fmt_decimal(counts$n_surgical_patients / counts$n_patients * 100), sR)
+    } else {
+      NA_character_
+    }
   }
   if (!is.null(counts$n_surgical_procedures) && !is.null(counts$n_surgical_patients)) {
     result$numberOfSurgicalProceduresPerPatient <- fmt_decimal(
       counts$n_surgical_procedures / counts$n_surgical_patients
-    )
-  }
-  if (!is.null(counts$n_surgical_site_infections)) {
-    result$numberOfSurgicalSiteInfections <- format_integer(
-      counts$n_surgical_site_infections
     )
   }
 

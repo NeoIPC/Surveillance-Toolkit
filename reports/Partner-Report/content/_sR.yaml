@@ -130,6 +130,28 @@ outlier:
     Lower positive shares may reflect differences in microbiological sampling
     practices or laboratory capacity for these infection types.
 
+  # ── Surgery interpretation (per measure) ───────────────────────────
+  # The surgery table gives two measures, so a department can depart from the
+  # reference on each independently; the callout prints one note per departing
+  # measure, each naming that measure's departing procedure groups.
+  # Translators: the placeholder {groups} lists the departing procedure
+  # groups joined into a sentence by the listJoin, listSeparator, and
+  # conjunction strings of the headerList section, so the joining follows
+  # the report's own language; keep the reading that follows.
+  surgery_share_above: >-
+    The share of patients operated on is above the reference range in {groups}.
+    This may reflect a higher-acuity case mix or a surgical referral centre
+    profile.
+  surgery_share_below: >-
+    The share of patients operated on is below the reference range in {groups}.
+    This may reflect patients transferred elsewhere for surgery.
+  surgery_operations_above: >-
+    Operations per patient operated on are above the reference range in
+    {groups}. This may reflect complex cases or staged and repeated procedures.
+  surgery_operations_below: >-
+    Operations per patient operated on are below the reference range in
+    {groups}. This may reflect fewer staged or repeated procedures.
+
   # ── Zero early-exit strings (only for hierarchical total metrics) ─
   antibiotic_rate_ab_zero: >-
     No antibiotic exposure was recorded during the surveillance period
@@ -582,14 +604,6 @@ outlier:
     indicate incomplete data capture, a very small population, or
     generation of the report very early after starting surveillance.
 
-  # ── Surgery interpretation ─────────────────────────────────────────
-  surgery_rate_interpretation_multiple_above: >-
-    Multiple surgery categories are above the reference range. This
-    may reflect a higher-acuity case mix or a surgical referral
-    centre profile.
-  surgery_rate_overall_zero: >-
-    No surgical procedures were recorded during the surveillance
-    period despite available patient data.
   vascular_catheter_interpretation_both_above: >-
     Both CVC and PVC utilization are above the reference range,
     suggesting higher overall vascular access burden. This may
@@ -841,5 +855,11 @@ tbl-secondary-bsi-rates:
   rate_footnote: "{column}: The Secondary Bloodstream Infection Rate for your department (percentage of infections with secondary BSI)."
 
 tbl-surgical-procedure-rates:
-  n_footnote: "{column}: The aggregated number of surgical procedures performed in your department's infants."
-  rate_footnote: "{column}: The Surgical Procedure Rate for your department (procedures per 100 patients)."
+  # The department's own figures for the two measures; the "No." counts use the
+  # shared per-measure footnotes in `common.yaml`.
+  share_rate_footnote: >-
+    {column}: The share of your department's patients with at least 1 surgical
+    procedure of the row's group, of any group in the overall row.
+  operations_rate_footnote: >-
+    {column}: The operations per patient your department operated on in the
+    row's group.
