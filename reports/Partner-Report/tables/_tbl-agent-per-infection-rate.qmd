@@ -511,7 +511,7 @@ if (!is.null(tbl_data) &&
         source_note = sR$summary_block_note)
   }
 
-  tbl
+  add_infectious_agents_source_note(tbl)
 } else {
   no_data_table()
 }

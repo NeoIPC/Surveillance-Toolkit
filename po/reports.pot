@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-08 13:03+0100\n"
+"POT-Creation-Date: 2026-12-10 22:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -313,6 +313,18 @@ msgstr ""
 msgid "Birth weight filter"
 msgstr ""
 
+#. type: Hash Value: headerList citeAs
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Cite as"
+msgstr ""
+
+#. type: Hash Value: headerList copyrightHolderLabel
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Copyright holder"
+msgstr ""
+
 #. type: Hash Value: headerList countries
 #: reports/common.yaml:1
 #, no-wrap
@@ -361,6 +373,18 @@ msgstr ""
 msgid "includes test departments"
 msgstr ""
 
+#. type: Hash Value: sourceLabels licence
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Licence"
+msgstr ""
+
+#. type: Hash Value: headerList licenceText
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The report's own text is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence; as the third-party content it reproduces is licensed for non-commercial use, the report as a whole may be used only for non-commercial purposes."
+msgstr ""
+
 #. type: Hash Value: headerList numberOfAdmissions
 #: reports/common.yaml:1
 #, no-wrap
@@ -389,6 +413,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Sum of patient days"
+msgstr ""
+
+#. type: Hash Value: headerList thirdPartyTermsNote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Third-party content is reproduced under its own terms, listed under {section}."
 msgstr ""
 
 #. type: Hash Value: headings antibiotic_utilization
@@ -487,6 +517,12 @@ msgstr ""
 msgid "Severe Neonatal Infections and Necrotizing Enterocolitis\n"
 msgstr ""
 
+#. type: Hash Value: headings sources_and_attributions
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Sources and Attributions"
+msgstr ""
+
 #. type: Hash Value: headings surgical_procedures_by_category
 #: reports/common.yaml:1
 #, no-wrap
@@ -521,6 +557,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "{agent_count} infectious agent was recorded in {infection_count} microbiologically confirmed infection, in the primary infection or a secondary bloodstream infection following it."
+msgstr ""
+
+#. type: Hash Value: infectious_agents_source_note
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The infectious agents' names and groups come from the NeoIPC list of infectious agents, whose sources and their terms are listed under {section}."
 msgstr ""
 
 #. type: Hash Value: methods agent_per_infection
@@ -773,6 +815,30 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Severe infection"
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions antibioticSources
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Sources of the Antibiotic Classification"
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions infectiousAgentSources
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Sources of the Infectious-Agent Classification"
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions intro
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The classifications, names, and figures this report presents draw on the sources named below. The report attributes every source it draws on and reproduces each source's material under the terms that source sets; those terms stay the source's own."
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions translationCatalogue
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The names and terms of this edition were translated from English by volunteers through Weblate and are published under the terms of the translation catalogue (CC BY 4.0)."
 msgstr ""
 
 #. type: Hash Value: sparse_data_footnote

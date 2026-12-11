@@ -1,0 +1,56 @@
+```{r Sources and Attributions}
+#| output: asis
+
+# Reads the fixed source entries in ../common/_sources.yaml (a non-cascade, non-po4a
+# file, so its third-party names, citations, URLs, and licence terms are never sent to
+# translators) and prints each verbatim. The only translatable words come from sR: the
+# section's intro, the two subsection headings, the "Licence" label, and the
+# translation-catalogue note. A source states no licence or terms where its directory
+# states none, and then its linked citation alone carries the attribution; no licence
+# is invented. Each infectious-agent table's source note names this section in words,
+# because a gt note renders through gt's own markdown, which resolves no @sec-
+# cross-reference.
+
+src <- yaml::read_yaml("../common/_sources.yaml")
+
+link_or_text <- function(text, url) {
+  if (is.null(url) || !nzchar(url)) text else paste0("[", text, "](", url, ")")
+}
+
+# One source as a bullet: its name linked to its page, then a nested item for each
+# field it carries — the licence under the translatable label, then its terms, note,
+# disclaimer, copyright link and citation in that source's own words.
+source_block <- function(s) {
+  lines <- paste0("* ", link_or_text(s$name, s$url))
+  add <- function(value) lines[length(lines) + 1L] <<- paste0("  - ", value)
+  if (!is.null(s$licence)) {
+    add(paste0(sR$sourceLabels$licence, ": ", s$licence))
+  }
+  if (!is.null(s$terms)) add(s$terms)
+  if (!is.null(s$note)) add(s$note)
+  if (!is.null(s$disclaimer)) add(s$disclaimer)
+  if (!is.null(s$copyright_url)) {
+    add(link_or_text(s$copyright_label, s$copyright_url))
+  }
+  if (!is.null(s$citation)) add(s$citation)
+  paste(paste(lines, collapse = "\n"), "\n\n", sep = "")
+}
+
+by_id <- stats::setNames(src$sources, vapply(src$sources, function(s) s$id, character(1)))
+source_blocks <- function(ids) {
+  paste(vapply(ids, function(id) source_block(by_id[[id]]), character(1)), collapse = "")
+}
+
+cat(sR$sourcesAttributions$intro, "\n\n", sep = "")
+
+cat("### ", sR$sourcesAttributions$infectiousAgentSources, "\n\n", sep = "")
+cat(source_blocks(c("nhsn", "lpsn", "lorn", "mycobank", "ictv", "ecdc", "bacdive")))
+
+cat("### ", sR$sourcesAttributions$antibioticSources, "\n\n", sep = "")
+cat(source_blocks(c("aware", "atc")))
+
+if (!identical(localeObj$language, "en") &&
+    !is.null(sR$sourcesAttributions$translationCatalogue)) {
+  cat(sR$sourcesAttributions$translationCatalogue, "\n\n", sep = "")
+}
+```

@@ -460,7 +460,7 @@ if (!is.null(tbl_data) &&
         gt::tab_source_note(source_note = sR$residual_above_genus_footnote)
   }
 
-  tbl
+  add_infectious_agents_source_note(tbl)
 } else {
   no_data_table()
 }

@@ -158,6 +158,58 @@ cat(as.character(interpolate_translation(sR$headerList$averageSurveillancePeriod
         Invoke-ValidationReportSnippet $body | Should -BeExactly '12.3 days'
     }
 
+    It 'carries the Reference Report licence imprint and names its closing section in the page-1 note' {
+        # The page-1 imprint (licence, copyright holder, citation labels) and the closing
+        # section's shared strings reach the report through the cascade. The page-1 note names
+        # the closing section through {section}, filled from its own heading.
+        $body = @'
+stopifnot(
+  is.character(sR$headerList$licenceText),
+  is.character(sR$headerList$licenceLabel),
+  is.character(sR$headerList$copyrightHolderLabel),
+  is.character(sR$headerList$citeAs),
+  is.character(sR$sourceLabels$licence),
+  is.character(sR$headings$sources_and_attributions),
+  is.character(sR$sourcesAttributions$intro),
+  is.character(sR$sourcesAttributions$infectiousAgentSources),
+  is.character(sR$sourcesAttributions$antibioticSources),
+  is.character(sR$sourcesAttributions$translationCatalogue),
+  is.character(sR$infectious_agents_source_note))
+cat(interpolate_translation(sR$headerList$thirdPartyTermsNote,
+    section = sR$headings$sources_and_attributions))
+'@
+        $text = Invoke-ReportSnippet -Report 'Reference-Report' -Body $body
+        $licence = Invoke-ReportSnippet -Report 'Reference-Report' -Body 'cat(sR$headerList$licenceText)'
+        $licence | Should -Match 'CC BY 4\.0' -Because 'the report''s own text is licensed CC BY 4.0'
+        $licence | Should -Match 'non-commercial' -Because 'the reproduced non-commercial content makes the whole report non-commercial only'
+        $text | Should -Match 'listed under Sources and Attributions\.' -Because 'the page-1 note names the closing section by its heading'
+        $note = Invoke-ReportSnippet -Report 'Reference-Report' -Body @'
+cat(interpolate_translation(sR$infectious_agents_source_note,
+  section = sR$headings$sources_and_attributions))
+'@
+        $note | Should -Match 'listed under Sources and Attributions\.$' -Because 'the table source note names the closing section by its heading'
+    }
+
+    It 'carries the shared attribution strings and the table source note in the Partner Report too' {
+        # The closing section and the source note are shared by both reports through the common
+        # cascade; a string that drifted into a Reference-only file would drop them from the
+        # Partner render silently, so the same strings and the {section} fill are asserted here.
+        $body = @'
+stopifnot(
+  is.character(sR$sourceLabels$licence),
+  is.character(sR$headings$sources_and_attributions),
+  is.character(sR$sourcesAttributions$intro),
+  is.character(sR$sourcesAttributions$infectiousAgentSources),
+  is.character(sR$sourcesAttributions$antibioticSources),
+  is.character(sR$sourcesAttributions$translationCatalogue),
+  is.character(sR$infectious_agents_source_note))
+cat(interpolate_translation(sR$infectious_agents_source_note,
+  section = sR$headings$sources_and_attributions))
+'@
+        $note = Invoke-ReportSnippet -Report 'Partner-Report' -Body $body
+        $note | Should -Match 'listed under Sources and Attributions\.$' -Because 'the shared table source note names the closing section in the Partner Report'
+    }
+
     It 'labels every income class by its code, and shows an unknown code as it is' {
         $body = @'
 cat(get_localised_world_bank_class_names(c("H", "UM", "LM", "L", "XX")), sep = "|")

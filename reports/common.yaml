@@ -119,6 +119,7 @@ headings:
   secondary_bsi: Secondary Bloodstream Infections
   severe_infections_and_nec: >
     Severe Neonatal Infections and Necrotizing Enterocolitis
+  sources_and_attributions: Sources and Attributions
   surgical_procedures_by_category: Surgical Procedures by Category
 headerList:
   allBirthweights: "All eligible birth weights"
@@ -145,6 +146,25 @@ headerList:
   specialAnalysisHint: "This is a special analysis that"
   admissionsExceedRecordsNote: "Admissions may exceed records when a patient had more than one admission episode during the surveillance period"
   sumOfPatientDays: Sum of patient days
+  # Page-1 imprint. The licence, the copyright holder, and the citation stand with
+  # the dataset facts above; each is a label whose value the header sets — the
+  # citation's title from the build and its DOI from the edition's render
+  # parameter. The licence reads in three parts: this text CC BY 4.0 and, as the
+  # third-party content it reproduces is non-commercial, the report as a whole
+  # non-commercial only; and that the third-party content keeps its own terms.
+  citeAs: "Cite as"
+  copyrightHolderLabel: "Copyright holder"
+  licenceLabel: "Licence"
+  licenceText: >-
+    The report's own text is licensed under the Creative Commons Attribution 4.0
+    International (CC BY 4.0) licence; as the third-party content it reproduces is
+    licensed for non-commercial use, the report as a whole may be used only for
+    non-commercial purposes.
+  # Translators: the {section} placeholder names the report's closing section, whose
+  # own heading is "Sources and Attributions"; the code fills it from that heading, so
+  # the note names the section by its translated title. Keep {section} as written.
+  thirdPartyTermsNote: >-
+    Third-party content is reproduced under its own terms, listed under {section}.
 mrsa_label: "Methicillin-resistant Staphylococcus aureus (MRSA)"
 no_data: No data.
 not_available: Not available.
@@ -215,6 +235,16 @@ not_comparable_note: >-
 residual_above_genus_footnote: >-
   Above the genus, a row marked n.o.s. counts the infectious agents recorded
   at its node that no row beneath it counts.
+# The source note printed under each infectious-agent table, in both reports, naming
+# the closing section in words so a reader can find the sources' terms. Shared because
+# both reports reproduce the list's content and the CDC requirements apply wherever
+# NHSN-derived content is reproduced.
+# Translators: the {section} placeholder names the report's closing section, whose own
+# heading is "Sources and Attributions"; the code fills it from that heading, so the note
+# names the section by its translated title. Keep {section} as written.
+infectious_agents_source_note: >-
+  The infectious agents' names and groups come from the NeoIPC list of infectious
+  agents, whose sources and their terms are listed under {section}.
 sparse_data_footnote: "Fewer than {threshold} events; interpret rate and confidence interval with caution."
 sparse_data_footnote_no_ci: "Fewer than {threshold} events; interpret rate with caution."
 summary_block_note: >-
@@ -898,6 +928,27 @@ methods:
   surgical_procedures: >-
     Surgical procedure rates are calculated per 100 patients, not per 1,000
     patient-days. One patient may contribute multiple procedures.
+sourceLabels:
+  # The only translatable word in the closing section's per-source entries. Each
+  # source's citation, URL, licence designation, and terms live in
+  # reports/common/_sources.yaml, which no translation pipeline reads; that file holds
+  # each source's own wording, or the report's own reproduction statement where a
+  # source states no quotable terms of its own.
+  licence: Licence
+sourcesAttributions:
+  intro: >-
+    The classifications, names, and figures this report presents draw on the sources
+    named below. The report attributes every source it draws on and reproduces each
+    source's material under the terms that source sets; those terms stay the source's
+    own.
+  infectiousAgentSources: Sources of the Infectious-Agent Classification
+  antibioticSources: Sources of the Antibiotic Classification
+  # Shown only in a translated edition. The citations and licence notices stand in
+  # their original wording; what a reader reads here was translated from English.
+  translationCatalogue: >-
+    The names and terms of this edition were translated from English by volunteers
+    through Weblate and are published under the terms of the translation catalogue
+    (CC BY 4.0).
 vre_label: "Vancomycin-resistant Enterococcus (VRE)"
 week_abbreviation: "w"
 worldBankClassNames:

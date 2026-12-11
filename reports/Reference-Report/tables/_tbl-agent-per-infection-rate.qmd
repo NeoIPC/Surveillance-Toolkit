@@ -389,5 +389,5 @@ if (ia_engine && ia_groups && any(ia_summary, na.rm = TRUE)) {
       source_note = sR$summary_block_note)
 }
 
-gt_tbl
+add_infectious_agents_source_note(gt_tbl)
 ```

@@ -7,6 +7,16 @@ params:
   # @type character
   referenceDataFile: NULL
 
+  # The report's title for its citation, which the build forwards from this
+  # locale's Quarto profile; NULL leaves the citation out.
+  # @type character
+  citationTitle: NULL
+
+  # The DOI this edition reserved for its release render; NULL omits the DOI
+  # clause from the citation.
+  # @type character
+  citationDoi: NULL
+
   # Start of the reporting period (inclusive).
   # @type Date
   reportingPeriodFrom: NULL

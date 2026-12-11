@@ -355,6 +355,33 @@ include_localised <- function(file_name) {
   )
 }
 
+# Knit a report's shared file from reports/common/ by its path relative to the report
+# directory. get_localised_path() reaches only a report's own content.<language>[/
+# _<territory>] and content/, so a file shared by all reports, whose prose comes from
+# the string resources and so needs no localized copies, cannot go through
+# include_localised(). Each report sits one level under reports/, so "../common/"
+# resolves the same way from every report's directory.
+include_shared <- function(file_name) {
+  cat(
+    sep = "\n",
+    knitr::knit_child(
+      text = readr::read_file(paste0("../common/", file_name)),
+      quiet = TRUE)
+  )
+}
+
+# The shared source note under each infectious-agent table, naming the closing section
+# in words so a reader finds the sources' terms wherever the list's content is
+# reproduced. The section name is filled from the report's own heading string, so the
+# note and the heading stay in step through translation.
+add_infectious_agents_source_note <- function(gt_tbl) {
+  gt::tab_source_note(
+    gt_tbl,
+    source_note = interpolate_translation(
+      sR$infectious_agents_source_note,
+      section = sR$headings$sources_and_attributions))
+}
+
 # The World Bank income classes' codes, as neoipcr reads them, and the keys their
 # labels carry in the string resources.
 world_bank_class_keys <- c(

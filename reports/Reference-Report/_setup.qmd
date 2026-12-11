@@ -556,6 +556,54 @@ mixed_wb_classes <- detect_mixed_wb_classes(
 
 ```
 
+```{r Licence and citation}
+#| include: false
+
+# The page-1 imprint's fixed proper names: the copyright holder, and the citation's
+# author and publisher. They are proper names, printed unchanged in every language —
+# only the labels beside them are string resources.
+copyright_holder <- "© The NeoIPC Surveillance Network"
+citation_author <- "NeoIPC Surveillance Network"
+citation_publisher <- "NeoIPC Surveillance Network"
+
+# The citation is set in the form of the AMA Manual of Style, which puts no period
+# after the DOI. The title is the report's, which the build hands in (no documented
+# route reaches a Quarto profile's merged metadata from here), with the edition's
+# narrowed ranges after it in the header's own words; the overall edition keeps the
+# title alone. The year is the dataset's analysis period, and the DOI rides only when
+# the render was given one. Without a title from the build, the citation is left out.
+citation_text <- NULL
+# A Quarto -P value is YAML-parsed from the text after the first colon, so a translated
+# title carrying ": " arrives as a mapping and a non-scalar makes nzchar()/paste0() error
+# or mangle the citation. Take title and DOI only as single character strings, and print
+# the citation without them otherwise.
+citation_title <-
+  if (is.character(params$citationTitle) && length(params$citationTitle) == 1L &&
+        nzchar(params$citationTitle)) params$citationTitle else NULL
+citation_doi <-
+  if (is.character(params$citationDoi) && length(params$citationDoi) == 1L &&
+        nzchar(params$citationDoi)) params$citationDoi else NULL
+if (!is.null(citation_title)) {
+  opts <- reference_data$metadata$dataset_options
+  bw_narrowed <- !(is.null(opts$birth_weight_from) && is.null(opts$birth_weight_to))
+  ga_narrowed <- !(is.null(opts$gestational_age_from) && is.null(opts$gestational_age_to))
+  range_terms <- c(
+    if (bw_narrowed) dR$birthweightFilter,
+    if (ga_narrowed) dR$gestationalAgeFilter)
+  cite_title <- if (length(range_terms) > 0L) {
+    paste0(citation_title, ": ", paste(range_terms, collapse = sR$headerList$and))
+  } else {
+    citation_title
+  }
+  eap <- reference_data$metadata$effective_analysis_period
+  year <- if (!is.null(eap$to)) format(eap$to, "%Y") else format(Sys.Date(), "%Y")
+  doi_clause <- if (!is.null(citation_doi)) paste0(" doi:", citation_doi) else ""
+  citation_text <- paste0(
+    citation_author, ". *", cite_title, "*. ",
+    citation_publisher, "; ", year, ".", doi_clause)
+}
+```
+
 ```{r Set up NeoIPC layout}
 #| include: false
 

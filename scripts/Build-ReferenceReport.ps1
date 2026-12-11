@@ -99,6 +99,11 @@
     Which confidence intervals the report shows: all, none, or the families pooled and quartiles, one or
     more. Passed to the report as a comma-joined display mode; omitted, the report keeps its own default.
 
+.PARAMETER CitationDoi
+    The edition's Zenodo digital object identifier, printed in the report's citation. The release render
+    gives it — the maintainer reserves it before that render, so the PDF prints its own DOI — and a test
+    render leaves it out, where the citation prints without the DOI clause.
+
 .PARAMETER JsonReport
     Writes the build report as a JSON file into the output directory, named with the build's UTC start time.
     Without it, the build reports itself on the console only.
@@ -218,6 +223,10 @@ param(
     [Parameter()]
     [ValidateSet('groups', 'ontology')]
     [string]$InfectiousAgentRows,
+    # The edition's Zenodo DOI, printed in the report's citation; the release render
+    # gives it, a test render leaves it out and the citation prints without the DOI.
+    [Parameter()]
+    [string]$CitationDoi,
     [Parameter()]
     [ValidateSet('all', 'none', 'pooled', 'quartiles')]
     [string[]]$ConfidenceIntervals,
@@ -481,6 +490,9 @@ if ($SparseDataThreshold) { $qmdParams['sparseDataThreshold'] = $SparseDataThres
 # Parameter binding is not case-sensitive, the report setup's comparison
 # is: forward the lower-cased value it takes.
 if ($InfectiousAgentRows) { $qmdParams['infectiousAgentRows'] = $InfectiousAgentRows.ToLowerInvariant() }
+# The edition's DOI, the same in every locale; the report's citation prints it when
+# present and omits the DOI clause when not.
+if ($CitationDoi) { $qmdParams['citationDoi'] = $CitationDoi }
 # Parameter binding is not case-sensitive, the report setup's comparison is:
 # forward the lower-cased values it takes.
 if ($ConfidenceIntervals) {
@@ -605,6 +617,20 @@ try {
             $qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Reference-Report' -Locale $locale
             $qmdFileName = [System.IO.Path]::GetFileName($qmdFilePath)
             $profileName = $localeParts.Language
+
+            # The citation names the report by its own title, which lives only in the
+            # Quarto profile this render uses (no documented route reaches a profile's
+            # merged front matter from an R chunk), so the title is read here and handed
+            # to the render. The profile is the title's one source, translated through
+            # the po4a path it already has. powershell-yaml parses it, the module the
+            # toolchain reads YAML with; its absence stops the build rather than leaving
+            # the citation silently out of the report.
+            Import-Module powershell-yaml -ErrorAction Stop
+            $profileYamlPath = Join-Path $reportDirPath "_quarto-$profileName.yml"
+            if (-not (Test-Path -LiteralPath $profileYamlPath)) {
+                throw "The Quarto profile '$profileYamlPath' for locale '$locale' does not exist; the citation needs its title."
+            }
+            $qmdParams['citationTitle'] = (Get-Content -LiteralPath $profileYamlPath -Raw | ConvertFrom-Yaml)['title']
 
             # Set LC_ALL so R picks up the full locale (territory-specific resources)
             if ($localeParts.Territory) {

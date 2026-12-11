@@ -2,7 +2,7 @@
 #| echo: false
 #| output: asis
 
-cat(sep = "\n", c(
+base <- c(
   term_label(sR$headerList$created, sR),
   "",
   paste0(":   ",dR$creationTimestamp),
@@ -26,7 +26,26 @@ cat(sep = "\n", c(
   term_label(sR$headerList$gestationalAgeFilter, sR),
   "",
   paste0(":   ",dR$gestationalAgeFilter)
-))
+)
+
+# The licence and the copyright holder always print; the citation prints when the
+# build handed in a title. The note under them points the reader to the closing
+# section, which carries the attributions in full.
+imprint <- c(
+  "", term_label(sR$headerList$licenceLabel, sR), "",
+  paste0(":   ", sR$headerList$licenceText),
+  "", term_label(sR$headerList$copyrightHolderLabel, sR), "",
+  paste0(":   ", copyright_holder))
+if (!is.null(citation_text)) {
+  imprint <- c(imprint,
+    "", term_label(sR$headerList$citeAs, sR), "",
+    paste0(":   ", citation_text))
+}
+imprint <- c(imprint, "", interpolate_translation(
+  sR$headerList$thirdPartyTermsNote,
+  section = sR$headings$sources_and_attributions))
+
+cat(sep = "\n", c(base, imprint))
 ```
 
 ```{r Show dataset composition callout}

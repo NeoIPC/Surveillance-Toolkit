@@ -373,7 +373,7 @@ if (any(ia_residual, na.rm = TRUE)) {
       gt::tab_source_note(source_note = sR$residual_above_genus_footnote)
 }
 
-gt_tbl
+add_infectious_agents_source_note(gt_tbl)
 } else {
   cat(sR$`tbl-organism-resistance-rate`$no_data)
 }
