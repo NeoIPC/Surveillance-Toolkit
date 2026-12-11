@@ -88,6 +88,15 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   procedures of one date hold together (rule 71), and an infection that a surgical procedure form's
   window holds although no counted procedure takes it (rule 72). A new problem detail explains the
   attribution by date once and then says what each warning asks the team to look at.
+- The methods of both reports state how the reports of the birth-weight classes and
+  gestational-age ranges keep a department's figures private and what the edition accepts of
+  a read-back of them, what comparing a department with patients like its own costs in
+  statistical power, which classes hold no reference of their own, and how many actively
+  participating departments a report needs before it is published; they describe how a
+  figure whose uncertainty cannot be estimated prints, without an interval and with a note
+  that says so; and they state that the edition prints crude rates and that the NeoIPC Core
+  Protocol's stratified comparison and its standardized infection rate are not yet
+  implemented.
 
 ### Changed
 
@@ -205,6 +214,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - The German Validation Report shows problem detail 19 in English until the rewritten source is
   translated: po4a's keep threshold dropped the stale German file, and the report says so with a
   warning where it falls back.
+- The surgery methods give the table's two measures, the share of patients with at least one
+  surgical procedure of the group and the operations per patient operated on, in place of the
+  earlier single rate per 100 patients; the risk-factor methods name the 2025 edition of the
+  WHO AWaRe classification.
 
 ### Fixed
 

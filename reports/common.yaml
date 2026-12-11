@@ -776,6 +776,11 @@ methods:
     Rates based on small numbers of events are inherently unstable and may not
     reflect systematic patterns. Where this applies, individual table rows are
     flagged accordingly.
+  no_interval_rule: >-
+    Where the uncertainty of a figure cannot be estimated from the data, the
+    figure prints without a confidence interval and its row carries a note
+    that says so. Where a table prints no interval, the flags on small counts
+    call the figure uncertain without reference to an interval.
   patient_population: >-
     Birth weight and gestational age are the primary case-mix descriptors in
     neonatal surveillance. Lower birth weight and earlier gestational age are
@@ -783,6 +788,47 @@ methods:
     The figures show both the frequency distribution (histogram with density
     curve) and summary statistics (boxplot with quartiles and pooled arithmetic
     mean).
+  crude_rates: >-
+    The rates of this edition are crude: they carry no adjustment for the
+    differences in case mix between the departments they compare. The NeoIPC
+    Core Protocol's stratified comparison and its standardized infection rate
+    (version 1.2, pp. 43 and 46) are not yet implemented.
+  class_reports_protection: >-
+    The reports of the birth-weight classes and gestational-age ranges, the
+    overall report among them, protect this: no reader, a participating
+    department included with its own figures subtracted, can work out from the
+    edition's reports together a single department's events, days, or patients
+    in a class or range, or attribute a row's events there to one department.
+    Two limits belong to the edition: where only two departments contribute to
+    a span of birth weights or gestational ages, either can work out from the
+    case-mix figures how many of the other's infants fall in each bin of it,
+    and where one alone contributes, anyone can work out how many of its
+    infants do. In neither case can a reader tell, from the reports alone,
+    which department it is. The overall report protects only how its own rows
+    divide among the classes and ranges: it prints its rows in every case, a
+    row that every report of a division withholds included, flagged where the
+    figure is small.
+  class_reports_read_back: >-
+    Where only one or two departments contribute to a case-mix figure, the
+    overall report's figures give that figure's counts per bin back, and a
+    report of a range gives its patient records back as the overall sum. The
+    edition accepts this, because no figure singles out the individual infant
+    closer than its bin.
+  class_reference_price: >-
+    Comparing a department with patients like its own comes at a price in
+    statistical power: with fewer departments and patients, its intervals
+    widen, more quartiles fail the display test, and more rows carry a flag or
+    are withheld.
+  classes_without_report: >-
+    The protocol's birth-weight classes below 500 g and of 1500 g or more hold
+    too few patients for a reference of their own, so no report is published
+    for them. A department in one of these classes compares with the overall
+    reference.
+  report_floor_departments: >-
+    No Reference Report is published unless at least five actively
+    participating departments contribute patient records with a stay ending in
+    the period to what it covers; where a report is not published, its
+    reference dataset is not uploaded either.
   antibiotic_utilization: >-
     Antibiotic utilization is reported per individual substance, the substances
     grouped by their ATC 4th level. The exposure density rate measures
@@ -892,12 +938,13 @@ methods:
     calendar day. Antibiotic days are counted from the first dose to the last
     dose of a therapy inclusive, including days where doses were skipped, but not
     days after the last dose. Antibiotic exposure is recorded per individual
-    substance. For reporting, substance-days are aggregated into WHO AWaRe
-    categories (Access, Watch, Reserve); combination therapy means a single
-    patient-day may contribute substance-days to multiple categories.
+    substance. For reporting, substance-days are aggregated into the 2025 WHO
+    AWaRe categories (Access, Watch, Reserve); combination therapy means a
+    single patient-day may contribute substance-days to multiple categories.
   surgical_procedures: >-
-    Surgical procedure rates are calculated per 100 patients, not per 1,000
-    patient-days. One patient may contribute multiple procedures.
+    The table gives the share of patients with at least one surgical procedure
+    of the group and the operations per patient operated on, by procedure
+    group.
 vre_label: "Vancomycin-resistant Enterococcus (VRE)"
 week_abbreviation: "w"
 worldBankClassNames:

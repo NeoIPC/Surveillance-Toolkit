@@ -8,3 +8,5 @@ if (include_quartile_ci) cat("\n", sR$methods$ci_quartile_bootstrap, "\n")
 ```
 
 `r sR$methods$sparse_data`
+
+`r sR$methods$no_interval_rule`
