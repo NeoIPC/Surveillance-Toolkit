@@ -1633,9 +1633,10 @@ no_data_table("50 % & more_{x} #1 $5 ~a ^b \\c")
         $body = @'
 text <- "– „ok“ ü α . , ; : ! ? ' \" ( ) [ ] / | < > = + * -"
 cat(identical(escape_latex(text), text), identical(escape_latex(c("a%", "")), c("a\\%", "")),
+    identical(escape_latex("50% & Co. & Co."), "50\\% \\& Co. \\& Co."),
     sep = "|")
 '@
-        Invoke-ReportSnippet -Report 'Partner-Report' -Body $body | Should -BeExactly 'TRUE|TRUE'
+        Invoke-ReportSnippet -Report 'Partner-Report' -Body $body | Should -BeExactly 'TRUE|TRUE|TRUE'
     }
 
     It 'leaves the characters smart typography reads to it, and escapes a paragraph''s list marker' {
