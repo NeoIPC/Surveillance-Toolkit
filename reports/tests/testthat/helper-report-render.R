@@ -37,6 +37,7 @@ install_render_setup <- function(report, ci) {
   logDebug <<- function(...) invisible(NULL)
   source("../common/helpers.R")
   source("../common/infectious-agent-rows.R")
+  source("../common/antibiotic-table-shape.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci
@@ -107,10 +108,14 @@ header_en <- local((function() {
 # chunk stands apart because knitr evaluates a `!expr` chunk option before
 # the chunk's own code, and the render runs it before the labelled chunk
 # anyway. A preceding chunk that includes localized prose is not a
-# dependency and needs helpers the harness does not supply.
-build_table_chunk <- function(report, label) {
+# dependency and needs helpers the harness does not supply. `table` names the
+# file's stem when the chunk's own label differs from it, as a callout chunk set
+# inside a table file does; `preceding = FALSE` leaves that fold off, for a chunk
+# that needs only the setup and not the preceding table chunk.
+build_table_chunk <- function(report, label, table = NULL, preceding = TRUE) {
+  stem <- if (is.null(table)) label else table
   purled <- knitr::purl(report_path(report, "tables",
-    paste0("_tbl-", sub("^tbl-", "", label), ".qmd")), quiet = TRUE,
+    paste0("_tbl-", sub("^tbl-", "", stem), ".qmd")), quiet = TRUE,
     output = tempfile(fileext = ".R"))
   lines <- readLines(purled, warn = FALSE)
   sep <- grep("^## -{4}", lines)
@@ -125,7 +130,7 @@ build_table_chunk <- function(report, label) {
   from <- sep[region] + 1L
   to <- ends[region] - 1L
   eval_from <- from
-  if (region > 1L) {
+  if (preceding && region > 1L) {
     prev_from <- sep[region - 1L] + 1L
     prev_to <- ends[region - 1L] - 1L
     prev <- lines[prev_from:prev_to]
@@ -143,9 +148,11 @@ build_table_chunk <- function(report, label) {
 # again, so one case leaves nothing the next could read by mistake.
 # `extras` stands in for the report parameters a case needs beyond the
 # defaults the setup gives, which is what the document's YAML front would
-# feed `params` in a render.
+# feed `params` in a render. `table` and `preceding` reach `build_table_chunk`
+# unchanged, to drive a chunk whose label differs from its file or that stands
+# apart from the chunk before it.
 render_case <- function(report, ci, data_name, data_value, label,
-                        extras = list()) {
+                        extras = list(), table = NULL, preceding = TRUE) {
   before <- ls(globalenv())
   on.exit({
     added <- setdiff(ls(globalenv()), before)
@@ -154,7 +161,15 @@ render_case <- function(report, ci, data_name, data_value, label,
   install_render_setup(report, ci)
   if (length(extras) > 0L) params <<- modifyList(params, extras)
   assign(data_name, data_value, envir = globalenv())
-  build_table_chunk(report, label)
+  # `_setup.qmd` derives not_comparable_tables in one top-level assignment for
+  # every Partner render, before any table or callout chunk reads it; the harness
+  # evaluates that same assignment so a driven callout chunk sees the value the
+  # report computes rather than a copy the harness keeps. benchmark_data is bound
+  # just above, and a Partner case is the one that carries it and has the block.
+  if (exists("benchmark_data", envir = globalenv(), inherits = FALSE)) {
+    setup_definition(report, "not_comparable_tables")
+  }
+  build_table_chunk(report, label, table = table, preceding = preceding)
 }
 
 # The labels a reader sees, in the order the built table's columns stand.
@@ -234,4 +249,15 @@ declared_widths <- function(gt_tbl) {
     rlang::abort("the built table declares no column width at all.")
   }
   stats::setNames(widths, labels)
+}
+
+# The reader-facing note texts under a built table, in gt's order: the text of
+# each `tab_source_note()`. gt stores them as a list in `_source_notes`, and a
+# note added with `source_note = NULL` lands there as a NULL element, which gt
+# leaves out of the rendered page; this helper returns the real texts, and a test
+# tells an absent note from a real one by counting the NULLs against
+# `length(gt_tbl$`_source_notes`)`.
+source_note_texts <- function(gt_tbl) {
+  notes <- gt_tbl$`_source_notes`
+  as.character(unlist(Filter(Negate(is.null), notes)))
 }

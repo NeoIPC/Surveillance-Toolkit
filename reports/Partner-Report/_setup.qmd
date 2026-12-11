@@ -19,6 +19,7 @@ source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
 source("metric-states.R")
+source("../common/antibiotic-table-shape.R")
 configure_logging(report = "partner-report")
 # Under Quarto/knitr, configure_logging() installs an output hook that routes R
 # warnings and messages into the unified log channel and keeps them out of the
@@ -1708,6 +1709,30 @@ organism_resistance_intro <- if (organism_rate_engine)
 organism_resistance_closing <- if (organism_rate_engine)
   sR$`tbl-organism-resistance-rate`$closing_engine else
   sR$`tbl-organism-resistance-rate`$closing
+
+# The antibiotic utilization table's methods text states the use rate's scale, so
+# it follows the department's own shape: the days-of-therapy shape counts days of
+# therapy per 1000 patient-days, a stored earlier dataset counts substance-days
+# per 100. The check is the department's own share column, not the reference's,
+# because a days-of-therapy reference beside an earlier department must not make
+# the methods text claim the days-of-therapy scale over a per-100 table — the
+# same rule the table chunk's
+# own-side shape decision follows. The chunk at `_tbl-antibiotic-utilization.qmd`
+# only prints the value chosen here.
+# NEOIPC-PERMANENT(dataset-format): never drop the earlier-wording branch: a
+# stored dataset outlives every release and keeps the substance-days scale forever.
+antibiotic_rate_engine <- !is.null(benchmark_data$antibiotic_utilization_table) &&
+  antibiotic_share_own_column %in% names(benchmark_data$antibiotic_utilization_table)
+# The stored text names the table of risk and protective factors; its variant
+# without that name prints when the report leaves that table out, so a reference
+# never names a table the reader does not get. The days-of-therapy text names no
+# table and needs no such choice.
+antibiotic_methods <- if (antibiotic_rate_engine)
+  interpolate_translation(sR$methods$antibiotic_utilization,
+    scale = format(abx_rate_scale(benchmark_data$antibiotic_utilization_table))) else
+  if (isTRUE(params$includeRiskDensityRateTable))
+    sR$methods$antibiotic_utilization_stored else
+    sR$methods$antibiotic_utilization_stored_no_risk_factors_table
 ```
 
 ```{r Classify metrics}
@@ -1764,15 +1789,30 @@ for (tbl_name in names(benchmark_data)) {
   )
 }
 
+# The antibiotic table's share of the patients given any antibiotic who
+# received each substance or group is a second metric in the same table, under
+# its own `_share` column names. `classify_antibiotic_share()` projects the
+# table over those columns renamed to the names `classify_metrics()` reads and
+# classifies the share exactly as the rate, from its quartile bands through the
+# withheld-quartile gate on the intervals. An earlier-shape dataset has no
+# share columns and classifies an empty map, so the registry gets no share key,
+# not an empty one. The key reaches no reader by iteration: every consumer
+# reads the registry by name, and the share key only this table's own outlier
+# chunk reads.
+share_states <- classify_antibiotic_share(
+  benchmark_data$antibiotic_utilization_table)
+if (length(share_states) > 0)
+  metric_registry$antibiotic_utilization_share <- share_states
+
 # The slots of the tables `get_benchmark_data()` did not join with the
 # reference because their rate definitions differ; each such table shows its
 # department's rows without reference columns under a callout. The callout
 # itself is `not_comparable_here()` in `reports/common/infectious-agent-rows.R`
 # and stands under `NEOIPC-PERMANENT(dataset-format)`.
-not_comparable_tables <- character(0)
-nc <- benchmark_data$not_comparable
-if (!is.null(nc) && is.data.frame(nc) && nrow(nc) > 0)
-  not_comparable_tables <- unique(nc$table)
+not_comparable_tables <- local({
+  nc <- benchmark_data$not_comparable
+  if (!is.null(nc) && is.data.frame(nc) && nrow(nc) > 0) unique(nc$table) else character(0)
+})
 ```
 
 ```{r Preparing localised data}

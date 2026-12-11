@@ -265,19 +265,84 @@ tbl-abr-infection-rate:
     category
   tbl-cap: "Nosocomial infections with resistant pathogens"
 tbl-antibiotic-utilization:
+  abbreviations: >-
+    Abbreviations: ATC, the Anatomical Therapeutic Chemical classification of
+    WHO; AWaRe, the Access, Watch, and Reserve classification of WHO, in its 2025
+    edition.
+  # Translators: "Not classified" must read exactly as the glossary's entry of
+  # that name renders in your language, the same word the table's AWaRe column
+  # and the table of risk and protective factors print. {link} is the link to the
+  # WHO AWaRe classification (aware.essentialmeds.org); leave it as written.
   aware_column_footnote: >-
-    WHO AWaRe classification (Access, Watch, Reserve). See {link}.
+    AWaRe: the substance's category, Access, Watch, or Reserve, or Not
+    classified where it has none. See {link}.
   atc_footnote: >-
     ATC: Anatomical Therapeutic Chemical classification (WHO). Substances are
     grouped by their ATC 4th level (chemical, pharmacological, or therapeutic
     subgroup). See {link} for details.
-  exposure_density_rate: "Antibiotic Exposure Density Rate"
+  combination_therapy_note: >-
+    A patient given two substances on one day contributes a day of therapy to
+    each, so the substances' and groups' days of therapy can add up to more than
+    the days with any antibiotic, which the table of risk and protective factors
+    gives.
+  combination_therapy_note_stored: >-
+    A patient given two substances on one day contributes a day to each
+    substance's tally, so the substances' and groups' substance-days can add up
+    to more than the days with any antibiotic, which the table of risk and
+    protective factors gives.
+  # The report prints the *_no_risk_factors_table variants when it leaves the
+  # table of risk and protective factors out, so the note never names a table
+  # the reader does not get; the text is the two notes' own, without the clause
+  # naming that table.
+  combination_therapy_note_no_risk_factors_table: >-
+    A patient given two substances on one day contributes a day of therapy to
+    each, so the substances' and groups' days of therapy can add up to more than
+    the days with any antibiotic.
+  combination_therapy_note_stored_no_risk_factors_table: >-
+    A patient given two substances on one day contributes a day to each
+    substance's tally, so the substances' and groups' substance-days can add up
+    to more than the days with any antibiotic.
+  # Translators: the placeholder {scale} is the rate's scale, the whole number
+  # the use rate is taken per (1000 for the table this string stands on); keep
+  # the placeholder as written.
+  days_of_therapy_footnote: >-
+    Days of therapy per {scale} patient-days, the scale of the NeoIPC Core
+    Protocol's use rates of substances and groups; the table of risk and
+    protective factors gives the days of therapy of each AWaRe category per 100
+    patient-days.
+  # The report prints this variant when it leaves the table of risk and
+  # protective factors out, so the footnote never names a table the reader does
+  # not get; the text is the footnote's own, without the clause naming that
+  # table.
+  # Translators: the placeholder {scale} is the rate's scale, the whole number
+  # the use rate is taken per (1000 for the table this string stands on); keep
+  # the placeholder as written.
+  days_of_therapy_footnote_no_risk_factors_table: >-
+    Days of therapy per {scale} patient-days, the scale of the NeoIPC Core
+    Protocol's use rates of substances and groups.
+  # Translators: the placeholder {scale} is the rate's scale, the whole number
+  # the use rate is taken per (1000 for the table this header stands on); keep
+  # the placeholder as written.
+  exposure_density_rate: "Days of therapy per {scale} patient-days"
+  exposure_density_rate_stored: "Antibiotic Exposure Density Rate"
   n_footnote: >-
+    {column}: The aggregated number of days of therapy recorded across all infants.
+  n_footnote_stored: >-
     {column}: The aggregated number of substance-days recorded across all infants.
   no_data: "No antibiotic utilization data available for these report settings."
+  patients_receiving_it: "Patients receiving it (%)"
+  patients_receiving_footnote: >-
+    Patients receiving it: the share of the patients given any antibiotic who
+    received the substance or group.
+  # Translators: the placeholder {column} is the column's header and {scale}
+  # the rate's scale, the whole number the use rate is taken per (1000 for the
+  # table this string stands on). Keep both placeholders as written.
   pooled_footnote: >-
-    {column}: The Antibiotic Exposure Density Rate calculated across all infants from
-    all departments in the reference data.
+    {column}: The days of therapy per {scale} patient-days calculated across all
+    infants from all departments in the reference data.
+  pooled_footnote_stored: >-
+    {column}: The Antibiotic Exposure Density Rate calculated across all infants
+    from all departments in the reference data.
   substance_days: "Substance-days"
   tbl-cap: "Antibiotic Use by ATC 4th Level and Substance"
 tbl-organism-resistance-rate:
@@ -592,10 +657,47 @@ tbl-resistance-test-rate:
   rate_numerator: "Number of pathogens with recorded test for antibiotic resistance"
   tbl-cap: "Antibiotic resistance diagnostics"
 tbl-risk-density-rates:
+  access_share: "Access share"
   any: "Any"
   any_antibiotic: "Any antibiotic"
   aware_footnote: "WHO AWaRe group (see {link}). Each antibiotic substance is counted separately. A patient receiving two antibiotics on the same day contributes one day to each substance's tally — so one patient-day may be counted in both the Access and Watch group totals simultaneously."
+  days_of_therapy: "Days of therapy"
+  # Translators: the placeholder {rows} lists the AWaRe-category rows this
+  # footnote stands on, Access, Watch, Reserve, and Not classified. {scale} is the
+  # scale the days of therapy are counted per in the table of antibiotic use (1000
+  # in the days-of-therapy dataset); keep it as written. {link} is the link to the
+  # classification. "Not classified" must read exactly as the glossary's entry of
+  # that name renders in your language, the same word the table of antibiotic use's
+  # AWaRe column prints; "Any antibiotic" must read exactly as this section's
+  # any_antibiotic string, which is the row this footnote names.
+  days_of_therapy_footnote: >-
+    {rows}: days of therapy per 100 patient-days, each substance counted on each
+    day from its first to its last dose; a patient given two antibiotics on one
+    day contributes two days of therapy, so these rows can add up to more than
+    the "Any antibiotic" row. Not classified: substances without an AWaRe
+    category. The table of antibiotic use gives the days of therapy per
+    substance and ATC 4th-level group per {scale} patient-days. See {link}.
+  # The report prints this variant when it leaves the table of antibiotic use
+  # out, so the footnote never names a table the reader does not get; the text
+  # is the footnote's own, without the sentence naming that table. The sentence
+  # carried the {scale} placeholder, so this variant has none.
+  # Translators: the placeholder {rows} lists the AWaRe-category rows this
+  # footnote stands on, and {link} is the link to the WHO AWaRe classification;
+  # keep both as written. "Not classified" and "Any antibiotic" must read
+  # exactly as they do in the full footnote of this section.
+  days_of_therapy_footnote_no_utilization_table: >-
+    {rows}: days of therapy per 100 patient-days, each substance counted on each
+    day from its first to its last dose; a patient given two antibiotics on one
+    day contributes two days of therapy, so these rows can add up to more than
+    the "Any antibiotic" row. Not classified: substances without an AWaRe
+    category. See {link}.
   days_with_risk_factor: "Days with risk/protective factor"
+  access_share_footnote: >-
+    Access share: Access days of therapy among all days of therapy. No target
+    is shown, since the targets of WHO (GPW 13 impact framework, target 4b) and
+    of the UN General Assembly (resolution 79/2, paragraph 64) for the Access
+    share concern antibiotic use in human health as a whole, not the care
+    of high-risk neonates; the departments' quartiles are the reference.
   kmc_day_footnote: "A kangaroo care day is recorded when the patient received intensive skin-to-skin contact for at least 2 hours on a given calendar day."
   no_data: "No risk/protective factor data available for these report settings."
   exposure_density_rate: "Exposure Density Rate"
@@ -783,7 +885,17 @@ methods:
     The figures show both the frequency distribution (histogram with density
     curve) and summary statistics (boxplot with quartiles and pooled arithmetic
     mean).
+  # Translators: the placeholder {scale} is the scale the days of therapy are
+  # counted per in the table of antibiotic use (1000 in the days-of-therapy dataset);
+  # keep it as written.
   antibiotic_utilization: >-
+    Antibiotic utilization is reported per individual substance, the substances
+    grouped by their ATC 4th level. Days of therapy are counted per {scale}
+    patient-days.
+    Antibiotic days are counted from the first dose to the last dose of a therapy
+    inclusive. Each substance is counted separately; a patient receiving two
+    antibiotics on the same day contributes one day to each substance's tally.
+  antibiotic_utilization_stored: >-
     Antibiotic utilization is reported per individual substance, the substances
     grouped by their ATC 4th level. The exposure density rate measures
     substance-days per 100 patient-days. Antibiotic days are counted from the
@@ -792,6 +904,19 @@ methods:
     contributes one day to each substance's tally. Because of combination
     therapy, the sum of individual substance rates can exceed the total
     antibiotic exposure rate shown in the risk and protective factors table.
+  # The report prints this variant when it leaves the table of risk and
+  # protective factors out, so the text never names a table the reader does not
+  # get; the text is the stored methods text's own, without the words naming
+  # that table.
+  antibiotic_utilization_stored_no_risk_factors_table: >-
+    Antibiotic utilization is reported per individual substance, the substances
+    grouped by their ATC 4th level. The exposure density rate measures
+    substance-days per 100 patient-days. Antibiotic days are counted from the
+    first dose to the last dose of a therapy inclusive. Each substance is
+    counted separately; a patient receiving two antibiotics on the same day
+    contributes one day to each substance's tally. Because of combination
+    therapy, the sum of individual substance rates can exceed the total
+    antibiotic exposure rate.
   incidence_density: >-
     Incidence density rates are calculated per 1,000 patient-days, allowing
     comparison between departments with different patient volumes and lengths of
@@ -893,7 +1018,7 @@ methods:
     dose of a therapy inclusive, including days where doses were skipped, but not
     days after the last dose. Antibiotic exposure is recorded per individual
     substance. For reporting, substance-days are aggregated into WHO AWaRe
-    categories (Access, Watch, Reserve); combination therapy means a single
+    categories (Access, Watch, and Reserve); combination therapy means a single
     patient-day may contribute substance-days to multiple categories.
   surgical_procedures: >-
     Surgical procedure rates are calculated per 100 patients, not per 1,000

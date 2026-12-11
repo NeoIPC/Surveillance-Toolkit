@@ -233,7 +233,8 @@ localize_metric_name <- function(metric_id, sR, table_name = NULL,
     probiotic = "probiotics",
     a = "access",
     w = "watch",
-    r = "reserve"
+    r = "reserve",
+    nc = "not_classified"
   )
 
   # Apply key mapping (e.g., "a" → "access", "bsi" → "primary_sepsis_bsi_sc")

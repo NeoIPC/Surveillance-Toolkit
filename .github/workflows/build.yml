@@ -965,9 +965,12 @@ jobs:
               # the missing package, so it belongs in this list.
               shell: bash
               run: |
+                # libssl-dev and libsodium-dev are httr2's and askpass's build requirements, and
+                # libicu-dev readr's; the CRAN closure of neoipcr builds those for the step below,
+                # and r-base-dev carries no ICU headers.
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
-                  libuv1-dev libcurl4-openssl-dev \
+                  libuv1-dev libcurl4-openssl-dev libssl-dev libsodium-dev libicu-dev \
                   r-cran-glue r-cran-yaml r-cran-stringr \
                   r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
                   r-cran-testthat r-cran-rlang
@@ -992,6 +995,98 @@ jobs:
                 EOF
                 Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "tidyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
 
+            - name: Install neoipcr for the antibiotic render tests
+              # The Reference Report's antibiotic table chunk calls
+              # neoipcr::get_antibiotic_utilization_table() itself, so its render
+              # tests need the package loaded and fail rather than skip without it
+              # (a skipped case is green). They read the table as the pinned commit
+              # builds it, which the release that compatibility.yml pins does not
+              # carry, so the step installs the
+              # exact commit the fixtures under reports/tests/fixtures/ were
+              # generated from — the commit that pointer names, read there alone, so
+              # a regeneration moves CI with the fixtures. A test step that checks
+              # the reports against the shape their fixtures read claims nothing for
+              # a release; the tag-only step above still refuses a reports release
+              # that names an unreleased neoipcr. The checkout's own DESCRIPTION
+              # names its hard dependencies with the version constraints it tests
+              # at, and only those missing or failing one of their constraints
+              # build from cloud.r-project.org into the user library: the apt step
+              # above carries several of them, and installing a dependency from
+              # CRAN regardless puts a newer CRAN build in front of the apt one
+              # the job was provisioned with, which the version line then hides
+              # until the step reprints the loaded versions.
+              # options(warn = 2) is the gt step's rule, since install.packages
+              # reports a failed build as a warning and the step would otherwise pass
+              # on the apt copy of the package whose build failed. neoipcr itself then
+              # installs from the checkout with R CMD INSTALL, since install.packages
+              # reads a directory as a CRAN package name and finds none unless repos
+              # is NULL, and R CMD INSTALL needs the Imports already present.
+              shell: bash
+              run: |
+                set -euo pipefail
+                # The pointer file is read by the guard the fixture generators
+                # share, not by a second copy of the rule: a file not naming
+                # exactly one commit is refused before it is used, with a
+                # message naming the file, and CI cannot drift from the rule
+                # the generators enforce because CI runs that rule's code.
+                neoipcr_commit="$(Rscript -e 'source("reports/tests/tools/fixture-commit-check.R"); cat(.named_fixture_commit("reports/tests/fixtures/neoipcr-commit", "reports/tests/fixtures"))')"
+                git clone --filter=blob:none https://github.com/NeoIPC/neoipcr /tmp/neoipcr-src
+                git -C /tmp/neoipcr-src checkout -q "$neoipcr_commit"
+                Rscript - <<'EOF'
+                options(warn = 2)
+                lib <- path.expand(Sys.getenv("R_LIBS_USER"))
+                dcf <- read.dcf("/tmp/neoipcr-src/DESCRIPTION")
+                # Split on the commas between package specs only: a comma inside
+                # a parenthesized version group separates that package's second
+                # constraint, not a new package.
+                specs <- unlist(lapply(intersect(c("Depends", "Imports"), colnames(dcf)),
+                                       function(f) strsplit(dcf[1, f], ",(?![^(]*\\))",
+                                                            perl = TRUE)[[1]]))
+                specs <- trimws(specs)
+                specs <- specs[nzchar(specs) & !grepl("^R([ (]|$)", specs)]
+                pkg_names <- regmatches(specs, regexpr("^[A-Za-z][A-Za-z0-9.]*", specs))
+                deps <- unique(pkg_names)
+                need <- character(0)
+                for (pkg in deps) {
+                  # Every constraint on the dependency, each read and evaluated
+                  # on its own — the comma-separated parts of one parenthesized
+                  # group included; a constraint this script cannot read sends
+                  # the package to CRAN rather than trusting a requirement it
+                  # left unevaluated.
+                  cons_all <- unlist(regmatches(specs[pkg_names == pkg],
+                                                gregexpr("\\([^)]*\\)", specs[pkg_names == pkg])))
+                  cons <- trimws(unlist(strsplit(
+                    sub("^\\(", "", sub("\\)$", "", cons_all)), ",")))
+                  have <- tryCatch(packageVersion(pkg), error = function(e) NULL)
+                  ok <- !is.null(have) && all(vapply(cons, function(c0) {
+                    # "(*)", the field's spelling of any version, asks nothing of
+                    # the installed copy; an installed package satisfies it.
+                    if (identical(c0, "*")) return(TRUE)
+                    m <- regmatches(c0, regexec("^[[:space:]]*(<=|>=|==|!=|<|>|=)[[:space:]]*([0-9][0-9.\\-]*)[[:space:]]*$", c0))[[1]]
+                    if (length(m) != 3L) return(FALSE)
+                    ver <- numeric_version(m[3])
+                    switch(m[2],
+                           "<"  = have < ver,
+                           "<=" = have <= ver,
+                           ">"  = have > ver,
+                           ">=" = have >= ver,
+                           "==" = have == ver,
+                           "="  = have == ver,
+                           "!=" = have != ver,
+                           FALSE)
+                  }, logical(1)))
+                  if (!ok) need <- c(need, pkg)
+                }
+                if (length(need)) {
+                  message("installing from CRAN: ", paste(need, collapse = ", "))
+                  install.packages(need, repos = "https://cloud.r-project.org", lib = lib, Ncpus = 4)
+                }
+                for (pkg in sort(deps)) cat(pkg, as.character(packageVersion(pkg)), "\n")
+                EOF
+                lib="$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
+                R CMD INSTALL -l "$lib" /tmp/neoipcr-src
+                Rscript -e 'stopifnot(requireNamespace("neoipcr", quietly = TRUE)); cat("neoipcr", as.character(packageVersion("neoipcr")), "\n")'
+
             - name: Run the reports' R helper tests
               # The suite in reports/tests/ exercises the outlier framework and the
               # row-identity helpers the infectious-agent tables render with, against
@@ -999,8 +1094,10 @@ jobs:
               # Report's setup names and resolves them against those fixtures, so a
               # key that names no row — or two — fails here rather than silently
               # dropping a text from every report that renders afterwards. The
-              # resistance-table tests read the table gt builds, and fail rather than
-              # skip where gt is absent: a skipped file is green, and these tests
+              # resistance-table tests read the table gt builds, and the antibiotic
+              # render tests drive the Reference chunk over stored datasets with the
+              # neoipcr the step above installs; both fail rather than skip where
+              # their package is absent: a skipped file is green, and these tests
               # exist to turn red when neoipcr renames a column the reports read
               # behind guards.
               shell: bash

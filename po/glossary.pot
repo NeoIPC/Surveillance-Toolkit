@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-09-29 16:29+0000\n"
+"POT-Creation-Date: 2026-12-06 22:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -222,6 +222,22 @@ msgstr ""
 #, terminology
 msgctxt "niv"
 msgid "NIV"
+msgstr ""
+
+#. The AWaRe value of a substance the WHO AWaRe classification gives no category
+#. (an antibiotic whose ATC code is not one of the Access, Watch, or Reserve
+#. entries of the 2025 AWaRe classification the reports follow; its printed
+#. antibiotics list carries only categorized entries, so the value arises from an
+#. ATC code a dataset holds that the classification does not list). WHO AWaRe
+#. names no category for such substances, so the reports print "Not classified"
+#. beside the Access, Watch, and Reserve categories in the AWaRe column of the
+#. table of antibiotic use and in the table of risk and protective factors.
+#. Translate it as a plain label and keep it sentence case,
+#. since it names the state, not a category proper.
+#: glossary.yaml
+#, terminology
+msgctxt "not_classified"
+msgid "Not classified"
 msgstr ""
 
 #: glossary.yaml

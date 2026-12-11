@@ -46,6 +46,8 @@ rates_denominators_engine: >-
   1000 patient-days.
 tbl-antibiotic-utilization:
   n_footnote: >-
+    {column}: The aggregated number of days of therapy recorded in all infants.
+  n_footnote_stored: >-
     {column}: The aggregated number of substance-days recorded in all infants.
 tbl-risk-density-rates:
   n_footnote: "{column}: The aggregated number of days the risk/protective factor was present in all infants."

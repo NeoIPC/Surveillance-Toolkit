@@ -1079,3 +1079,92 @@ test_that("the per-agent table's texts keep the rows' denominator apart from the
     }
   })())
 })
+
+# The antibiotic utilization methods text states the use rate's scale, so the
+# setup chooses it on the department's own shape: days of therapy per 1000 on the
+# days-of-therapy table, substance-days per 100 on a stored earlier one. The choice is
+# the same own-side decision the antibiotic table chunk makes.
+test_that("the antibiotic methods text follows the department's own shape", {
+  local((function() {
+    leaked <- c("antibiotic_rate_engine", "antibiotic_methods",
+                "benchmark_data", "infectious_agent_rows", "params")
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    install_render_setup("Partner-Report", "none")
+    infectious_agent_rows <<- "groups"
+    benchmark_data <<- list(antibiotic_utilization_table =
+                              antibiotic_shape_benchmark()$antibiotic_utilization_table)
+    setup_definition("Partner-Report", "antibiotic_rate_engine")
+    setup_definition("Partner-Report", "antibiotic_methods")
+    expect_true(antibiotic_rate_engine)
+    expect_match(collapse_ws(antibiotic_methods),
+                 "Days of therapy are counted per 1000 patient-days",
+                 fixed = TRUE)
+    expect_no_match(collapse_ws(antibiotic_methods), "substance-days",
+                    fixed = TRUE)
+    # The days-of-therapy text names its own scale and no more: the substance rates
+    # count per 1000 patient-days while the risk-density table's exposure rate
+    # counts per 100, so comparing the two would compare unlike scales.
+    expect_no_match(collapse_ws(antibiotic_methods),
+                    "Because of combination therapy", fixed = TRUE)
+    benchmark_data <<- list(antibiotic_utilization_table =
+                              fixture_antibiotic_old_render())
+    setup_definition("Partner-Report", "antibiotic_rate_engine")
+    setup_definition("Partner-Report", "antibiotic_methods")
+    expect_false(antibiotic_rate_engine)
+    expect_match(collapse_ws(antibiotic_methods), "substance-days", fixed = TRUE)
+    expect_match(collapse_ws(antibiotic_methods), "per 100 patient-days",
+                 fixed = TRUE)
+    # The stored per-100 text keeps its combination-therapy sentence, which
+    # holds when both figures stand on one scale. The sentence names the table
+    # of risk and protective factors only where that table is in the report.
+    expect_match(collapse_ws(antibiotic_methods),
+                 "Because of combination therapy", fixed = TRUE)
+    expect_match(collapse_ws(antibiotic_methods),
+                 "can exceed the total antibiotic exposure rate", fixed = TRUE)
+    expect_no_match(collapse_ws(antibiotic_methods),
+                    "risk and protective factors table", fixed = TRUE)
+    params <<- modifyList(params, list(includeRiskDensityRateTable = TRUE))
+    setup_definition("Partner-Report", "antibiotic_methods")
+    expect_match(collapse_ws(antibiotic_methods),
+                 "shown in the risk and protective factors table", fixed = TRUE)
+  })())
+})
+
+# The Reference Report's methods choice reads the reference table's bare
+# `pooled_share` beside the department's own `pooled_share_own` on the Partner
+# side; a selector pointed at the wrong column passes every Partner test. The
+# same two texts follow the reference dataset's shape here.
+test_that("the Reference antibiotic methods text follows the reference dataset's shape", {
+  local((function() {
+    leaked <- c("antibiotic_rate_engine", "antibiotic_methods", "reference_data",
+                "params")
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    install_render_setup("Reference-Report", "none")
+    reference_data <<- antibiotic_shape_reference()
+    setup_definition("Reference-Report", "antibiotic_rate_engine")
+    setup_definition("Reference-Report", "antibiotic_methods")
+    expect_true(antibiotic_rate_engine)
+    expect_match(collapse_ws(antibiotic_methods),
+                 "Days of therapy are counted per 1000 patient-days",
+                 fixed = TRUE)
+    expect_no_match(collapse_ws(antibiotic_methods), "substance-days",
+                    fixed = TRUE)
+    expect_no_match(collapse_ws(antibiotic_methods),
+                    "Because of combination therapy", fixed = TRUE)
+    reference_data <<- antibiotic_shape_reference_stored()
+    setup_definition("Reference-Report", "antibiotic_rate_engine")
+    setup_definition("Reference-Report", "antibiotic_methods")
+    expect_false(antibiotic_rate_engine)
+    expect_match(collapse_ws(antibiotic_methods), "substance-days", fixed = TRUE)
+    expect_match(collapse_ws(antibiotic_methods), "per 100 patient-days",
+                 fixed = TRUE)
+    expect_match(collapse_ws(antibiotic_methods),
+                 "Because of combination therapy", fixed = TRUE)
+    expect_no_match(collapse_ws(antibiotic_methods),
+                    "risk and protective factors table", fixed = TRUE)
+    params <<- modifyList(params, list(includeRiskDensityRateTable = TRUE))
+    setup_definition("Reference-Report", "antibiotic_methods")
+    expect_match(collapse_ws(antibiotic_methods),
+                 "shown in the risk and protective factors table", fixed = TRUE)
+  })())
+})

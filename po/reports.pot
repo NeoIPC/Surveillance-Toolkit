@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-08 13:03+0100\n"
+"POT-Creation-Date: 2026-12-11 13:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -538,7 +538,19 @@ msgstr ""
 #. type: Hash Value: methods antibiotic_utilization
 #: reports/common.yaml:1
 #, no-wrap
+msgid "Antibiotic utilization is reported per individual substance, the substances grouped by their ATC 4th level. Days of therapy are counted per {scale} patient-days. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive. Each substance is counted separately; a patient receiving two antibiotics on the same day contributes one day to each substance's tally."
+msgstr ""
+
+#. type: Hash Value: methods antibiotic_utilization_stored
+#: reports/common.yaml:1
+#, no-wrap
 msgid "Antibiotic utilization is reported per individual substance, the substances grouped by their ATC 4th level. The exposure density rate measures substance-days per 100 patient-days. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive. Each substance is counted separately; a patient receiving two antibiotics on the same day contributes one day to each substance's tally. Because of combination therapy, the sum of individual substance rates can exceed the total antibiotic exposure rate shown in the risk and protective factors table."
+msgstr ""
+
+#. type: Hash Value: methods antibiotic_utilization_stored_no_risk_factors_table
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Antibiotic utilization is reported per individual substance, the substances grouped by their ATC 4th level. The exposure density rate measures substance-days per 100 patient-days. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive. Each substance is counted separately; a patient receiving two antibiotics on the same day contributes one day to each substance's tally. Because of combination therapy, the sum of individual substance rates can exceed the total antibiotic exposure rate."
 msgstr ""
 
 #. type: Hash Value: methods ci_quartile_auto_note
@@ -646,7 +658,7 @@ msgstr ""
 #. type: Hash Value: methods risk_density
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Exposure density rates measure the number of days a risk or protective factor was present per 100 patient-days. A catheter day requires the catheter to be in place for at least 12 hours on that calendar day, and a ventilation day requires more than 12 hours of the respective support. A human milk day requires that the patient's enteral feeding exclusively consists of human milk (including donor milk and fortified breast milk). Probiotic days require an oral probiotic containing Lactobacillus spp. or Bifidobacterium spp. A kangaroo care day is recorded when the patient received intensive skin-to-skin contact for at least 2 hours on a given calendar day. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive, including days where doses were skipped, but not days after the last dose. Antibiotic exposure is recorded per individual substance. For reporting, substance-days are aggregated into WHO AWaRe categories (Access, Watch, Reserve); combination therapy means a single patient-day may contribute substance-days to multiple categories."
+msgid "Exposure density rates measure the number of days a risk or protective factor was present per 100 patient-days. A catheter day requires the catheter to be in place for at least 12 hours on that calendar day, and a ventilation day requires more than 12 hours of the respective support. A human milk day requires that the patient's enteral feeding exclusively consists of human milk (including donor milk and fortified breast milk). Probiotic days require an oral probiotic containing Lactobacillus spp. or Bifidobacterium spp. A kangaroo care day is recorded when the patient received intensive skin-to-skin contact for at least 2 hours on a given calendar day. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive, including days where doses were skipped, but not days after the last dose. Antibiotic exposure is recorded per individual substance. For reporting, substance-days are aggregated into WHO AWaRe categories (Access, Watch, and Reserve); combination therapy means a single patient-day may contribute substance-days to multiple categories."
 msgstr ""
 
 #. type: Hash Value: methods secondary_bsi
@@ -1027,6 +1039,12 @@ msgstr ""
 msgid "Each column gives the share of that type's microbiologically confirmed infections with an infectious agent other than Unidentifiable, Not listed, or a code the released list lacks in which an infectious agent at or beneath the row was found. The Total's share is over every microbiologically confirmed infection of that type."
 msgstr ""
 
+#. type: Hash Value: tbl-antibiotic-utilization abbreviations
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Abbreviations: ATC, the Anatomical Therapeutic Chemical classification of WHO; AWaRe, the Access, Watch, and Reserve classification of WHO, in its 2025 edition."
+msgstr ""
+
 #. type: Hash Value: tbl-antibiotic-utilization atc_footnote
 #: reports/common.yaml:1
 #, no-wrap
@@ -1036,16 +1054,64 @@ msgstr ""
 #. type: Hash Value: tbl-antibiotic-utilization aware_column_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "WHO AWaRe classification (Access, Watch, Reserve). See {link}."
+msgid "AWaRe: the substance's category, Access, Watch, or Reserve, or Not classified where it has none. See {link}."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization combination_therapy_note
+#: reports/common.yaml:1
+#, no-wrap
+msgid "A patient given two substances on one day contributes a day of therapy to each, so the substances' and groups' days of therapy can add up to more than the days with any antibiotic, which the table of risk and protective factors gives."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization combination_therapy_note_no_risk_factors_table
+#: reports/common.yaml:1
+#, no-wrap
+msgid "A patient given two substances on one day contributes a day of therapy to each, so the substances' and groups' days of therapy can add up to more than the days with any antibiotic."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization combination_therapy_note_stored
+#: reports/common.yaml:1
+#, no-wrap
+msgid "A patient given two substances on one day contributes a day to each substance's tally, so the substances' and groups' substance-days can add up to more than the days with any antibiotic, which the table of risk and protective factors gives."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization combination_therapy_note_stored_no_risk_factors_table
+#: reports/common.yaml:1
+#, no-wrap
+msgid "A patient given two substances on one day contributes a day to each substance's tally, so the substances' and groups' substance-days can add up to more than the days with any antibiotic."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization days_of_therapy_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Days of therapy per {scale} patient-days, the scale of the NeoIPC Core Protocol's use rates of substances and groups; the table of risk and protective factors gives the days of therapy of each AWaRe category per 100 patient-days."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization days_of_therapy_footnote_no_risk_factors_table
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Days of therapy per {scale} patient-days, the scale of the NeoIPC Core Protocol's use rates of substances and groups."
 msgstr ""
 
 #. type: Hash Value: tbl-antibiotic-utilization exposure_density_rate
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Days of therapy per {scale} patient-days"
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization exposure_density_rate_stored
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Antibiotic Exposure Density Rate"
 msgstr ""
 
 #. type: Hash Value: tbl-antibiotic-utilization n_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{column}: The aggregated number of days of therapy recorded across all infants."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization n_footnote_stored
 #: reports/common.yaml:1
 #, no-wrap
 msgid "{column}: The aggregated number of substance-days recorded across all infants."
@@ -1057,7 +1123,25 @@ msgstr ""
 msgid "No antibiotic utilization data available for these report settings."
 msgstr ""
 
+#. type: Hash Value: tbl-antibiotic-utilization patients_receiving_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Patients receiving it: the share of the patients given any antibiotic who received the substance or group."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization patients_receiving_it
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Patients receiving it (%)"
+msgstr ""
+
 #. type: Hash Value: tbl-antibiotic-utilization pooled_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{column}: The days of therapy per {scale} patient-days calculated across all infants from all departments in the reference data."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization pooled_footnote_stored
 #: reports/common.yaml:1
 #, no-wrap
 msgid "{column}: The Antibiotic Exposure Density Rate calculated across all infants from all departments in the reference data."
@@ -1711,6 +1795,18 @@ msgstr ""
 msgid "Antibiotic resistance diagnostics"
 msgstr ""
 
+#. type: Hash Value: tbl-risk-density-rates access_share
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Access share"
+msgstr ""
+
+#. type: Hash Value: tbl-risk-density-rates access_share_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Access share: Access days of therapy among all days of therapy. No target is shown, since the targets of WHO (GPW 13 impact framework, target 4b) and of the UN General Assembly (resolution 79/2, paragraph 64) for the Access share concern antibiotic use in human health as a whole, not the care of high-risk neonates; the departments' quartiles are the reference."
+msgstr ""
+
 #. type: Hash Value: tbl-risk-density-rates any
 #: reports/common.yaml:1
 #, no-wrap
@@ -1727,6 +1823,24 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "WHO AWaRe group (see {link}). Each antibiotic substance is counted separately. A patient receiving two antibiotics on the same day contributes one day to each substance's tally — so one patient-day may be counted in both the Access and Watch group totals simultaneously."
+msgstr ""
+
+#. type: Hash Value: tbl-risk-density-rates days_of_therapy
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Days of therapy"
+msgstr ""
+
+#. type: Hash Value: tbl-risk-density-rates days_of_therapy_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{rows}: days of therapy per 100 patient-days, each substance counted on each day from its first to its last dose; a patient given two antibiotics on one day contributes two days of therapy, so these rows can add up to more than the \"Any antibiotic\" row. Not classified: substances without an AWaRe category. The table of antibiotic use gives the days of therapy per substance and ATC 4th-level group per {scale} patient-days. See {link}."
+msgstr ""
+
+#. type: Hash Value: tbl-risk-density-rates days_of_therapy_footnote_no_utilization_table
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{rows}: days of therapy per 100 patient-days, each substance counted on each day from its first to its last dose; a patient given two antibiotics on one day contributes two days of therapy, so these rows can add up to more than the \"Any antibiotic\" row. Not classified: substances without an AWaRe category. See {link}."
 msgstr ""
 
 #. type: Hash Value: tbl-risk-density-rates days_with_risk_factor
@@ -3175,6 +3289,18 @@ msgstr ""
 msgid "No severe infections (primary sepsis/BSI or pneumonia) were recorded during the surveillance period despite available patient day data. This may indicate incomplete data capture, a very small population, or generation of the report very early after starting surveillance."
 msgstr ""
 
+#. type: Hash Value: outlier share_framing_above_q3
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The shares of the patients given any antibiotic who were given each of the following groups are above the 75th percentile of the reference population:"
+msgstr ""
+
+#. type: Hash Value: outlier share_framing_below_q1
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The shares of the patients given any antibiotic who were given each of the following groups are below the 25th percentile of the reference population:"
+msgstr ""
+
 #. type: Hash Value: outlier surgery_rate_interpretation_multiple_above
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
@@ -3340,10 +3466,22 @@ msgstr ""
 #. type: Hash Value: tbl-antibiotic-utilization n_footnote
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
+msgid "{column}: The aggregated number of days of therapy recorded in your department's infants."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization n_footnote_stored
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
 msgid "{column}: The aggregated number of substance-days recorded in your department's infants."
 msgstr ""
 
 #. type: Hash Value: tbl-antibiotic-utilization rate_footnote
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "{column}: The days of therapy per {scale} patient-days calculated for your department's infants."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization rate_footnote_stored
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "{column}: The Antibiotic Exposure Density Rate calculated for your department's infants."
@@ -4205,6 +4343,12 @@ msgid "The infectious-agent figures give, for each infection type, the positive 
 msgstr ""
 
 #. type: Hash Value: tbl-antibiotic-utilization n_footnote
+#: reports/Reference-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "{column}: The aggregated number of days of therapy recorded in all infants."
+msgstr ""
+
+#. type: Hash Value: tbl-antibiotic-utilization n_footnote_stored
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "{column}: The aggregated number of substance-days recorded in all infants."
