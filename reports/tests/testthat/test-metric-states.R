@@ -91,8 +91,8 @@ test_that("localize_metric_name still resolves the glossary identifiers", {
     "3gcr_label" = "3GCR",
     carbr_label = "CARBR",
     "tbl-resistance-test-rate" = list(carbr_if_3gcr = "in case of 3GCR"))
-  expect_identical(localize_metric_name("3gcr:if_3gcr", sR),
-                   "3GCR (in case of 3GCR)")
+  expect_identical(localize_metric_name("car:if_3gcr", sR),
+                   "CARBR (in case of 3GCR)")
   expect_identical(
     localize_metric_name("car:routine", sR,
                          table_name = "resistance_test_rate_table"),

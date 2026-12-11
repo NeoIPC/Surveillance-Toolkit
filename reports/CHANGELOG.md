@@ -208,6 +208,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Fixed
 
+- The Partner Report now groups a resistance-test outlier for every category its rate
+  table shows. Through `reports-v0.3.0-alpha` it left a colistin outlier of the
+  `cor:if_3gcr&car` category ungrouped, so that row drew the generic outlier sentence
+  beside its own: the report's outlier registry named two resistance rows neoipcr's
+  table never writes and omitted that category's row.
 - The reports' titles, headings, and other sans-serif text are now set in Noto Sans, so that they
   render in Greek and Cyrillic: the reports configured no sans-serif font of their own, where the
   default Latin Modern Sans printed neither script in the reports' PDFs, and the missing glyph

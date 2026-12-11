@@ -826,15 +826,25 @@ outlier_groupings <- list(
   ),
   resistance_test_rate_table = list(
     resistance_test = list(
-      metrics = c("3gcr:routine", "3gcr:if_3gcr",
-                   "car:routine", "car:if_3gcr", "car:if_3gcr&car",
-                   "cor:routine", "mrsa:routine", "vre:routine"),
+      metrics = c("3gcr:routine",
+                   "car:routine", "car:if_3gcr",
+                   "cor:routine", "cor:if_3gcr&car",
+                   "mrsa:routine", "vre:routine"),
       template_prefix = "resistance_test",
       interpret = interpret_resistance_test
     )
   ),
   infectious_agent_detection_rate_per_inf_type_table = list(
     agent_detection_per_inf_type = list(
+      # A dataset stored before neoipcr e7108e7 (2026-11-11) carries an NEC row
+      # in the per-infection-type table, and group_outliers() drops that
+      # format's pooled "all" row but not its NEC, so the registry must name NEC.
+      # Unnamed, the generic fallback still labels an NEC outlier "NEC" through
+      # the glossary, but draws the extra generic sentence for it; naming NEC
+      # keeps the row on its registered outlier text.
+      # NEOIPC-PERMANENT(dataset-format): never drop "nec" from these metrics. A
+      # stored dataset outlives every release; the "all" drop in group_outliers()
+      # reasons the same format.
       metrics = c("bsi", "hap", "nec", "ssi"),
       template_prefix = "agent_detection_per_inf_type",
       interpret = interpret_agent_detection_per_inf_type
