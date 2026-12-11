@@ -78,7 +78,23 @@ cw <- compute_col_widths(tbl_data, stub_min = 34)
 # Reset to the default CI pattern in case an earlier sibling table mutated
 # the shared `ci_pattern` to inline.
 ci_pattern <- ci_pattern_default
+ci_pattern_text <- ci_pattern_text_default
 
+# The interval texts the merged cells print, one column per figure, read as
+# the engine stores it: an open lower limit as the minimum of the row's own
+# measure and an open upper limit as open. The Total is infectious agents per
+# 100 confirmed infections, a measure that never drops below 100; a group or
+# agent row's share reaches 0 (§13.1.4 of the engine's API-DESIGN.md). A limit
+# a row lacks without an open flag — the older shape — leaves no text, and
+# that cell stands with the bare figure.
+ia_q_min <- if ("level" %in% names(tbl_data)) {
+  ifelse(tbl_data$level == 0, 100, 0)
+} else {
+  0
+}
+fmt_ci <- function(x) format_ci_number(
+  x, big_mark = sR$digit_group_separator,
+  decimal_mark = table_decimal_mark(locale_gt))
 tbl <- tbl_data |>
   dplyr::select(-tidyselect::any_of(".ontology_path")) |>
   dplyr::mutate(
@@ -115,6 +131,33 @@ if (ia_engine)
     paste0("n_", names(ia_types)),
     paste0("total_", names(ia_types)))))
 
+# The interval text columns, one per figure the table prints. The infection-
+# type shares carry exact intervals, whose limits never open; the quartiles'
+# order-statistic intervals may.
+tbl$pooled_ci_text <- interval_display(
+  tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
+  minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
+tbl$q1_ci_text <- interval_display(
+  tbl_data$q1_ci_lower, tbl_data$q1_ci_upper,
+  stored_flag(tbl_data, "q1_ci_lower_open"),
+  stored_flag(tbl_data, "q1_ci_upper_open"),
+  ia_q_min, sR$interval_open, fmt_ci)
+tbl$q2_ci_text <- interval_display(
+  tbl_data$q2_ci_lower, tbl_data$q2_ci_upper,
+  stored_flag(tbl_data, "q2_ci_lower_open"),
+  stored_flag(tbl_data, "q2_ci_upper_open"),
+  ia_q_min, sR$interval_open, fmt_ci)
+tbl$q3_ci_text <- interval_display(
+  tbl_data$q3_ci_lower, tbl_data$q3_ci_upper,
+  stored_flag(tbl_data, "q3_ci_lower_open"),
+  stored_flag(tbl_data, "q3_ci_upper_open"),
+  ia_q_min, sR$interval_open, fmt_ci)
+for (ia_type in names(ia_types))
+  tbl[[paste0("ci_text_", ia_type)]] <- interval_display(
+    tbl_data[[paste0("ci_lower_", ia_type)]],
+    tbl_data[[paste0("ci_upper_", ia_type)]], FALSE, FALSE,
+    minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
+
 # Row styling: the engine styles by `rank` and the row identity; the older
 # table styled by `taxon`.
 ia_node_id <- if (ia_engine) as.character(tbl_data$node_id) else character(0)
@@ -146,7 +189,9 @@ gt_tbl <- tbl |>
     footnotes.marks = "extended"
   ) |>
   fmt_number(
-    columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^(group|level|taxon)$")),
+    columns = tidyselect::any_of(c(
+      sR$table_headers$pooled, sR$table_headers$q1, sR$table_headers$q2,
+      sR$table_headers$q3, unname(ia_types))),
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
@@ -156,57 +201,62 @@ gt_tbl <- tbl |>
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2)
 
-# Pooled rate CI merge
-if (include_pooled_ci && "ci_lower" %in% colnames(gt_tbl$`_data`)) {
-  gt_tbl <- gt_tbl |>
-    cols_merge(
-      columns = c(sR$table_headers$pooled, "ci_lower", "ci_upper"),
-      pattern = ci_pattern,
-      rows = !is.na(tbl_data$pooled))
-} else if ("ci_lower" %in% colnames(gt_tbl$`_data`)) {
+# Pooled rate interval merge, one cell per row where the row carries the
+# figure with an interval; a row without one stands bare.
+if ("ci_lower" %in% colnames(gt_tbl$`_data`)) {
+  if (include_pooled_ci) {
+    gt_tbl <- gt_tbl |>
+      cols_merge(
+        columns = c(sR$table_headers$pooled, "pooled_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$pooled) & !is.na(tbl$pooled_ci_text))
+  }
   gt_tbl <- gt_tbl |> gt::cols_hide(columns = c("ci_lower", "ci_upper"))
 }
 
-# The infection-type shares, each with its own interval.
+# The infection-type shares, each with its own interval; the type columns are
+# narrow, so their interval stands inline whatever the report's default.
 for (ia_type in names(ia_types)) {
   ia_type_col <- ia_types[[ia_type]]
-  ia_type_ci <- paste0(c("ci_lower_", "ci_upper_"), ia_type)
-  if (include_pooled_ci && all(ia_type_ci %in% colnames(gt_tbl$`_data`))) {
-    gt_tbl <- gt_tbl |>
-      gt::cols_merge(
-        columns = c(ia_type_col, ia_type_ci[1], ia_type_ci[2]),
-        pattern = ci_pattern_inline,
-        rows = !is.na(tbl_data[[paste0("pooled_", ia_type)]])
-      )
-  } else if (all(ia_type_ci %in% colnames(gt_tbl$`_data`))) {
+  ia_type_ci <- paste0(c("ci_lower_", "ci_upper_", "ci_text_"), ia_type)
+  if (all(ia_type_ci %in% colnames(gt_tbl$`_data`))) {
+    if (include_pooled_ci) {
+      gt_tbl <- gt_tbl |>
+        gt::cols_merge(
+          columns = c(ia_type_col, ia_type_ci[3]),
+          pattern = ci_pattern_text_inline,
+          rows = !is.na(tbl_data[[paste0("pooled_", ia_type)]]) &
+            !is.na(tbl[[ia_type_ci[3]]])
+        )
+    }
     gt_tbl <- gt_tbl |>
       gt::cols_hide(columns = tidyselect::all_of(ia_type_ci))
   }
 }
 
-# Quartile bootstrap CI merge
+# Order-statistic quartile interval merge, each quartile on its own rows so
+# that an open side or a hidden quartile takes one cell down and not three.
 if ("q1_ci_lower" %in% colnames(gt_tbl$`_data`)) {
   if (include_quartile_ci) {
-    has_boot <- !is.na(gt_tbl$`_data`[["q1_ci_lower"]])
     gt_tbl <- gt_tbl |>
       gt::cols_merge(
-        columns = c(sR$table_headers$q1, "q1_ci_lower", "q1_ci_upper"),
-        pattern = ci_pattern,
-        rows = has_boot) |>
+        columns = c(sR$table_headers$q1, "q1_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$q1) & !is.na(tbl$q1_ci_text)) |>
       gt::cols_merge(
-        columns = c(sR$table_headers$q2, "q2_ci_lower", "q2_ci_upper"),
-        pattern = ci_pattern,
-        rows = has_boot) |>
+        columns = c(sR$table_headers$q2, "q2_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$q2) & !is.na(tbl$q2_ci_text)) |>
       gt::cols_merge(
-        columns = c(sR$table_headers$q3, "q3_ci_lower", "q3_ci_upper"),
-        pattern = ci_pattern,
-        rows = has_boot)
-  } else {
-    gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-      "q1_ci_lower", "q1_ci_upper",
-      "q2_ci_lower", "q2_ci_upper",
-      "q3_ci_lower", "q3_ci_upper")))
+        columns = c(sR$table_headers$q3, "q3_ci_text"),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$q3) & !is.na(tbl$q3_ci_text))
   }
+  gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
+    "q1_ci_lower", "q1_ci_upper",
+    "q2_ci_lower", "q2_ci_upper",
+    "q3_ci_lower", "q3_ci_upper",
+    "pooled_ci_text", "q1_ci_text", "q2_ci_text", "q3_ci_text")))
 }
 
 # The infection-type columns take fixed widths, the stub gives up the space.
@@ -312,32 +362,125 @@ if (length(ia_types) > 0) {
     )
 }
 
-# A share is flagged where its denominator is sparse; the Total, a count and
-# not a share, is flagged on its own count. The denominators are not printed,
-# so the footnote marks the share itself.
+# The stored flags say which rows are sparse; the Total, a count and not a
+# share, is flagged on its own count, every other share on itself. A row
+# printed without an interval says only that, and the degrees-of-freedom flag
+# points at the interval's width. In a table stored before the interval
+# engine the notes stand where the raw denominators fall below the threshold,
+# as they always did.
 if (ia_engine) {
-  ia_sparse <- !is.na(tbl_data$pooled) & tbl_data$level > 0 &
-    tbl_data$total < sparse_threshold
-  ia_sparse_total <- !is.na(tbl_data$pooled) & tbl_data$level == 0 &
-    tbl_data$n < sparse_threshold
-  fn_text <- if (include_pooled_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci
-  fn_text <- interpolate_translation(fn_text, threshold = sparse_threshold)
-  if (any(ia_sparse, na.rm = TRUE))
-    gt_tbl <- gt_tbl |>
-      gt::tab_footnote(
-        footnote = fn_text,
-        locations = cells_body(
-          columns = sR$table_headers$pooled,
-          rows = ia_sparse),
-        placement = "right")
-  if (any(ia_sparse_total, na.rm = TRUE))
-    gt_tbl <- gt_tbl |>
-      gt::tab_footnote(
-        footnote = fn_text,
-        locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = ia_sparse_total),
-        placement = "right")
+  # NEOIPC-PERMANENT(dataset-format): see the marker at the head of
+  # reports/common/interval-flags.R.
+  ia_use_flags <- "sparse_data" %in% names(tbl_data)
+  ia_with_figure <- !is.na(tbl_data$pooled)
+  ia_sparse <- if (ia_use_flags) {
+    stored_flag(tbl_data, "sparse_data") & ia_with_figure &
+      tbl_data$level > 0
+  } else {
+    ia_with_figure & tbl_data$level > 0 &
+      tbl_data$total < sparse_threshold
+  }
+  ia_sparse_total <- if (ia_use_flags) {
+    stored_flag(tbl_data, "sparse_data") & ia_with_figure &
+      tbl_data$level == 0
+  } else {
+    ia_with_figure & tbl_data$level == 0 & tbl_data$n < sparse_threshold
+  }
+  ia_no_interval <- if (ia_use_flags && "no_interval" %in% names(tbl_data)) {
+    stored_flag(tbl_data, "no_interval") & ia_with_figure
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  ia_df_low <- if (ia_use_flags && "df_low" %in% names(tbl_data)) {
+    stored_flag(tbl_data, "df_low") & ia_with_figure & !ia_no_interval
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  ia_few_patients <- ia_with_figure &
+    stored_flag(tbl_data, "few_patients")
+  # A group or agent row prints a share over microbiologically confirmed
+  # infections, so its sparse-data footnote takes the share form; the Total
+  # is a count of agents flagged on that count and takes the rate keys
+  # instead.
+  ia_sparse_note <- interpolate_translation(
+    sR$sparse_data_share_footnote,
+    units = sR$`tbl-agent-per-infection-rate`$sparse_units_engine,
+    threshold = sparse_threshold)
+  ia_sparse_total_note <- interpolate_translation(
+    sR$sparse_data_footnote, threshold = sparse_threshold)
+  if (include_pooled_ci) {
+    if (any(ia_sparse & !ia_no_interval))
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = ia_sparse_note,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = ia_sparse & !ia_no_interval),
+          placement = "right")
+    if (any(ia_no_interval))
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = sR$no_interval_note,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = ia_no_interval),
+          placement = "right")
+    if (any(ia_df_low))
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = sR$df_low_footnote,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = ia_df_low),
+          placement = "right")
+    if (any(ia_few_patients, na.rm = TRUE))
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = sR$few_patients_footnote,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = ia_few_patients),
+          placement = "right")
+    if (any(ia_sparse_total & !ia_no_interval, na.rm = TRUE))
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = ia_sparse_total_note,
+          locations = cells_body(
+            columns = sR$table_headers$count,
+            rows = ia_sparse_total & !ia_no_interval),
+          placement = "right")
+  } else {
+    fn_text <- interpolate_translation(
+      sR$sparse_data_share_footnote_no_ci,
+      units = sR$`tbl-agent-per-infection-rate`$sparse_units_engine,
+      threshold = sparse_threshold)
+    fn_total_text <- interpolate_translation(
+      sR$sparse_data_footnote_no_ci, threshold = sparse_threshold)
+    if (any(ia_sparse & !ia_no_interval, na.rm = TRUE))
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = fn_text,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = ia_sparse & !ia_no_interval),
+          placement = "right")
+    if (any(ia_sparse_total & !ia_no_interval, na.rm = TRUE))
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = fn_total_text,
+          locations = cells_body(
+            columns = sR$table_headers$count,
+            rows = ia_sparse_total & !ia_no_interval),
+          placement = "right")
+    if (any(ia_no_interval))
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = sR$no_interval_note_short,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = ia_no_interval),
+          placement = "right")
+  }
 
   # The Total's infectious agents that no row counts, from `n_total_only`.
   ia_total_only <- tbl_data$n_total_only[1]
@@ -388,6 +531,31 @@ if (ia_engine && ia_groups && any(ia_summary, na.rm = TRUE)) {
     gt::tab_source_note(
       source_note = sR$summary_block_note)
 }
+
+# The zero note explains why this Q1 interval can only start at zero; its
+# counts are the row's own, so each row carries its own note.
+if (include_quartile_ci && isTRUE(any(stored_flag(tbl_data, "q1_zero_note")))) {
+  zero_rows <- which(stored_flag(tbl_data, "q1_zero_note") &
+                       !is.na(tbl_data$q1))
+  for (i in zero_rows) {
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = interpolate_translation(
+          sR$q1_zero_note,
+          zeros = format(tbl_data$zero_departments[i]),
+          departments = format(tbl_data$entering_departments[i])),
+        locations = cells_body(
+          columns = sR$table_headers$q1,
+          rows = i),
+        placement = "right")
+  }
+}
+
+# The engine's workings — effective values, degrees of freedom, and flags —
+# stand beside the figures it stores under every infection type too, and are
+# never printed.
+gt_tbl <- hide_engine_columns(
+  gt_tbl, suffixes = c("", "_bsi", "_hap", "_nec", "_ssi"))
 
 gt_tbl
 ```

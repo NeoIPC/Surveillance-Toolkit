@@ -71,8 +71,10 @@ test_that("the Partner testing table prints the Tested share beside its
   # the two notes name what each counts.
   notes <- unlist(tbl$`_footnotes`$footnotes)
   joined <- paste(notes, collapse = "\n")
-  expect_match(joined, "Fewer than 16 infections of this type", fixed = TRUE)
-  expect_match(joined, "Fewer than 16 tested infections", fixed = TRUE)
+  expect_match(joined, "16 independent infections of this type in the denominator",
+               fixed = TRUE)
+  expect_match(joined, "16 independent tested infections in the denominator",
+               fixed = TRUE)
 
   # The engine's N and Rate are the engine's measures: shares over the
   # tested infections, as the engine's own footnote texts define them.
@@ -176,7 +178,8 @@ test_that("the Reference testing table prints both shares' measures and
   expect_match(notes, "blood culture", fixed = TRUE)
 
   # The share flag names the share's own denominator.
-  expect_match(notes, "Fewer than 16 infections of this type", fixed = TRUE)
+  expect_match(notes, "16 independent infections of this type in the denominator",
+               fixed = TRUE)
 
   expect_equal(sum(declared_widths(gt_tbl)), 100, tolerance = 1e-6)
 })
@@ -195,8 +198,10 @@ test_that("a testing table with the intervals switched off keeps its share
   expect_equal(grep("(", body_cells(tbl, header_en$tested),
                     fixed = TRUE), integer(0))
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(notes, "Fewer than 16 infections of this type", fixed = TRUE)
-  expect_match(notes, "Fewer than 16 tested infections", fixed = TRUE)
+  expect_match(notes, "16 independent infections of this type in the denominator; the share is uncertain.",
+               fixed = TRUE)
+  expect_match(notes, "16 independent tested infections in the denominator; the share is uncertain.",
+               fixed = TRUE)
   expect_false(grepl("confidence interval", notes, fixed = TRUE))
 
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)

@@ -18,11 +18,7 @@ report_path <- function(...) {
 # gt reads the width formulas' variables along the search path — so the
 # setup the harness supplies stands in the global environment too, which is
 # also what the chunk's own assignments add to; `render_case` removes
-# everything an added case leaves. The `<<-` assignments land in the global
-# environment except where the shared helper files already bind the name —
-# `logDebug` is rebound in the helpers' own environment — and none of the
-# sourced common helpers reads `logDebug`, so both homes behave the same.
-# The string layer reads its files relative
+# everything an added case leaves. The string layer reads its files relative
 # to the report directory, as the render does. The report's own definitions
 # are read out of its _setup.qmd one top-level assignment at a time by target
 # name — _setup.qmd is render machinery and is not sourced whole.
@@ -30,13 +26,20 @@ report_path <- function(...) {
 # this setup is installed: under testthat it stands for the non-LaTeX
 # format, and a test of the landscape branch drives
 # `opts_knit$rmarkdown.pandoc.to` to "latex" itself before installing.
+# `logging.R` is sourced as the render sources it, and it is what gives the
+# harness's global environment the logging functions: a test that drives a
+# data step reaches the real `logWarn`, whose line then rides the test's
+# output, and the real `logDebug` answers logger's default threshold, which
+# discards debug lines as the stand-ins of `helper-report-common.R` and
+# `render_case` do.
 install_render_setup <- function(report, ci) {
   suppressMessages(library(gt))
   old <- setwd(report_path(report))
   on.exit(setwd(old))
-  logDebug <<- function(...) invisible(NULL)
   source("../common/helpers.R")
+  source("../common/logging.R")
   source("../common/infectious-agent-rows.R")
+  source("../common/interval-flags.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci
@@ -44,6 +47,7 @@ install_render_setup <- function(report, ci) {
   include_pooled_ci <<- ci %in% c("all", "pooled")
   include_quartile_ci <<- ci %in% c("all", "quartiles")
   ci_pattern_inline <<- "{1} ({2}–{3})"
+  ci_pattern_text_inline <<- "{1} ({2})"
   sparse_threshold <<- 16L
   params <<- list()
   infectious_agent_rows <<- "groups"
@@ -54,6 +58,9 @@ install_render_setup <- function(report, ci) {
   setup_def("wrap_ci_default")
   setup_def("ci_pattern_wrap")
   setup_def("ci_pattern_default")
+  setup_def("ci_pattern_text_wrap")
+  setup_def("ci_pattern_text_default")
+  setup_def("ci_pattern_text")
   sR <<- get_string_resources(localeObj)
   invisible(TRUE)
 }
@@ -154,6 +161,11 @@ render_case <- function(report, ci, data_name, data_value, label,
   install_render_setup(report, ci)
   if (length(extras) > 0L) params <<- modifyList(params, extras)
   assign(data_name, data_value, envir = globalenv())
+  # The report's own read of the threshold, the top-level _setup.qmd
+  # assignment evaluated as the render runs it once the data stands in the
+  # environment; `data_name` is the name that assignment reads, which every
+  # render case gives it.
+  setup_definition(report, "sparse_threshold")
   build_table_chunk(report, label)
 }
 
@@ -177,6 +189,18 @@ shown_labels <- function(gt_tbl) {
 spanner_members <- function(gt_tbl) {
   sp <- gt_tbl$`_spanners`
   stats::setNames(lapply(sp$vars, as.character), sp$spanner_label)
+}
+
+# The workings the interval engine stores beside the figures — effective
+# values, degrees of freedom, flags, open-side marks, zero-note marks,
+# department counts, and the utilization table's unconsumed share columns —
+# and the interval text columns the merges consume are never printed, under
+# whatever prefix or suffix the table's naming gives them.
+engine_workings_shown <- function(gt_tbl) {
+  shown <- shown_labels(gt_tbl)
+  shown[grepl(
+    "effective_value|ci_df|no_interval|sparse_data|df_low|few_patients|n_contributing_patients|zero_departments|entering_departments|quartile_departments|q1_zero_note|_ci_lower_open|_ci_upper_open|_share|n_receiving|n_any_antibiotic|ci_text|_open$",
+    shown)]
 }
 
 # The rendered text of one body column, in row order, out of the built

@@ -248,18 +248,6 @@ param(
     [switch]
     $HideOutlierInterpretation,
 
-    # Rows with fewer than this many events are flagged with a footnote
-    # indicating statistical instability. Based on the relative standard
-    # error of the Poisson distribution (1/sqrt(n)):
-    #   n=10 -> 31.6%  n=16 -> 25.0%  n=20 -> 22.4%
-    # Default 16 aligns with the 25% threshold recommended by the
-    # Washington State Department of Health for flagging unstable rates.
-    # Source: https://doh.wa.gov/sites/default/files/legacy/Documents/1500/SmallNumbers.pdf
-    [Parameter()]
-    [ValidateRange(1, 100)]
-    [int]
-    $SparseDataThreshold,
-
     # Rows of the infectious-agent tables: "groups", the reporting groups
     # of the released classification, or "ontology", the full infectious-
     # agent ontology. Omitted, "groups" renders, the report's default.
@@ -682,7 +670,6 @@ if (inherits(x, 'neoipcr_bnch_ds')) {
                 # comparison is: forward the lower-cased values it takes.
                 if ($ConfidenceIntervals) { $qmdParams['includeConfidenceIntervals'] = ($ConfidenceIntervals | ForEach-Object { $_.ToLowerInvariant() }) -join ',' }
                 if ($HideMethodsTexts.IsPresent) { $qmdParams['includeMethodsTexts'] = 'false' }
-                if ($SparseDataThreshold) { $qmdParams['sparseDataThreshold'] = $SparseDataThreshold }
                 # Parameter binding is not case-sensitive, the report setup's
                 # comparison is: forward the lower-cased value it takes.
                 if ($InfectiousAgentRows) { $qmdParams['infectiousAgentRows'] = $InfectiousAgentRows.ToLowerInvariant() }

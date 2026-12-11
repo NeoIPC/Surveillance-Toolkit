@@ -21,3 +21,11 @@
 # (fallback vs primary paired label) in their respective pairing definitions.
 Partner-Report:outlier.pairing_hap.fallback_paired_label
 Partner-Report:outlier.pairing_hap.fallback_paired_label_sc
+
+# Units of the sparse-data share notes: the detection table's share and the
+# secondary BSI table's follow-up share both denominate on all infections of
+# the type, so the same wording stands in two tables' notes. The keys stay
+# separate so either table's wording can change on its own; while both values
+# read the same text, po4a gives the two keys the one catalogue entry.
+common:tbl-infectious-agent-detection-rate.sparse_units
+common:tbl-secondary-bsi-rates.followup_share_units

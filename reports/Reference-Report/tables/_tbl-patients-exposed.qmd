@@ -58,7 +58,35 @@ if (is.null(pe_data)) {
       q2_days = "q2_mean_days",
       q3_days = "q3_mean_days")
 
-  ci_pattern <- ci_pattern_inline
+  ci_pattern_text <- ci_pattern_text_inline
+
+  # The interval texts the merged cells print, on the share's own columns: the
+  # mean days carry none, and the wide table names each flag column by its
+  # measure. Read as the engine stores it, an open lower limit prints as the
+  # minimum of the share, 0, an open upper as open; a table stored before the
+  # interval engine has neither open flags nor a row without bounds, and its
+  # texts are the plain intervals.
+  fmt_ci <- function(x) format_ci_number(
+    x, big_mark = sR$digit_group_separator,
+    decimal_mark = table_decimal_mark(locale_gt))
+  tbl_data$pooled_ci_text_exp <- interval_display(
+    tbl_data$ci_lower_exp, tbl_data$ci_upper_exp, FALSE, FALSE,
+    minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
+  tbl_data$q1_ci_text_exp <- interval_display(
+    tbl_data$q1_ci_lower_exp, tbl_data$q1_ci_upper_exp,
+    stored_flag(tbl_data, "q1_ci_lower_open_patients_exposed"),
+    stored_flag(tbl_data, "q1_ci_upper_open_patients_exposed"),
+    0, sR$interval_open, fmt_ci)
+  tbl_data$q2_ci_text_exp <- interval_display(
+    tbl_data$q2_ci_lower_exp, tbl_data$q2_ci_upper_exp,
+    stored_flag(tbl_data, "q2_ci_lower_open_patients_exposed"),
+    stored_flag(tbl_data, "q2_ci_upper_open_patients_exposed"),
+    0, sR$interval_open, fmt_ci)
+  tbl_data$q3_ci_text_exp <- interval_display(
+    tbl_data$q3_ci_lower_exp, tbl_data$q3_ci_upper_exp,
+    stored_flag(tbl_data, "q3_ci_lower_open_patients_exposed"),
+    stored_flag(tbl_data, "q3_ci_upper_open_patients_exposed"),
+    0, sR$interval_open, fmt_ci)
 
   tbl <- tbl_data |>
     dplyr::mutate(
@@ -80,11 +108,13 @@ if (is.null(pe_data)) {
       table.font.size = if (ci_config == "none") 10 else 9,
       footnotes.marks = "extended"
     ) |>
-    # Every value column but the counts, the interval bounds included: the
-    # merges below splice what these formats print, so an unformatted bound
-    # would reach the cell at full precision and the wrong decimal mark.
+    # Every value column that holds a figure, the counts excepted: the merged
+    # cells splice the interval texts interval_display() already printed at
+    # build time, and the type guard leaves the flags and those texts out of
+    # the formatting.
     fmt_number(
-      columns = !tidyselect::any_of(c("count_exp", "count_days")),
+      columns = !tidyselect::any_of(c("count_exp", "count_days")) &
+        tidyselect::where(is.numeric),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -124,34 +154,45 @@ if (is.null(pe_data)) {
     )
 
   # Pooled and quartile intervals, on the share's own columns: the mean days
-  # print without any.
-  if (include_pooled_ci && "ci_lower_exp" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(pooled_exp, ci_lower_exp, ci_upper_exp),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_exp))
-  } else if ("ci_lower_exp" %in% colnames(tbl$`_data`)) {
+  # print without any. A row whose figure carries no interval — no bounds, or
+  # none the engine lets it show — keeps its cell bare.
+  if ("ci_lower_exp" %in% colnames(tbl$`_data`)) {
+    if (include_pooled_ci) {
+      tbl <- tbl |>
+        gt::cols_merge(
+          columns = c(pooled_exp, pooled_ci_text_exp),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$pooled_exp) &
+            !is.na(tbl$`_data`$pooled_ci_text_exp))
+    }
     tbl <- tbl |> gt::cols_hide(
       columns = tidyselect::any_of(c("ci_lower_exp", "ci_upper_exp")))
   }
 
+  # Each quartile on its own rows, so that an open side or a hidden quartile
+  # takes one cell down and not three.
   if ("q1_ci_lower_exp" %in% colnames(tbl$`_data`)) {
     if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_exp"]])
       tbl <- tbl |>
-        gt::cols_merge(columns = c(q1_exp, q1_ci_lower_exp, q1_ci_upper_exp),
-                       pattern = ci_pattern, rows = has_boot) |>
-        gt::cols_merge(columns = c(q2_exp, q2_ci_lower_exp, q2_ci_upper_exp),
-                       pattern = ci_pattern, rows = has_boot) |>
-        gt::cols_merge(columns = c(q3_exp, q3_ci_lower_exp, q3_ci_upper_exp),
-                       pattern = ci_pattern, rows = has_boot)
-    } else {
-      tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_exp", "q1_ci_upper_exp",
-        "q2_ci_lower_exp", "q2_ci_upper_exp",
-        "q3_ci_lower_exp", "q3_ci_upper_exp")))
+        gt::cols_merge(
+          columns = c(q1_exp, q1_ci_text_exp),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q1_exp) & !is.na(tbl$`_data`$q1_ci_text_exp)) |>
+        gt::cols_merge(
+          columns = c(q2_exp, q2_ci_text_exp),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q2_exp) & !is.na(tbl$`_data`$q2_ci_text_exp)) |>
+        gt::cols_merge(
+          columns = c(q3_exp, q3_ci_text_exp),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q3_exp) & !is.na(tbl$`_data`$q3_ci_text_exp))
     }
+    tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
+      "q1_ci_lower_exp", "q1_ci_upper_exp",
+      "q2_ci_lower_exp", "q2_ci_upper_exp",
+      "q3_ci_lower_exp", "q3_ci_upper_exp",
+      "pooled_ci_text_exp", "q1_ci_text_exp",
+      "q2_ci_text_exp", "q3_ci_text_exp")))
   }
 
   tbl <- tbl |>
@@ -166,22 +207,146 @@ if (is.null(pe_data)) {
       locations = cells_column_spanners(spanners = "span_exposed"),
       placement = "right")
 
-  # Sparse-data footnote for N < sparse_threshold
-  if (any(!is.na(tbl_data$pooled_exp) & tbl_data$count_exp < sparse_threshold,
-          na.rm = TRUE)) {
-    fn_text <- interpolate_translation(
-      if (include_pooled_ci) sR$sparse_data_footnote
-      else sR$sparse_data_footnote_no_ci,
-      threshold = sparse_threshold)
+  # The stored flags choose the footnotes, not the raw counts, named here by
+  # the measure they belong to: the sparse-data flag on a row with an interval
+  # explains the interval, one without says only that the figure carries no
+  # interval, and the degrees-of-freedom flag points at the interval's width.
+  # A table stored before the interval engine carries no flags, and its notes
+  # stand where the raw counts fall below the threshold, as they always did
+  # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
+  # reports/common/interval-flags.R).
+  use_flags <- "sparse_data_patients_exposed" %in% names(tbl_data)
+  with_figure <- !is.na(tbl_data$pooled_exp)
+  sparse_rows <- if (use_flags) {
+    stored_flag(tbl_data, "sparse_data_patients_exposed") & with_figure
+  } else {
+    with_figure & tbl_data$count_exp < sparse_threshold
+  }
+  no_interval_rows <- if (use_flags &&
+                          "no_interval_patients_exposed" %in% names(tbl_data)) {
+    stored_flag(tbl_data, "no_interval_patients_exposed") & with_figure
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  df_low_rows <- if (use_flags &&
+                     "df_low_patients_exposed" %in% names(tbl_data)) {
+    stored_flag(tbl_data, "df_low_patients_exposed") & with_figure &
+      !no_interval_rows
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  if (include_pooled_ci) {
+    if (any(sparse_rows & !no_interval_rows)) {
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = interpolate_translation(
+            # The exposed share denominates on patients, so its sparse-data
+            # footnote takes the share form.
+            sR$sparse_data_share_footnote,
+            units = sR$`tbl-patients-exposed`$sparse_units,
+            threshold = sparse_threshold),
+          locations = cells_body(
+            columns = count_exp,
+            rows = sparse_rows & !no_interval_rows),
+          placement = "right")
+    }
+    if (any(no_interval_rows)) {
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = sR$no_interval_note,
+          locations = cells_body(
+            columns = pooled_exp,
+            rows = no_interval_rows),
+          placement = "right")
+    }
+    if (any(df_low_rows)) {
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = sR$df_low_footnote,
+          locations = cells_body(
+            columns = pooled_exp,
+            rows = df_low_rows),
+          placement = "right")
+    }
+  } else {
+    if (any(sparse_rows & !no_interval_rows)) {
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = interpolate_translation(
+            sR$sparse_data_share_footnote_no_ci,
+            units = sR$`tbl-patients-exposed`$sparse_units,
+            threshold = sparse_threshold),
+          locations = cells_body(
+            columns = count_exp,
+            rows = sparse_rows & !no_interval_rows),
+          placement = "right")
+    }
+    if (any(no_interval_rows)) {
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = sR$no_interval_note_short,
+          locations = cells_body(
+            columns = pooled_exp,
+            rows = no_interval_rows),
+          placement = "right")
+    }
+  }
+
+  # The mean days carries its own sparse-data footnote, on its count cell:
+  # its flag tests the equivalent number of exposed patients behind the mean,
+  # and the text speaks of the mean, not a rate. The engine stores the mean
+  # without an interval, so a stored table renders the interval-free form; the
+  # interval form stands for a row whose mean prints an interval of its own.
+  mean_sparse <- if (use_flags) {
+    stored_flag(tbl_data, "sparse_data_mean_days") & !is.na(tbl_data$pooled_days)
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  mean_with_ci <- mean_sparse & include_pooled_ci &
+    !stored_flag(tbl_data, "no_interval_mean_days")
+  if (any(mean_with_ci)) {
     tbl <- tbl |>
       gt::tab_footnote(
-        footnote = fn_text,
-        locations = cells_body(
-          columns = count_exp,
-          rows = !is.na(tbl_data$pooled_exp) &
-            tbl_data$count_exp < sparse_threshold),
+        footnote = interpolate_translation(
+          sR$mean_days_footnote, threshold = sparse_threshold),
+        locations = cells_body(columns = count_days, rows = mean_with_ci),
         placement = "right")
   }
+  if (any(mean_sparse & !mean_with_ci)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = interpolate_translation(
+          sR$mean_days_footnote_no_ci, threshold = sparse_threshold),
+        locations = cells_body(
+          columns = count_days, rows = mean_sparse & !mean_with_ci),
+        placement = "right")
+  }
+
+  # The zero note explains why this Q1 interval can only start at zero; its
+  # counts are the row's own, so each row carries its own note.
+  if (include_quartile_ci && isTRUE(any(stored_flag(
+    tbl_data, "q1_zero_note_patients_exposed")))) {
+    zero_rows <- which(stored_flag(tbl_data, "q1_zero_note_patients_exposed") &
+                         !is.na(tbl_data$q1_exp))
+    for (i in zero_rows) {
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = interpolate_translation(
+            sR$q1_zero_note,
+            zeros = format(tbl_data$zero_departments_patients_exposed[i]),
+            departments = format(
+              tbl_data$entering_departments_patients_exposed[i])),
+          locations = cells_body(
+            columns = q1_exp,
+            rows = i),
+          placement = "right")
+    }
+  }
+
+  # The engine's workings — flags and department counts — stand beside the
+  # share's columns, named by their measure, and are never printed.
+  tbl <- hide_engine_columns(
+    tbl, suffixes = c("_patients_exposed", "_mean_days"))
 
   tbl
 }

@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-08 13:03+0100\n"
+"POT-Creation-Date: 2026-12-08 21:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -187,10 +187,22 @@ msgstr ""
 msgid "day"
 msgstr ""
 
+#. type: Hash Value: df_low_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The pooled interval rests on fewer than 8 degrees of freedom, as few departments, or a few large ones, carry the pooled figure, so its own width is uncertain."
+msgstr ""
+
 #. type: Hash Value: digit_group_separator
 #: reports/common.yaml:1
 #, no-wrap
 msgid " "
+msgstr ""
+
+#. type: Hash Value: few_patients_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Fewer than 9 infants, or infants contributing very unequally, carry this figure, so the width of its interval is itself uncertain."
 msgstr ""
 
 #. type: Hash Value: fig-alt fig-bw bnch
@@ -523,6 +535,24 @@ msgstr ""
 msgid "{agent_count} infectious agent was recorded in {infection_count} microbiologically confirmed infection, in the primary infection or a secondary bloodstream infection following it."
 msgstr ""
 
+#. type: Hash Value: interval_open
+#: reports/common.yaml:1
+#, no-wrap
+msgid "open"
+msgstr ""
+
+#. type: Hash Value: mean_days_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The equivalent of fewer than {threshold} independent exposed patients; the mean is uncertain, as its confidence interval shows."
+msgstr ""
+
+#. type: Hash Value: mean_days_footnote_no_ci
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The equivalent of fewer than {threshold} independent exposed patients; the mean is uncertain."
+msgstr ""
+
 #. type: Hash Value: methods agent_per_infection
 #: reports/common.yaml:1
 #, no-wrap
@@ -679,6 +709,18 @@ msgstr ""
 msgid "No data."
 msgstr ""
 
+#. type: Hash Value: no_interval_note
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Its uncertainty cannot be estimated from the data, so it has no confidence interval."
+msgstr ""
+
+#. type: Hash Value: no_interval_note_short
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Its uncertainty cannot be estimated from the data."
+msgstr ""
+
 #. type: Hash Value: nos_footnote
 #: reports/common.yaml:1
 #, no-wrap
@@ -751,6 +793,12 @@ msgstr ""
 msgid "{value}%"
 msgstr ""
 
+#. type: Hash Value: q1_zero_note
+#: reports/common.yaml:1
+#, no-wrap
+msgid "None recorded in {zeros} of {departments} departments."
+msgstr ""
+
 #. type: Hash Value: residual_above_genus_footnote
 #: reports/common.yaml:1
 #, no-wrap
@@ -778,13 +826,25 @@ msgstr ""
 #. type: Hash Value: sparse_data_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Fewer than {threshold} events; interpret rate and confidence interval with caution."
+msgid "The equivalent of fewer than {threshold} independent events; the rate is uncertain, as its confidence interval shows."
 msgstr ""
 
 #. type: Hash Value: sparse_data_footnote_no_ci
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Fewer than {threshold} events; interpret rate with caution."
+msgid "The equivalent of fewer than {threshold} independent events; the rate is uncertain."
+msgstr ""
+
+#. type: Hash Value: sparse_data_share_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The equivalent of fewer than {threshold} independent {units} in the denominator; the share is uncertain, as its confidence interval shows."
+msgstr ""
+
+#. type: Hash Value: sparse_data_share_footnote_no_ci
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The equivalent of fewer than {threshold} independent {units} in the denominator; the share is uncertain."
 msgstr ""
 
 #. type: Hash Value: summary_block_note
@@ -931,6 +991,12 @@ msgstr ""
 msgid "Resistance categories are not mutually exclusive. An organism may meet the criteria for more than one category and will appear under each applicable one."
 msgstr ""
 
+#. type: Hash Value: tbl-abr-infection-rate sparse_units
+#: reports/common.yaml:1
+#, no-wrap
+msgid "infections in which an infectious agent was detected"
+msgstr ""
+
 #. type: Hash Value: tbl-abr-infection-rate tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
@@ -995,6 +1061,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "No of microbiologically confirmed infections with an infectious agent at or beneath the row (the Total: no of infectious agents)"
+msgstr ""
+
+#. type: Hash Value: tbl-agent-per-infection-rate sparse_units_engine
+#: reports/common.yaml:1
+#, no-wrap
+msgid "microbiologically confirmed infections"
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate tbl-cap
@@ -1303,16 +1375,10 @@ msgstr ""
 msgid "{column}: The positive share calculated across the tested infections of all departments."
 msgstr ""
 
-#. type: Hash Value: tbl-infectious-agent-detection-rate positive_sparse_footnote
+#. type: Hash Value: tbl-infectious-agent-detection-rate positive_sparse_units
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Fewer than {threshold} tested infections; interpret the share and its confidence interval with caution."
-msgstr ""
-
-#. type: Hash Value: tbl-infectious-agent-detection-rate positive_sparse_footnote_no_ci
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Fewer than {threshold} tested infections; interpret the share with caution."
+msgid "tested infections"
 msgstr ""
 
 #. type: Hash Value: tbl-infectious-agent-detection-rate rate_denominator
@@ -1351,6 +1417,12 @@ msgstr ""
 msgid "No of tested infections with agent"
 msgstr ""
 
+#. type: Hash Value: tbl-secondary-bsi-rates followup_share_units
+#: reports/common.yaml:1
+#, no-wrap
+msgid "infections of this type"
+msgstr ""
+
 #. type: Hash Value: tbl-infectious-agent-detection-rate tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
@@ -1367,12 +1439,6 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "{column}: Tested is the share of the type's infections whose microbiological test, and whose culture at the depth the infection type records, is recorded positive or negative. The share in the rate columns is that of the tested infections whose test recorded an infectious agent, \"Unidentifiable\" and \"Not listed\" and a code the released list lacks included."
-msgstr ""
-
-#. type: Hash Value: tbl-infectious-agent-detection-rate tested_sparse_footnote
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Fewer than {threshold} infections of this type; interpret the share and its confidence interval with caution."
 msgstr ""
 
 #. type: Hash Value: tbl-organism-resistance-rate n_footnote
@@ -1447,6 +1513,18 @@ msgstr ""
 msgid "Infections with at least one infectious agent at or beneath the row recorded resistant in the category"
 msgstr ""
 
+#. type: Hash Value: tbl-organism-resistance-rate sparse_units
+#: reports/common.yaml:1
+#, no-wrap
+msgid "tested detections of the infectious agent"
+msgstr ""
+
+#. type: Hash Value: tbl-organism-resistance-rate sparse_units_engine
+#: reports/common.yaml:1
+#, no-wrap
+msgid "infections with a result for an infectious agent at or beneath the row"
+msgstr ""
+
 #. type: Hash Value: tbl-organism-resistance-rate tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
@@ -1465,16 +1543,10 @@ msgstr ""
 msgid "{column}: The infections of your department with a resistance test result for the category among all its infections with an infectious agent to which this category applies, as a percentage; a blank test result counts as undocumented."
 msgstr ""
 
-#. type: Hash Value: tbl-organism-resistance-rate tested_sparse_footnote
+#. type: Hash Value: tbl-organism-resistance-rate tested_sparse_units
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Fewer than {threshold} infections with an infectious agent to which this category applies; interpret the share and its confidence interval with caution."
-msgstr ""
-
-#. type: Hash Value: tbl-organism-resistance-rate tested_sparse_footnote_no_ci
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Fewer than {threshold} infections with an infectious agent to which this category applies; interpret the share with caution."
+msgid "infections with an infectious agent to which this category applies"
 msgstr ""
 
 #. type: Hash Value: tbl-patients-exposed abbreviations_footnote
@@ -1511,6 +1583,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "%"
+msgstr ""
+
+#. type: Hash Value: tbl-patients-exposed sparse_units
+#: reports/common.yaml:1
+#, no-wrap
+msgid "patients"
 msgstr ""
 
 #. type: Hash Value: tbl-patients-exposed tbl-cap
@@ -1705,6 +1783,12 @@ msgstr ""
 msgid "Number of pathogens with recorded test for antibiotic resistance"
 msgstr ""
 
+#. type: Hash Value: tbl-resistance-test-rate sparse_units
+#: reports/common.yaml:1
+#, no-wrap
+msgid "infectious agents eligible for antibiotic resistance test recording"
+msgstr ""
+
 #. type: Hash Value: tbl-resistance-test-rate tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
@@ -1817,6 +1901,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Number of infections with secondary BSI"
+msgstr ""
+
+#. type: Hash Value: tbl-secondary-bsi-rates sparse_units
+#: reports/common.yaml:1
+#, no-wrap
+msgid "infections with follow-up for secondary BSI"
 msgstr ""
 
 #. type: Hash Value: tbl-secondary-bsi-rates tbl-cap
@@ -2081,12 +2171,6 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Total"
-msgstr ""
-
-#. type: Hash Value: type_sparse_footnote_no_ci
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Fewer than {threshold} infections of this type; interpret the share with caution."
 msgstr ""
 
 #. type: Hash Value: unit_separator

@@ -85,16 +85,29 @@ if (!is.null(sec_bsi) &&
     (100 - stub_w - followup_w) / (100 - cw$stub) else 1
   followup_each_w <- followup_w / max(followup_n_cols, 1)
 
-  ci_pattern <- ci_pattern_inline
+  ci_pattern_text <- ci_pattern_text_inline
+
+  # The interval texts the merged cells print: the department's own interval
+  # never opens a side, the reference's quartiles print an open lower limit as
+  # the minimum of this measure, 0, and an open upper as open. The followed-up
+  # shares carry no interval, so they need no text.
+  fmt_ci <- function(x) format_ci_number(
+    x, big_mark = sR$digit_group_separator,
+    decimal_mark = table_decimal_mark(locale_gt))
+  tbl_data <- tbl_data |>
+    partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
+    partner_ref_ci_texts(sR, fmt_ci)
 
   tbl <- tbl_data |>
     # The engine's follow-up helper columns: the reference's follow-up
     # quartiles stand beside the Followed up share and are no columns of
-    # their own.
+    # their own. The count of departments behind the reference's quartiles is
+    # dropped with them, as the sibling rate tables drop it.
     dplyr::select(-tidyselect::any_of(c(
       "n_ref", "followup_n_own", "followup_n_ref",
       "total_n_own", "total_n_ref",
-      paste0("followup_q", 1:3, "_ref")))) |>
+      paste0("followup_q", 1:3, "_ref"),
+      "quartile_departments_own", "quartile_departments_ref"))) |>
     dplyr::rename(
       !!sR$table_headers$count := "n_own",
       !!sR$table_headers$rate := "pooled_own",
@@ -149,7 +162,11 @@ if (!is.null(sec_bsi) &&
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^(Infection|event_type_key)$")),
+      columns = tidyselect::any_of(c(
+        sR$table_headers$rate, sR$table_headers$followed_up,
+        sR$table_headers$pooled,
+        sR$table_headers$q1, sR$table_headers$q2,
+        sR$table_headers$q3, "followup_pooled_ref")),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -188,48 +205,19 @@ if (!is.null(sec_bsi) &&
     tbl <- tbl |> gt::cols_label(
       followup_pooled_ref = sR$table_headers$followed_up)
 
-  if (include_rate_ci && "ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_own)
-      )
-  }
-  if (include_pooled_ci && "ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref)
-      )
-  }
-  if ("q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_ref"]])
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        )
-    } else {
-      tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
-    }
-  }
+  # The department's own interval, then the reference's pooled interval and
+  # order-statistic quartile intervals; a row whose figure carries no interval
+  # keeps its cell bare.
+  tbl <- tbl |>
+    partner_own_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      figure = !is.na(tbl_data$pooled_own),
+      value_column = sR$table_headers$rate,
+      text_column = "pooled_own_ci_text") |>
+    partner_ref_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      include_pooled_ci = include_pooled_ci,
+      include_quartile_ci = include_quartile_ci)
 
   if (has_reference) {
     tbl <- tbl |>
@@ -332,16 +320,40 @@ if (!is.null(sec_bsi) &&
           placement = "right")
   }
 
-  if (any(!is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold, na.rm = TRUE)) {
-    sparse_note <- interpolate_translation(if (include_rate_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci, threshold = sparse_threshold)
-    tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = sparse_note,
-        locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = !is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold),
-        placement = "right")
-  }
+  # The stored flags choose the footnotes, not the raw counts; a dataset
+  # stored before the interval engine carries none, and its note stands where
+  # the raw count falls below the threshold, as it always did. The rate is a
+  # share: the secondary bloodstream infections among the infections followed
+  # up for one, as a percentage, so its sparse-data footnote takes the share
+  # form with those units.
+  sec_share_note <- interpolate_translation(
+    if (include_rate_ci) sR$sparse_data_share_footnote
+    else sR$sparse_data_share_footnote_no_ci,
+    units = sR$`tbl-secondary-bsi-rates`$sparse_units,
+    threshold = sparse_threshold)
+  tbl <- tbl |>
+    partner_own_notes(
+      tbl_data, sR, sparse_threshold,
+      include_rate_ci = include_rate_ci,
+      figure = !is.na(tbl_data$pooled_own),
+      count_column = sR$table_headers$count,
+      value_column = sR$table_headers$rate,
+      raw = tbl_data$n_own,
+      sparse_text_flag = sec_share_note,
+      sparse_text_fallback = sec_share_note) |>
+    partner_ref_notes(
+      tbl_data, sR, sparse_threshold,
+      include_pooled_ci = include_pooled_ci,
+      has_reference = has_reference,
+      sparse_text = interpolate_translation(
+        if (include_pooled_ci) sR$sparse_data_share_footnote
+        else sR$sparse_data_share_footnote_no_ci,
+        units = sR$`tbl-secondary-bsi-rates`$sparse_units,
+        threshold = sparse_threshold)) |>
+    partner_q1_zero_notes(
+      tbl_data, sR,
+      include_quartile_ci = include_quartile_ci,
+      has_reference = has_reference)
 
   # The follow-up share flags on its own denominator: the type's infections,
   # not the secondary BSI the rate counts.
@@ -351,16 +363,22 @@ if (!is.null(sec_bsi) &&
     if (any(followup_sparse, na.rm = TRUE))
       tbl <- tbl |>
         gt::tab_footnote(
-          # The share has no interval of its own in any setting, so the
-          # note never names one.
+          # The share has no interval of its own in any setting, so the note
+          # never names one. Its denominator is all infections of the type —
+          # `followup_share_units` names it; the rate's note above names the
+          # followed-up infections its own denominator counts.
           footnote = interpolate_translation(
-            sR$type_sparse_footnote_no_ci,
+            sR$sparse_data_share_footnote_no_ci,
+            units = sR$`tbl-secondary-bsi-rates`$followup_share_units,
             threshold = sparse_threshold),
           locations = cells_body(
             columns = sR$table_headers$followed_up,
             rows = followup_sparse),
           placement = "right")
   }
+
+  # The engine's workings stand beside the figures and are never printed.
+  tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref"))
 
   tbl
 } else {

@@ -18,6 +18,7 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/interval-flags.R")
 source("metric-states.R")
 configure_logging(report = "partner-report")
 # Under Quarto/knitr, configure_logging() installs an output hook that routes R
@@ -1390,13 +1391,6 @@ show_section_patient_population <- params$includeIntroductionTexts ||
   ' when-meta="alwaysTrue"}\n', sep = '')
 .end <- function() cat(':::\n')
 
-# ── Sparse data threshold ──────────────────────────────────────────
-# Rows with fewer than this many events are flagged with a footnote.
-# Default: 16 (relative standard error ≥ 25%, aligned with WA DOH criterion).
-# Relative standard error = 1/√n: n=10 → 31.6%, n=16 → 25.0%, n=20 → 22.4%.
-# Source: https://doh.wa.gov/sites/default/files/legacy/Documents/1500/SmallNumbers.pdf
-sparse_threshold <- as.integer(params$sparseDataThreshold %||% 16L)
-
 # The rows the infectious-agent tables render: the reporting groups of the
 # released classification, or the full ontology when the parameter asks for
 # it. Any other value gives the groups, which both reports show by default.
@@ -1441,6 +1435,18 @@ wrap_ci_default    <- include_quartile_ci && (include_rate_ci || include_pooled_
 # back must opt in explicitly via `ci_pattern <- ci_pattern_default`.
 ci_pattern_default <- if (wrap_ci_default) ci_pattern_wrap else ci_pattern_inline
 ci_pattern         <- ci_pattern_default
+# A merged cell that stands one preformatted interval text in its own column
+# — the text of an open-sided interval carries the measure's minimum and the
+# word for open, which the three-column pattern cannot print — takes the
+# `_text` pattern; the text already holds the dash and both limits.
+ci_pattern_text_inline <- "{1} ({2})"
+ci_pattern_text_wrap   <- if (knitr::is_latex_output()) {
+  "{1} \\newline({2})"
+} else {
+  "{1}<br>({2})"
+}
+ci_pattern_text_default <- if (wrap_ci_default) ci_pattern_text_wrap else ci_pattern_text_inline
+ci_pattern_text         <- ci_pattern_text_default
 
 # Compute adaptive column widths and font size for benchmark tables.
 # Bare-number columns get a fixed width; CI-annotated columns share the
@@ -1607,7 +1613,7 @@ if (!is.null(params$partnerDataFile)) {
     typedParams$unitCodes <- data_unit_codes
   }
 } else {
-  get_unit_data <- function() with_error_trace(import_dhis2(
+  get_unit_data <- function(reference_data) with_error_trace(import_dhis2(
       connection_options = get_connection_options(
         scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
         port = params$dhis2Port, path = params$dhis2Path),
@@ -1632,17 +1638,24 @@ if (!is.null(params$partnerDataFile)) {
         include_event = "full",
         include_test_data = isTRUE(params$includeTestData)
         )) |>
-    neoipcr::calculate_department_data())
+    calculate_partner_department_data(reference_data = reference_data))
 
   benchmark_data <- if (is.null(reference_data)) {
     neoipcr::get_benchmark_data(
-      own = get_unit_data())
+      own = get_unit_data(NULL))
   } else {
     neoipcr::get_benchmark_data(
-      own = get_unit_data(),
+      own = get_unit_data(reference_data),
       ref = reference_data)
   }
 }
+
+# The threshold the sparse footnotes name is the one the calculation stored:
+# in the dataset's metadata, or on the benchmark join built over two datasets
+# as its own member (API-DESIGN.md §13.1.2)
+# (NEOIPC-PERMANENT(sparse-threshold-from-metadata): see the marker at
+# `sparse_threshold_from()` in reports/common/interval-flags.R).
+sparse_threshold <- sparse_threshold_from(benchmark_data)
 
 ```
 

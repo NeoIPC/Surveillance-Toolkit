@@ -45,12 +45,12 @@ test_that("the Partner resistance table prints the Tested column beside the
   tested_notes <- cell_footnotes(tbl, header_en$tested)
   expect_equal(names(tested_notes), "2")
   expect_match(tested_notes[[1]],
-    "Fewer than 16 infections with an infectious agent to which this category applies",
+    "The equivalent of fewer than 16 independent infections with an infectious agent to which this category applies in the denominator; the share is uncertain, as its confidence interval shows.",
     fixed = TRUE)
   count_notes <- cell_footnotes(tbl, header_en$count)
   expect_equal(names(count_notes), "4")
   expect_match(count_notes[[1]],
-    "Fewer than 16 events; interpret rate and confidence interval with caution.",
+    "The equivalent of fewer than 16 independent infections with a result for an infectious agent at or beneath the row in the denominator; the share is uncertain, as its confidence interval shows.",
     fixed = TRUE)
 })
 
@@ -86,12 +86,13 @@ test_that("the Reference resistance table prints the Tested column with
   tested_notes <- cell_footnotes(gt_tbl, header_en$tested)
   expect_equal(names(tested_notes), "2")
   expect_match(tested_notes[[1]],
-    "Fewer than 16 infections with an infectious agent to which this category applies; interpret the share with caution.",
+    "The equivalent of fewer than 16 independent infections with an infectious agent to which this category applies in the denominator; the share is uncertain.",
     fixed = TRUE)
   count_notes <- cell_footnotes(gt_tbl, header_en$count)
   expect_equal(names(count_notes), "4")
   expect_match(count_notes[[1]],
-    "Fewer than 16 events; interpret rate with caution.", fixed = TRUE)
+    "The equivalent of fewer than 16 independent infections with a result for an infectious agent at or beneath the row in the denominator; the share is uncertain.",
+    fixed = TRUE)
 })
 
 test_that("a resistance table from before the engine prints neither the

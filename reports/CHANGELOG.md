@@ -91,6 +91,12 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- Both reports print the sparse-data threshold of the data they render, which the calculation
+  stores with the figures — in the dataset, or in the comparison join it builds over two
+  datasets: the footnotes on rows flagged as resting on too few events now name the threshold
+  those rows were tested against. Where the Partner Report calculates its department data
+  beside a reference, it calculates it at the reference's stored threshold, which is the one
+  the benchmark's merged figures are flagged against.
 - The Validation Report's summary of rule 54 now names both rules that report a repeated
   substance's entries instead of that rule, one for each bound the entries' sum exceeds.
 - The Validation Report's problem detail on the missing birth weight now asks for the infant's
@@ -205,6 +211,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - The German Validation Report shows problem detail 19 in English until the rewritten source is
   translated: po4a's keep threshold dropped the stale German file, and the report says so with a
   warning where it falls back.
+
+### Removed
+
+- The `sparseDataThreshold` parameter of both reports, their language wrappers, and both build
+  scripts: a threshold is set where the figures are calculated (neoipcr's
+  `calculate_reference_data()`, `calculate_department_data()`, and `get_benchmark_data()`), not
+  on the page that prints them.
 
 ### Fixed
 

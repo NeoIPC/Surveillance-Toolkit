@@ -17,6 +17,7 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/interval-flags.R")
 configure_logging(report = "reference-report")
 
 labels_bw <- function(x) {
@@ -156,6 +157,18 @@ wrap_ci_default    <- include_quartile_ci && include_pooled_ci
 # back must opt in explicitly via `ci_pattern <- ci_pattern_default`.
 ci_pattern_default <- if (wrap_ci_default) ci_pattern_wrap else ci_pattern_inline
 ci_pattern         <- ci_pattern_default
+# A merged cell that stands one preformatted interval text in its own column
+# — the text of an open-sided interval carries the measure's minimum and the
+# word for open, which the three-column pattern cannot print — takes the
+# `_text` pattern; the text already holds the dash and both limits.
+ci_pattern_text_inline <- "{1} ({2})"
+ci_pattern_text_wrap   <- if (knitr::is_latex_output()) {
+  "{1} \\newline({2})"
+} else {
+  "{1}<br>({2})"
+}
+ci_pattern_text_default <- if (wrap_ci_default) ci_pattern_text_wrap else ci_pattern_text_inline
+ci_pattern_text         <- ci_pattern_text_default
 
 # ── Adaptive column widths ─────────────────────────────────────────
 # Reference Report layout: stub | N | Pooled(CI) | Q1(CI) | Q2(CI) | Q3(CI)
@@ -196,11 +209,6 @@ compute_col_widths <- function(tbl_data, stub_min = 25,
 # a table without one.
 summary_table_font_size <- compute_col_widths(tibble::tibble(), stub_min = 0)$font_size
 
-# Sparse data threshold: rows with fewer than this many events are flagged.
-# Default: 16 (relative standard error ≥ 25%, aligned with WA DOH criterion).
-# Relative standard error = 1/√n: n=10 → 31.6%, n=16 → 25.0%, n=20 → 22.4%.
-sparse_threshold <- as.integer(params$sparseDataThreshold %||% 16L)
-
 # The rows the infectious-agent tables render: the reporting groups of the
 # released classification, or the full ontology when the parameter asks for
 # it. Any other value gives the groups, which both reports show by default.
@@ -240,6 +248,12 @@ if (!is.null(params$referenceDataFile)) {
         validationExceptionFile = params$validationExceptionFile)) |>
       neoipcr::calculate_reference_data())
 }
+
+# The threshold the sparse footnotes name is the one the calculation stored
+# in the dataset (API-DESIGN.md §13.1.2)
+# (NEOIPC-PERMANENT(sparse-threshold-from-metadata): see the marker at
+# `sparse_threshold_from()` in reports/common/interval-flags.R).
+sparse_threshold <- sparse_threshold_from(reference_data)
 
 ```
 
