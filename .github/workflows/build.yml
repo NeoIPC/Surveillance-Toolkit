@@ -962,12 +962,20 @@ jobs:
               # their tables with the gt this step installs, and tidyr for the exposed-patients render
               # tests, which pivot the engine's tables with tidyr::pivot_wider in the chunks they
               # evaluate: without tidyr that call throws inside test_that and the suite goes red on
-              # the missing package, so it belongs in this list.
+              # the missing package, so it belongs in this list. The reports' tests need testthat
+              # 3.1.5 at the floor: expect_no_error() first stands there, and the withheld-figure
+              # guard test reads it.
               shell: bash
               run: |
+                # libssl-dev is the openssl package's build requirement and
+                # libsodium-dev the sodium package's, the crypto library the
+                # jose stack builds on; askpass itself is pure R and names no
+                # system requirement. libicu-dev is stringi's, which readr
+                # builds on, and r-base-dev carries no ICU headers. The CRAN
+                # closure of neoipcr builds these for the step below.
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
-                  libuv1-dev libcurl4-openssl-dev \
+                  libuv1-dev libcurl4-openssl-dev libssl-dev libsodium-dev libicu-dev \
                   r-cran-glue r-cran-yaml r-cran-stringr \
                   r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
                   r-cran-testthat r-cran-rlang
@@ -992,6 +1000,42 @@ jobs:
                 EOF
                 Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "tidyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
 
+            - name: Install neoipcr for the withheld and render tests
+              # Two families of the reports' tests need neoipcr loaded and fail
+              # rather than skip without it (a skipped case is green): the withheld
+              # fixtures and the engine oracle, which mark and read the withheld
+              # surface through the package's own `withhold_cells()` and
+              # `get_benchmark_data()`, and the report render tests, whose table
+              # chunks call the package's own table builders. They read a shape no
+              # released neoipcr carries yet, which the
+              # compatibility.yml pin does not carry yet, so the step installs the
+              # exact commit the fixtures under reports/tests/fixtures/ were
+              # generated from — the commit that pointer names, read there alone, so
+              # a regeneration moves CI with the fixtures. A test step that checks
+              # the reports against the shape their fixtures read claims nothing for
+              # a release; the tag-only step above still refuses a reports release
+              # that names an unreleased neoipcr. The checkout's own DESCRIPTION
+              # names its hard dependencies, which build from cloud.r-project.org
+              # into the user library, as gt above pulls its dependencies and not its
+              # Suggests; neoipcr itself then installs from the checkout with R CMD
+              # INSTALL, since install.packages reads a directory as a CRAN package
+              # name and finds none unless repos is NULL, and R CMD INSTALL needs the
+              # Imports already present.
+              shell: bash
+              run: |
+                set -euo pipefail
+                neoipcr_commit="$(grep -v '^#' reports/tests/fixtures/neoipcr-commit | tr -d '[:space:]')"
+                git clone --filter=blob:none https://github.com/NeoIPC/neoipcr /tmp/neoipcr-src
+                git -C /tmp/neoipcr-src checkout -q "$neoipcr_commit"
+                lib="$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
+                # ggplot2 rides along: the withheld case-mix figure tests
+                # render the birth-weight and gestational-age figures after
+                # loading it, and the run step below fails on a package
+                # they miss rather than skip them.
+                Rscript -e 'dcf <- read.dcf("/tmp/neoipcr-src/DESCRIPTION"); specs <- unlist(lapply(intersect(c("Depends", "Imports"), colnames(dcf)), function(f) strsplit(dcf[1, f], ",")[[1]])); deps <- unique(regmatches(specs, regexpr("[A-Za-z][A-Za-z0-9.]*", specs))); install.packages(c(setdiff(deps, "R"), "ggplot2"), repos = "https://cloud.r-project.org", lib = commandArgs(TRUE)[1], Ncpus = 4)' "$lib"
+                R CMD INSTALL -l "$lib" /tmp/neoipcr-src
+                Rscript -e 'stopifnot(requireNamespace("neoipcr", quietly = TRUE))'
+
             - name: Run the reports' R helper tests
               # The suite in reports/tests/ exercises the outlier framework and the
               # row-identity helpers the infectious-agent tables render with, against
@@ -999,11 +1043,18 @@ jobs:
               # Report's setup names and resolves them against those fixtures, so a
               # key that names no row — or two — fails here rather than silently
               # dropping a text from every report that renders afterwards. The
-              # resistance-table tests read the table gt builds, and fail rather than
-              # skip where gt is absent: a skipped file is green, and these tests
-              # exist to turn red when neoipcr renames a column the reports read
-              # behind guards.
+              # resistance-table tests read the table gt builds, and the withheld
+              # fixtures and the engine oracle need the neoipcr the step above
+              # installs; all fail rather than skip where their package is absent: a
+              # skipped file is green, and these tests exist to turn red when neoipcr
+              # renames a column or rewrites the rule behind the withheld index the
+              # reports read behind guards. NOT_CRAN makes testthat report a
+              # missing package — the ggplot2 the case-mix figure tests load —
+              # as a failure, since outside CRAN's sandbox nothing excuses a
+              # silent skip.
               shell: bash
+              env:
+                NOT_CRAN: 'true'
               run: Rscript reports/tests/run-report-tests.R
 
             - name: Provision and test NeoIPC-Tools

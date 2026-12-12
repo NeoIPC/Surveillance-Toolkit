@@ -3,10 +3,9 @@
 # through knitr's own extraction, one case run at a time, and the readers
 # that take the built table apart — the labels its columns show in built
 # order, which columns a spanner covers, one body column's rendered text,
-# the footnotes on a column's cells, and the widths `cols_width()` declared.
-# The tests that use it are the resistance, microbiological-testing,
-# secondary-BSI, and exposed-patients table tests; they keep only their own
-# assertions and the readers specific to one table.
+# the footnotes on a column's cells and at its label, and the widths
+# `cols_width()` declared. Each test keeps only its own assertions and the
+# readers specific to its table.
 
 report_path <- function(...) {
   rel <- file.path("..", "..", ...)
@@ -37,6 +36,7 @@ install_render_setup <- function(report, ci) {
   logDebug <<- function(...) invisible(NULL)
   source("../common/helpers.R")
   source("../common/infectious-agent-rows.R")
+  source("../common/withheld.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci
@@ -46,6 +46,19 @@ install_render_setup <- function(report, ci) {
   ci_pattern_inline <<- "{1} ({2}–{3})"
   sparse_threshold <<- 16L
   params <<- list()
+  # The overview list reads the terms its withheld counts leave out; an
+  # installed render context starts at nothing withheld, computed through
+  # the reader the report's own setup calls so the default cannot drift
+  # from that computation. A case withholds by naming a marked
+  # `reference_data` and recomputing the assignment.
+  overview_withheld_terms <<- withheld_overview_counts(list())
+  # The nosocomial opening reads its severe-infections verdict beside the
+  # flags it already read; the installed context starts at nothing
+  # withheld, computed through the same reader the report's own setup
+  # calls. A case withholds by naming a marked `reference_data` and
+  # recomputing the assignment through `setup_definition()`.
+  nosocomial_severe_withheld <<- withheld_is_withheld(
+    list(), "incidence_density_rate_table", part = "n", keys = c(inf = "si"))
   infectious_agent_rows <<- "groups"
   setup_src <- knitr::purl("_setup.qmd", quiet = TRUE,
                            output = tempfile(fileext = ".R"))
@@ -108,9 +121,8 @@ header_en <- local((function() {
 # the chunk's own code, and the render runs it before the labelled chunk
 # anyway. A preceding chunk that includes localized prose is not a
 # dependency and needs helpers the harness does not supply.
-build_table_chunk <- function(report, label) {
-  purled <- knitr::purl(report_path(report, "tables",
-    paste0("_tbl-", sub("^tbl-", "", label), ".qmd")), quiet = TRUE,
+build_labelled_chunk <- function(path, label) {
+  purled <- knitr::purl(path, quiet = TRUE,
     output = tempfile(fileext = ".R"))
   lines <- readLines(purled, warn = FALSE)
   sep <- grep("^## -{4}", lines)
@@ -119,7 +131,7 @@ build_table_chunk <- function(report, label) {
     paste0("^#\\|[[:space:]]*label:[[:space:]]*", label, "[[:space:]]*$"),
     lines[(sep[i] + 1L):(ends[i] - 1L)])), logical(1)))
   if (length(region) != 1L || ends[region] - 1L < sep[region] + 1L) {
-    rlang::abort(paste0("the table file holds no labelled chunk `", label,
+    rlang::abort(paste0("the file holds no labelled chunk `", label,
                         "` with a body to read."))
   }
   from <- sep[region] + 1L
@@ -138,6 +150,61 @@ build_table_chunk <- function(report, label) {
          envir = globalenv())))
 }
 
+# The table's labelled chunk, through the shared region reader.
+build_table_chunk <- function(report, label) {
+  build_labelled_chunk(
+    report_path(report, "tables",
+                paste0("_tbl-", sub("^tbl-", "", label), ".qmd")), label)
+}
+
+# The figure's labelled chunk, read the same way out of the figures file the
+# label belongs to, as `fig-bw` stands in `_fig-bw.qmd`. The chunk's ggplot
+# object comes back and the names it assigns stand in the global environment,
+# which is what the render does with them; the caller removes them.
+build_figure_chunk <- function(report, label) {
+  build_labelled_chunk(
+    report_path(report, "figures",
+                paste0("_fig-", sub("^fig-", "", label), ".qmd")), label)
+}
+
+# The region of a figure file's purled form that cats the sentence under the
+# figure: the plain chunk whose condition tests the reference-side note,
+# evaluated as the render evaluates it after the figure chunk, with the
+# chunk's own gate for the figure having printed standing in for the data
+# reading above it. The printed sentence comes back.
+run_figure_sentence <- function(file, gate_name, note_name, figure_printed) {
+  purled <- knitr::purl(report_path("Partner-Report", "figures", file),
+                        quiet = TRUE, output = tempfile(fileext = ".R"))
+  lines <- readLines(purled, warn = FALSE)
+  sep <- grep("^## -{4}", lines)
+  ends <- c(sep[-1L], length(lines) + 1L)
+  region <- which(vapply(seq_along(sep), function(i) any(grepl(
+    paste0("nzchar(", note_name, ")"),
+    lines[(sep[i] + 1L):(ends[i] - 1L)], fixed = TRUE)), logical(1)))
+  expect_length(region, 1L)
+  assign(gate_name, figure_printed, envir = globalenv())
+  paste(capture.output(suppressWarnings(suppressMessages(
+    eval(parse(text = paste(lines[(sep[region] + 1L):(ends[region] - 1L)],
+                            collapse = "\n")), envir = globalenv())))),
+    collapse = "\n")
+}
+
+# The evaluated `!expr` of one figure chunk option, as knitr evaluates it:
+# the option line of the purled form holds the code as a quoted string,
+# which knitr parses and evaluates for the option's value.
+figure_option <- function(file, option) {
+  purled <- knitr::purl(report_path("Partner-Report", "figures", file),
+                        quiet = TRUE, output = tempfile(fileext = ".R"))
+  lines <- readLines(purled, warn = FALSE)
+  line <- grep(paste0("^#\\|[[:space:]]*", option, ":[[:space:]]*!expr"),
+               lines, value = TRUE)
+  expect_length(line, 1L)
+  code <- eval(parse(text = sub(
+    paste0("^#\\|[[:space:]]*", option, ":[[:space:]]*!expr[[:space:]]*"),
+    "", line[[1]])))
+  eval(parse(text = code))
+}
+
 # Runs one case: the setup and the data in the global environment, the chunk
 # through it, the built table back, and every name the case added removed
 # again, so one case leaves nothing the next could read by mistake.
@@ -154,6 +221,14 @@ render_case <- function(report, ci, data_name, data_value, label,
   install_render_setup(report, ci)
   if (length(extras) > 0L) params <<- modifyList(params, extras)
   assign(data_name, data_value, envir = globalenv())
+  # `_setup.qmd` reads the refused joins out of the joined data into
+  # `not_comparable_tables` before the table chunks run; the harness reads
+  # the setup's own statement over the case's data, so a case refusing a
+  # join renders the table as the render renders it and no second derivation
+  # can drift from the first.
+  if (identical(data_name, "benchmark_data")) {
+    setup_definition(report, "not_comparable_tables")
+  }
   build_table_chunk(report, label)
 }
 
@@ -219,6 +294,16 @@ cell_footnotes <- function(gt_tbl, column) {
                   data_notes$rownum)
 }
 
+# The footnotes gt placed at column labels, keyed by the column's stored
+# variable name — the display text where the chunk renamed the column before
+# building the table. gt records these under its `columns_columns` location,
+# probed on gt 1.4.0.
+column_footnotes <- function(gt_tbl) {
+  fn <- gt_tbl$`_footnotes`
+  cols <- fn[fn$locname == "columns_columns", ]
+  stats::setNames(as.character(cols$footnotes), cols$colname)
+}
+
 # The declared column widths in percent, named by their column, as
 # `cols_width()` recorded them in the boxhead; the columns it left
 # unlisted carry no width. gt stores what it was given in full — `pct()`
@@ -235,3 +320,21 @@ declared_widths <- function(gt_tbl) {
   }
   stats::setNames(widths, labels)
 }
+
+# Whitespace collapsed to single spaces: the prose a render assembles across
+# chunk boundaries is read as one line, since the seam's line break is the
+# harness's, not the page's.
+collapse_ws <- function(x) {
+  gsub("[[:space:]]+", " ", paste(x, collapse = " "))
+}
+
+# A content file's prose, through the inline R over what the setup left in the
+# environment: knitting the file's own line reads the choice a render makes
+# from it, so the lead-in a static sentence shares with the sentence assembled
+# beside it is observed at the seam the render leaves.
+methods_text <- function(report, file) {
+  src <- paste0(readLines(report_path(report, "content", file), warn = FALSE),
+                collapse = "\n")
+  knitr::knit(text = src, quiet = TRUE)
+}
+

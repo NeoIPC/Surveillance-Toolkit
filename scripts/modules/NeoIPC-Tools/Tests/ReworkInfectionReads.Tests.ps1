@@ -53,11 +53,12 @@ BeforeAll {
     # the two, so an older marker cannot stand in for the guard's own.
     function Measure-MarkerBoundClauseReads {
         param([string]$Text)
-        # The bound stands between the guards' real windows and the nearest
-        # later interpolation a stray marker could otherwise reach: the
-        # extract_counts marker's first such target sits thousands of
-        # characters away, behind other interpolations.
-        ([regex]::Matches($Text, 'NEOIPC-PERMANENT\(dataset-format\)((?!interpolate_translation\()[\s\S]){0,1500}?interpolate_translation\(\s*sR\$nosocomial_patients_clause')).Count
+        # The 2400 characters bound the distance a stray marker could
+        # otherwise reach — the extract_counts marker's first such target
+        # sits thousands of characters away — and nothing more: the pairing
+        # rule stands in the lookahead, which lets no interpolation stand
+        # between a marker and the clause read it governs.
+        ([regex]::Matches($Text, 'NEOIPC-PERMANENT\(dataset-format\)((?!interpolate_translation\()[\s\S]){0,2400}?interpolate_translation\(\s*sR\$nosocomial_patients_clause')).Count
     }
 
     # Runs an R snippet against a freshly sourced helpers.R and returns its stdout, so each
@@ -374,11 +375,25 @@ cat(if (refused_null && refused_absent && stood) "PASS" else "FAIL", "\n")
         }
 
         It 'both openings add the patients clause only when the dataset has the count' {
-            foreach ($file in 'Reference-Report/content/_nosocomial_infections.Rmd',
-                              'Partner-Report/content/_nosocomial_infections.Rmd') {
-                $text = Get-ReportSource $file
-                $text | Should -Match '`r nosocomial_severe_infections_clause``r nosocomial_patients_clause`\.' -Because "$file ends the opening at the severe infections when the clause has no figure"
+            # The Reference Report reaches the patients clause through one
+            # wrapper sentence; the Partner Report still prints the two
+            # clauses side by side. Pin each file's real composition, so
+            # neither shape can silently become the other's. The Reference
+            # pattern closes the line at its slot: the wrapper string carries
+            # the period, so nothing may stand behind the slot.
+            $openingSlot = @{
+                'Partner-Report/content/_nosocomial_infections.Rmd' =
+                    '`r nosocomial_severe_infections_clause``r nosocomial_patients_clause`\.'
+                'Reference-Report/content/_nosocomial_infections.Rmd' =
+                    '`r if \(nzchar\(nosocomial_overall_sentence\)\) paste0\(" ", nosocomial_overall_sentence\)`(?=\r?\n)'
             }
+            foreach ($file in $openingSlot.Keys | Sort-Object) {
+                $text = Get-ReportSource $file
+                $text | Should -Match $openingSlot[$file] -Because "$file stands the opening's second sentence as its setup composes it"
+            }
+            $refSetup = Get-ReportSource 'Reference-Report/_setup.qmd'
+            $refSetup | Should -Match 'nosocomial_overall_sentence <- if \(!show_nosocomial_opening \|\|\s*\r?\n\s+identical\(nosocomial_severe_infections_clause, ""\)\) "" else' -Because 'the Reference Report keeps only its first sentence where the opening''s second sentence fell silent'
+            $refSetup | Should -Match 'interpolate_translation\(sR\$nosocomial_opening_overall,\s+clauses = paste0\(nosocomial_severe_infections_clause,\s+nosocomial_patients_clause\)\)' -Because 'the wrapper closes the severe and patients clauses as the opening''s second sentence, so the clause still rides only the dataset''s own counts'
             $common = Get-EnglishStringLayer 'common.yaml'
             $common.nosocomial_patients_clause | Should -Match 'had at least one' -Because 'the clause names what the slot counts'
             (Get-StringPlaceholders $common.nosocomial_patients_clause) |
@@ -431,7 +446,12 @@ cat(if (refused_null && refused_absent && stood) "PASS" else "FAIL", "\n")
             # their own guards: a stored reference dataset without the slot
             # still has the figure, and only the clause leaves.
             $text | Should -Match 'reference_comparison_printable <-\s*\r?\n\s*opening_count_printable\(ref_counts\$n_severe_infections\)' -Because 'the reference sentence prints its infection count alone, and that count alone decides whether the comparison stands'
-            $text | Should -Match 'if \(!reference_comparison_printable\)[\s\S]{0,120}?paste0\(" ", opening_omitted\(sR, FALSE, "sentence"\)\)' -Because 'the comparison note stands bare: a partner can build a Validation Report over their own departments only, so no validation finding ever rides the hint onto the comparison'
+            # The 400 characters bound the distance another note could
+            # otherwise reach from the guard — the withheld verdict of the
+            # reference's own index stands between them — and nothing more:
+            # the rule is the note's own text, the bare opening_omitted
+            # sentence, which the match names.
+            $text | Should -Match 'if \(!reference_comparison_printable\)[\s\S]{0,400}?paste0\(" ", opening_omitted\(sR, FALSE, "sentence"\)\)' -Because 'the comparison note stands bare: a partner can build a Validation Report over their own departments only, so no validation finding ever rides the hint onto the comparison'
             $text | Should -Match 'show_nosocomial_opening &&\s*\r?\n\s*!is\.null\(ref_counts\)' -Because 'the sentence is written only where the nosocomial opening block prints'
             $text | Should -Match 'length\(ref_counts\$n_severe_infections\) > 0L' -Because 'the reference sentence guards only the infection count'
             $text | Should -Match 'length\(ref_counts\$n_patients_with_severe_infection\) == 0L' -Because 'the patients clause alone leaves where the reference dataset lacks the slot'
@@ -609,7 +629,23 @@ cat(if (refused_null && refused_absent && stood) "PASS" else "FAIL", "\n")
                 $text | Should -Match 'length\(\w+\$n_infections_with_agent\) >= 1L' -Because "$setup reads an absent infections-with-an-agent count as no value, including the length-zero pull of a table without the row"
                 $text | Should -Match 'if \(!show_nosocomial_opening\) "" else\s*\r?\n\s+if \(nosocomial_opening_printable\)\s*\r?\n\s+severe_infections_clause\(' -Because "$setup runs the severe-infections selector only in the shown branch under its printability flag"
                 $text | Should -Match 'if \(!show_infectious_opening\) "" else\s*\r?\n\s+if \(infectious_opening_printable\)\s*\r?\n\s+infectious_agents_opening\(' -Because "$setup runs the infectious-agent selector only in the shown branch under its printability flag"
-                $text | Should -Match ('else\s*\r?\n\s+opening_omitted\(sR, ' + $flagName + ', "clause"\)') -Because "$setup puts the clause-form note in the severe opening's place where its standing counts cannot be printed"
+                if ($setup -like 'Reference*') {
+                    # The withheld edition is told apart from the unprintable
+                    # one by the index: where the edition withholds the severe
+                    # row with the overview's counts, the opening names the
+                    # patients it still counts, singular at one patient, and
+                    # keeps only its first sentence when the patients' counts
+                    # go too; only the state that is neither puts the note in
+                    # the severe opening's place.
+                    $text | Should -Match 'nosocomial_severe_withheld <- withheld_is_withheld\(\s*reference_data, "incidence_density_rate_table", part = "n",\s*keys = c\(inf = "si"\)\)' -Because "$setup reads the withheld verdict for the severe row from the index, not from the blanked figure"
+                    $text | Should -Match 'if \(nosocomial_severe_withheld\)' -Because "$setup answers a withheld edition apart from an unprintable standing count"
+                    $text | Should -Match 'if \(opening_count_printable\(ref_counts\$n_patients\)\)' -Because "$setup prints the withheld sentence's patient count only where the dataset gives it as one number"
+                    $text | Should -Match 'if \(is_count_one\(ref_counts\$n_patients\)\)\s*\r?\n\s+sR\$nosocomial_severe_infections_withheld_clause_one' -Because "$setup takes the one-patient form of the withheld sentence at one patient"
+                    $text | Should -Match 'patient_count = dR\$numberOfPatients\) else ""' -Because "$setup keeps the opening at its first sentence where the patients' counts are withheld with the severe row"
+                    $text | Should -Match ('else opening_omitted\(sR, ' + $flagName + ', "clause"\)') -Because "$setup puts the clause-form note in the severe opening's place where its standing counts cannot be printed and none are withheld"
+                } else {
+                    $text | Should -Match ('else\s*\r?\n\s+opening_omitted\(sR, ' + $flagName + ', "clause"\)') -Because "$setup puts the clause-form note in the severe opening's place where its standing counts cannot be printed"
+                }
                 $text | Should -Match ('else\s*\r?\n\s+opening_omitted\(sR, ' + $flagName + ', "opening"\)') -Because "$setup puts the opening-form note, the lower-case clause the code closes, in the infectious-agent opening's place: the content file's lead-in stands before the slot, so a capital sentence would read wrong after the comma"
                 $text | Should -Match 'infectious_opening_clauses <- if \(!show_infectious_opening \|\|\s+!infectious_opening_printable\) "" else' -Because "$setup prints the per-type clause block only where the opening itself prints: a note already standing in the opening's place says the figures are missing, and the block would only repeat it"
                 $text | Should -Match ('else\s*\r?\n\s+opening_omitted\(sR, ' + $flagName + ', "types"\)') -Because "$setup puts the per-type figures' own sentence in the clause block's place where an opening that prints loses its type counts"
@@ -666,10 +702,15 @@ cat(if (shown(present) && !shown(gone) && !shown(norow) &&
         }
 
         It 'both openings print the selected clauses' {
-            foreach ($file in 'Reference-Report/content/_nosocomial_infections.Rmd',
-                              'Partner-Report/content/_nosocomial_infections.Rmd') {
+            $openingSlot = @{
+                'Partner-Report/content/_nosocomial_infections.Rmd' =
+                    '`r nosocomial_severe_infections_clause``r nosocomial_patients_clause`\.'
+                'Reference-Report/content/_nosocomial_infections.Rmd' =
+                    '`r if \(nzchar\(nosocomial_overall_sentence\)\) paste0\(" ", nosocomial_overall_sentence\)`(?=\r?\n)'
+            }
+            foreach ($file in $openingSlot.Keys | Sort-Object) {
                 $text = Get-ReportSource $file
-                $text | Should -Match '`r nosocomial_severe_infections_clause``r nosocomial_patients_clause`\.' -Because "$file prints the count-agreeing opening and closes it at the patients clause"
+                $text | Should -Match $openingSlot[$file] -Because "$file prints the count-agreeing opening as its setup composes it"
             }
             foreach ($file in 'Reference-Report/content/_infectious_agents.Rmd',
                               'Partner-Report/content/_infectious-agents.Rmd') {
@@ -704,7 +745,7 @@ cat(if (shown(present) && !shown(gone) && !shown(norow) &&
             $common.severe_infection_counts_omitted |
                 Should -BeExactly 'no figures can be given, because the dataset''s counts of severe infections are incomplete or inconsistent' -Because 'the nosocomial opening names the figures its own sentence withholds'
             $common.severe_infection_counts_omitted |
-                Should -Not -Match '\.$' -Because 'the clause-form note ends open, the static prose closes it'
+                Should -Not -Match '\.$' -Because 'the clause-form note ends open, the opening''s own lead sentence closes it'
             $common.severe_infection_counts_omitted_sentence |
                 Should -BeExactly 'No figures can be given for the reference data, because its counts of severe infections are incomplete or inconsistent' -Because 'the reference comparison holds a whole sentence, names the reference data it withholds figures for, and opens it in the capital form'
             $common.severe_infection_counts_omitted_sentence |

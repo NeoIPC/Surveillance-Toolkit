@@ -17,6 +17,7 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/withheld.R")
 configure_logging(report = "reference-report")
 
 labels_bw <- function(x) {
@@ -280,10 +281,32 @@ agent_per_infection_engine <- ia_engine_table(
     "infectious_agent_detection_rate_per_agent_table"))
 ```
 
+```{r Department count refusal}
+#| include: false
+# The number of departments is not among the overview counts an edition
+# withholds to protect the departments behind them — those are the patient
+# records, the admissions, the patient-days, and the surveillance period
+# they yield — and no dataset the engine writes marks the count. A render
+# handed such a mark has a malformed index, so it refuses the count by name
+# here, before the minimum check could fail on the blanked value without
+# ever naming the coordinate it was given.
+reference_departments_refusal <- local({
+  if (withheld_is_withheld(reference_data, "n_departments", part = "n")) {
+    rlang::abort(
+      paste0("The reference dataset withholds its number of departments, ",
+             "which the report always prints"),
+      class = "neoipc_withheld_departments")
+  }
+  TRUE
+})
+```
+
 ```{r Department minimum check}
 #| include: false
 # Warn when fewer than 5 departments contribute — reference data from very
-# small groups may expose which departments had specific rare events.
+# small groups may expose which departments had specific rare events. A
+# dataset with fewer departments than this prints its count, so the warning
+# reads the value itself; a blanked count never reaches it, refused above.
 if (reference_data$n_departments < 5L) {
   rlang::warn(sprintf(
     paste0("Reference data contains only %d department(s). ",
@@ -363,6 +386,25 @@ dR <- c(
     lubridate::now("UTC"), format = "%x %X", tz = "UTC", usetz = TRUE)),
   format_dataset_resources(reference_data$metadata, ref_counts, sR)
 )
+
+# The overview list's terms whose count the dataset stores as withheld, keyed
+# by the term's own name, which is how `_introduction-list.qmd` reads them:
+# an edition's report withholds an overview count to protect the departments
+# behind it, and a withheld count leaves the list with its note rather than
+# printing a figure that is not there. The mean surveillance period is no
+# slot of its own but the ratio of the patient-days over the patients, so it
+# leaves with either side.
+overview_withheld_terms <- local({
+  marks <- withheld_overview_counts(reference_data)
+  hit <- character()
+  if ("n_patients" %in% marks) hit <- c(hit, "numberOfPatients")
+  if ("n_enrollments" %in% marks) hit <- c(hit, "numberOfAdmissions")
+  if ("n_patient_days" %in% marks) hit <- c(hit, "sumOfPatientDays")
+  if (any(c("n_patients", "n_patient_days") %in% marks)) {
+    hit <- c(hit, "averageSurveillancePeriod")
+  }
+  hit
+})
 
 # ── Conditional cross-references ──────────────────────────────────
 # The clauses quote the per-infection-type shares, which the per-agent
@@ -470,11 +512,38 @@ infectious_opening_printable <-
 # The severe-infections core of the section's opening and the infectious-
 # agent opening, each selected in reports/common/helpers.R to agree with the
 # counts it gives, one reading in the singular.
+# An edition's dataset marks the figures its report withheld, and the opening
+# says so where such a mark stands on its own figure: the severe-infections
+# coordinate is the severe row's count, queried at the part the opening
+# prints — the query that part answers is answered as well by the whole-row
+# mark of that row and the whole-table mark (`withheld_is_withheld()` and
+# the coverage rule in `reports/common/withheld.R`). A withheld sentence
+# stands in the figure's place ahead of the note for figures the dataset
+# could not print at all: it gives the patients the report still counts and
+# names the severe figures it withholds, reading in the singular at one
+# patient as the printed severe sentence does, so where the patients' own
+# count stands and only the severe figures are gone the opening keeps its second
+# sentence. Where that count has gone too — the edition that withholds its
+# overview's counts withholds the severe row with them — the opening keeps
+# only its first sentence: the overview's note below the list names what the
+# report withholds, so the opening needs no sentence of its own in this
+# state. The two states are told apart by the index, as everywhere else in
+# the two reports.
+nosocomial_severe_withheld <- withheld_is_withheld(
+  reference_data, "incidence_density_rate_table", part = "n",
+  keys = c(inf = "si"))
 nosocomial_severe_infections_clause <- if (!show_nosocomial_opening) "" else
   if (nosocomial_opening_printable)
     severe_infections_clause(
       ref_counts$n_severe_infections, dR$numberOfSevereInfections, sR) else
-    opening_omitted(sR, opening_flags_records, "clause")
+    if (nosocomial_severe_withheld) {
+      if (opening_count_printable(ref_counts$n_patients))
+        interpolate_translation(
+          if (is_count_one(ref_counts$n_patients))
+            sR$nosocomial_severe_infections_withheld_clause_one
+          else sR$nosocomial_severe_infections_withheld_clause,
+          patient_count = dR$numberOfPatients) else ""
+    } else opening_omitted(sR, opening_flags_records, "clause")
 infectious_agents_recorded <- if (!show_infectious_opening) "" else
   if (infectious_opening_printable)
     infectious_agents_opening(
@@ -486,16 +555,20 @@ infectious_agents_recorded <- if (!show_infectious_opening) "" else
 # patients with at least one among all patients, where the opening prints
 # and both counts the clause itself gives are print-ready. A slot the
 # dataset lacks and a count that is not one number end the clause at the
-# infections; the printed figures are formatted from these same raw
-# counts, so they stand or fall with them, and the severe figures the
-# opening gives stand regardless.
+# infections in silence: the engine withholds the patients' counts only
+# where the severe count goes with them, and the severe verdict above then
+# holds the opening's second sentence, so no state reaches this clause with
+# its counts withheld while the severe figures print. The printed figures
+# are formatted from these same raw counts, so they stand or fall with them,
+# and the severe figures the opening gives stand regardless.
 # NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
 # stored reference dataset outlives every release and gets no clause.
 # The clause agrees with the patients it counts: one patient reads
 # "1 of 1 patient", English taking the plural at zero and at two or more.
 nosocomial_patients_clause <- if (!show_nosocomial_opening ||
-    !nosocomial_opening_printable ||
-    length(ref_counts$n_patients_with_severe_infection) == 0L ||
+    !nosocomial_opening_printable) {
+  ""
+} else if (length(ref_counts$n_patients_with_severe_infection) == 0L ||
     length(ref_counts$n_patients) == 0L ||
     !opening_count_printable(ref_counts$n_patients_with_severe_infection) ||
     !opening_count_printable(ref_counts$n_patients)) {
@@ -513,6 +586,17 @@ nosocomial_patients_clause <- if (!show_nosocomial_opening ||
       patient_count = dR$numberOfPatients)
   }
 }
+
+# The sentence of the figures the section's opening gives: the wrapper
+# string closes the two clauses with the sentence's period, and the content
+# file stands the sentence after the static first one. Where the opening's
+# second sentence has fallen silent — its counts withheld together with the
+# overview's counts — the report keeps only its first sentence.
+nosocomial_overall_sentence <- if (!show_nosocomial_opening ||
+    identical(nosocomial_severe_infections_clause, "")) "" else
+  interpolate_translation(sR$nosocomial_opening_overall,
+                          clauses = paste0(nosocomial_severe_infections_clause,
+                                           nosocomial_patients_clause))
 
 # The per-infection-type figures and their clauses print where the section's
 # opening prints, and fall back with it: a render that keeps the opening out

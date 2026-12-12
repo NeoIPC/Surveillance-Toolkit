@@ -49,3 +49,31 @@ tbl-antibiotic-utilization:
     {column}: The aggregated number of substance-days recorded in all infants.
 tbl-risk-density-rates:
   n_footnote: "{column}: The aggregated number of days the risk/protective factor was present in all infants."
+# An edition's report withholds figures to protect the departments behind
+# them and stores them withheld in its dataset; the report says so where the
+# figure would have stood.
+# Translators: the lead sentence of the section's opening. The placeholder
+# for the clauses stands between "Overall, " and the period; it holds the
+# clause of the severe infections and the clause of the patients joined in
+# the order the sentence gives them, neither of which ends in a period, since
+# this sentence closes them.
+nosocomial_opening_overall: "Overall, {clauses}."
+# Translators: this sentence follows "Overall, " and holds the place of the
+# severe-infections figures the report's dataset withholds, naming the
+# patients the report still counts; begin lowercase and leave no period at
+# the end, since the lead sentence closes it.
+nosocomial_severe_infections_withheld_clause: >-
+  {patient_count} patients were included, but this report withholds its
+  severe-infection figures
+# Translators: the one-patient form of the sentence above; same place, same
+# leading case, no period at the end.
+nosocomial_severe_infections_withheld_clause_one: >-
+  {patient_count} patient was included, but this report withholds its
+  severe-infection figures
+# The one sentence under the overview list, printed where any of its counts
+# is withheld; it names the four counts it speaks for, each by the name the
+# list gives it, so that the reader learns what left the list and why.
+overview_withheld_note: >-
+  This report withholds its numbers of patient records and admissions, its
+  patient-days, and its average surveillance period per patient, so that no
+  department's figures can be worked out from them.

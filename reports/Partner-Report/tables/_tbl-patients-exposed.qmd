@@ -17,8 +17,24 @@ pe_own_columns <- c("n_own", "pooled_own", "ci_lower_own", "ci_upper_own")
 if (all(pe_own_columns %in% names(pe_data))) {
   # The benchmark join suffixes each dataset's columns before joining, so the
   # merged table carries n_own, pooled_ref, q1_ref and friends; the pivot
-  # appends the measure to those names.
-  has_reference <- "pooled_ref" %in% names(pe_data)
+  # appends the measure to those names. The reference block stands wherever
+  # the join ran and was not refused. The withheld marks are read measure by
+  # measure below, and one measure's mark must not hide the measures it does
+  # not name, so no value of a single column decides the block. The refused
+  # join is what leaves the table department-only, under its callout below;
+  # a reference dataset lacking the table contributes no reference columns
+  # at all, which the note below tells from the refusal.
+  ref_joined <- "pooled_ref" %in% names(pe_data)
+  has_reference <- ref_joined &&
+    !not_comparable_here("patients_exposed_table", not_comparable_tables)
+
+  # A refused benchmark join still contributes all-NA `_ref` columns for the
+  # table. The pivot below folds them into names that no longer end in
+  # `_ref`, so they stand dropped here, before it: what reaches the pivot
+  # are the department's own columns, printed as the not-comparable callout
+  # says.
+  if (!has_reference)
+    pe_data <- pe_data |> dplyr::select(!dplyr::ends_with("_ref"))
 
   pe_wide <- pe_data |>
     tidyr::pivot_wider(
@@ -86,6 +102,63 @@ if (all(pe_own_columns %in% names(pe_data))) {
   cols_to_drop <- cols_to_drop[cols_to_drop %in% names(tbl_data)]
   if (length(cols_to_drop) > 0)
     tbl_data <- tbl_data |> dplyr::select(-tidyselect::all_of(cols_to_drop))
+
+  # The joined rows are factors with both measures as columns; the engine
+  # withholds a row per factor and measure (`.withheld_key_columns`,
+  # R/calc-api.R:2716-2733, neoipcr commit dce4e0b), so a mark keyed by
+  # factor and measure blanks one measure of the printed row, which the
+  # per-measure reading below notes on that measure's own cells. Only a
+  # mark over the factor alone, or over the whole table, empties both
+  # measures of the printed row, and the row-level note therefore reads
+  # by the factor alone: it stands where no figure of the row survives,
+  # and a mark of one measure never claims the row.
+  ref_withheld_row <- rep(FALSE, nrow(tbl_data))
+  factors <- character(0)
+  if (has_reference) {
+    factors <- as.character(tbl_data$factor)
+    ref_withheld_row <- withheld_reference_rows(
+      benchmark_data$withheld, "patients_exposed_table",
+      list(factor = factors), dataset_name = "ref")
+  }
+
+  # Whole reference columns the same index withholds by marks over no row:
+  # the slot carries one measure column over both printed blocks, so a
+  # keyless mark of it blanks the measure in both at once.
+  pe_ref_parts <- c("pooled", "ci_lower", "ci_upper",
+                    "q1", "q1_ci_lower", "q1_ci_upper",
+                    "q2", "q2_ci_lower", "q2_ci_upper",
+                    "q3", "q3_ci_lower", "q3_ci_upper")
+  ref_withheld_columns <- if (has_reference) {
+    withheld_reference_columns(benchmark_data$withheld,
+                               "patients_exposed_table", pe_ref_parts,
+                               dataset_name = "ref")
+  } else {
+    stats::setNames(rep(FALSE, length(pe_ref_parts)), pe_ref_parts)
+  }
+  # Which parts print in which block: the shared slot's `ci_lower` prints
+  # only under the exposed share's Pooled column, and the mean days print
+  # no interval at all — under no configuration. A mark of a part no block
+  # prints, or one the current configuration drops, withholds a figure no
+  # cell shows, so it stands unnoted; each block's reading answers only the
+  # parts whose column the table now carries.
+  pe_block_columns <- list(
+    `_exp` = c(
+      pooled = "pooled_exp", ci_lower = "ci_lower_pooled_exp",
+      ci_upper = "ci_upper_pooled_exp",
+      q1 = "q1_exp", q1_ci_lower = "q1_ci_lower_exp",
+      q1_ci_upper = "q1_ci_upper_exp",
+      q2 = "q2_exp", q2_ci_lower = "q2_ci_lower_exp",
+      q2_ci_upper = "q2_ci_upper_exp",
+      q3 = "q3_exp", q3_ci_lower = "q3_ci_lower_exp",
+      q3_ci_upper = "q3_ci_upper_exp"),
+    `_days` = c(pooled = "pooled_days", q1 = "q1_days", q2 = "q2_days",
+                q3 = "q3_days"))
+  pe_block_keep <- lapply(pe_block_columns, function(block_columns) {
+    withheld_printed_parts(
+      pe_ref_parts, tbl_data,
+      column_name = function(part) block_columns[part],
+      pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci)
+  })
 
   ci_pattern <- ci_pattern_inline
 
@@ -179,14 +252,22 @@ if (all(pe_own_columns %in% names(pe_data))) {
   }
   if (has_reference && include_quartile_ci &&
       "q1_ci_lower_exp" %in% colnames(tbl$`_data`)) {
-    has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_exp"]])
+    # An interval stands on its own quartile: the merge rows carry the
+    # printed quartile with its lower bound, so a blanked quartile keeps
+    # the bounds the engine left in its row hidden.
+    has_q1_boot <- !is.na(tbl$`_data`[["q1_exp"]]) &
+      !is.na(tbl$`_data`[["q1_ci_lower_exp"]])
+    has_q2_boot <- !is.na(tbl$`_data`[["q2_exp"]]) &
+      !is.na(tbl$`_data`[["q2_ci_lower_exp"]])
+    has_q3_boot <- !is.na(tbl$`_data`[["q3_exp"]]) &
+      !is.na(tbl$`_data`[["q3_ci_lower_exp"]])
     tbl <- tbl |>
       gt::cols_merge(columns = c(q1_exp, q1_ci_lower_exp, q1_ci_upper_exp),
-                     pattern = ci_pattern, rows = has_boot) |>
+                     pattern = ci_pattern, rows = has_q1_boot) |>
       gt::cols_merge(columns = c(q2_exp, q2_ci_lower_exp, q2_ci_upper_exp),
-                     pattern = ci_pattern, rows = has_boot) |>
+                     pattern = ci_pattern, rows = has_q2_boot) |>
       gt::cols_merge(columns = c(q3_exp, q3_ci_lower_exp, q3_ci_upper_exp),
-                     pattern = ci_pattern, rows = has_boot)
+                     pattern = ci_pattern, rows = has_q3_boot)
   }
 
   tbl <- tbl |>
@@ -209,6 +290,13 @@ if (all(pe_own_columns %in% names(pe_data))) {
         stub() ~ pct(30),
         count_exp ~ pct(15), rate_exp ~ pct(20),
         count_days ~ pct(15), rate_days ~ pct(20))
+    # The reference dataset took part in the render but does not hold this
+    # table: it carries only the tables the report it was stored from printed.
+    # The refused join keeps its reference columns and speaks in its own
+    # callout below, so it stands unnoted here.
+    if (!ref_joined && "ref" %in% benchmark_data$dataset_names)
+      tbl <- tbl |>
+        gt::tab_source_note(source_note = sR$reference_lacking_table_note)
   }
 
   if (any(!is.na(tbl_data$rate_exp) & tbl_data$count_exp < sparse_threshold,
@@ -227,8 +315,120 @@ if (all(pe_own_columns %in% names(pe_data))) {
         placement = "right")
   }
 
+  # The reference's withheld row stands noted on its blanked figures, over
+  # both blocks: only a mark covering both measures of the factor leaves
+  # the printed row without a figure, as the reading above says. The
+  # columns keep their joined variable names under the shared headers, as
+  # elsewhere in the reference blocks.
+  if (any(ref_withheld_row)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$reference_row_withheld_note,
+        locations = cells_body(
+          columns = tidyselect::any_of(c("pooled_exp", "q1_exp", "q2_exp",
+                                         "q3_exp", "pooled_days", "q1_days",
+                                         "q2_days", "q3_days")),
+          rows = ref_withheld_row),
+        placement = "right")
+  }
+
+  # A whole withheld reference column stands noted at its header. Each
+  # measure of the slot prints in both blocks, so one keyless mark notes
+  # its column twice.
+  pe_withheld_labels <- c(
+    if (any(ref_withheld_columns[c("pooled", "ci_lower", "ci_upper")] &
+            pe_block_keep[["_exp"]][c("pooled", "ci_lower", "ci_upper")]))
+      "pooled_exp",
+    if (any(ref_withheld_columns[c("pooled", "ci_lower", "ci_upper")] &
+            pe_block_keep[["_days"]][c("pooled", "ci_lower", "ci_upper")]))
+      "pooled_days",
+    if (any(ref_withheld_columns[c("q1", "q1_ci_lower", "q1_ci_upper")] &
+            pe_block_keep[["_exp"]][c("q1", "q1_ci_lower", "q1_ci_upper")]))
+      "q1_exp",
+    if (any(ref_withheld_columns[c("q1", "q1_ci_lower", "q1_ci_upper")] &
+            pe_block_keep[["_days"]][c("q1", "q1_ci_lower", "q1_ci_upper")]))
+      "q1_days",
+    if (any(ref_withheld_columns[c("q2", "q2_ci_lower", "q2_ci_upper")] &
+            pe_block_keep[["_exp"]][c("q2", "q2_ci_lower", "q2_ci_upper")]))
+      "q2_exp",
+    if (any(ref_withheld_columns[c("q2", "q2_ci_lower", "q2_ci_upper")] &
+            pe_block_keep[["_days"]][c("q2", "q2_ci_lower", "q2_ci_upper")]))
+      "q2_days",
+    if (any(ref_withheld_columns[c("q3", "q3_ci_lower", "q3_ci_upper")] &
+            pe_block_keep[["_exp"]][c("q3", "q3_ci_lower", "q3_ci_upper")]))
+      "q3_exp",
+    if (any(ref_withheld_columns[c("q3", "q3_ci_lower", "q3_ci_upper")] &
+            pe_block_keep[["_days"]][c("q3", "q3_ci_lower", "q3_ci_upper")]))
+      "q3_days")
+  pe_withheld_labels <-
+    pe_withheld_labels[pe_withheld_labels %in% names(tbl$`_data`)]
+  if (length(pe_withheld_labels) > 0L)
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$reference_column_withheld_note,
+        locations = cells_column_labels(
+          columns = tidyselect::all_of(pe_withheld_labels)),
+        placement = "right")
+
+  # A mark of one measure on one factor blanks exactly that figure, which
+  # neither the row nor the column reading answers: its cell stands noted,
+  # except where the standing row or column note already speaks for it.
+  # Each part a column prints is read per row, keyed by the row's factor
+  # and the measure the column prints — the slot carries its measures over
+  # both, so the measure is what tells one block's figure from the other's.
+  # A rate's merged interval is withheld as parts of its own, named after
+  # the rate: `ci_lower` and `ci_upper` under the pooled column,
+  # `q1_ci_lower` to `q3_ci_upper` under their quartile.
+  if (has_reference) {
+    pe_measure_parts <- stats::setNames(list(
+      c("pooled", "ci_lower", "ci_upper"),
+      c("q1", "q1_ci_lower", "q1_ci_upper"),
+      c("q2", "q2_ci_lower", "q2_ci_upper"),
+      c("q3", "q3_ci_lower", "q3_ci_upper")),
+      c("pooled", "q1", "q2", "q3"))
+    for (pe_measure in c("patients_exposed", "mean_days")) {
+      pe_block <- if (pe_measure == "patients_exposed") "_exp" else "_days"
+      pe_measure_keys <- list(factor = factors,
+                              measure = rep(pe_measure, length(factors)))
+      for (pe_part_group in names(pe_measure_parts)) {
+        ref_column <- paste0(pe_part_group, pe_block)
+        ref_column_parts <- pe_measure_parts[[pe_part_group]]
+        ref_column_parts <-
+          ref_column_parts[pe_block_keep[[pe_block]][ref_column_parts]]
+        if (!ref_column %in% names(tbl$`_data`) ||
+            length(ref_column_parts) == 0L ||
+            any(ref_withheld_columns[ref_column_parts])) next
+        ref_measure_rows <- Reduce(`|`, lapply(
+          ref_column_parts, function(part) {
+            withheld_reference_measure(
+              benchmark_data$withheld, "patients_exposed_table",
+              part, pe_measure_keys, dataset_name = "ref")
+          }))
+        ref_measure_rows <- ref_measure_rows & !ref_withheld_row
+        if (any(ref_measure_rows)) {
+          tbl <- tbl |>
+            gt::tab_footnote(
+              footnote = sR$reference_cell_withheld_note,
+              locations = cells_body(
+                columns = tidyselect::all_of(ref_column),
+                rows = ref_measure_rows),
+              placement = "right")
+        }
+      }
+    }
+  }
+
   tbl
 } else {
   no_data_table(sR$`tbl-patients-exposed`$no_data)
+}
+```
+
+```{r}
+#| output: asis
+if (not_comparable_here("patients_exposed_table", not_comparable_tables)) {
+  cat("\n\n::: {.callout-warning}\n")
+  cat(sR$not_comparable_note, "\n")
+  cat(":::\n")
 }
 ```

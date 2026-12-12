@@ -18,6 +18,7 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/withheld.R")
 source("metric-states.R")
 configure_logging(report = "partner-report")
 # Under Quarto/knitr, configure_logging() installs an output hook that routes R
@@ -1769,10 +1770,11 @@ for (tbl_name in names(benchmark_data)) {
 # department's rows without reference columns under a callout. The callout
 # itself is `not_comparable_here()` in `reports/common/infectious-agent-rows.R`
 # and stands under `NEOIPC-PERMANENT(dataset-format)`.
-not_comparable_tables <- character(0)
-nc <- benchmark_data$not_comparable
-if (!is.null(nc) && is.data.frame(nc) && nrow(nc) > 0)
-  not_comparable_tables <- unique(nc$table)
+not_comparable_tables <- local({
+  nc <- benchmark_data$not_comparable
+  if (!is.null(nc) && is.data.frame(nc) && nrow(nc) > 0) unique(nc$table) else
+    character(0)
+})
 ```
 
 ```{r Preparing localised data}
@@ -2047,18 +2049,39 @@ nosocomial_patients_clause <- if (!show_nosocomial_opening ||
 # without the patients clause.
 reference_comparison_printable <-
   opening_count_printable(ref_counts$n_severe_infections)
+# The withheld reading of the comparison, inlined in its branches: the engine
+# blanks a withheld cell's figures as it records the coordinate, so a blanked
+# count whose coordinate stands in the reference dataset's index says "the
+# reference dataset withholds this", where one whose coordinate is absent
+# stays the incomplete-counts case. `reports/common/withheld.R` names the
+# rule's lines in the engine.
 nosocomial_reference_comparison <- if (show_nosocomial_opening &&
                                        !is.null(ref_counts) &&
                                        length(ref_counts$n_severe_infections) > 0L &&
                                        !is.null(dR$ref$numberOfSevereInfections)) {
   if (!reference_comparison_printable) {
-    paste0(" ", opening_omitted(sR, FALSE, "sentence"))
+    if (withheld_is_withheld(benchmark_data$withheld,
+                             "incidence_density_rate_table",
+                             part = "n", keys = c(inf = "si"),
+                             dataset_name = "ref")) {
+      paste0(" ", sR$nosocomial_reference_infections_withheld, ".")
+    } else {
+      paste0(" ", opening_omitted(sR, FALSE, "sentence"))
+    }
   } else {
     ref_patients_clause <- if (length(ref_counts$n_patients_with_severe_infection) == 0L ||
                                length(ref_counts$n_patients) == 0L ||
                                !opening_count_printable(ref_counts$n_patients_with_severe_infection) ||
                                !opening_count_printable(ref_counts$n_patients)) {
-      ""
+      if (withheld_is_withheld(benchmark_data$withheld,
+                               "n_patients_with_severe_infection",
+                               part = "n", dataset_name = "ref") ||
+          withheld_is_withheld(benchmark_data$withheld, "n_patients",
+                               part = "total", dataset_name = "ref")) {
+        sR$nosocomial_patients_withheld_clause
+      } else {
+        ""
+      }
     } else {
       if (is_count_one(ref_counts$n_patients)) {
         interpolate_translation(
@@ -2110,6 +2133,107 @@ wb_class_mismatch <- if (!is.null(dR$ref)) {
 } else {
   NULL
 }
+
+# The withheld reading of the case-mix figures: where the reference dataset
+# withholds one, the figure prints without the reference density curve, the
+# reference marks, and the reference mentions in its caption, and a sentence
+# under the figure says that the reference dataset withholds it. The engine
+# accepts and records a mark on a single piece of a figure, naming the piece
+# (R/calc-api.R:1588-1593, neoipcr commit dce4e0b), so each verdict is one
+# query per piece the figure draws of the reference — the density curve, the
+# location-parameter box, and the shared scale ends that bound both axes —
+# and stands TRUE when any drawn piece is withheld. A whole-figure mark
+# answers every one of these queries the way the coverage rule has an empty
+# part answer every part (R/calc-api.R:2571-2579 at the same commit). The
+# reference's frequency piece is drawn nowhere: the histogram bars, the
+# caption's sample-size sentence, and the presence gate all read the
+# department's own frequency alone, so a mark on that piece withholds no
+# figure a cell shows and stands unnoted, as the tables leave an interval
+# part they never print. Where a verdict turns the benchmark off, each
+# drawn piece's absence is handled in the figure file: the reference curve
+# leaves panel A, the reference box leaves panel B, the interpretation
+# callout, which reads the reference quartiles of the location-parameter
+# piece, is not asked, and the blank scale ends fall to the standing
+# figure's own axis bounds through the na.rm minimum and maximum there.
+# Each verdict is
+# computed once here because the figure file reads it six times: once in its
+# alternative-text option, twice in its caption option, and three times in
+# its body; the note is report prose from a string resource, closed to a
+# sentence here.
+birth_weight_figure_ref_withheld <- "ref" %in% benchmark_data$dataset_names &&
+  (withheld_is_withheld(benchmark_data$withheld, "birth_weight_figure",
+                        part = "density", dataset_name = "ref") ||
+   withheld_is_withheld(benchmark_data$withheld, "birth_weight_figure",
+                        part = "location_parameters", dataset_name = "ref") ||
+   withheld_is_withheld(benchmark_data$withheld, "birth_weight_figure",
+                        part = "scale", dataset_name = "ref"))
+gestational_age_figure_ref_withheld <- "ref" %in% benchmark_data$dataset_names &&
+  (withheld_is_withheld(benchmark_data$withheld, "gestational_age_figure",
+                        part = "density", dataset_name = "ref") ||
+   withheld_is_withheld(benchmark_data$withheld, "gestational_age_figure",
+                        part = "location_parameters", dataset_name = "ref") ||
+   withheld_is_withheld(benchmark_data$withheld, "gestational_age_figure",
+                        part = "scale", dataset_name = "ref"))
+# The reading the reference side of each case-mix figure stands in, for the
+# figure file's caption, alt text, legend, interpretation gate and sentence
+# to agree on: "shown" where the joined figure holds the reference's rows,
+# "withheld" where a mark withholds a drawn piece, "refused" where the engine
+# recorded the figure's slot among the tables it did not join for the
+# reference and took the reference none of the figure's rows
+# (R/calc-api.R:542-543, 753-767 at the pinned commit), "absent" where the
+# figure holds the department's rows but no reference rows because the
+# reference dataset holds no such figure, and "none" where no reference
+# dataset stands or the figure holds no rows at all. Refusal is checked
+# before the withheld verdict: the engine blanks a withheld figure's pieces
+# as it joins (R/calc-api.R:727-731), and a refused figure takes no rows at
+# all, so the record of the refusal is what a reader of the join sees. The
+# readings ask the reference's density rows because the join adds a figure's
+# parts all together or not at all (R/calc-api.R:758-767), so the curve's
+# presence carries the box's. Each statement reads the data on its own but
+# for the withheld verdict, which the harness must therefore read before
+# each state.
+birth_weight_figure_ref_state <- if (!("ref" %in% benchmark_data$dataset_names)) {
+  "none"
+} else if (is.data.frame(benchmark_data$not_comparable) &&
+           any(benchmark_data$not_comparable$table == "birth_weight_figure" &
+               benchmark_data$not_comparable$dataset == "ref")) {
+  "refused"
+} else if (birth_weight_figure_ref_withheld) {
+  "withheld"
+} else if (is.data.frame(benchmark_data$birth_weight_figure$density) &&
+           any(benchmark_data$birth_weight_figure$density$dataset == "own")) {
+  if (any(benchmark_data$birth_weight_figure$density$dataset == "ref")) "shown" else "absent"
+} else {
+  "none"
+}
+gestational_age_figure_ref_state <- if (!("ref" %in% benchmark_data$dataset_names)) {
+  "none"
+} else if (is.data.frame(benchmark_data$not_comparable) &&
+           any(benchmark_data$not_comparable$table == "gestational_age_figure" &
+               benchmark_data$not_comparable$dataset == "ref")) {
+  "refused"
+} else if (gestational_age_figure_ref_withheld) {
+  "withheld"
+} else if (is.data.frame(benchmark_data$gestational_age_figure$density) &&
+           any(benchmark_data$gestational_age_figure$density$dataset == "own")) {
+  if (any(benchmark_data$gestational_age_figure$density$dataset == "ref")) "shown" else "absent"
+} else {
+  "none"
+}
+# The sentence under a case-mix figure: each reading of the reference side
+# that leaves the department's own figure standing alone says why in its own
+# string, and the shown and own-only readings say nothing. Report prose from
+# string resources, closed to sentences here.
+bw_reference_note <- switch(birth_weight_figure_ref_state,
+  withheld = paste0(sR$figure_reference_withheld_birth_weight, "."),
+  refused = paste0(sR$figure_reference_not_comparable, "."),
+  absent = paste0(sR$figure_reference_absent_birth_weight, "."),
+  "")
+ga_reference_note <- switch(gestational_age_figure_ref_state,
+  withheld = paste0(sR$figure_reference_withheld_gestational_age, "."),
+  refused = paste0(sR$figure_reference_not_comparable, "."),
+  absent = paste0(sR$figure_reference_absent_gestational_age, "."),
+  "")
 
 ```
 

@@ -1,0 +1,15 @@
+# The neoipcr commit the withheld base fixtures under
+# reports/tests/fixtures/withheld/ were generated at — the commit the tests
+# mark them at through the installed engine — and the commit whose engine the
+# rule table of reports/tests/testthat/helper-withheld-rule.R restates the
+# matcher of. The reports-test step of .github/workflows/build.yml installs
+# neoipcr at this commit, so the fixtures are marked by withhold_cells() in
+# the same engine the oracle of test-withheld-engine-oracle.R answers that
+# table against, and the withheld tests fail rather than skip. Re-pinning the
+# fixtures and the rule table to a newer commit, updating CI's install and
+# replacing the engine version literal that test-withheld-engine-oracle.R
+# pins against the install all move together here. The reports' compatibility
+# pin names no released
+# neoipcr carrying the withheld API yet, so CI installs neoipcr from this
+# pointer rather than from a release.
+dce4e0b650d761bfb06edfe304178a736742f1ab

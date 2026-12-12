@@ -1,40 +1,56 @@
 ```{r}
 #| echo: false
 #| output: asis
+#| label: overview-list
 
 # A count the dataset resources could not print stands in the list as it
 # is, the surveillance period included, which keeps its "days" wording only
 # where it has a value to word; the admissions footnote compares nothing on
 # such a count: it needs both counts at one printable value each, and an
 # unprintable one takes the comparison, not the render, down.
-cat(sep = "\n", c(
-  term_label(sR$headerList$numberOfDepartments, sR),
-  "",
-  paste0(":   ", dR$numberOfDepartments),
-  "",
-  term_label(sR$headerList$numberOfPatients, sR),
-  "",
-  paste0(":   ", dR$numberOfPatients),
-  "",
-  term_label(sR$headerList$numberOfAdmissions, sR),
-  "",
-  paste0(":   ", dR$numberOfAdmissions,
-    if (opening_count_printable(dR$numberOfAdmissions) &&
+# A count the dataset stores as withheld is a different state: the report
+# withheld it to protect the departments behind it, so the count and its
+# label leave the list together and one note says the withholding protects
+# the departments behind the small figures. The admissions footnote needs
+# the patients' count as a printed value and stays out when the list
+# leaves it.
+withheld_term <- function(term) term %in% overview_withheld_terms
+entry <- function(term, value) {
+  if (withheld_term(term)) return(NULL)
+  c(term_label(sR$headerList[[term]], sR), "", paste0(":   ", value), "")
+}
+lines <- c(
+  entry("numberOfDepartments", dR$numberOfDepartments),
+  entry("numberOfPatients", dR$numberOfPatients),
+  entry("numberOfAdmissions", paste0(dR$numberOfAdmissions,
+    if (!withheld_term("numberOfPatients") &&
+        opening_count_printable(dR$numberOfAdmissions) &&
         opening_count_printable(dR$numberOfPatients) &&
         dR$numberOfAdmissions != dR$numberOfPatients)
       paste0("^[", sR$headerList$admissionsExceedRecordsNote, "]")
-    else ""),
-  "",
-  term_label(sR$headerList$sumOfPatientDays, sR),
-  "",
-  paste0(":   ", dR$sumOfPatientDays),
-  "",
-  term_label(sR$headerList$averageSurveillancePeriod, sR),
-  "",
-  paste0(":   ", if (opening_count_printable(dR$averageSurveillancePeriod))
-    interpolate_translation(
-      sR$headerList$averageSurveillancePeriodValue,
-      days = dR$averageSurveillancePeriod)
+    else "")),
+  entry("sumOfPatientDays", dR$sumOfPatientDays),
+  entry("averageSurveillancePeriod",
+    if (opening_count_printable(dR$averageSurveillancePeriod))
+      interpolate_translation(
+        sR$headerList$averageSurveillancePeriodValue,
+        days = dR$averageSurveillancePeriod)
     else dR$averageSurveillancePeriod)
-))
+)
+# entry() ends each block with the blank separator between list items; the
+# list closed on its last value line, so that closing blank stands only
+# before a withheld note, never at the end of an ordinary list.
+# The note speaks for four counts — the patient records, admissions,
+# patient-days, and the average surveillance period per patient. It stands
+# wherever any count it speaks for leaves the list: a count that leaves the
+# list owes the reader the reason, and `withhold_cells()` records a lone
+# overview mark as it records any cell.
+note_terms <- c("numberOfPatients", "numberOfAdmissions", "sumOfPatientDays",
+                "averageSurveillancePeriod")
+if (any(note_terms %in% overview_withheld_terms)) {
+  lines <- c(lines, sR$overview_withheld_note)
+} else if (length(lines) > 0L && identical(lines[[length(lines)]], "")) {
+  lines <- lines[-length(lines)]
+}
+cat(sep = "\n", lines)
 ```

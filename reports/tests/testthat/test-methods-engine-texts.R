@@ -10,9 +10,11 @@
 # of both shapes, the sentences built from them, and the choice each prose
 # file makes from the flags.
 
-collapse_ws <- function(x) {
-  gsub("[[:space:]]+", " ", paste(x, collapse = " "))
-}
+# The three prose measures the sections rest on, the tables behind them in
+# the engine's shape and in the shape a dataset stored before the engine
+# carries — and the two helpers the prose is read with (`collapse_ws` and
+# `methods_text`) stand in `helper-report-render.R`, where the withheld-render
+# tests read the same files.
 
 # The tables the three prose measures rest on, in the engine's shape and in
 # the shape a dataset stored before the engine carries. The names are the
@@ -121,13 +123,8 @@ test_that("the contrast sentence names the measures the tables compute", {
 })
 
 # The methods files print their text through inline R over what the setup
-# left in the environment; knitting the file's own line reads the choice a
-# render makes from it.
-methods_text <- function(report, file) {
-  src <- paste0(readLines(report_path(report, "content", file), warn = FALSE),
-                collapse = "\n")
-  knitr::knit(text = src, quiet = TRUE)
-}
+# left in the environment; `methods_text()` (in `helper-report-render.R`)
+# knits one file's own line and so reads the choice a render makes from it.
 
 methods_files <- list(
   abr = "_methods-abr-infection.Rmd",
@@ -575,7 +572,8 @@ test_that("the Partner opening renders its counts and clauses on both shapes", {
 test_that("the nosocomial openings render the omission note beside the lead-in", {
   local((function() {
     leaked <- c("benchmark_data", "dR", "nosocomial_opening_printable",
-                "nosocomial_patients_clause", "nosocomial_reference_comparison",
+                "nosocomial_overall_sentence", "nosocomial_patients_clause",
+                "nosocomial_reference_comparison",
                 "nosocomial_severe_infections_clause", "opening_flags_records",
                 "opening_flags_records_own", "own_counts", "params",
                 "reference_comparison_printable", "reference_data",
@@ -598,8 +596,9 @@ test_that("the nosocomial openings render the omission note beside the lead-in",
     expect_false(nosocomial_opening_printable)
     setup_definition("Reference-Report", "nosocomial_severe_infections_clause")
     setup_definition("Reference-Report", "nosocomial_patients_clause")
+    setup_definition("Reference-Report", "nosocomial_overall_sentence")
     # The clause-form note reads as the sentence the lead-in opens, and the
-    # file's own full stop closes it.
+    # opening's wrapper string closes it.
     out <- collapse_ws(methods_text("Reference-Report",
                                     "_nosocomial_infections.Rmd"))
     expect_match(
@@ -612,13 +611,14 @@ test_that("the nosocomial openings render the omission note beside the lead-in",
     # Without a finding in the validation summary the note stands bare.
     expect_no_match(out, "Validation Report")
     # The same render under a flagged dataset: the code writes the note's
-    # full stop, appends the hint after it, and the file's own full stop
-    # closes the sentence.
+    # full stop, appends the hint after it, and the opening's wrapper
+    # string closes the sentence.
     reference_data <<- list(validationSummary = data.frame(
       rule_id = 7L, n_removed = 0L, n_exempted = 0L, n_warned = 2L,
       stringsAsFactors = FALSE))
     setup_definition("Reference-Report", "opening_flags_records")
     setup_definition("Reference-Report", "nosocomial_severe_infections_clause")
+    setup_definition("Reference-Report", "nosocomial_overall_sentence")
     out <- collapse_ws(methods_text("Reference-Report",
                                     "_nosocomial_infections.Rmd"))
     expect_match(

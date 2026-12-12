@@ -447,19 +447,6 @@ fixture_detection_own_no_positives <- function() {
       ci_upper_own = c(6.0, 33.6, NA_real_))
 }
 
-# The same department once more, with the reference's share tested lost on
-# the SSI row — no department reported tested episodes for that type — while
-# the reference's positive share stands there. The department has nothing to
-# lose on the row's tested share at all, so only the reference's cell may
-# carry the blood-culture note.
-fixture_detection_own_missing_ref_share <- function() {
-  fixture_detection_own() |>
-    dplyr::mutate(
-      tested_pooled_ref = c(NA_real_, 65.0, NA_real_),
-      tested_ci_lower_ref = c(NA_real_, 63.0, NA_real_),
-      tested_ci_upper_ref = c(NA_real_, 67.0, NA_real_))
-}
-
 # The same table as the Reference Report reads it: one version, unsuffixed,
 # with both shares' quartiles. The SSI row is the sparse one on both
 # denominators (12 infections of the type, 9 tested).

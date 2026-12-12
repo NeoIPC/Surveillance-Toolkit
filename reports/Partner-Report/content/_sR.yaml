@@ -94,6 +94,39 @@ headings:
 nosocomial_reference_infections: "In the reference data, {infection_count} severe infections were recorded"
 nosocomial_reference_infections_one: "In the reference data, {infection_count} severe infection was recorded"
 
+# Where the reference dataset withholds what the comparison would print, the
+# withheld note takes the sentence's place or ends it:
+# `nosocomial_reference_infections_withheld` replaces the whole sentence when
+# the severe-infection figures are withheld, and
+# `nosocomial_patients_withheld_clause` ends the sentence at the infections
+# when the patient figures are.
+# Translators: the code closes both keys with the full stop; the clause rides
+# on the sentence the report has already printed, so do not open it with a
+# capital and do not add the comma, which the key carries.
+nosocomial_reference_infections_withheld: "No figures can be given for the reference data, because the reference dataset withholds its severe-infection figures"
+nosocomial_patients_withheld_clause: ", but the reference dataset withholds its patient figures"
+
+# Where the reference dataset withholds a case-mix figure, the figure prints
+# the department's own alone and this sentence stands under it.
+# Translators: the code closes each key with the full stop.
+figure_reference_withheld_birth_weight: "The reference dataset withholds its distribution of birth weights"
+figure_reference_withheld_gestational_age: "The reference dataset withholds its distribution of gestational ages"
+
+# The two other readings of the reference side of a case-mix figure print
+# their own sentence under the department's own figure: absence names that
+# the reference dataset holds no such figure, refusal names that the engine
+# could not compare the two because their rate definitions differed. As with
+# the withheld pair above, the code closes each with the full stop.
+# Translators: the code closes each key with the full stop. Refusal here
+# means the engine declined to join the reference's case-mix data because
+# they were calculated under other rate definitions.
+figure_reference_absent_birth_weight: "The reference dataset holds no distribution of birth weights"
+figure_reference_absent_gestational_age: "The reference dataset holds no distribution of gestational ages"
+figure_reference_not_comparable: >-
+  The reference data for this figure were calculated under other rate
+  definitions than the department's data, so the two cannot be compared
+  here. The figure shows the department's distribution only
+
 outlier:
 
   # ── Agent detection interpretation ─────────────────────────────────
@@ -700,6 +733,15 @@ outlier:
 own_data_label: "Your data"
 own_unit: Own department
 reference_data: Reference data
+reference_row_withheld_note: The reference dataset withholds this row.
+# Translators: this note marks one cell — one measure of a printed row whose
+# reference figure the dataset withholds — while the row note marks a whole
+# row and the column note a measure withheld in every row at once.
+reference_cell_withheld_note: The reference dataset withholds this figure.
+reference_column_withheld_note: The reference dataset withholds this column.
+reference_lacking_table_note: >-
+  The reference dataset carries only the tables its report printed, and this
+  table is not one of them.
 
 tbl-abr-infection-rate:
   n_footnote: "{column}: The aggregated number of infections with resistant pathogens in your department's infants."

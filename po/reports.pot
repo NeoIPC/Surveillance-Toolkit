@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-08 13:03+0100\n"
+"POT-Creation-Date: 2026-12-11 14:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -2221,6 +2221,36 @@ msgstr ""
 msgid "Your department shows a wider distribution (larger interquartile range), indicating more heterogeneous patient characteristics compared to the reference population.\n"
 msgstr ""
 
+#. type: Hash Value: figure_reference_absent_birth_weight
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference dataset holds no distribution of birth weights"
+msgstr ""
+
+#. type: Hash Value: figure_reference_absent_gestational_age
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference dataset holds no distribution of gestational ages"
+msgstr ""
+
+#. type: Hash Value: figure_reference_not_comparable
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference data for this figure were calculated under other rate definitions than the department's data, so the two cannot be compared here. The figure shows the department's distribution only"
+msgstr ""
+
+#. type: Hash Value: figure_reference_withheld_birth_weight
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference dataset withholds its distribution of birth weights"
+msgstr ""
+
+#. type: Hash Value: figure_reference_withheld_gestational_age
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference dataset withholds its distribution of gestational ages"
+msgstr ""
+
 #. type: Hash Value: headerList benchmarkComparabilityHeader
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
@@ -2287,6 +2317,12 @@ msgstr ""
 msgid "Presence of Risk and Protective Factors in Your Department"
 msgstr ""
 
+#. type: Hash Value: nosocomial_patients_withheld_clause
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid ", but the reference dataset withholds its patient figures"
+msgstr ""
+
 #. type: Hash Value: nosocomial_reference_infections
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
@@ -2297,6 +2333,12 @@ msgstr ""
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "In the reference data, {infection_count} severe infection was recorded"
+msgstr ""
+
+#. type: Hash Value: nosocomial_reference_infections_withheld
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "No figures can be given for the reference data, because the reference dataset withholds its severe-infection figures"
 msgstr ""
 
 #. type: Hash Value: outlier abr_gram_negative_3gcr_and_car_high
@@ -3265,10 +3307,34 @@ msgstr ""
 msgid "Own department"
 msgstr ""
 
+#. type: Hash Value: reference_cell_withheld_note
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference dataset withholds this figure."
+msgstr ""
+
+#. type: Hash Value: reference_column_withheld_note
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference dataset withholds this column."
+msgstr ""
+
 #. type: Hash Value: reference_data
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "Reference data"
+msgstr ""
+
+#. type: Hash Value: reference_lacking_table_note
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference dataset carries only the tables its report printed, and this table is not one of them."
+msgstr ""
+
+#. type: Hash Value: reference_row_withheld_note
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference dataset withholds this row."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate ast_table_note
@@ -4192,6 +4258,30 @@ msgstr ""
 msgid "The incidence densities of primary sepsis/BSI, pneumonia and necrotizing enterocolitis, as well as the composite endpoint 'severe infection', are displayed in {reference}."
 msgstr ""
 
+#. type: Hash Value: nosocomial_opening_overall
+#: reports/Reference-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Overall, {clauses}."
+msgstr ""
+
+#. type: Hash Value: nosocomial_severe_infections_withheld_clause
+#: reports/Reference-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "{patient_count} patients were included, but this report withholds its severe-infection figures"
+msgstr ""
+
+#. type: Hash Value: nosocomial_severe_infections_withheld_clause_one
+#: reports/Reference-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "{patient_count} patient was included, but this report withholds its severe-infection figures"
+msgstr ""
+
+#. type: Hash Value: overview_withheld_note
+#: reports/Reference-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "This report withholds its numbers of patient records and admissions, its patient-days, and its average surveillance period per patient, so that no department's figures can be worked out from them."
+msgstr ""
+
 #. type: Hash Value: rates_denominators
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
@@ -4263,7 +4353,7 @@ msgstr ""
 #. type: Plain text
 #: reports/Reference-Report/content/_nosocomial_infections.Rmd:1
 #, markdown-text, no-wrap
-msgid "Nosocomial infections are the primary end point of the NeoIPC Surveillance. Overall, `r nosocomial_severe_infections_clause``r nosocomial_patients_clause`.\n"
+msgid "Nosocomial infections are the primary end point of the NeoIPC Surveillance.`r if (nzchar(nosocomial_overall_sentence)) paste0(\" \", nosocomial_overall_sentence)`\n"
 msgstr ""
 
 #. type: Plain text
