@@ -1,0 +1,66 @@
+# Source-side helper of the fixture generators in this directory. Reads the one
+# pointer file reports/tests/fixtures/neoipcr-commit, refuses a file that does
+# not name exactly one commit, and refuses a source checkout that is not exactly
+# at the commit it names with a clean tree, so every regeneration builds the
+# fixtures from the tree their pointer names and cannot silently move off it.
+# A checkout that merely carries the commit passes a fetch check yet builds from
+# a different one, older or newer. The generators source this by path; it
+# defines two functions and runs nothing.
+
+.named_fixture_commit <- function(pointer_file, fix_dir) {
+  pointer_lines <- trimws(readLines(pointer_file))
+  # Indexing [1] of an empty selection yields NA_character_, and nzchar(NA) is
+  # TRUE, so the count is checked before the element is taken. A file naming
+  # several commits is refused whole: taking one would verify one tree while a
+  # reader of the same file took another.
+  named <- pointer_lines[nzchar(pointer_lines) & !grepl("^#", pointer_lines)]
+  if (length(named) == 0L) {
+    rlang::abort(paste0("no commit named in ", fix_dir, "/neoipcr-commit."))
+  }
+  if (length(named) > 1L) {
+    rlang::abort(paste0(length(named), " commits named in ", fix_dir,
+                        "/neoipcr-commit; the file names exactly one."))
+  }
+  named[1]
+}
+
+require_fixture_commit <- function(neoipcr_src, pointer_file, fix_dir) {
+  fixture_commit <- .named_fixture_commit(pointer_file, fix_dir)
+  git <- function(args) {
+    # The return value carries stdout only. `stderr = ""` sends git's stderr to R's
+    # error stream rather than into `out`, so a stray advisory (an unsafe-directory
+    # notice, a config warning) cannot read there as a dirty tree or break the HEAD
+    # comparison, yet still reaches the run's log. A real git failure is caught by
+    # the exit status.
+    # R pastes the arguments of system2 into one command line and quotes none
+    # of them, so a checkout path with a space must be quoted here or git
+    # changes into the path's first word and every command fails outside the
+    # tree, refusing a checkout that stands at its commit.
+    res <- suppressWarnings(system2("git", c("-C", shQuote(neoipcr_src), args),
+                                    stdout = TRUE, stderr = ""))
+    list(status = attr(res, "status"), out = trimws(res))
+  }
+  # system2 sets the status attribute only on a non-zero exit, leaving it NULL
+  # on success, so a command is clean when the attribute is absent or zero.
+  ok <- function(res) is.null(res$status) || identical(res$status, 0L)
+  want <- git(c("rev-parse", "--verify", "--quiet", paste0(fixture_commit, "^{commit}")))
+  if (!ok(want) || !nzchar(paste0(want$out, collapse = ""))) {
+    rlang::abort(paste0("the checkout ", neoipcr_src, " cannot resolve commit ",
+                        fixture_commit, " (named in ", fix_dir,
+                        "/neoipcr-commit); fetch it before regenerating."))
+  }
+  head <- git(c("rev-parse", "HEAD"))
+  if (!ok(head) || !identical(head$out, want$out)) {
+    rlang::abort(paste0("the checkout ", neoipcr_src, " is not at commit ",
+                        fixture_commit, " (its HEAD is ",
+                        if (length(head$out)) head$out[1] else "unknown",
+                        "); check it out before regenerating the fixtures."))
+  }
+  dirty <- git(c("status", "--porcelain"))
+  if (!ok(dirty) || length(dirty$out)) {
+    rlang::abort(paste0("the checkout ", neoipcr_src, " has a dirty tree; ",
+                        "regenerate only from the clean commit ",
+                        fixture_commit, "."))
+  }
+  invisible(fixture_commit)
+}

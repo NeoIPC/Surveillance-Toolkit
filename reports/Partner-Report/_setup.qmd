@@ -1182,18 +1182,27 @@ interpret_distribution <- function(figure_data, metric_type, sR) {
 
   text_parts <- character(0)
 
-  # Compare medians (using q2 which is median)
+  # Compare medians (using q2 which is median). A reference mark may stand
+  # at the centre of its bin rather than the exact quantile, so the verdict
+  # is the department's median against that bin: similar while it lies in
+  # the bin the reference median stands in, lower or higher outside.
   own_median <- own_data$q2
   ref_median <- ref_data$q2
 
-  # Calculate difference as percentage of reference median
-  median_diff_pct <- ((own_median - ref_median) / ref_median) * 100
+  if (metric_type == "gestational_age") {
+    # One completed week, middle at 7 * (days %/% 7) + 3.5 (neoipcr's ga7).
+    week_middle <- 7 * (ref_median %/% 7) + 3.5
+    inside_mark_bin <- own_median >= week_middle - 3.5 &&
+      own_median < week_middle + 3.5
+  } else {
+    # One 50 g bin, middle at floor((g - 25) / 50) * 50 + 50 (neoipcr's
+    # bw50).
+    bin_middle <- floor((ref_median - 25) / 50) * 50 + 50
+    inside_mark_bin <- own_median >= bin_middle - 25 &&
+      own_median < bin_middle + 25
+  }
 
-  # Determine median comparison
-  # Threshold for "similar" is 2 for gestational age and 5 for birth weight
-  similar_threshold <- if (metric_type == "gestational_age") 2 else 5
-
-  if (abs(median_diff_pct) < similar_threshold) {
+  if (inside_mark_bin) {
     template_key <- paste0(metric_type, "_similar_median")
   } else if (own_median < ref_median) {
     template_key <- paste0(metric_type, "_lower_median")
@@ -1205,13 +1214,19 @@ interpret_distribution <- function(figure_data, metric_type, sR) {
     text_parts <- c(text_parts, sR$figure_interpretation[[template_key]])
   }
 
-  # Compare distribution spread (IQR)
+  # Compare distribution spread (interquartile ranges). A reference quartile
+  # mark may stand at its bin's centre rather than the exact quantile and so
+  # moves by at most half a bin; over both marks, rounding moves the
+  # reference's range by at most one bin, so the verdict speaks only beyond
+  # that and beyond a fifth of the reference's range. The 20 % test keeps
+  # the division out of it: five times the difference against the range, so
+  # equal ranges give no sentence and nothing stops the render.
   own_iqr <- own_data$q3 - own_data$q1
   ref_iqr <- ref_data$q3 - ref_data$q1
-  iqr_diff_pct <- ((own_iqr - ref_iqr) / ref_iqr) * 100
+  bin_width <- if (metric_type == "gestational_age") 7 else 50
+  iqr_difference <- abs(own_iqr - ref_iqr)
 
-  # Note distribution width difference if substantial (>20% difference)
-  if (abs(iqr_diff_pct) > 20) {
+  if (iqr_difference > bin_width && 5 * iqr_difference > ref_iqr) {
     if (own_iqr < ref_iqr) {
       if (!is.null(sR$figure_interpretation$narrower_distribution)) {
         text_parts <- c(text_parts, sR$figure_interpretation$narrower_distribution)
@@ -2118,5 +2133,81 @@ wb_class_mismatch <- if (!is.null(dR$ref)) {
 
 NeoIPC_pallette <- c("#FF9015","#0083C1","#0D4F6C","#E6FAFC","#E0D3DE","#1F271B")
 pal <- c(NeoIPC_pallette[5],NeoIPC_pallette[2],NeoIPC_pallette[6])
+
+```
+
+```{r Case-mix figure records}
+#| include: false
+
+# The number of patient records a case-mix figure's dataset holds. A figure
+# joined for the Partner Report carries one dataset per row, named in the
+# dataset column, which both tables of the figure share; a figure of a single
+# dataset has that column nowhere and is read as a whole.
+#
+# NEOIPC-PERMANENT(dataset-format): a figure stored before the engine moved
+# the record count into the location parameters carries its counts per bin in
+# the frequency table alone; records serialized in that format outlive every
+# deployment, so reading them never goes away. Without the fallback such a
+# figure has no record count to print or to scale a density curve by.
+#
+# A figure joined from a dataset of each format carries one marks table, and
+# the older dataset's rows hold no n: the count is taken from a piece that
+# holds values, so those rows fall through to the frequency table.
+figure_record_count <- function(figure, dataset = NULL) {
+  marks <- figure$location_parameters
+  if (!is.null(dataset) && !is.null(marks) && "dataset" %in% names(marks)) {
+    marks <- marks[marks$dataset == dataset, , drop = FALSE]
+  }
+  if (!is.null(marks) && "n" %in% names(marks) && any(!is.na(marks$n))) {
+    return(sum(marks$n, na.rm = TRUE))
+  }
+  counts <- figure$frequency
+  if (is.null(counts)) {
+    return(0)
+  }
+  if (!is.null(dataset) && "dataset" %in% names(counts)) {
+    counts <- counts[counts$dataset == dataset, , drop = FALSE]
+  }
+  sum(counts$n, na.rm = TRUE)
+}
+
+# What a case-mix figure may draw of each dataset: a dataset's marks and
+# density curve print only where its figure counts at least ten patient
+# records with the measurement, and the department's bars print wherever the
+# figure prints at all, which needs at least one of its records.
+case_mix_figure_marks <- function(figure, dataset_names) {
+  own_n <- figure_record_count(figure, "own")
+  list(
+    own = own_n >= 10L,
+    ref = !is.null(dataset_names) && "ref" %in% dataset_names &&
+      figure_record_count(figure, "ref") >= 10L,
+    bars = own_n > 0)
+}
+
+# The keys naming what a case-mix figure shows: the panel key of the drawn
+# content and the markers key of the box plots that print, the markers key
+# NULL when no box plot prints. A reference that stands on the marks but
+# stores no curve shows the department's bars and the reference box plot
+# without any curve, and carries its own panel key naming that.
+case_mix_figure_panels <- function(figure, dataset_names) {
+  marks <- case_mix_figure_marks(figure, dataset_names)
+  ref_curve <- marks$ref && !is.null(figure$density) &&
+    NROW(dplyr::filter(figure$density, .data$dataset == "ref")) > 1L
+  panel <- if (marks$own && marks$ref) {
+    if (ref_curve) "bnch" else "bnch-no-curve"
+  } else if (marks$own) {
+    "no-bnch"
+  } else if (marks$ref) {
+    if (ref_curve) "bars-and-bnch" else "bars-and-bnch-no-curve"
+  } else {
+    "bars-only"
+  }
+  markers <- if (marks$own && marks$ref) {
+    "bnch"
+  } else if (marks$own || marks$ref) {
+    "no-bnch"
+  }
+  list(panel = panel, markers = markers)
+}
 
 ```

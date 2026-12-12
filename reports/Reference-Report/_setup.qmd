@@ -42,10 +42,18 @@ labels_wk <- function(x) {
     sep = sR$unit_separator)
 }
 breaks_wk <- function(x) {
+  # The weeks stand at their middles (neoipcr's ga7, 7 * weeks + 3.5 days),
+  # so the breaks are shifted by the 3.5 days off the week's first day:
+  # "25 wk" then stands under the 25th completed week, not at its start.
+  # The reference figure draws no bars: its curve's points come from the
+  # scale's bounds and its marks stand on the records' days, in every stored
+  # format, so its labels hold on the completed weeks' middles for every
+  # dataset; only a figure with bars has a grid to follow, and that read is
+  # in the Partner Report's figure.
   pretty(
-    x / 7,
-    as.integer((as.integer(x[2] / 7) + 1 - as.integer(x[1] / 7)) / 2)
-    ) * 7
+    (x - 3.5) / 7,
+    as.integer((as.integer((x[2] - 3.5) / 7) + 1 - as.integer((x[1] - 3.5) / 7)) / 2)
+    ) * 7 + 3.5
 }
 
 #' Detect if reference dataset contains countries from different World Bank classes
@@ -556,10 +564,25 @@ mixed_wb_classes <- detect_mixed_wb_classes(
 
 ```
 
-```{r Set up NeoIPC layout}
+```{r Case-mix figure records}
 #| include: false
 
-NeoIPC_pallette <- c("#FF9015","#0083C1","#0D4F6C","#E6FAFC","#E0D3DE","#1F271B")
-pal <- c(NeoIPC_pallette[5],NeoIPC_pallette[2],NeoIPC_pallette[6])
+# The number of patient records a case-mix figure holds.
+#
+# NEOIPC-PERMANENT(dataset-format): never remove this — see the Partner
+# Report's copy of this helper for the reasoning. This copy reads one
+# dataset's figure; the Partner's copy further picks one dataset's rows out
+# of a figure joined from two.
+figure_record_count <- function(figure) {
+  marks <- figure$location_parameters
+  if (!is.null(marks) && "n" %in% names(marks)) {
+    return(sum(marks$n, na.rm = TRUE))
+  }
+  counts <- figure$frequency
+  if (is.null(counts)) {
+    return(0)
+  }
+  sum(counts$n, na.rm = TRUE)
+}
 
 ```

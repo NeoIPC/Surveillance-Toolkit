@@ -1,66 +1,89 @@
 ```{r}
 #| label: fig-ga
-#| fig-alt: !expr 'sR$`fig-alt`$`fig-ga`$`no-bnch`'
-#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-ga`, interpolate_translation(sR$fig_sample_size, count = format_integer(sum(reference_data$gestational_age_figure$frequency$n))), interpolate_translation(sR$`fig-cap`$panels$`no-bnch`, step = sprintf("%i%s%s", 7L, sR$unit_separator, sR$day)), interpolate_translation(sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
+#| fig-alt: !expr 'if (figure_record_count(reference_data$gestational_age_figure) >= 10L && nrow(reference_data$gestational_age_figure$density) > 1L) sR$`fig-alt`$`fig-ga`$reference else sR$`fig-alt`$`fig-ga`$`reference-no-curve`'
+#| results: asis
+#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-ga`, interpolate_translation(sR$fig_sample_size, count = format_integer(figure_record_count(reference_data$gestational_age_figure))), (if (nrow(reference_data$gestational_age_figure$density) > 1L) interpolate_translation(sR$`fig-cap`$panels$reference, step = sprintf("%i%s%s", 7L, sR$unit_separator, sR$day)) else interpolate_translation(sR$`fig-cap`$panels$`reference-no-curve`)), interpolate_translation(sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
 
 ga_scale_min <- reference_data$gestational_age_figure$scale$min
 ga_scale_max <- reference_data$gestational_age_figure$scale$max
-histogram_data <- reference_data$gestational_age_figure$frequency
 density_data <- reference_data$gestational_age_figure$density
+# The marks carry the record count, an older stored figure its frequency
+# table; the figure prints only from ten records, and the curve stands at the
+# height of a count per completed week, so its area and a histogram of the
+# same records would have. Its stored points' spacing comes from the points
+# themselves, which a curve trimmed at both ends has left. The reference
+# figure has no bars to fall back on, so below the ten records a note takes
+# the figure's place.
+n_records <- figure_record_count(reference_data$gestational_age_figure)
+draw_marks <- n_records >= 10L
+draw_curve <- draw_marks && NROW(density_data) > 1L
 
-density_factor <- sum(histogram_data$n) *
-  (nrow(density_data) / length(seq.int(from = min(density_data$gestational_age), to = max(density_data$gestational_age), by = 7L)))
+if (!draw_marks) {
+  cat(
+    "",
+    "::: {#fig-ga}",
+    sR$fig_not_enough_data,
+    "",
+    sR$fig_ten_records_needed,
+    "",
+    ":::",
+    sep = "\n")
+} else {
+  density_factor <- if (draw_curve) {
+    n_records * 7 /
+      ((max(density_data$gestational_age) - min(density_data$gestational_age)) /
+         (NROW(density_data) - 1))
+  } else {
+    NA_real_
+  }
 
-A_plot <- ggplot() +
-  geom_col(
-    data = histogram_data,
-    aes(
-      x = gestational_age_cat,
-      y = n),
-    fill = "white",
-    colour = NeoIPC_pallette[6]) +
-  geom_line(
-    data = density_data,
-    aes(
-      x = gestational_age,
-      y = density * density_factor)) +
-  scale_x_continuous(breaks = breaks_wk) +
-  scale_colour_manual(values = rev(pal[2:3])) +
-  coord_cartesian(xlim = c(ga_scale_min, ga_scale_max)) +
-  theme(
-    legend.position = "none",
-    plot.tag = element_text(size = 9),
-    axis.title = element_blank(),
-    axis.text = element_blank(),
-    axis.ticks = element_blank(),
-    panel.grid.major.y = element_blank(),
-    panel.grid.minor.y = element_blank()) +
-  labs(tag = "A")
+  A_plot <- ggplot()
+  if (draw_curve) {
+    A_plot <- A_plot +
+      geom_line(
+        data = density_data,
+        aes(
+          x = gestational_age,
+          y = density * density_factor))
+  }
+  A_plot <- A_plot +
+    scale_x_continuous(breaks = breaks_wk) +
+    coord_cartesian(xlim = c(ga_scale_min, ga_scale_max)) +
+    theme(
+      legend.position = "none",
+      plot.tag = element_text(size = 9),
+      axis.title = element_blank(),
+      axis.text = element_blank(),
+      axis.ticks = element_blank(),
+      panel.grid.major.y = element_blank(),
+      panel.grid.minor.y = element_blank()) +
+    labs(tag = "A")
 
-B_plot <- ggplot(
-  reference_data$gestational_age_figure$location_parameters |>
-    dplyr::bind_cols(x = 1),
-  aes(x)) +
-  geom_boxplot(
-    aes(ymin = q1, lower = q1, middle = q2, upper = q3, ymax = q3),
-    stat = "identity",
-    outlier.shape = NA,
-    ) +
-  geom_point(aes(y = mean), shape = 23, size = 3, fill = "white") +
-  scale_y_continuous(breaks = breaks_wk, labels = labels_wk) +
-  scale_colour_manual(values = rev(pal[2:3])) +
-  coord_flip(ylim = c(ga_scale_min, ga_scale_max)) +
-  theme(
-    legend.title = element_blank(),
-    legend.position = "none",
-    plot.tag = element_text(size = 9),
-    axis.title = element_blank(),
-    axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
-    axis.text.y = element_blank(),
-    axis.ticks.y = element_blank(),
-    panel.grid.major.y = element_blank(),
-    panel.grid.minor.y = element_blank()) +
-  labs(tag = "B")
+  B_plot <- ggplot(
+    reference_data$gestational_age_figure$location_parameters |>
+      dplyr::bind_cols(box_group = 1),
+    aes(y = box_group)) +
+    geom_boxplot(
+      aes(xmin = q1, xlower = q1, xmiddle = q2, xupper = q3, xmax = q3),
+      stat = "identity",
+      outlier.shape = NA,
+      orientation = "y",
+      ) +
+    geom_point(aes(x = mean), shape = 23, size = 3, fill = "white") +
+    scale_x_continuous(breaks = breaks_wk, labels = labels_wk) +
+    coord_cartesian(xlim = c(ga_scale_min, ga_scale_max)) +
+    theme(
+      legend.title = element_blank(),
+      legend.position = "none",
+      plot.tag = element_text(size = 9),
+      axis.title = element_blank(),
+      axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank(),
+      panel.grid.major.y = element_blank(),
+      panel.grid.minor.y = element_blank()) +
+    labs(tag = "B")
 
-A_plot / B_plot
+  A_plot / B_plot
+}
 ```

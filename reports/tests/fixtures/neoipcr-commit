@@ -1,0 +1,8 @@
+# The neoipcr commit the case-mix figure fixtures in this directory stand at:
+# the commit whose reference case-mix figures store no counts, store their
+# curve only over the span whose tails publish, and place a gestational-age
+# record at the middle of its completed week.
+# reports/tests/tools/generate-case-mix-fixtures.R requires a clean checkout of
+# exactly this commit, so a regeneration cannot drift from the shape the
+# fixtures hold.
+0349e55626f31fc8b0b055e9b0b84c1f3dfddce8

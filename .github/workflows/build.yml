@@ -962,7 +962,10 @@ jobs:
               # their tables with the gt this step installs, and tidyr for the exposed-patients render
               # tests, which pivot the engine's tables with tidyr::pivot_wider in the chunks they
               # evaluate: without tidyr that call throws inside test_that and the suite goes red on
-              # the missing package, so it belongs in this list.
+              # the missing package, so it belongs in this list. The case-mix figure tests evaluate
+              # both reports' figure renders, which draw with ggplot2 and stack their two panels
+              # with patchwork's operator; where either package is absent testthat would skip those
+              # tests green rather than fail them, and a gate that skips is a gate that never ran.
               shell: bash
               run: |
                 sudo apt-get update -qq
@@ -970,7 +973,7 @@ jobs:
                   libuv1-dev libcurl4-openssl-dev \
                   r-cran-glue r-cran-yaml r-cran-stringr \
                   r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
-                  r-cran-testthat r-cran-rlang
+                  r-cran-testthat r-cran-rlang r-cran-ggplot2 r-cran-patchwork
                 mkdir -p "$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
                 Rscript - <<'EOF'
                 options(warn = 2)
