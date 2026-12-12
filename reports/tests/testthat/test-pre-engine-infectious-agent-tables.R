@@ -6,7 +6,7 @@
 # pre-engine render: without one, the exclusion could go missing and every
 # test would stay green while the printed table leaks the internal column.
 
-test_that("a Partner resistant-pathogen table from before the engine prints no internal ontology path", {
+test_that("a Partner resistant-infectious-agent table from before the engine prints no internal ontology path", {
   tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
     abr_infection_rate_table = fixture_abr_old()),
     label = "tbl-abr-infection-rate")

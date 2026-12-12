@@ -33,7 +33,7 @@ include_localised("_methods-organism-resistance.Rmd")
 ```{r}
 #| output: asis
 #| label: tbl-organism-resistance-rate
-#| tbl-cap: !expr 'sR$`tbl-organism-resistance-rate`$`tbl-cap`'
+#| tbl-cap: !expr 'sR$headings$organism_resistance'
 #| tbl-cap-location: top
 
 # The version of the table the report renders, as for the infectious-agent
@@ -459,6 +459,19 @@ if (!is.null(tbl_data) &&
       tbl <- tbl |>
         gt::tab_source_note(source_note = sR$residual_above_genus_footnote)
   }
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The rendered rows stand in
+  # the stored order, so the built table's labels name the rows when their
+  # counts differ.
+  ia_contrib <- contributors_note(benchmark_data, ia_slot, sR, rule = "count",
+                                  units = sR$contributors$unitsTestedInfectionsWithAgent,
+                                  scope = "row",
+                                  row_labels = as.character(tbl$`_data`$group))
+  if (length(ia_contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = ia_contrib)
 
   tbl
 } else {

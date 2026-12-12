@@ -11,6 +11,11 @@ cat(sep = "\n", c(
   "",
   paste0(":   ",dR$dataUpToTimestamp),
   "",
+  if (!is.null(dR$reportingPeriod)) c(
+    term_label(sR$headerList$reportingPeriod, sR),
+    "",
+    paste0(":   ", dR$reportingPeriod),
+    ""),
   term_label(sR$headerList$effectiveAnalysisPeriod, sR),
   "",
   paste0(":   ",dR$effectiveAnalysisPeriod, "^[", sR$headerList$effectiveAnalysisPeriodFootnote, "]"),

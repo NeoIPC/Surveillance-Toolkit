@@ -145,7 +145,7 @@ fixture_abr_infection_rate_groups <- function() {
                        0L, NA_integer_))
 }
 
-# The resistant-pathogen table in the shape the engine returns to the Partner
+# The resistant-infectious-agent table in the shape the engine returns to the Partner
 # Report: the department's own columns and the reference's joined under `_own`
 # and `_ref`, without the Tested columns the resistance table alone carries.
 # No count sits below the sparse-data threshold, so a test reads the Pooled
@@ -318,7 +318,7 @@ fixture_resistance_old <- function() {
                          "Low-G+C gram-positive bacteria"))
 }
 
-# The resistant-pathogen infection table as 0.0.0.9008's benchmark returns
+# The resistant-infectious-agent infection table as 0.0.0.9008's benchmark returns
 # it: rows keyed by their printed label, no `node_id`, and the node's path
 # under the unsuffixed `.ontology_path` the chunk's exclusion names.
 fixture_abr_old <- function() {

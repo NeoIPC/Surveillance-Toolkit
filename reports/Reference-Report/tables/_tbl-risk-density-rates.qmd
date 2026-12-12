@@ -213,5 +213,25 @@ if (any(!is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold, na.rm = TRUE)) 
       placement = "right")
 }
 
+# The reference's contributors beneath the table, as the dataset carries
+# them for this slot: the exposure rows divide by patient-days and the
+# Access share by days of therapy, so its statement gives one clause per
+# rule, naming the rows as the stub prints them where they differ in the
+# departments that enter their quartiles.
+us_rows <- as.character(tbl_data$factor)
+us_days <- us_rows != "access_share"
+contrib <- contributors_note(
+  reference_data, "usage_density_rate_table", sR,
+  measures = list(
+    list(rule = "days", units = sR$contributors$unitsPatientDays,
+         labels = tbl$factor[us_days],
+         counts = tbl_data$quartile_departments[us_days]),
+    list(measure = sR$contributors$measureAccessShare,
+         rule = "days", units = sR$contributors$unitsDaysOfTherapy,
+         counts = tbl_data$quartile_departments[!us_days])))
+if (length(contrib))
+  gt_tbl <- gt_tbl |>
+    gt::tab_source_note(source_note = contrib)
+
 gt_tbl
 ```

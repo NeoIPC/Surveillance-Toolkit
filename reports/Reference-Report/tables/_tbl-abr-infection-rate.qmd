@@ -235,7 +235,7 @@ gt_tbl <- gt_tbl |>
         if (ia_engine) sR$`tbl-abr-infection-rate`$rate_numerator_engine else
           sR$`tbl-abr-infection-rate`$`rate_numerator`,
         "}}{\\text{",
-        if (ia_engine) sR$`tbl-abr-infection-rate`$rate_denominator_engine else
+        if (ia_engine) sR$patient_days else
           sR$`tbl-abr-infection-rate`$`rate_denominator`,
         "}} \\times ",
         format_integer(if (ia_engine) 1000 else 100),
@@ -320,6 +320,17 @@ if (any(ia_residual, na.rm = TRUE)) {
     gt_tbl <- gt_tbl |>
       gt::tab_source_note(source_note = sR$residual_above_genus_footnote)
 }
+
+# The reference's contributors beneath the table, as the dataset carries
+# them for this slot. The table's quartiles stand on its patient-days, its
+# rates' denominator; the rendered rows stand in the stored order, so the
+# built table's labels name the rows when their counts differ.
+ia_contrib <- contributors_note(reference_data, ia_slot, sR, rule = "days",
+                                units = sR$contributors$unitsPatientDays,
+                                row_labels = as.character(gt_tbl$`_data`$group))
+if (length(ia_contrib))
+  gt_tbl <- gt_tbl |>
+    gt::tab_source_note(source_note = ia_contrib)
 
 gt_tbl
 ```

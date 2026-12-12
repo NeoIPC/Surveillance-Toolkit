@@ -33,7 +33,7 @@ include_localised("_methods-surgical-procedures.Rmd")
 ```{r}
 #| output: asis
 #| label: tbl-surgical-procedure-rates
-#| tbl-cap: !expr 'sR$`tbl-surgical-procedure-rates`$`tbl-cap`'
+#| tbl-cap: !expr 'sR$headings$surgical_procedures_by_category'
 #| tbl-cap-location: top
 has_data <- !is.null(benchmark_data$surgery_rate_table) && 
     sum(benchmark_data$surgery_rate_table$n_own, na.rm = TRUE) > 0
@@ -254,6 +254,15 @@ if (has_data) {
           rows = !is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold),
         placement = "right")
   }
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table. The surgery table prints no quartiles, so the
+  # statement carries no inclusion rule; its departments and patients stand
+  # as the benchmark carries them.
+  contrib <- contributors_note(benchmark_data, "surgery_rate_table", sR)
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
 
   tbl
 } else {

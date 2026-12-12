@@ -7,7 +7,7 @@ Aus diesen Gründen ist es sehr wichtig, dass der Wert für die Patiententage ko
 Wenn diese Fehlermeldung im Validierungsbericht erscheint, haben wir festgestellt, dass der gespeicherte Wert für die Patiententage nicht korrekt ist.
 Dies kann zwei Gründe haben:
 
-1. Ein Fehler in unserer automatischen Berechnung vor dem `r format(lubridate::date("2024-08-21"), format = "%x")` hat dazu geführt, dass der Wert für die Patiententage um einen Tag zu klein ist.
+1. an error in our automatic calculation prior to `r format_date_named(lubridate::date("2024-08-21"), sR)` has caused the patient days value to be one day too low.
 
 2. Das Aufnahmedatum der Patientenregistrierung wurde nach dem Abschließen des Formulars für das Ende der Surveillance geändert.
 

@@ -511,6 +511,18 @@ if (!is.null(tbl_data) &&
         source_note = sR$summary_block_note)
   }
 
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The rendered rows stand in
+  # the stored order, so the built table's labels name the rows when their
+  # counts differ.
+  ia_contrib <- contributors_note(benchmark_data, ia_slot, sR, rule = "count",
+                                  units = sR$contributors$unitsConfirmedInfections,
+                                  row_labels = as.character(tbl$`_data`$group))
+  if (length(ia_contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = ia_contrib)
+
   tbl
 } else {
   no_data_table()

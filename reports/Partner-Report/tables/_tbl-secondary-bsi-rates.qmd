@@ -50,7 +50,7 @@ sec_followup <- !is.null(sec_bsi) &&
 ```{r}
 #| output: asis
 #| label: tbl-secondary-bsi-rates
-#| tbl-cap: !expr 'sR$`tbl-secondary-bsi-rates`$`tbl-cap`'
+#| tbl-cap: !expr 'sR$headings$secondary_bsi'
 #| tbl-cap-location: top
 
 check_outlier_interpretation <- FALSE
@@ -131,13 +131,19 @@ if (!is.null(sec_bsi) &&
   if (length(ci_cols_to_drop) > 0)
     tbl <- tbl |> dplyr::select(-tidyselect::any_of(ci_cols_to_drop))
 
+  # The infection labels as the stub prints them; the contributors'
+  # statement names its rows by the same strings.
+  infection_factor_labels <- c(
+    nec = sR$necrotizing_enterocolitis_sc,
+    ssi = sR$surgical_site_infection_sc,
+    hap = sR$pneumonia_sc)
+
   tbl <- tbl |>
     dplyr::mutate(
       Infection = dplyr::recode_values(
         as.character(.data$event_type_key),
-        "nec" ~ sR$necrotizing_enterocolitis_sc,
-        "ssi" ~ sR$surgical_site_infection_sc,
-        "hap" ~ sR$pneumonia_sc),
+        from = names(infection_factor_labels),
+        to = unname(infection_factor_labels)),
       .keep = "unused") |>
     gt(rowname_col = "Infection") |>
     sub_missing() |>
@@ -361,6 +367,24 @@ if (!is.null(sec_bsi) &&
             rows = followup_sparse),
           placement = "right")
   }
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement is the joined
+  # reference's, so its rows are the benchmark's own, named as the stub
+  # prints them.
+  sec_slot <- benchmark_data$secondary_bsi_rate_table
+  contrib <- contributors_note(benchmark_data, "secondary_bsi_rate_table", sR,
+                               rule = "count",
+                               units = sR$contributors$unitsFollowedUpInfections,
+                               scope = "row",
+                               row_labels = dplyr::recode_values(
+                                 as.character(sec_slot$event_type_key),
+                                 from = names(infection_factor_labels),
+                                 to = unname(infection_factor_labels)))
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
 
   tbl
 } else {

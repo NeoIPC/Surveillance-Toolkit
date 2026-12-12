@@ -21,3 +21,22 @@
 # (fallback vs primary paired label) in their respective pairing definitions.
 Partner-Report:outlier.pairing_hap.fallback_paired_label
 Partner-Report:outlier.pairing_hap.fallback_paired_label_sc
+
+# "Number of infections" stands in two structural roles: the infections
+# column header of the incidence-density table and the denominator term of
+# the detection table's drawn formula, whose pre-engine denominator counts
+# every infection of the group. The two keys stay separate so each table
+# block names its own term in the source; they carry the same English now,
+# and po4a keys gettext by the message, so one translation of "Number of
+# infections" fills both. Different English for the header and the formula
+# term would give them two messages.
+common:tbl-incidence-density-rates.n_inf
+common:tbl-infectious-agent-detection-rate.rate_denominator
+
+# The resistant-infection rate's name under its two keys: the pre-engine key
+# of stored datasets and the engine key stand side by side so each path
+# renders from its own key, and rate names are sentence case by decision —
+# the pre-engine text therefore equals the engine's. po4a keys gettext by
+# the message, so one translation fills both keys.
+common:tbl-abr-infection-rate.rate_name
+common:tbl-abr-infection-rate.rate_name_engine

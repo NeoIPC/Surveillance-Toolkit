@@ -6,7 +6,7 @@
 cat("# ", sR$title, "\n\n")
 cat("## ", sR$subtitle, "\n\n")
 generated_on <- interpolate_translation(
-  sR$generated_on, date = format(Sys.Date(), format = "%x"))
+  sR$generated_on, date = format_date_named(Sys.Date(), sR))
 cat(generated_on, "\n\n")
 ```
 
@@ -74,7 +74,7 @@ if (nrow(enrollment) > 0) {
   enr <- enrollment[1, ]
   enr_df <- tibble::tibble(
     Field = c(sR$field$enrolled_at),
-    Value = c(format(enr$enrolledAt, format = "%x"))
+    Value = c(format_date_named(enr$enrolledAt, sR))
   )
 
   if (nrow(admission) > 0) {
@@ -182,7 +182,7 @@ cat("\n\n### ", sR$primary_sepsis_bsi_sc, "\n\n")
 
 for (i in seq_len(nrow(bsi))) {
   ev <- events |> dplyr::filter(event_key == bsi$event_key[i])
-  cat("**", sR$field$event_date, ":** ", format(ev$occurredAt, format = "%x"), "\n\n", sep = "")
+  cat("**", sR$field$event_date, ":** ", format_date_named(ev$occurredAt, sR), "\n\n", sep = "")
 
   bsi_pathogens <- pathogens |>
     dplyr::filter(event_key == bsi$event_key[i], !secondary_bsi)
@@ -212,7 +212,7 @@ cat("\n\n### ", sR$necrotizing_enterocolitis_sc, "\n\n")
 
 for (i in seq_len(nrow(nec))) {
   ev <- events |> dplyr::filter(event_key == nec$event_key[i])
-  cat("**", sR$field$event_date, ":** ", format(ev$occurredAt, format = "%x"), "\n\n", sep = "")
+  cat("**", sR$field$event_date, ":** ", format_date_named(ev$occurredAt, sR), "\n\n", sep = "")
 
   nec_sec <- pathogens |>
     dplyr::filter(event_key == nec$event_key[i], secondary_bsi)
@@ -234,7 +234,7 @@ cat("\n\n### ", sR$pneumonia_sc, "\n\n")
 
 for (i in seq_len(nrow(hap))) {
   ev <- events |> dplyr::filter(event_key == hap$event_key[i])
-  cat("**", sR$field$event_date, ":** ", format(ev$occurredAt, format = "%x"), "\n\n", sep = "")
+  cat("**", sR$field$event_date, ":** ", format_date_named(ev$occurredAt, sR), "\n\n", sep = "")
 
   hap_pathogens <- pathogens |>
     dplyr::filter(event_key == hap$event_key[i], !secondary_bsi)
@@ -264,7 +264,7 @@ cat("\n\n### ", sR$surgical_site_infection_sc, "\n\n")
 
 for (i in seq_len(nrow(ssi))) {
   ev <- events |> dplyr::filter(event_key == ssi$event_key[i])
-  cat("**", sR$field$event_date, ":** ", format(ev$occurredAt, format = "%x"), "\n\n", sep = "")
+  cat("**", sR$field$event_date, ":** ", format_date_named(ev$occurredAt, sR), "\n\n", sep = "")
 
   ssi_pathogens <- pathogens |>
     dplyr::filter(event_key == ssi$event_key[i], !secondary_bsi)
@@ -299,7 +299,7 @@ if (nrow(surgery) == 0) {
     dplyr::left_join(events |> dplyr::select(event_key, occurredAt),
       by = "event_key") |>
     dplyr::transmute(
-      !!sR$field$procedure_date := format(occurredAt, format = "%x"),
+      !!sR$field$procedure_date := format_date_named(occurredAt, sR),
       !!sR$field$procedure_code := main_procedure_code,
       !!sR$field$procedure_category :=
         neoipcr::get_procedure_category(main_procedure_code)
@@ -322,7 +322,7 @@ format_days_value <- function(n) paste0(n, sR$unit_separator, sR$days)
 
 # Summary table: date, reason, patient days
 se_fields <- c(sR$field$surveillance_end_date)
-se_values <- c(format(se_event$occurredAt, format = "%x"))
+se_values <- c(format_date_named(se_event$occurredAt, sR))
 
 if ("reason" %in% names(se) && !is.na(se$reason)) {
   reason_code <- as.character(se$reason)
@@ -424,9 +424,9 @@ if (nrow(events) > 0 && "createdAt" %in% names(events)) {
         ~ event_type_labels[[.x]] %||% .x)) |>
     dplyr::transmute(
       !!sR$field$event_type := type_label,
-      !!sR$field$event_date := format(occurredAt, format = "%x"),
-      !!sR$headerList$created := format(createdAt, format = "%x %X"),
-      !!sR$field$updated_at := format(updatedAt, format = "%x %X")
+      !!sR$field$event_date := format_date_named(occurredAt, sR),
+      !!sR$headerList$created := format_timestamp_named(createdAt, sR),
+      !!sR$field$updated_at := format_timestamp_named(updatedAt, sR)
     )
   knitr::kable(audit_rows)
 } else {

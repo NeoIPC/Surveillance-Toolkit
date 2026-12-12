@@ -17,7 +17,7 @@ include_localised("_methods-surgical-procedures.Rmd")
 
 ```{r}
 #| label: tbl-surgical-procedure-rates
-#| tbl-cap: !expr 'sR$`tbl-surgical-procedure-rates`$`tbl-cap`'
+#| tbl-cap: !expr 'sR$headings$surgical_procedures_by_category'
 #| tbl-cap-location: top
 
 tbl_data <- reference_data |>
@@ -176,6 +176,14 @@ if (any(!is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold, na.rm = TRUE)) 
         rows = !is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold),
       placement = "right")
 }
+
+# The reference's contributors beneath the table. The surgery table prints
+# no quartiles, so the statement carries no inclusion rule; its departments
+# and patients stand as the dataset carries them.
+contrib <- contributors_note(reference_data, "surgery_rate_table", sR)
+if (length(contrib))
+  gt_tbl <- gt_tbl |>
+    gt::tab_source_note(source_note = contrib)
 
 gt_tbl
 ```

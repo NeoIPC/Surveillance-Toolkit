@@ -298,6 +298,27 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
         placement = "right")
   }
 
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement is the joined
+  # reference's, so its rows are the benchmark's own, named as the stub
+  # prints them; its clauses follow the two rules, the exposure rows'
+  # patient-days and the Access share's days of therapy.
+  usd_slot <- benchmark_data$usage_density_rate_table
+  us_days <- as.character(usd_slot$factor) != "access_share"
+  contrib <- contributors_note(
+    benchmark_data, "usage_density_rate_table", sR,
+    measures = list(
+      list(rule = "days", units = sR$contributors$unitsPatientDays,
+           labels = as.character(tbl$`_data`$factor)[us_days],
+            counts = usd_slot$quartile_departments_ref[us_days]),
+       list(measure = sR$contributors$measureAccessShare,
+            rule = "days", units = sR$contributors$unitsDaysOfTherapy,
+            counts = usd_slot$quartile_departments_ref[!us_days])))
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
+
   tbl
 } else {
   no_data_table()

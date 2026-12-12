@@ -433,6 +433,20 @@ if (!is.null(iad_table) &&
       gt::tab_source_note(source_note = nec_note)
   }
 
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The rendered rows stand in
+  # the stored order, so the built table's labels name the rows when their
+  # counts differ.
+  contrib <- contributors_note(
+    benchmark_data, "infectious_agent_detection_rate_per_inf_type_table", sR,
+    rule = "count", units = sR$contributors$unitsDenominatorInfections,
+    scope = "share",
+    row_labels = as.character(tbl$`_data`$inf))
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
+
   tbl
 } else {
   no_data_table()

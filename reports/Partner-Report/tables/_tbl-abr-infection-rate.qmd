@@ -237,7 +237,7 @@ if (!is.null(tbl_data) &&
           if (ia_engine) sR$`tbl-abr-infection-rate`$rate_numerator_engine else
             sR$`tbl-abr-infection-rate`$`rate_numerator`,
           "}}{\\text{",
-          if (ia_engine) sR$`tbl-abr-infection-rate`$rate_denominator_engine else
+          if (ia_engine) sR$patient_days else
             sR$`tbl-abr-infection-rate`$`rate_denominator`,
           "}} \\times ",
           format_integer(if (ia_engine) 1000 else 100),
@@ -409,6 +409,19 @@ if (!is.null(tbl_data) &&
           source_note = sR$residual_above_genus_footnote)
   }
 
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The table's quartiles stand
+  # on its patient-days, its rates' denominator; the rendered rows stand in
+  # the stored order, so the built table's labels name the rows when their
+  # counts differ.
+  ia_contrib <- contributors_note(benchmark_data, ia_slot, sR, rule = "days",
+                                  units = sR$contributors$unitsPatientDays,
+                                  row_labels = as.character(tbl$`_data`$group))
+  if (length(ia_contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = ia_contrib)
+
   tbl
 } else {
   no_data_table()
@@ -427,7 +440,7 @@ if (not_comparable_here(ia_slot, not_comparable_tables)) {
 
 ```{r}
 #| output: asis
-# Show explanation when no resistant pathogens were detected
+# Show explanation when no resistant infectious agents were detected
 if (is.null(tbl_data) ||
     !("n_own" %in% rlang::names2(tbl_data)) ||
     sum(tbl_data$n_own, na.rm = TRUE) == 0) {

@@ -35,12 +35,12 @@ cat(sep = "\n", c(
   "",
   paste0(":   ", dR$own$sumOfPatientDays),
   "",
-  term_label(sR$headerList$averageSurveillancePeriod, sR),
+  term_label(sR$headerList$meanSurveillanceTime, sR),
   "",
-  paste0(":   ", if (opening_count_printable(dR$own$averageSurveillancePeriod))
+  paste0(":   ", if (opening_count_printable(dR$own$meanSurveillanceTime))
     interpolate_translation(
-      sR$headerList$averageSurveillancePeriodValue,
-      days = dR$own$averageSurveillancePeriod)
-    else dR$own$averageSurveillancePeriod)
+      sR$headerList$meanSurveillanceTimeValue,
+      days = dR$own$meanSurveillanceTime)
+    else dR$own$meanSurveillanceTime)
 ))
 ```

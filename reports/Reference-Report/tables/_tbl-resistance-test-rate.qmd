@@ -23,14 +23,16 @@ include_localised("_methods-resistance-test.Rmd")
 tbl_data <- reference_data |>
     neoipcr::get_resistance_test_rate_table()
 
+rtr_levels <- c("3gcr_routine", "car_routine", "car_if_3gcr", "cor_routine",
+                "cor_if_3gcr&car", "mrsa_routine", "vre_routine")
+
 tbl <- tbl_data |>
     dplyr::rowwise() |>
     dplyr::mutate(
       i = dplyr::if_else(.data$cond == "routine", 0, 2),
       abr = ordered(
         paste0(c(.data$abr, .data$cond), collapse = "_"),
-        levels = c("3gcr_routine", "car_routine", "car_if_3gcr", "cor_routine",
-                   "cor_if_3gcr&car", "mrsa_routine", "vre_routine")),
+        levels = rtr_levels),
       ) |>
     dplyr::ungroup() |>
     dplyr::arrange(.data$abr) |>
@@ -205,6 +207,22 @@ if (any(!is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold, na.rm = TRUE)) 
         rows = !is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold),
       placement = "right")
 }
+
+# The reference's contributors beneath the table, as the dataset carries
+# them for this slot, naming the rows as the stub prints them where they
+# differ in the departments that enter their quartiles. The table arranges
+# its rows by the printed order, so the labels are taken back to the slot's
+# own order, which is the order of the entering counts.
+rtr_slot_rank <- match(paste0(tbl_data$abr, "_", tbl_data$cond), rtr_levels)
+contrib <- contributors_note(reference_data, "resistance_test_rate_table", sR,
+                             rule = "count",
+                             units = sR$contributors$unitsApplicableDetections,
+                             scope = "row",
+                             row_labels = tbl$abr[match(seq_along(rtr_slot_rank),
+                                                        order(rtr_slot_rank))])
+if (length(contrib))
+  gt_tbl <- gt_tbl |>
+    gt::tab_source_note(source_note = contrib)
 
 gt_tbl
 ```

@@ -69,7 +69,7 @@ data_scale <- if (followup_w > 0)
 
 ```{r}
 #| label: tbl-secondary-bsi-rates
-#| tbl-cap: !expr 'sR$`tbl-secondary-bsi-rates`$`tbl-cap`'
+#| tbl-cap: !expr 'sR$headings$secondary_bsi'
 #| tbl-cap-location: top
 
 ci_pattern <- ci_pattern_inline
@@ -226,6 +226,18 @@ if (sec_followup) {
           rows = followup_sparse),
         placement = "right")
 }
+
+# The reference's contributors beneath the table, as the dataset carries
+# them for this slot, naming the rows as the stub prints them where they
+# differ in the departments that enter their quartiles.
+contrib <- contributors_note(reference_data, "secondary_bsi_rate_table", sR,
+                             rule = "count",
+                             units = sR$contributors$unitsFollowedUpInfections,
+                             scope = "row",
+                             row_labels = tbl$Infection)
+if (length(contrib))
+  gt_tbl <- gt_tbl |>
+    gt::tab_source_note(source_note = contrib)
 
 gt_tbl
 ```

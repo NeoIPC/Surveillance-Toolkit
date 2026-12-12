@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-08 13:03+0100\n"
+"POT-Creation-Date: 2026-12-09 10:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -133,6 +133,402 @@ msgstr ""
 msgid "Colistin resistance (COLR)"
 msgstr ""
 
+#. type: Hash Value: contributors clausePerRow
+#: reports/common.yaml:1
+#, no-wrap
+msgid "for each row, the departments with {inclusion_rule}: {counts}"
+msgstr ""
+
+#. type: Hash Value: contributors clauseShared
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{quartile_departments} departments, those with {inclusion_rule}"
+msgstr ""
+
+#. type: Hash Value: contributors clauseShared_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{quartile_departments} department with {inclusion_rule}"
+msgstr ""
+
+#. type: Hash Value: contributors inclusionCount
+#: reports/common.yaml:1
+#, no-wrap
+msgid "at least 5 {units}"
+msgstr ""
+
+#. type: Hash Value: contributors inclusionDays
+#: reports/common.yaml:1
+#, no-wrap
+msgid "at least 50 {units}"
+msgstr ""
+
+#. type: Hash Value: contributors joinLabelCount
+#: reports/common.yaml:1
+#, no-wrap
+msgid " "
+msgstr ""
+
+#. type: Hash Value: contributors measureAccessShare
+#: reports/common.yaml:1
+#, no-wrap
+msgid "the Access share"
+msgstr ""
+
+#. type: Hash Value: contributors measurePerRow
+#: reports/common.yaml:1
+#, no-wrap
+msgid "for {measure}, for each row, the departments with {inclusion_rule}: {counts}"
+msgstr ""
+
+#. type: Hash Value: contributors measureReceiving
+#: reports/common.yaml:1
+#, no-wrap
+msgid "the patients receiving a substance"
+msgstr ""
+
+#. type: Hash Value: contributors measureShared
+#: reports/common.yaml:1
+#, no-wrap
+msgid "for {measure}, {quartile_departments} departments, those with {inclusion_rule}"
+msgstr ""
+
+#. type: Hash Value: contributors measureShared_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "for {measure}, {quartile_departments} department with {inclusion_rule}"
+msgstr ""
+
+#. type: Hash Value: contributors pooledOnly
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments."
+msgstr ""
+
+#. type: Hash Value: contributors pooledOnly_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatients
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartiles
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesMeasures
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: {clauses}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesMeasures_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: {clauses}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesMeasures_departments_one_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: {clauses}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesMeasures_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: {clauses}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesPerRow
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: for each row, the departments with {inclusion_rule}: {counts}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesPerRowShare
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: for each share, the departments with {inclusion_rule}: {counts}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesPerRowShare_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: for each share, the departments with {inclusion_rule}: {counts}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesPerRowShare_departments_one_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: for each share, the departments with {inclusion_rule}: {counts}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesPerRowShare_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: for each share, the departments with {inclusion_rule}: {counts}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesPerRow_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: for each row, the departments with {inclusion_rule}: {counts}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesPerRow_departments_one_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: for each row, the departments with {inclusion_rule}: {counts}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesPerRow_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: for each row, the departments with {inclusion_rule}: {counts}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesRow
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: for each row, {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesRow_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: for each row, {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesRow_departments_one_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: for each row, {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesRow_departments_one_patients_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: for each row, {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesRow_departments_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: for each row, {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesRow_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: for each row, {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesRow_patients_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: for each row, {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesRow_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: for each row, {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesShare
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: for each share, {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesShare_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: for each share, {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesShare_departments_one_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: for each share, {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesShare_departments_one_patients_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: for each share, {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesShare_departments_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: for each share, {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesShare_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: for each share, {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesShare_patients_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: for each share, {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartilesShare_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: for each share, {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartiles_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartiles_departments_one_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartiles_departments_one_patients_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient. Quartiles: {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartiles_departments_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients. Quartiles: {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartiles_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: {quartile_departments} departments, those with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartiles_patients_one_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient. Quartiles: {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatientsQuartiles_quartile_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patients. Quartiles: {quartile_departments} department with {inclusion_rule}."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatients_departments_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patients."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatients_departments_one_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} department, {patients} patient."
+msgstr ""
+
+#. type: Hash Value: contributors pooledPatients_patients_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Pooled: {departments} departments, {patients} patient."
+msgstr ""
+
+#. type: Hash Value: contributors separatorClauses
+#: reports/common.yaml:1
+#, no-wrap
+msgid "; "
+msgstr ""
+
+#. type: Hash Value: contributors separatorList
+#: reports/common.yaml:1
+#, no-wrap
+msgid ", "
+msgstr ""
+
+#. type: Hash Value: contributors unitsApplicableDetections
+#: reports/common.yaml:1
+#, no-wrap
+msgid "applicable detections"
+msgstr ""
+
+#. type: Hash Value: contributors unitsConfirmedInfections
+#: reports/common.yaml:1
+#, no-wrap
+msgid "confirmed infections"
+msgstr ""
+
+#. type: Hash Value: contributors unitsDaysOfTherapy
+#: reports/common.yaml:1
+#, no-wrap
+msgid "days of therapy"
+msgstr ""
+
+#. type: Hash Value: contributors unitsDenominatorInfections
+#: reports/common.yaml:1
+#, no-wrap
+msgid "infections in its denominator"
+msgstr ""
+
+#. type: Hash Value: contributors unitsDeviceDays
+#: reports/common.yaml:1
+#, no-wrap
+msgid "days of its device"
+msgstr ""
+
+#. type: Hash Value: contributors unitsExposedPatients
+#: reports/common.yaml:1
+#, no-wrap
+msgid "exposed patients"
+msgstr ""
+
+#. type: Hash Value: contributors unitsFollowedUpInfections
+#: reports/common.yaml:1
+#, no-wrap
+msgid "followed-up infections of the type"
+msgstr ""
+
+#. type: Hash Value: contributors unitsPatientDays
+#: reports/common.yaml:1
+#, no-wrap
+msgid "patient-days in the period"
+msgstr ""
+
+#. type: Hash Value: contributors unitsPatients
+#: reports/common.yaml:1
+#, no-wrap
+msgid "patients"
+msgstr ""
+
+#. type: Hash Value: contributors unitsPatientsGivenAntibiotic
+#: reports/common.yaml:1
+#, no-wrap
+msgid "patients given an antibiotic"
+msgstr ""
+
+#. type: Hash Value: contributors unitsTestedInfectionsWithAgent
+#: reports/common.yaml:1
+#, no-wrap
+msgid "tested infections with the infectious agent"
+msgstr ""
+
 #. type: Hash Value: countryNames Estonia
 #: reports/common.yaml:1
 #, no-wrap
@@ -179,6 +575,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "United Kingdom"
+msgstr ""
+
+#. type: Hash Value: date_format
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{day} {month} {year}"
 msgstr ""
 
 #. type: Hash Value: day
@@ -295,18 +697,6 @@ msgstr ""
 msgid " and "
 msgstr ""
 
-#. type: Hash Value: headerList averageSurveillancePeriod
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Average surveillance period per patient"
-msgstr ""
-
-#. type: Hash Value: headerList averageSurveillancePeriodValue
-#: reports/common.yaml:1
-#, no-wrap
-msgid "{days} days"
-msgstr ""
-
 #. type: Hash Value: headerList birthweightFilter
 #: reports/common.yaml:1
 #, no-wrap
@@ -361,6 +751,18 @@ msgstr ""
 msgid "includes test departments"
 msgstr ""
 
+#. type: Hash Value: headerList meanSurveillanceTime
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Mean surveillance time per admission"
+msgstr ""
+
+#. type: Hash Value: headerList meanSurveillanceTimeValue
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{days} days"
+msgstr ""
+
 #. type: Hash Value: headerList numberOfAdmissions
 #: reports/common.yaml:1
 #, no-wrap
@@ -377,6 +779,30 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Number of patient records"
+msgstr ""
+
+#. type: Hash Value: headerList patientDaysPerDepartmentQuartiles
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Patient-days per department"
+msgstr ""
+
+#. type: Hash Value: headerList patientRecordsPerDepartmentQuartiles
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Patient records per department"
+msgstr ""
+
+#. type: Hash Value: headerList quartilesValue
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Q₁ {q1}, Q₂ {q2}, Q₃ {q3}"
+msgstr ""
+
+#. type: Hash Value: headerList reportingPeriod
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Reporting period"
 msgstr ""
 
 #. type: Hash Value: headerList specialAnalysisHint
@@ -454,7 +880,7 @@ msgstr ""
 #. type: Hash Value: headings organism_resistance
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Organism-Specific Resistance Rates"
+msgid "Resistance Rates by Infectious Agent"
 msgstr ""
 
 #. type: Hash Value: headings patient_population
@@ -466,7 +892,7 @@ msgstr ""
 #. type: Hash Value: headings resistant_pathogens
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Resistant Pathogens"
+msgid "Resistant Infectious Agents"
 msgstr ""
 
 #. type: Hash Value: headings risk_and_protective_factors
@@ -667,6 +1093,78 @@ msgstr ""
 msgid "Surgical procedure rates are calculated per 100 patients, not per 1,000 patient-days. One patient may contribute multiple procedures."
 msgstr ""
 
+#. type: Hash Value: months april
+#: reports/common.yaml:1
+#, no-wrap
+msgid "April"
+msgstr ""
+
+#. type: Hash Value: months august
+#: reports/common.yaml:1
+#, no-wrap
+msgid "August"
+msgstr ""
+
+#. type: Hash Value: months december
+#: reports/common.yaml:1
+#, no-wrap
+msgid "December"
+msgstr ""
+
+#. type: Hash Value: months february
+#: reports/common.yaml:1
+#, no-wrap
+msgid "February"
+msgstr ""
+
+#. type: Hash Value: months january
+#: reports/common.yaml:1
+#, no-wrap
+msgid "January"
+msgstr ""
+
+#. type: Hash Value: months july
+#: reports/common.yaml:1
+#, no-wrap
+msgid "July"
+msgstr ""
+
+#. type: Hash Value: months june
+#: reports/common.yaml:1
+#, no-wrap
+msgid "June"
+msgstr ""
+
+#. type: Hash Value: months march
+#: reports/common.yaml:1
+#, no-wrap
+msgid "March"
+msgstr ""
+
+#. type: Hash Value: months may
+#: reports/common.yaml:1
+#, no-wrap
+msgid "May"
+msgstr ""
+
+#. type: Hash Value: months november
+#: reports/common.yaml:1
+#, no-wrap
+msgid "November"
+msgstr ""
+
+#. type: Hash Value: months october
+#: reports/common.yaml:1
+#, no-wrap
+msgid "October"
+msgstr ""
+
+#. type: Hash Value: months september
+#: reports/common.yaml:1
+#, no-wrap
+msgid "September"
+msgstr ""
+
 #. type: Hash Value: mrsa_label
 #: reports/common.yaml:1
 #, no-wrap
@@ -742,7 +1240,7 @@ msgstr ""
 #. type: Hash Value: patient_days
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Patient days"
+msgid "Patient-days"
 msgstr ""
 
 #. type: Hash Value: percent_value
@@ -856,7 +1354,7 @@ msgstr ""
 #. type: Hash Value: tbl-abr-infection-rate n_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{column}: The aggregated number of antibiotic resistant pathogens in all infections."
+msgid "{column}: The aggregated number of antibiotic-resistant infectious agents in all infections."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate n_footnote_engine
@@ -868,13 +1366,13 @@ msgstr ""
 #. type: Hash Value: tbl-abr-infection-rate no_data
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No resistant pathogen infection data available for these report settings."
+msgid "No infection data on resistant infectious agents available for these report settings."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate pooled_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{column}: The resistant pathogen infection rate calculated across all infants from all departments."
+msgid "{column}: The infection rate with resistant infectious agents calculated across all infants from all departments."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate pooled_footnote_engine
@@ -886,25 +1384,13 @@ msgstr ""
 #. type: Hash Value: tbl-abr-infection-rate rate_denominator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Number of infections where a pathogen was detected"
-msgstr ""
-
-#. type: Hash Value: tbl-abr-infection-rate rate_denominator_engine
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Patient-days"
+msgid "Number of infections with a detected infectious agent"
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate rate_footnote_engine
 #: reports/common.yaml:1
 #, no-wrap
 msgid "{column}: The infections per 1000 patient-days with at least one infectious agent recorded resistant in this category."
-msgstr ""
-
-#. type: Hash Value: tbl-abr-infection-rate rate_name
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Resistant pathogen infection rate"
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate rate_name_engine
@@ -916,7 +1402,7 @@ msgstr ""
 #. type: Hash Value: tbl-abr-infection-rate rate_numerator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Number of antibiotic resistant pathogens in infections"
+msgid "Number of antibiotic-resistant infectious agents in infections"
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate rate_numerator_engine
@@ -928,19 +1414,19 @@ msgstr ""
 #. type: Hash Value: tbl-abr-infection-rate resistance_overlap_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Resistance categories are not mutually exclusive. An organism may meet the criteria for more than one category and will appear under each applicable one."
+msgid "Resistance categories are not mutually exclusive. An infectious agent may meet the criteria for more than one category and will appear under each applicable one."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Nosocomial infections with resistant pathogens"
+msgid "Nosocomial Infections With Resistant Infectious Agents"
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate total_dedup_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "The Total row counts infections in which at least one resistant pathogen of this resistance category was detected. Because a single infection may involve resistant organisms from more than one organism group, the organism-level subtotals may sum to more than the Total."
+msgid "The Total row counts infections in which at least one resistant infectious agent of this resistance category was detected. Because a single infection may involve resistant infectious agents from more than one infectious-agent group, the infectious-agent-level subtotals may sum to more than the Total."
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate n_footnote
@@ -970,13 +1456,13 @@ msgstr ""
 #. type: Hash Value: tbl-agent-per-infection-rate rate_denominator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of infections where an infectious agent was detected"
+msgid "Number of infections where an infectious agent was detected"
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate rate_denominator_engine
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of microbiologically confirmed infections with an infectious agent other than Unidentifiable, Not listed, or a code the released list lacks (the Total: no of microbiologically confirmed infections)"
+msgid "Number of microbiologically confirmed infections with an infectious agent other than Unidentifiable, Not listed, or a code the released list lacks (the Total: number of microbiologically confirmed infections)"
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate rate_name
@@ -988,25 +1474,25 @@ msgstr ""
 #. type: Hash Value: tbl-agent-per-infection-rate rate_numerator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of infectious agents that were detected in infections"
+msgid "Number of infectious agents that were detected in infections"
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate rate_numerator_engine
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of microbiologically confirmed infections with an infectious agent at or beneath the row (the Total: no of infectious agents)"
+msgid "Number of microbiologically confirmed infections with an infectious agent at or beneath the row (the Total: number of infectious agents)"
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Infectious agents detected in nosocomial infections"
+msgid "Infectious Agents Detected in Nosocomial Infections"
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate tbl_cap_engine
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Infectious agents detected in microbiologically confirmed nosocomial infections"
+msgid "Infectious Agents Detected in Microbiologically Confirmed Nosocomial Infections"
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate total_only_footnote
@@ -1090,13 +1576,13 @@ msgstr ""
 #. type: Hash Value: tbl-device-associated-incidence-density-rates grp_vc
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Vascular catheter associated sepsis / bloodstream infection"
+msgid "Vascular catheter-associated sepsis / bloodstream infection"
 msgstr ""
 
 #. type: Hash Value: tbl-device-associated-incidence-density-rates grp_vs
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Ventilatory support associated pneumonia"
+msgid "Ventilatory support-associated pneumonia"
 msgstr ""
 
 #. type: Hash Value: tbl-device-associated-incidence-density-rates inv
@@ -1150,7 +1636,7 @@ msgstr ""
 #. type: Hash Value: tbl-device-associated-incidence-density-rates tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Incidence Density Rates of device-associated infections"
+msgid "Incidence Density Rates of Device-Associated Infections"
 msgstr ""
 
 #. type: Hash Value: tbl-device-associated-incidence-density-rates vs
@@ -1207,7 +1693,7 @@ msgstr ""
 msgid "{column}: The aggregated number of infections in all infants."
 msgstr ""
 
-#. type: Hash Value: tbl-incidence-density-rates n_inf
+#. type: Hash Value: tbl-infectious-agent-detection-rate rate_denominator
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Number of infections"
@@ -1252,7 +1738,7 @@ msgstr ""
 #. type: Hash Value: tbl-incidence-density-rates tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Incidence Density Rates of nosocomial infections"
+msgid "Incidence Density Rates of Nosocomial Infections"
 msgstr ""
 
 #. type: Hash Value: tbl-infectious-agent-detection-rate bsi_share_footnote
@@ -1315,16 +1801,10 @@ msgstr ""
 msgid "Fewer than {threshold} tested infections; interpret the share with caution."
 msgstr ""
 
-#. type: Hash Value: tbl-infectious-agent-detection-rate rate_denominator
-#: reports/common.yaml:1
-#, no-wrap
-msgid "No of infections"
-msgstr ""
-
 #. type: Hash Value: tbl-infectious-agent-detection-rate rate_denominator_engine
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of tested infections"
+msgid "Number of tested infections"
 msgstr ""
 
 #. type: Hash Value: tbl-infectious-agent-detection-rate rate_name
@@ -1342,19 +1822,19 @@ msgstr ""
 #. type: Hash Value: tbl-infectious-agent-detection-rate rate_numerator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of infections with agent"
+msgid "Number of infections with agent"
 msgstr ""
 
 #. type: Hash Value: tbl-infectious-agent-detection-rate rate_numerator_engine
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of tested infections with agent"
+msgid "Number of tested infections with agent"
 msgstr ""
 
 #. type: Hash Value: tbl-infectious-agent-detection-rate tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Infections in which an infectious agent has been identified, including secondary BSI following the infection."
+msgid "Infections in Which an Infectious Agent Has Been Identified, Including Secondary BSI Following the Infection"
 msgstr ""
 
 #. type: Hash Value: tbl-infectious-agent-detection-rate tbl_cap_engine
@@ -1426,7 +1906,7 @@ msgstr ""
 #. type: Hash Value: tbl-organism-resistance-rate rate_name
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Organism-specific resistance rate"
+msgid "Resistance rate by infectious agent"
 msgstr ""
 
 #. type: Hash Value: tbl-organism-resistance-rate rate_name_engine
@@ -1445,12 +1925,6 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Infections with at least one infectious agent at or beneath the row recorded resistant in the category"
-msgstr ""
-
-#. type: Hash Value: tbl-organism-resistance-rate tbl-cap
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Organism-specific resistance rates"
 msgstr ""
 
 #. type: Hash Value: tbl-organism-resistance-rate tested_pooled_footnote
@@ -1493,6 +1967,18 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Mean days per exposed patient"
+msgstr ""
+
+#. type: Hash Value: tbl-patients-exposed measure_exposed
+#: reports/common.yaml:1
+#, no-wrap
+msgid "the patients exposed"
+msgstr ""
+
+#. type: Hash Value: tbl-patients-exposed measure_mean_days
+#: reports/common.yaml:1
+#, no-wrap
+msgid "the mean days per exposed patient"
 msgstr ""
 
 #. type: Hash Value: tbl-patients-exposed no_data
@@ -1648,7 +2134,7 @@ msgstr ""
 #. type: Hash Value: tbl-reconciliation-summary tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Records the NeoIPC coordinating centre reconciled"
+msgid "Records the NeoIPC Coordinating Centre Reconciled"
 msgstr ""
 
 #. type: Hash Value: tbl-reconciliation-summary unknown_label
@@ -1672,7 +2158,7 @@ msgstr ""
 #. type: Hash Value: tbl-resistance-test-rate n_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{column}: The aggregated number of antibiotic resistant pathogens that have a documented test for antibiotic resistance."
+msgid "{column}: The aggregated number of antibiotic-resistant infectious agents that have a documented test for antibiotic resistance."
 msgstr ""
 
 #. type: Hash Value: tbl-resistance-test-rate no_data
@@ -1690,7 +2176,7 @@ msgstr ""
 #. type: Hash Value: tbl-resistance-test-rate rate_denominator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Number of pathogens eligible for antibiotic resistance test recording"
+msgid "Number of infectious agents eligible for antibiotic resistance test recording"
 msgstr ""
 
 #. type: Hash Value: tbl-resistance-test-rate rate_name
@@ -1702,13 +2188,13 @@ msgstr ""
 #. type: Hash Value: tbl-resistance-test-rate rate_numerator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Number of pathogens with recorded test for antibiotic resistance"
+msgid "Number of infectious agents with recorded test for antibiotic resistance"
 msgstr ""
 
 #. type: Hash Value: tbl-resistance-test-rate tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Antibiotic resistance diagnostics"
+msgid "Antibiotic Resistance Diagnostics"
 msgstr ""
 
 #. type: Hash Value: tbl-risk-density-rates any
@@ -1762,7 +2248,7 @@ msgstr ""
 #. type: Hash Value: tbl-risk-density-rates tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Factors influencing the infants' risk of developing an infection or acquiring antibiotic-resistant pathogens."
+msgid "Factors Influencing the Infants' Risk of Developing an Infection or Acquiring Antibiotic-Resistant Infectious Agents"
 msgstr ""
 
 #. type: Hash Value: tbl-risk-density-rates vascular_catheter
@@ -1817,12 +2303,6 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Number of infections with secondary BSI"
-msgstr ""
-
-#. type: Hash Value: tbl-secondary-bsi-rates tbl-cap
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Secondary bloodstream infections"
 msgstr ""
 
 #. type: Hash Value: tbl-surgical-procedure-rates abdominal_surgery
@@ -1894,7 +2374,7 @@ msgstr ""
 #. type: Hash Value: tbl-surgical-procedure-rates rate_denominator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of Patients"
+msgid "Number of patients"
 msgstr ""
 
 #. type: Hash Value: tbl-surgical-procedure-rates rate_name
@@ -1906,13 +2386,7 @@ msgstr ""
 #. type: Hash Value: tbl-surgical-procedure-rates rate_numerator
 #: reports/common.yaml:1
 #, no-wrap
-msgid "No of procedures"
-msgstr ""
-
-#. type: Hash Value: tbl-surgical-procedure-rates tbl-cap
-#: reports/common.yaml:1
-#, no-wrap
-msgid "Surgical procedures by category"
+msgid "Number of procedures"
 msgstr ""
 
 #. type: Hash Value: tbl-surgical-procedure-rates to_be_categorized
@@ -2044,7 +2518,7 @@ msgstr ""
 #. type: Hash Value: tbl-validation-summary tbl-cap
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Records flagged by the validation rules"
+msgid "Records Flagged by the Validation Rules"
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary total_label
@@ -2104,7 +2578,7 @@ msgstr ""
 #. type: Hash Value: week_abbreviation
 #: reports/common.yaml:1
 #, no-wrap
-msgid "w"
+msgid "wk"
 msgstr ""
 
 #. type: Hash Value: worldBankClassNames high_income
@@ -2416,7 +2890,7 @@ msgstr ""
 #. type: Hash Value: outlier antibiotic_rate_interpretation_all_above
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "All AWaRe components are above the reference range, suggesting broad prescribing intensity rather than a single-category signal. This may be considered together with resistance and pathogen detection results."
+msgid "All AWaRe components are above the reference range, suggesting broad prescribing intensity rather than a single-category signal. This may be considered together with resistance and infectious-agent detection results."
 msgstr ""
 
 #. type: Hash Value: outlier antibiotic_rate_interpretation_all_below
@@ -2440,13 +2914,13 @@ msgstr ""
 #. type: Hash Value: outlier antibiotic_rate_interpretation_reserve_isolated_high
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "AWaRe Reserve-group exposure is elevated while other components are not, suggesting selective use of last-resort agents. This pattern is typically associated with documented resistant pathogens rather than empirical prescribing."
+msgid "AWaRe Reserve-group exposure is elevated while other components are not, suggesting selective use of last-resort agents. This pattern is typically associated with documented resistant infectious agents rather than empirical prescribing."
 msgstr ""
 
 #. type: Hash Value: outlier antibiotic_rate_interpretation_review_resistance
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "This may be considered together with resistance and pathogen detection results, as Watch- and Reserve-group use may be expected to increase where resistant or multidrug-resistant pathogens are common."
+msgid "This may be considered together with resistance and infectious-agent detection results, as Watch- and Reserve-group use may be expected to increase where resistant or multidrug-resistant infectious agents are common."
 msgstr ""
 
 #. type: Hash Value: outlier antibiotic_rate_interpretation_watch_high
@@ -2776,13 +3250,13 @@ msgstr ""
 #. type: Hash Value: outlier pairing_bsi action_low
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "Pathogen detection rates{ref_detection_table} may help confirm this reflects effective prevention rather than differences in diagnostic practices."
+msgid "Infectious-agent detection rates{ref_detection_table} may help confirm this reflects effective prevention rather than differences in diagnostic practices."
 msgstr ""
 
 #. type: Hash Value: outlier pairing_bsi action_low_narrowed
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "This pattern may reflect low non-device-associated BSI. Pathogen detection rates{ref_detection_table} may help confirm adequate diagnostic workup."
+msgid "This pattern may reflect low non-device-associated BSI. Infectious-agent detection rates{ref_detection_table} may help confirm adequate diagnostic workup."
 msgstr ""
 
 #. type: Hash Value: outlier pairing_bsi metric_label
@@ -2812,7 +3286,7 @@ msgstr ""
 #. type: Hash Value: outlier pairing_dev_ass_cvc action_low
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "Pathogen detection rates{ref_detection_table} may help confirm this reflects effective central line care rather than differences in diagnostic practices."
+msgid "Infectious-agent detection rates{ref_detection_table} may help confirm this reflects effective central line care rather than differences in diagnostic practices."
 msgstr ""
 
 #. type: Hash Value: outlier pairing_dev_ass_cvc action_low_narrowed
@@ -2848,7 +3322,7 @@ msgstr ""
 #. type: Hash Value: outlier pairing_dev_ass_inv action_low
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "Pathogen detection for pneumonia{ref_detection_table} may help confirm this reflects effective invasive ventilation care rather than differences in diagnostic practices."
+msgid "Infectious-agent detection for pneumonia{ref_detection_table} may help confirm this reflects effective invasive ventilation care rather than differences in diagnostic practices."
 msgstr ""
 
 #. type: Hash Value: outlier pairing_dev_ass_inv action_low_narrowed
@@ -2956,7 +3430,7 @@ msgstr ""
 #. type: Hash Value: outlier pairing_dev_ass_vs action_low
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "Pathogen detection rates{ref_detection_table} may help confirm this reflects effective ventilatory care rather than differences in diagnostic practices."
+msgid "Infectious-agent detection rates{ref_detection_table} may help confirm this reflects effective ventilatory care rather than differences in diagnostic practices."
 msgstr ""
 
 #. type: Hash Value: outlier pairing_dev_ass_vs action_low_narrowed
@@ -2992,13 +3466,13 @@ msgstr ""
 #. type: Hash Value: outlier pairing_hap action_elevated_narrowed
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The elevation may be concentrated in non-ventilator-associated pneumonia. Pneumonia diagnostic criteria and pathogen detection{ref_detection_table} may warrant review."
+msgid "The elevation may be concentrated in non-ventilator-associated pneumonia. Pneumonia diagnostic criteria and infectious-agent detection{ref_detection_table} may warrant review."
 msgstr ""
 
 #. type: Hash Value: outlier pairing_hap action_low
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "Pathogen detection for pneumonia{ref_detection_table} may help confirm this reflects effective respiratory care rather than differences in diagnostic practices."
+msgid "Infectious-agent detection for pneumonia{ref_detection_table} may help confirm this reflects effective respiratory care rather than differences in diagnostic practices."
 msgstr ""
 
 #. type: Hash Value: outlier pairing_hap action_low_narrowed
@@ -3274,13 +3748,13 @@ msgstr ""
 #. type: Hash Value: tbl-abr-infection-rate ast_table_note
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "{reference} reports how completely susceptibility testing was performed; the detected resistant pathogens and the completeness of testing are both needed to interpret resistance burden."
+msgid "{reference} reports how completely susceptibility testing was performed; the detected resistant infectious agents and the completeness of testing are both needed to interpret resistance burden."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate n_footnote
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "{column}: The aggregated number of infections with resistant pathogens in your department's infants."
+msgid "{column}: The aggregated number of infections with resistant infectious agents in your department's infants."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate n_footnote_engine
@@ -3292,19 +3766,19 @@ msgstr ""
 #. type: Hash Value: tbl-abr-infection-rate no_resistant_pathogens_note
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "No resistant pathogens were detected in your department's infections during this period.\n"
+msgid "No resistant infectious agents were detected in your department's infections during this period.\n"
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate no_resistant_pathogens_note_ast_ref
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "If antimicrobial susceptibility testing rates in @tbl-resistance-test-rate are low, under-detection of resistant organisms cannot be excluded.\n"
+msgid "If antimicrobial susceptibility testing rates in @tbl-resistance-test-rate are low, under-detection of resistant infectious agents cannot be excluded.\n"
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate rate_footnote
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "{column}: The Antibiotic-Resistant Infection Rate for your department (percentage of infections with resistant pathogens)."
+msgid "{column}: The Antibiotic-Resistant Infection Rate for your department (percentage of infections with resistant infectious agents)."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate rate_footnote_engine
@@ -3376,7 +3850,7 @@ msgstr ""
 #. type: Hash Value: tbl-infectious-agent-detection-rate intro
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The pattern of pathogen detection across different infection types provides valuable insights into your department's microbial ecology. @tbl-infectious-agent-detection-rate shows how frequently specific infectious agents are identified in various types of healthcare-associated infections. Understanding these detection patterns helps in developing targeted surveillance strategies, appropriate empirical therapy guidelines, and infection prevention protocols tailored to your department's specific pathogen profile."
+msgid "The pattern of infectious-agent detection across different infection types provides valuable insights into your department's microbial ecology. @tbl-infectious-agent-detection-rate shows how frequently specific infectious agents are identified in various types of healthcare-associated infections. Understanding these detection patterns helps in developing targeted surveillance strategies, appropriate empirical therapy guidelines, and infection prevention protocols tailored to your department's specific infectious-agent profile."
 msgstr ""
 
 #. type: Hash Value: tbl-infectious-agent-detection-rate intro_engine
@@ -3412,7 +3886,7 @@ msgstr ""
 #. type: Hash Value: tbl-organism-resistance-rate abr_table_contrast
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "While {reference} reports the rate of infections involving resistant pathogens, this table uses organism-level detections as the denominator."
+msgid "While {reference} reports the rate of infections involving resistant infectious agents, this table uses the detections of each infectious agent as the denominator."
 msgstr ""
 
 #. type: Hash Value: tbl-organism-resistance-rate abr_table_contrast_engine
@@ -3436,13 +3910,13 @@ msgstr ""
 #. type: Hash Value: tbl-organism-resistance-rate intro
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "@tbl-organism-resistance-rate presents organism-specific resistance rates, showing, for each detected pathogen species, the proportion of detections that fall into a given resistance category."
+msgid "@tbl-organism-resistance-rate presents resistance rates by infectious agent, showing, for each detected infectious agent, the proportion of detections that fall into a given resistance category."
 msgstr ""
 
 #. type: Hash Value: tbl-organism-resistance-rate intro_engine
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "@tbl-organism-resistance-rate presents infectious-agent-specific resistance rates, showing, for each infectious agent, the percentage of the infections with a result for it in which it was recorded resistant in a given resistance category."
+msgid "@tbl-organism-resistance-rate presents resistance rates by infectious agent, showing, for each infectious agent, the percentage of the infections with a result for it in which it was recorded resistant in a given resistance category."
 msgstr ""
 
 #. type: Hash Value: tbl-organism-resistance-rate n_footnote
@@ -3472,19 +3946,19 @@ msgstr ""
 #. type: Hash Value: tbl-resistance-test-rate abr_table_note
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "{reference} reports the detected resistant pathogens themselves."
+msgid "{reference} reports the detected resistant infectious agents themselves."
 msgstr ""
 
 #. type: Hash Value: tbl-resistance-test-rate n_footnote
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "{column}: The number of pathogens in your department's infants for which the relevant resistance test result was recorded (tested positive or negative)."
+msgid "{column}: The number of infectious agents in your department's infants for which the relevant resistance test result was recorded (tested positive or negative)."
 msgstr ""
 
 #. type: Hash Value: tbl-resistance-test-rate rate_footnote
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "{column}: The proportion of pathogens eligible for this resistance test for which a result was recorded. Eligibility is determined by the infectious agent: only pathogens where the resistance mechanism is clinically relevant are included in the denominator."
+msgid "{column}: The proportion of infectious agents eligible for this resistance test for which a result was recorded. Eligibility is determined by the infectious agent: only agents where the resistance mechanism is clinically relevant are included in the denominator."
 msgstr ""
 
 #. type: Hash Value: tbl-risk-density-rates n_footnote
@@ -3649,7 +4123,7 @@ msgstr ""
 #. type: Plain text
 #: reports/Partner-Report/content/_tbl-intro-abr-infection.Rmd:1
 #, markdown-text, no-wrap
-msgid "Antimicrobial resistance poses a critical threat to vulnerable neonatal patients. @tbl-abr-infection-rate displays infection rates caused by resistant pathogens such as MRSA, VRE, and third-generation cephalosporin-resistant organisms. This section reports *detected* resistant pathogens in infections.`r ast_table_note` Monitoring these rates is crucial for assessing the burden of drug-resistant infections in your department and evaluating the effectiveness of antimicrobial stewardship programs. Elevated rates may signal the need for enhanced infection control measures, antibiotic prescribing review, or environmental screening protocols.\n"
+msgid "Antimicrobial resistance poses a critical threat to vulnerable neonatal patients. @tbl-abr-infection-rate displays infection rates caused by resistant infectious agents such as MRSA, VRE, and third-generation cephalosporin-resistant agents. This section reports *detected* resistant infectious agents in infections.`r ast_table_note` Monitoring these rates is crucial for assessing the burden of drug-resistant infections in your department and evaluating the effectiveness of antimicrobial stewardship programs. Elevated rates may signal the need for enhanced infection control measures, antibiotic prescribing review, or environmental screening protocols.\n"
 msgstr ""
 
 #. type: Plain text
@@ -4195,13 +4669,13 @@ msgstr ""
 #. type: Hash Value: rates_denominators
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "Infectious agent detection rates and resistant pathogen infection rates are expressed per infections in which a pathogen was detected."
+msgid "Infectious agent detection rates are expressed per infections, and infection rates with resistant infectious agents per infections in which an infectious agent was detected."
 msgstr ""
 
 #. type: Hash Value: rates_denominators_engine
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The infectious-agent figures give, for each infection type, the positive share: the share of the tested infections whose test recorded at least one infectious agent; resistant pathogen infection rates are expressed per 1000 patient-days."
+msgid "The infectious-agent figures give, for each infection type, the positive share: the share of the tested infections whose test recorded at least one infectious agent; infection rates with resistant infectious agents are expressed per 1000 patient-days."
 msgstr ""
 
 #. type: Hash Value: tbl-antibiotic-utilization n_footnote
@@ -4225,13 +4699,13 @@ msgstr ""
 #. type: Plain text
 #: reports/Reference-Report/content/_introduction.Rmd:4
 #, markdown-text, no-wrap
-msgid "The following numbers provide an overview of the current data set. A patient record represents an individual patient; patient admissions count separately each admission episode during the surveillance period, so a patient who was readmitted will have more than one admission. Patient days are the cumulative days of surveillance across all patients.\n"
+msgid "The following numbers provide an overview of the current dataset. A patient record represents an individual patient; patient admissions count separately each admission episode during the surveillance period, so a patient who was readmitted will have more than one admission. Patient-days are the cumulative days of surveillance across all patients.\n"
 msgstr ""
 
 #. type: Plain text
 #: reports/Reference-Report/content/_introduction.Rmd:5
 #, markdown-text, no-wrap
-msgid "Rates in this report use different denominators depending on the metric. Incidence density rates and risk and protective factor rates are expressed per patient days. `r if (detection_rate_engine && abr_rate_engine) sR$rates_denominators_engine else sR$rates_denominators` Surgical procedure rates are expressed per patients. Each table's formula footnote specifies the exact denominator used.\n"
+msgid "Rates in this report use different denominators depending on the metric. Incidence density rates and risk and protective factor rates are expressed per patient-days. `r if (detection_rate_engine && abr_rate_engine) sR$rates_denominators_engine else sR$rates_denominators` Surgical procedure rates are expressed per patient. Each table's formula footnote specifies the exact denominator used.\n"
 msgstr ""
 
 #. type: Plain text
@@ -4257,13 +4731,13 @@ msgstr ""
 #. type: Plain text
 #: reports/Reference-Report/content/_patient_population.Rmd:1
 #, markdown-text, no-wrap
-msgid "As the process, although supported by various tools, relies on the collection, interpretation and monitoring of information by qualified professionals, NeoIPC surveillance is currently being targeted at the most common nosocomial infections in high-risk neonates, in order to make it sustainable in a continuous manner in as many settings as possible. This means that patients with a birth weight below 1500 g and/or a gestational age below 32 weeks at the time of birth are included into the surveillance database if they are admitted to a participating neonatology department within the first 120 days of life. In combination with the filter settings specified above, this results in the composition of the patient population shown in @fig-bw and @fig-ga.\n"
+msgid "As the process, although supported by various tools, relies on the collection, interpretation and monitoring of information by qualified professionals, the NeoIPC Surveillance is currently being targeted at the most common nosocomial infections in high-risk neonates, in order to make it sustainable in a continuous manner in as many settings as possible. This means that patients with a birth weight below 1500 g or a gestational age below 32 weeks at the time of birth are included in the surveillance database if they are admitted to a participating neonatology department within the first 120 days of life. In combination with the filter settings specified above, this results in the composition of the patient population shown in @fig-bw and @fig-ga.\n"
 msgstr ""
 
 #. type: Plain text
 #: reports/Reference-Report/content/_nosocomial_infections.Rmd:1
 #, markdown-text, no-wrap
-msgid "Nosocomial infections are the primary end point of the NeoIPC Surveillance. Overall, `r nosocomial_severe_infections_clause``r nosocomial_patients_clause`.\n"
+msgid "Nosocomial infections are the focus of the NeoIPC Surveillance. Overall, `r nosocomial_severe_infections_clause``r nosocomial_patients_clause`.\n"
 msgstr ""
 
 #. type: Plain text
@@ -4287,7 +4761,7 @@ msgstr ""
 #. type: Plain text
 #: reports/Reference-Report/content/_risk_and_protective_factors.Rmd:1
 #, markdown-text, no-wrap
-msgid "Next to the inherent risk factors gestational age and birth weight there are also a number of expositional factors that influence the risk of an infant to acquire a multi-drug-resistant pathogen or to develop an infection. @tbl-risk-density-rates shows the presence of these factors in the NeoIPC Surveillance population.\n"
+msgid "Besides the inherent risk factors gestational age and birth weight there are also several exposure factors that influence the risk of an infant to acquire a multidrug-resistant infectious agent or to develop an infection. @tbl-risk-density-rates shows the presence of these factors in the NeoIPC Surveillance population.\n"
 msgstr ""
 
 #. type: Plain text
@@ -5985,7 +6459,7 @@ msgstr ""
 #. type: Bullet: '1. '
 #: reports/Validation-Report/en/_problem_detail_0010.Rmd:12
 #, markdown-text, no-wrap
-msgid "an error in our automatic calculation prior to `r format(lubridate::date(\"2024-08-21\"), format = \"%x\")` has caused the patient days value to be one day too low.\n"
+msgid "an error in our automatic calculation prior to `r format_date_named(lubridate::date(\"2024-08-21\"), sR)` has caused the patient days value to be one day too low.\n"
 msgstr ""
 
 #. type: Bullet: '2. '

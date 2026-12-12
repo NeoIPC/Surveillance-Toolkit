@@ -87,7 +87,7 @@ test_that("the Partner testing table prints the Tested share beside its
   # the positive share over the tested infections, not the pre-engine rate
   # over all infections of the type.
   expect_match(joined, "\\text{Positive share}", fixed = TRUE)
-  expect_match(joined, "\\text{No of tested infections}", fixed = TRUE)
+  expect_match(joined, "\\text{Number of tested infections}", fixed = TRUE)
 
   # The Tested footnote defines both shares without naming a header: no
   # column on the page is called "Positive", and the positive one is said
@@ -164,7 +164,7 @@ test_that("the Reference testing table prints both shares' measures and
 
   # The spanner's rate formula is the engine's measure too.
   expect_match(notes, "\\text{Positive share}", fixed = TRUE)
-  expect_match(notes, "\\text{No of tested infections}", fixed = TRUE)
+  expect_match(notes, "\\text{Number of tested infections}", fixed = TRUE)
 
   # The NEC note's pointer to the secondary-BSI table stands only where the
   # parameter includes that table, and the default keeps it out here too.
@@ -229,7 +229,7 @@ test_that("a testing table from before the engine keeps its rows and prints
   # the type's infections, under its old name.
   expect_match(
     notes,
-    "Infectious Agent Detection Rate} = \\frac{\\text{No of infections with agent}}{\\text{No of infections}}",
+    "Infectious Agent Detection Rate} = \\frac{\\text{Number of infections with agent}}{\\text{Number of infections}}",
     fixed = TRUE)
 
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
@@ -361,7 +361,7 @@ test_that("a Reference testing table from before the engine prints no
   expect_equal(names(spanner_members(gt_tbl)),
                "Infectious Agent Detection Rate")
   notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(notes, "\\text{No of infections}}", fixed = TRUE)
+  expect_match(notes, "\\text{Number of infections}}", fixed = TRUE)
   expect_match(notes, "aggregated number of infections where at least one",
                fixed = TRUE)
   expect_match(notes, "Infectious Agent Detection Rate calculated across all infants",

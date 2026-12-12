@@ -14,8 +14,8 @@
     - The YAML handlers every string resource is read with (string_resource_handlers() in
       reports/common/helpers.R). A translated label such as Yes reaches the catalogue unquoted, and
       YAML 1.1 would read it as a logical. Beside them, the label template that leaves the punctuation
-      after a header label to the translation, and the translated unit of the average surveillance
-      period.
+      after a header label to the translation, and the translated unit of the mean surveillance time
+      per admission.
     - The income-class labels the Partner and Reference Reports look up for a class code, whose keys
       name the class rather than repeat the code.
     - The Validation Report's formatter (_problem_text.qmd with the tables of _mapping.qmd): the
@@ -151,9 +151,9 @@ cat(term_label(sR$headerList$created, sR), identical(french, "Le :"), term_labe
         Invoke-ValidationReportSnippet $body | Should -BeExactly 'Created:|TRUE|A\*B:'
     }
 
-    It 'gives the average surveillance period in the words of the translation' {
+    It 'gives the mean surveillance time in the words of the translation' {
         $body = @'
-cat(as.character(interpolate_translation(sR$headerList$averageSurveillancePeriodValue, days = "12.3")))
+cat(as.character(interpolate_translation(sR$headerList$meanSurveillanceTimeValue, days = "12.3")))
 '@
         Invoke-ValidationReportSnippet $body | Should -BeExactly '12.3 days'
     }

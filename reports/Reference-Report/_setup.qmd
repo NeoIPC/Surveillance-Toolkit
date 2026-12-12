@@ -304,11 +304,42 @@ if (reference_data$n_departments < 5L) {
 # table whose rows the section's own table needs guards its use there, in
 # `_tbl-agent-per-infection-rate.qmd`.
 ia_agent_table <- reference_data$infectious_agent_detection_rate_per_agent_table
+# The engine computes the departments' quartiles for every reference
+# dataset, whatever its division: a class or range edition prints no
+# quartile line, so the edition decides and the dataset's stored
+# quartiles stand unused. The edition is the dataset's own, read from the
+# birth-weight and gestation bounds it was built with in its stored
+# dataset options, so it answers the data, not the render invocation: a
+# stored reference dataset prints no quartiles however it is passed in,
+# whether the caller's bounds stand beside it or not. The bounds sit in a
+# list so each keeps its own length, and a bound counts only as a single
+# non-empty value: a multi-element or empty bound answers unset, as the
+# period guards elsewhere read it.
+overview_range_edition <- any(vapply(
+  list(reference_data$metadata$dataset_options$birth_weight_from,
+       reference_data$metadata$dataset_options$birth_weight_to,
+       reference_data$metadata$dataset_options$gestational_age_from,
+       reference_data$metadata$dataset_options$gestational_age_to),
+  function(bound) length(bound) == 1L && !is.na(bound) &&
+    nzchar(as.character(bound)), logical(1L)))
 ref_counts <- list(
   n_departments = reference_data$n_departments,
   n_patients = reference_data$n_patients$total,
   n_enrollments = reference_data$n_enrollments$total,
   n_patient_days = reference_data$n_patient_days$total,
+  # The departments' quartiles of patient records and of patient-days,
+  # handed to the introduction list only where the display rule prints
+  # them: in an overall edition, from 5 departments, and where the
+  # dataset stores them — a stored dataset predating the engine's
+  # quartiles does not.
+  # NEOIPC-PERMANENT(dataset-format): see the overview-quartiles marker in
+  # common/helpers.R; never drop the NULL read.
+  n_patients_quartiles = overview_quartiles(
+    reference_data$n_patients, reference_data$n_departments,
+    overview_range_edition),
+  n_patient_days_quartiles = overview_quartiles(
+    reference_data$n_patient_days, reference_data$n_departments,
+    overview_range_edition),
   n_patients_with_severe_infection = reference_data$n_patients_with_severe_infection,
   n_severe_infections = reference_data$incidence_density_rate_table |>
     dplyr::filter(inf == "si") |> dplyr::pull("n"),
@@ -359,10 +390,25 @@ ref_counts <- list(
 )
 
 dR <- c(
-  list(creationTimestamp = format(
-    lubridate::now("UTC"), format = "%x %X", tz = "UTC", usetz = TRUE)),
+  list(creationTimestamp = format_timestamp_named(
+    lubridate::now("UTC"), sR)),
   format_dataset_resources(reference_data$metadata, ref_counts, sR)
 )
+
+# The reporting period the build passed, stated beside the instant the import
+# finished; a build that passed none has no period to state. The dates arrive
+# as the caller's text and state none by standing absent, empty, zero-length
+# or missing; only a single value that says something is a date.
+dR$reportingPeriod <- format_reporting_period(
+  if (length(params$reportingPeriodFrom) == 1L &&
+      !is.na(params$reportingPeriodFrom) &&
+      nzchar(params$reportingPeriodFrom))
+    lubridate::as_date(params$reportingPeriodFrom) else NULL,
+  if (length(params$reportingPeriodTo) == 1L &&
+      !is.na(params$reportingPeriodTo) &&
+      nzchar(params$reportingPeriodTo))
+    lubridate::as_date(params$reportingPeriodTo) else NULL,
+  sR)
 
 # ── Conditional cross-references ──────────────────────────────────
 # The clauses quote the per-infection-type shares, which the per-agent

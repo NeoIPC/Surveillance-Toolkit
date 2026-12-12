@@ -756,7 +756,7 @@ validation_exception_overview <- function(state, uploaded_at, summary, sR) {
     if (!identical(state, "none") && length(uploaded_at) == 1L && !is.na(uploaded_at))
       as.character(interpolate_translation(
         strings$uploaded,
-        date = escape_markdown(format(uploaded_at, format = "%x")))),
+        date = escape_markdown(format_date_named(uploaded_at, sR)))),
     state_line,
     if (NROW(per_rule) > 0L)
       vapply(seq_len(nrow(per_rule)), \(i) as.character(interpolate_translation(
@@ -827,7 +827,7 @@ unused_validation_exceptions_markdown <- function(state, usage, sR) {
   if (nrow(unused) == 0L)
     return(c(lines, strings$none_unused))
   date_text <- function(d) ifelse(is.na(d), escape_markdown_translation(sR$missing_value),
-                                  vapply(format(d, format = "%x"), escape_markdown, character(1)))
+                                  escape_markdown(format_date_named(d, sR)))
   text <- function(x) ifelse(is.na(x) | !nzchar(x), escape_markdown_translation(sR$missing_value),
                              vapply(as.character(x), escape_markdown, character(1)))
   rows <- paste(
@@ -965,21 +965,87 @@ format_countries <- function(countries) {
 }
 
 #' Format a range filter (birthweight or gestational age) for display
-#' @param from Lower bound (NULL if no lower bound)
-#' @param to Upper bound (NULL if no upper bound)
-#' @param unit Unit string (e.g. "g" or "w")
-#' @param all_label Label when both bounds are NULL (e.g. sR$headerList$allBirthweights)
+#' @param from Lower bound (NULL, NA or the empty string if no lower bound)
+#' @param to Upper bound (NULL, NA or the empty string if no upper bound)
+#' @param unit Unit string (e.g. "g" or sR$week_abbreviation)
+#' @param all_label Label when both bounds are absent (e.g. sR$headerList$allBirthweights)
 #' @return Formatted filter string
 format_range_filter <- function(from, to, unit, all_label) {
-  if (is.null(from) && is.null(to)) {
+  # A bound counts only as a single non-empty value, so a stored NA or the
+  # empty string is no bound and answers the whole-cohort label or the other
+  # bound's end, never a "NA" placeholder. This is the unset reading the
+  # introduction's range edition makes in _setup.qmd.
+  bound_set <- function(bound)
+    length(bound) == 1L && !is.na(bound) && nzchar(as.character(bound))
+  has_from <- bound_set(from)
+  has_to <- bound_set(to)
+  if (!has_from && !has_to) {
     all_label
-  } else if (is.null(from)) {
+  } else if (!has_from) {
     paste0("\u2264 ", format_integer(to), " ", unit)
-  } else if (is.null(to)) {
+  } else if (!has_to) {
     paste0("\u2265 ", format_integer(from), " ", unit)
   } else {
-    paste0(format_integer(from), " ", unit, " - ", format_integer(to), " ", unit)
+    paste0(format_integer(from), "\u2013", format_integer(to), " ", unit)
   }
+}
+
+#' The date as day, month name and four-digit year
+#'
+#' No report prints the locale's `%x`, whose two-digit year and ambiguous
+#' day-or-month order a reader cannot resolve. The order of the parts and
+#' the month names are string resources, so each language sets its own form
+#' through Weblate; English reads "2 December 2026".
+#' @param d A Date or POSIXt, possibly several
+#' @param sR String resources
+#' @return The dates as text; an NA input prints as NA
+format_date_named <- function(d, sR) {
+  parts <- as.POSIXlt(d)
+  months <- c("january", "february", "march", "april", "may", "june", "july",
+              "august", "september", "october", "november", "december")
+  vapply(seq_along(d), function(i) {
+    if (is.na(d[i])) return(NA_character_)
+    as.character(interpolate_translation(
+      sR$date_format,
+      day = as.character(parts$mday[i]),
+      month = sR$months[[months[parts$mon[i] + 1L]]],
+      year = as.character(parts$year[i] + 1900L)))
+  }, character(1))
+}
+
+#' The reporting period a build passed, the two named dates joined by an en
+#' dash. A build that passed no period has no period to state.
+#' @param from The period's start date the build passed, or NULL.
+#' @param to The period's end date the build passed, or NULL.
+#' @param sR The string resources, whose date names both dates take.
+#' @return The joined period, or NULL where either date is missing.
+format_reporting_period <- function(from, to, sR) {
+  if (is.null(from) || is.null(to) || length(from) != 1L ||
+        length(to) != 1L || is.na(from) || is.na(to)) {
+    return(NULL)
+  }
+  paste(format_date_named(from, sR), format_date_named(to, sR), sep = "\u2013")
+}
+
+#' The instant as the named date, a 24-hour time and the UTC marker
+#'
+#' The date half is [format_date_named()]; the time is `%H:%M` in UTC, which
+#' needs no locale and no meridiem.
+#' @param t A POSIXt in any zone
+#' @param sR String resources
+#' @return The timestamp as text, e.g. "2 December 2026 07:26 UTC";
+#'   an NA input prints as NA
+format_timestamp_named <- function(t, sR) {
+  vapply(seq_along(t), function(i) {
+    if (is.na(t[i])) return(NA_character_)
+    # Read the calendar day in UTC too: an instant tagged to, or untagged on,
+    # a zone east of UTC has its UTC half on the day before its local one,
+    # and the marker at the end promises the UTC reading of both halves.
+    utc <- as.POSIXct(format(t[i], "%Y-%m-%d %H:%M:%S", tz = "UTC"),
+                      tz = "UTC")
+    paste(format_date_named(utc, sR), format(t[i], "%H:%M", tz = "UTC"),
+          "UTC")
+  }, character(1))
 }
 
 #' Whether a dataset's validation summary holds anything to show: absent on a
@@ -1429,15 +1495,15 @@ format_dataset_resources <- function(metadata, counts, sR) {
 
   result <- list(
     dataUpToTimestamp = if (!is.null(metadata$data_up_to)) {
-      format(metadata$data_up_to, format = "%x %X", tz = "UTC", usetz = TRUE)
+      format_timestamp_named(metadata$data_up_to, sR)
     } else {
-      format(lubridate::now("UTC"), format = "%x %X", tz = "UTC", usetz = TRUE)
+      format_timestamp_named(lubridate::now("UTC"), sR)
     },
     effectiveAnalysisPeriod = if (!is.null(metadata$effective_analysis_period)) {
       paste(
-        format(metadata$effective_analysis_period$from, format = "%x"),
-        format(metadata$effective_analysis_period$to, format = "%x"),
-        sep = " - "
+        format_date_named(metadata$effective_analysis_period$from, sR),
+        format_date_named(metadata$effective_analysis_period$to, sR),
+        sep = "\u2013"
       )
     } else {
       sR$not_available
@@ -1459,28 +1525,28 @@ format_dataset_resources <- function(metadata, counts, sR) {
     gestationalAgeFilter = format_range_filter(
       metadata$dataset_options$gestational_age_from,
       metadata$dataset_options$gestational_age_to,
-      "w", sR$headerList$allGestationalAges
+      sR$week_abbreviation, sR$headerList$allGestationalAges
     ),
     numberOfDepartments = format_integer(counts$n_departments),
     numberOfPatients = format_integer(counts$n_patients),
     numberOfAdmissions = format_integer(counts$n_enrollments),
     sumOfPatientDays = format_integer(counts$n_patient_days),
-    # The period keeps its "days" wording only where it has a value to
-    # word: a count the dataset lacks leaves character(0) and the list's
-    # empty value line, while counts with no ratio — a missing one, or no
-    # patients to divide by — stand as NA, printed unworded like every
+    # The mean keeps its "days" wording only where it has a value to word:
+    # a count the dataset lacks leaves character(0) and the list's empty
+    # value line, while counts with no ratio — a missing one, or no
+    # admissions to divide by — stand as NA, printed unworded like every
     # other NA count. The formatter turns those ratios into the strings
     # "NA", "Inf", or "NaN", which pass the lists' printability guard and
     # pick up the days wording.
-    averageSurveillancePeriod = {
-      period_days <- counts$n_patient_days
-      period_patients <- counts$n_patients
-      if (length(period_days) == 0L || length(period_patients) == 0L) {
+    meanSurveillanceTime = {
+      time_days <- counts$n_patient_days
+      time_admissions <- counts$n_enrollments
+      if (length(time_days) == 0L || length(time_admissions) == 0L) {
         character(0)
-      } else if (opening_count_printable(period_days) &&
-                 opening_count_printable(period_patients) &&
-                 period_patients > 0) {
-        fmt_decimal(period_days / period_patients)
+      } else if (opening_count_printable(time_days) &&
+                 opening_count_printable(time_admissions) &&
+                 time_admissions > 0) {
+        fmt_decimal(time_days / time_admissions)
       } else {
         NA_character_
       }
@@ -1498,6 +1564,25 @@ format_dataset_resources <- function(metadata, counts, sR) {
     result$numberOfPatientsWithSevereInfection <- format_integer(
       counts$n_patients_with_severe_infection
     )
+  }
+
+  # The departments' quartiles of patient records and of patient-days: an
+  # optional field like the severe infections'. The Reference Report's setup
+  # hands over a triple only where the display rule prints them, and the
+  # introduction list then words it; a dataset that stores none leaves the
+  # lines out. NEOIPC-PERMANENT(dataset-format): never make these fields
+  # required. A stored dataset outlives every release, and these reports
+  # render a dataset saved before the overview quartiles arrived no matter
+  # how far compatibility moves on.
+  if (!is.null(counts$n_patients_quartiles)) {
+    result$numberOfPatientsQuartiles <- as.list(vapply(
+      counts$n_patients_quartiles[c("q1", "q2", "q3")], format_integer,
+      character(1)))
+  }
+  if (!is.null(counts$n_patient_days_quartiles)) {
+    result$numberOfPatientDaysQuartiles <- as.list(vapply(
+      counts$n_patient_days_quartiles[c("q1", "q2", "q3")], format_integer,
+      character(1)))
   }
 
   # Infectious agent fields (optional — present in Reference-Report and
@@ -1538,6 +1623,840 @@ format_dataset_resources <- function(metadata, counts, sR) {
   }
 
   result
+}
+
+#' The overview's per-department quartiles, where the report may print them
+#'
+#' The overall Reference Report prints the departments' quartiles of patient
+#' records and of patient-days only from 5 departments: below 5, a quartile
+#' can be one named department's count. The quartiles are computed over
+#' every department, so the departments that enter are the departments the
+#' dataset counts. The engine computes them for every reference dataset,
+#' whatever its division, so a class or range edition prints no quartile
+#' line whatever its dataset stores: the edition decides, not the dataset.
+#' A stored dataset predating the engine's quartiles stores none; NULL
+#' leaves the list's lines out.
+#' NEOIPC-PERMANENT(dataset-format): see the overview-quartiles marker in
+#' format_dataset_resources in this file; never drop the NULL return above.
+#' @param count The dataset's `n_patients` or `n_patient_days` entry.
+#' @param n_departments The dataset's single department count.
+#' @param range_edition Whether this edition divides its departments by a
+#'   birth-weight or gestation-weeks bound.
+#' @return The named triple `q1`, `q2`, `q3` where it stands, NULL otherwise.
+overview_quartiles <- function(count, n_departments, range_edition = FALSE) {
+  if (isTRUE(range_edition)) {
+    return(NULL)
+  }
+  if (length(n_departments) != 1L || is.na(n_departments) ||
+      n_departments < 5L) {
+    return(NULL)
+  }
+  if (is.null(count[["q1"]]) || is.null(count[["q2"]]) ||
+      is.null(count[["q3"]])) {
+    return(NULL)
+  }
+  count[c("q1", "q2", "q3")]
+}
+
+#' The contributors' statement beneath a pooled table
+#'
+#' The statement words the table's entry of the dataset's contributors slot:
+#' its departments, its patients, and — where the table prints quartiles —
+#' the departments that reach the quartiles' minimum. Where the table's rows
+#' differ in the departments entering their quartiles, the statement gives
+#' the rule and each row's count, the rows named as the table prints them;
+#' where the table pools two measures whose counts differ between them, it
+#' gives one clause per measure. Every count agrees with the noun after it:
+#' English takes the singular where a stored count is exactly one number
+#' equal to one, zero and a count that is not one number taking the plural,
+#' and the Quartiles half of one entering department reads "1 department
+#' with …", without the demonstrative "those" the plural stands with. A
+#' dataset that carries no entry, because it
+#' predates the contributors or comes without the reference that carries
+#' them, leaves the statement out; a withheld number of patients leaves the
+#' patients out of the sentence, the form a report of a class or range takes
+#' where its division's joint rule withholds the counts. A withheld or
+#' missing patient count takes that departments-only form wherever it falls,
+#' so on a table pooling two measures the sentence loses the measures'
+#' clauses along with the patients.
+#' @param contrib The dataset's contributors slot, NULL where it has none.
+#' @param table The slot of the table the statement stands beneath.
+#' @param patients_withheld Whether the dataset withholds the entry's number
+#'   of patients, as a read of the dataset's counts answers.
+#' @param sR The string resources.
+#' @param abr,row The resistance category and row of a per-row entry, where
+#'   a table's rows differ in the departments that contribute.
+#' @param inclusion NULL where the table prints no quartiles; otherwise a
+#'   list with the `rule` ("days" or "count") and the denominator `units`
+#'   in words, either the shared number of `departments` that reach the
+#'   minimum or, where the rows differ, the `labels` and `counts` of the
+#'   rows, and the optional `scope` opening the shared-count sentence:
+#'   "plain" (the default) where no unit refers to the row, "row" where the
+#'   table's rows each own their denominator, and "share" in the share
+#'   table. The per-row list reads it as "for each row" or "for each
+#'   share".
+#' @param measures NULL, or a list of per-measure inclusions for a table
+#'   pooling two measures whose counts differ between them, each as
+#'   `inclusion` with a `measure` naming it in words and the measure's
+#'   `labels` and `counts`. It then carries the statement's Quartiles half.
+#' @return The statement, or `character(0)` where the dataset has no entry.
+contributors_statement <- function(contrib, table, patients_withheld, sR,
+                                   abr = NULL, row = NULL,
+                                   inclusion = NULL, measures = NULL) {
+  if (is.null(contrib)) {
+    return(character(0))
+  }
+  hit <- contrib$table == table
+  hit <- hit & if (is.null(abr)) is.na(contrib$abr) else
+    !is.na(contrib$abr) & contrib$abr == abr
+  hit <- hit & if (is.null(row)) is.na(contrib$row) else
+    !is.na(contrib$row) & contrib$row == row
+  if (!any(hit)) {
+    return(character(0))
+  }
+  entry <- contrib[hit, ][1, ]
+  # An entry blanked whole — where the withheld coordinate names no part of
+  # the table — carries no department count to state either, and a statement
+  # that can say nothing of the table stands out entirely. The departments
+  # guard takes the length-safe form of the patients guard below.
+  if (length(entry$n_departments) != 1L || is.na(entry$n_departments)) {
+    return(character(0))
+  }
+  departments <- format_integer(entry$n_departments)
+  # A missing patient count is read as one not to print, the way a withheld
+  # one is: the sentence would otherwise name "NA patients".
+  if (isTRUE(patients_withheld) || length(entry$n_patients) != 1L ||
+      is.na(entry$n_patients)) {
+    return(interpolate_translation(
+      contributors_pooled_only_key(sR, entry),
+      departments = departments))
+  }
+  patients <- format_integer(entry$n_patients)
+  if (!is.null(measures)) {
+    clauses <- contributors_measure_clauses(measures, sR)
+    if (length(clauses) == 0L) {
+      return(interpolate_translation(
+        contributors_pooled_patients_key(sR, entry),
+        departments = departments, patients = patients))
+    }
+    return(interpolate_translation(
+      contributors_measures_key(sR, entry),
+      departments = departments, patients = patients,
+      clauses = paste(clauses,
+                      collapse = sR$contributors$separatorClauses)))
+  }
+  if (is.null(inclusion)) {
+    return(interpolate_translation(
+      contributors_pooled_patients_key(sR, entry),
+      departments = departments, patients = patients))
+  }
+  scope <- if (is.null(inclusion$scope)) "plain" else inclusion$scope
+  scope <- rlang::arg_match(scope, c("plain", "row", "share"))
+  rule <- if (identical(inclusion$rule, "days")) {
+    interpolate_translation(sR$contributors$inclusionDays,
+                            units = inclusion$units)
+  } else {
+    interpolate_translation(sR$contributors$inclusionCount,
+                            units = inclusion$units)
+  }
+  if (!is.null(inclusion$labels)) {
+    counts <- contributors_row_counts(sR, inclusion$labels, inclusion$counts)
+    if (!nzchar(counts)) {
+      return(interpolate_translation(
+        contributors_pooled_patients_key(sR, entry),
+        departments = departments, patients = patients))
+    }
+    return(interpolate_translation(
+      contributors_per_row_key(sR, scope, entry),
+      departments = departments, patients = patients,
+      inclusion_rule = rule, counts = counts))
+  }
+  interpolate_translation(
+    contributors_quartiles_key(sR, scope, entry, inclusion),
+    departments = departments, patients = patients,
+    quartile_departments = format_integer(inclusion$departments),
+    inclusion_rule = rule)
+}
+
+# The whole-sentence key answering the stored counts. A singular key is
+# named for the placeholders of the counts standing singular in it, the
+# counts in the order they appear in the sentence; every key is reached by
+# its literal name so the localization extraction and a grep find each one.
+contributors_pooled_only_key <- function(sR, entry) {
+  if (is_count_one(entry$n_departments)) {
+    sR$contributors$pooledOnly_departments_one
+  } else {
+    sR$contributors$pooledOnly
+  }
+}
+
+contributors_pooled_patients_key <- function(sR, entry) {
+  if (is_count_one(entry$n_departments)) {
+    if (is_count_one(entry$n_patients)) {
+      sR$contributors$pooledPatients_departments_one_patients_one
+    } else {
+      sR$contributors$pooledPatients_departments_one
+    }
+  } else if (is_count_one(entry$n_patients)) {
+    sR$contributors$pooledPatients_patients_one
+  } else {
+    sR$contributors$pooledPatients
+  }
+}
+
+contributors_quartiles_key <- function(sR, scope, entry, inclusion) {
+  one_d <- is_count_one(entry$n_departments)
+  one_p <- is_count_one(entry$n_patients)
+  one_q <- is_count_one(inclusion$departments)
+  cS <- sR$contributors
+  if (identical(scope, "row")) {
+    if (one_d) {
+      if (one_p) {
+        if (one_q) {
+          cS$pooledPatientsQuartilesRow_departments_one_patients_one_quartile_departments_one
+        } else {
+          cS$pooledPatientsQuartilesRow_departments_one_patients_one
+        }
+      } else if (one_q) {
+        cS$pooledPatientsQuartilesRow_departments_one_quartile_departments_one
+      } else {
+        cS$pooledPatientsQuartilesRow_departments_one
+      }
+    } else if (one_p) {
+      if (one_q) {
+        cS$pooledPatientsQuartilesRow_patients_one_quartile_departments_one
+      } else {
+        cS$pooledPatientsQuartilesRow_patients_one
+      }
+    } else if (one_q) {
+      cS$pooledPatientsQuartilesRow_quartile_departments_one
+    } else {
+      cS$pooledPatientsQuartilesRow
+    }
+  } else if (identical(scope, "share")) {
+    if (one_d) {
+      if (one_p) {
+        if (one_q) {
+          cS$pooledPatientsQuartilesShare_departments_one_patients_one_quartile_departments_one
+        } else {
+          cS$pooledPatientsQuartilesShare_departments_one_patients_one
+        }
+      } else if (one_q) {
+        cS$pooledPatientsQuartilesShare_departments_one_quartile_departments_one
+      } else {
+        cS$pooledPatientsQuartilesShare_departments_one
+      }
+    } else if (one_p) {
+      if (one_q) {
+        cS$pooledPatientsQuartilesShare_patients_one_quartile_departments_one
+      } else {
+        cS$pooledPatientsQuartilesShare_patients_one
+      }
+    } else if (one_q) {
+      cS$pooledPatientsQuartilesShare_quartile_departments_one
+    } else {
+      cS$pooledPatientsQuartilesShare
+    }
+  } else {
+    if (one_d) {
+      if (one_p) {
+        if (one_q) {
+          cS$pooledPatientsQuartiles_departments_one_patients_one_quartile_departments_one
+        } else {
+          cS$pooledPatientsQuartiles_departments_one_patients_one
+        }
+      } else if (one_q) {
+        cS$pooledPatientsQuartiles_departments_one_quartile_departments_one
+      } else {
+        cS$pooledPatientsQuartiles_departments_one
+      }
+    } else if (one_p) {
+      if (one_q) {
+        cS$pooledPatientsQuartiles_patients_one_quartile_departments_one
+      } else {
+        cS$pooledPatientsQuartiles_patients_one
+      }
+    } else if (one_q) {
+      cS$pooledPatientsQuartiles_quartile_departments_one
+    } else {
+      cS$pooledPatientsQuartiles
+    }
+  }
+}
+
+# The per-row list sentence: the share table opens "for each share", every
+# other table "for each row" as it stands in the plural key; the list's own
+# noun stays plural whatever a row's count is, and only the pooled half
+# agrees with its counts.
+contributors_per_row_key <- function(sR, scope, entry) {
+  one_d <- is_count_one(entry$n_departments)
+  one_p <- is_count_one(entry$n_patients)
+  cS <- sR$contributors
+  if (identical(scope, "share")) {
+    if (one_d) {
+      if (one_p) {
+        cS$pooledPatientsQuartilesPerRowShare_departments_one_patients_one
+      } else {
+        cS$pooledPatientsQuartilesPerRowShare_departments_one
+      }
+    } else if (one_p) {
+      cS$pooledPatientsQuartilesPerRowShare_patients_one
+    } else {
+      cS$pooledPatientsQuartilesPerRowShare
+    }
+  } else if (one_d) {
+    if (one_p) {
+      cS$pooledPatientsQuartilesPerRow_departments_one_patients_one
+    } else {
+      cS$pooledPatientsQuartilesPerRow_departments_one
+    }
+  } else if (one_p) {
+    cS$pooledPatientsQuartilesPerRow_patients_one
+  } else {
+    cS$pooledPatientsQuartilesPerRow
+  }
+}
+
+contributors_measures_key <- function(sR, entry) {
+  if (is_count_one(entry$n_departments)) {
+    if (is_count_one(entry$n_patients)) {
+      sR$contributors$pooledPatientsQuartilesMeasures_departments_one_patients_one
+    } else {
+      sR$contributors$pooledPatientsQuartilesMeasures_departments_one
+    }
+  } else if (is_count_one(entry$n_patients)) {
+    sR$contributors$pooledPatientsQuartilesMeasures_patients_one
+  } else {
+    sR$contributors$pooledPatientsQuartilesMeasures
+  }
+}
+
+#' The entered quartile departments of a table's rows
+#'
+#' The dataset fills the entering departments of every quartile-carrying
+#' row: the table's shared count where its rows enter alike, each row's own
+#' count where they differ. A count of zero enters just as a positive one
+#' does, so the blank quartiles a table prints stand beside the reason.
+#' A table without the column, a dataset saved before the engine carried
+#' it, answers nothing.
+#' @param dataset The dataset the table reads.
+#' @param table The slot of the table.
+#' @return NULL, or a list with the shared `count` or the rows' `counts`,
+#'   aligned to the table's rows.
+table_quartile_departments <- function(dataset, table) {
+  tbl <- dataset[[table]]
+  if (is.null(tbl)) {
+    return(NULL)
+  }
+  # The entering departments stand bare in a reference dataset. The
+  # benchmark join suffixes the embedded reference's whole table `_ref`,
+  # and quartiles are computed for the reference side only, so a benchmark
+  # table carries this count under that suffix alone.
+  counts <- if ("quartile_departments" %in% names(tbl)) {
+    tbl[["quartile_departments"]]
+  } else {
+    tbl[["quartile_departments_ref"]]
+  }
+  if (is.null(counts)) {
+    return(NULL)
+  }
+  entered <- unique(counts[!is.na(counts)])
+  if (length(entered) == 0L) {
+    return(NULL)
+  }
+  if (length(entered) == 1L) {
+    return(list(count = entered))
+  }
+  list(counts = counts)
+}
+
+#' The inclusion clause of a table's statement, where it has quartiles
+#'
+#' NULL leaves the Quartiles sentence out of the statement, which is also
+#' the form a table without quartiles takes and the surgery table takes,
+#' whose slot the tables' wiring does not pass to the statement. Where the rows the
+#' table prints differ in their entering departments, the clause names
+#' them per row through `row_labels`; a row whose label the wiring left
+#' unresolved stands unnamed and enters neither the list nor the shared
+#' count. A table whose rows differ and gives no labels carries no
+#' Quartiles sentence, since its rows would stand unnamed.
+#' @param dataset The dataset the table reads.
+#' @param table The slot of the table.
+#' @param rule "days" or "count", the kind of the row's denominator.
+#' @param units The denominator's name in words.
+#' @param row_labels The rows' labels as the table prints them, aligned to
+#'   its rows; where NULL, differing counts give no clause.
+#' @param scope How the statement opens its Quartiles half: "plain",
+#'   "row" or "share", as the table's unit refers to the row; it rides the
+#'   list on to `contributors_statement()`.
+#' @return The list `contributors_statement()` expects, or NULL.
+contributors_inclusion <- function(dataset, table, rule, units,
+                                   row_labels = NULL, scope = "plain") {
+  entered <- table_quartile_departments(dataset, table)
+  if (is.null(entered)) {
+    return(NULL)
+  }
+  # `[[`, not `$`: `$count` would partially match the `counts` element of a
+  # table whose rows differ and mistake its per-row vector for the shared
+  # count.
+  if (!is.null(entered[["count"]])) {
+    return(list(rule = rule, units = units, departments = entered[["count"]],
+                scope = scope))
+  }
+  if (is.null(row_labels) || length(row_labels) != length(entered$counts)) {
+    return(NULL)
+  }
+  # A row the table does not print stands no name and enters no clause.
+  # Where the rows it prints all enter alike, the clause gives the rule and
+  # the one count they share, even where a row the table does not print
+  # differs; the pooled figures keep their origin in the whole stored table.
+  shared <- unique(entered$counts[!is.na(row_labels) & !is.na(entered$counts)])
+  if (length(shared) == 1L) {
+    return(list(rule = rule, units = units, departments = shared,
+                scope = scope))
+  }
+  if (length(shared) == 0L) {
+    return(NULL)
+  }
+  list(rule = rule, units = units, labels = row_labels,
+       counts = entered$counts, scope = scope)
+}
+
+#' The labels and counts of the rows that print quartiles
+#'
+#' A row whose entering count is missing stands no name, and a label the
+#' wiring could not resolve stands no name either: no unnamed count enters
+#' the list. A row at zero names its nought, so its blank quartiles print
+#' their reason.
+#' @param sR The string resources, which carry the separator between a
+#'   label and its count and between the list's entries.
+#' @param labels,counts The rows' printed labels and counts, aligned.
+#' @return "label n, label n" of the named rows, or "".
+contributors_row_counts <- function(sR, labels, counts) {
+  keep <- !is.na(counts) & !is.na(labels)
+  # Format each count on its own: `format_integer` reaches format(), which
+  # pads a vector to the width of its widest element and would write
+  # "INV  0" beside a two-digit row.
+  counts_txt <- vapply(counts[keep], format_integer, character(1L))
+  paste(paste0(labels[keep], sR$contributors$joinLabelCount, counts_txt),
+        collapse = sR$contributors$separatorList)
+}
+
+#' The per-measure clauses of a two-measure table's statement
+#'
+#' A measure whose named rows share one count names that count, a measure
+#' whose named rows differ names each named row's count at nought included,
+#' and a measure the dataset carries no named counts of speaks no clause; a
+#' row the wiring left unnamed enters none of it, though its count still
+#' stands in the pooled figures. A measure given no `measure` word — the
+#' table's own measure — needs none, as its clause is the first.
+#' @param measures The list the wiring gave `contributors_statement()`.
+#' @param sR The string resources.
+#' @return The clauses, empty where no measure has quartiles.
+contributors_measure_clauses <- function(measures, sR) {
+  clauses <- character(0)
+  for (m in measures) {
+    named <- !is.na(m$counts) &
+      if (is.null(m$labels)) TRUE else !is.na(m$labels)
+    present <- m$counts[named]
+    if (length(present) == 0L) {
+      next
+    }
+    rule <- interpolate_translation(
+      if (identical(m$rule, "days")) sR$contributors$inclusionDays
+      else sR$contributors$inclusionCount, units = m$units)
+    entered <- unique(present)
+    # A measure-less clause takes no `measure` argument at all:
+    # interpolate_translation() rejects a zero-length argument outright,
+    # and rightly so — glue handed a NULL there would discard the whole
+    # string.
+    if (length(entered) == 1L) {
+      clauses <- c(clauses, if (is.null(m$measure)) {
+        interpolate_translation(
+          if (is_count_one(entered)) {
+            sR$contributors$clauseShared_departments_one
+          } else {
+            sR$contributors$clauseShared
+          },
+          quartile_departments = format_integer(entered),
+          inclusion_rule = rule)
+      } else {
+        interpolate_translation(
+          if (is_count_one(entered)) {
+            sR$contributors$measureShared_departments_one
+          } else {
+            sR$contributors$measureShared
+          },
+          measure = m$measure,
+          quartile_departments = format_integer(entered),
+          inclusion_rule = rule)
+      })
+    } else if (length(entered) > 1L && !is.null(m$labels)) {
+      counts <- contributors_row_counts(sR, m$labels, m$counts)
+      if (nzchar(counts))
+        clauses <- c(clauses, if (is.null(m$measure)) {
+          interpolate_translation(
+            sR$contributors$clausePerRow, inclusion_rule = rule,
+            counts = counts)
+        } else {
+          interpolate_translation(
+            sR$contributors$measurePerRow, measure = m$measure,
+            inclusion_rule = rule, counts = counts)
+        })
+    }
+  }
+  clauses
+}
+
+#' The contributors' entry a dataset carries for the statement
+#'
+#' The reference dataset stands `table_contributors` as a plain frame of its
+#' entries; the engine carries the benchmark dataset's slot keyed by the name
+#' of the reference it was joined from, and a Partner Report's tables join
+#' their benchmark from a reference carried under `ref`. The entry there
+#' answers the benchmark's pooled columns; a slot without that name, one an
+#' older engine wrote, answers nothing.
+#' NEOIPC-PERMANENT(dataset-format): never drop the NULL return and the
+#' keyed-slot read below. A stored dataset outlives every release; one saved
+#' before the engine wrote this slot carries none, and one an older engine
+#' wrote keys it another way, and its tables must still render.
+#' @param dataset The dataset the table reads.
+#' @return The frame of entries, or NULL where the dataset carries none.
+contributors_entry <- function(dataset) {
+  contrib <- dataset$table_contributors
+  if (is.null(contrib) || is.data.frame(contrib)) {
+    return(contrib)
+  }
+  if ("ref" %in% names(contrib)) contrib[["ref"]] else NULL
+}
+
+#' The contributors' statement for a table, read from the whole dataset
+#'
+#' The table files' one call. It reads the statement only where the dataset
+#' carries the contributors at all, and words the entry through
+#' `contributors_statement()`. A per-class dataset stores a withheld number of
+#' patients as a blank cell, so this note reads the patients through with none
+#' marked withheld: the blank patient count itself reaches the departments-only
+#' clause, and no separate withheld signal is passed. A rule of NULL, or a
+#' table that answers no entering count, gives the statement without its
+#' Quartiles sentence.
+#' @param dataset The dataset the table reads: the reference dataset of a
+#'   Reference Report, the benchmark dataset of a Partner Report.
+#' @param table The slot of the table the statement stands beneath.
+#' @param sR The string resources.
+#' @param rule "days", "count", or NULL where the table prints no quartiles.
+#' @param units The denominator's name in words, with `rule`.
+#' @param abr,row The category and row of a per-row entry.
+#' @param row_labels The rows' labels as the table prints them, where its
+#'   rows can differ in their entering departments.
+#' @param measures The per-measure inclusions of a table pooling two, as
+#'   `contributors_statement()` takes them.
+#' @param scope How the Quartiles half opens, with `rule` and `units`, as
+#'   `contributors_inclusion()` takes it.
+#' @return The statement, or `character(0)` where the dataset has no entry.
+contributors_note <- function(dataset, table, sR, rule = NULL,
+                              units = NULL, abr = NULL, row = NULL,
+                              row_labels = NULL, measures = NULL,
+                              scope = "plain") {
+  contrib <- contributors_entry(dataset)
+  if (is.null(contrib)) {
+    return(character(0))
+  }
+  inclusion <- if (is.null(rule) || !is.null(measures)) {
+    NULL
+  } else {
+    contributors_inclusion(dataset, table, rule, units, row_labels, scope)
+  }
+  contributors_statement(
+    contrib, table, FALSE,
+    sR, abr = abr, row = row, inclusion = inclusion, measures = measures)
+}
+
+# The whole-sentence key for one printed row's clause, named for the counts
+# standing singular in it in the order they appear, as the pooled keys above
+# are. Each is reached by its literal name so the localization extraction and
+# a grep find it; the two forms are the departments-only clause and the
+# departments-and-patients clause.
+contributors_clause_row_departments_key <- function(sR, entry) {
+  if (is_count_one(entry$n_departments)) {
+    sR$contributors$clauseRowDepartments_departments_one
+  } else {
+    sR$contributors$clauseRowDepartments
+  }
+}
+
+contributors_clause_row_key <- function(sR, entry) {
+  if (is_count_one(entry$n_departments)) {
+    if (is_count_one(entry$n_patients)) {
+      sR$contributors$clauseRow_departments_one_patients_one
+    } else {
+      sR$contributors$clauseRow_departments_one
+    }
+  } else if (is_count_one(entry$n_patients)) {
+    sR$contributors$clauseRow_patients_one
+  } else {
+    sR$contributors$clauseRow
+  }
+}
+
+# The whole-clause key for one printed row's quartiles clause, named for the
+# quartile department count standing singular in it; the inclusion rule is a
+# phrase, not a count, so only that count agrees in number.
+contributors_clause_row_quartiles_key <- function(sR, quartile_departments) {
+  if (is_count_one(quartile_departments)) {
+    sR$contributors$clauseRowQuartiles_quartile_departments_one
+  } else {
+    sR$contributors$clauseRowQuartiles
+  }
+}
+
+# The "per row" Quartiles half: each printed row names its own entering
+# departments, over the same rows the counts half listed. The rule the wiring
+# follows for which rows show quartiles decides the rest, exactly as it decides
+# the blank quartile cells the table prints beside them: a row nobody entered
+# (a blank entering count) names no clause, while a row entered at nought names
+# its nought, so its blank quartiles print their reason. The entering
+# departments are the wiring's per-row values read from the table's own
+# `quartile_departments` column and aligned to `row_ids` — a row nobody entered
+# standing blank there, not folded into a shared count — or the one count every
+# printed row that shows quartiles shares. A count vector neither one shared
+# number nor one number per printed row is a wiring error and aborts the render
+# like the other misalignments, rather than dropping the whole Quartiles half
+# and leaving the statement reading complete.
+contributors_per_row_quartiles_rows <- function(sR, row_ids, row_labels,
+                                                inclusion) {
+  departments <- inclusion$departments
+  if (length(departments) == 1L) {
+    departments <- rep(departments, length(row_ids))
+  }
+  if (length(departments) != length(row_ids)) {
+    rlang::abort(
+      paste0("The per-row contributors' statement took ",
+             length(departments), " entering-departments counts for ",
+             length(row_ids), " printed rows; a printed row needs its own."),
+      class = "neoipc_contributors_per_row_unstated")
+  }
+  rule <- interpolate_translation(
+    if (identical(inclusion$rule, "days")) sR$contributors$inclusionDays
+    else sR$contributors$inclusionCount, units = inclusion$units)
+  clauses <- character(0)
+  for (i in seq_along(row_ids)) {
+    if (is.na(departments[i])) {
+      next
+    }
+    clauses <- c(clauses, interpolate_translation(
+      contributors_clause_row_quartiles_key(sR, departments[i]),
+      row = row_labels[i],
+      quartile_departments = format_integer(departments[i]),
+      inclusion_rule = rule))
+  }
+  if (length(clauses) == 0L) {
+    return(character(0))
+  }
+  paste(clauses, collapse = sR$contributors$separatorClauses)
+}
+
+#' The per-row contributors' statement beneath a pooled table
+#'
+#' A pooled table whose rows pool different departments or patients names
+#' each row its own counts, in one clause per row joined beneath the table in
+#' the order the table prints its rows. Each row is looked up in the slot by
+#' the identity the table prints beside it — its `row_id`, and its `abr`
+#' where that names the row — under the whole-table key `table`. A row whose
+#' patients the dataset stores as withheld reads as no patient count and
+#' carries a departments-only clause; the rest carry their departments and
+#' patients. A row the slot carries no entry for, in a slot that lists per-row
+#' entries, aborts the render; a slot listing none answers nothing, and the
+#' whole-table entry the slot keeps beside them prints nowhere. The whole-table
+#' entry's patients count each patient once across the rows, which no list of
+#' per-row counts gives; the reports print the per-row counts and leave that
+#' entry stored.
+#'
+#' Where the table has an inclusion rule, the same statement carries a
+#' Quartiles half per row, "Quartiles, per row: …, those with …", naming each
+#' row its own entering departments; it is the one statement beneath the table,
+#' not a second. A table pooling two measures carries the Quartiles half once per
+#' measure instead, worded as [contributors_note()] words it for such a table, so
+#' neither measure's entering departments drop from the report. At the wiring a
+#' table whose dataset carries per-row entries prints this statement in place of
+#' [contributors_note()]’s whole-table one; a dataset without per-row entries
+#' keeps the whole-table statement, so no table is left standing without one.
+#'
+#' A row the wiring printed without a label, one whose entry carries no number
+#' of departments, and one the slot lists no entry for (in a slot that lists
+#' per-row entries, which give every data row the builders emit its own) all
+#' abort the render rather than drop the row: the statement reads as complete,
+#' so a row it omits is a row lost from the reader's view of the table.
+#' @param contrib The frame of entries `contributors_entry()` read from the
+#'   dataset, or NULL where the dataset carries no contributors.
+#' @param table The slot of the table the statement stands beneath.
+#' @param sR The string resources, which carry the lead, the two clause
+#'   forms, their singulars, and the separator between clauses.
+#' @param row_ids The printed rows' identities in the order the table prints
+#'   them, each matched to a stored entry's `row`. Required: a pooled table's
+#'   rows must be named to be listed, so the builder has no nameless default.
+#' @param row_labels The same rows' labels as the table's stub prints them,
+#'   aligned to `row_ids`.
+#' @param abr The printed rows' categories where a table names its rows by a
+#'   category and a row together (the density, resistance-rate, and
+#'   completeness tables); NULL where each row's `row_id` alone names it.
+#' @param inclusion The table's inclusion rule with `rule` ("days" or "count")
+#'   and `units`, and the rows' entering departments under `departments`: the
+#'   per-row values the wiring reads from the table's own
+#'   `quartile_departments` column, aligned to `row_ids` (a row nobody entered
+#'   standing `NA` there, not folded into a shared count), or the one shared
+#'   count when every printed row that shows quartiles enters alike. A count
+#'   that is neither one shared number nor one number per row aborts the render.
+#'   NULL, or a rule of NULL, gives the statement its counts half alone, which is
+#'   also the form a table without quartiles takes. Ignored where `measures`
+#'   carries a table pooling two, which then words the Quartiles half.
+#' @param measures NULL, or a list of per-measure inclusions for a table pooling
+#'   two measures, each as `inclusion` carries it but with a `measure` naming it
+#'   in words and the measure's own `labels` and `counts`, exactly as
+#'   [contributors_statement()] takes them. Where it is non-empty the statement
+#'   gives one Quartiles clause per measure — worded as the whole-table statement
+#'   of such a table words it, through [contributors_measure_clauses()] — beside
+#'   the per-row counts; the counts half stays measure-agnostic, since the slot
+#'   carries one entry per row. `inclusion` stands aside for this case.
+#' @return The statement, or `character(0)` where the slot carries no per-row
+#'   entries for the table.
+contributors_per_row_statement <- function(contrib, table, sR, row_ids,
+                                           row_labels, abr = NULL,
+                                           inclusion = NULL, measures = NULL) {
+  if (is.null(contrib)) {
+    return(character(0))
+  }
+  if (length(row_ids) != length(row_labels)) {
+    rlang::abort(
+      paste0("The per-row contributors' statement took ", length(row_ids),
+             " row identities and ", length(row_labels),
+             " row labels; a printed row needs both to be named."),
+      class = "neoipc_contributors_per_row_unstated")
+  }
+  if (length(row_ids) == 0L) {
+    return(character(0))
+  }
+  # Whether this table's slot lists per-row entries at all. A slot holding only
+  # the whole-table entry (its row is NA) answers nothing, however the rows are
+  # named; a slot that lists them must carry one for every printed row, which
+  # the loop below refuses. NEOIPC-PERMANENT(dataset-format): never drop this
+  # silence. A stored dataset outlives every release, and one saved before the
+  # per-row entries were written carries only the whole-table entry; its tables
+  # must still render.
+  has_entries <- any(contrib$table == table & !is.na(contrib$row))
+  if (!has_entries) {
+    return(character(0))
+  }
+  clauses <- character(0)
+  for (i in seq_along(row_ids)) {
+    hit <- contrib$table == table &
+      !is.na(contrib$row) & contrib$row == row_ids[i]
+    hit <- hit & if (is.null(abr)) is.na(contrib$abr) else
+      !is.na(contrib$abr) & contrib$abr == abr[i]
+    if (!any(hit)) {
+      # A slot that lists per-row entries lists one for every data row the
+      # builders emit, so a printed row without one means the wiring printed a
+      # row the slot does not list, or the dataset is incomplete; the render
+      # halts rather than drop the row and leave the list reading complete.
+      rlang::abort(
+        paste0("The wiring printed row '", row_ids[i], "' of table '", table,
+               "', whose contributors list per-row entries, with no entry for ",
+               "that row."),
+        class = "neoipc_contributors_per_row_unstated")
+    }
+    entry <- contrib[hit, ][1, ]
+    if (is.na(row_labels[i])) {
+      rlang::abort(
+        paste0("The wiring printed row '", row_ids[i], "' with no label; the ",
+               "per-row contributors' statement names every row it lists."),
+        class = "neoipc_contributors_per_row_unstated")
+    }
+    # The length-safe form of the departments guard below, the whole-entry
+    # read contributors_statement() reasons the same way: the statement keeps
+    # the departments of every row printed, so a missing count is a lost row.
+    if (length(entry$n_departments) != 1L || is.na(entry$n_departments)) {
+      rlang::abort(
+        paste0("The stored entry for printed row '", row_ids[i],
+               "' carries no number of departments; the per-row statement ",
+               "keeps the departments of every row printed."),
+        class = "neoipc_contributors_per_row_unstated")
+    }
+    departments <- format_integer(entry$n_departments)
+    # A class's or range's report stores a row's withheld patients as a
+    # withheld cell, which reads back here as no patient count; that row
+    # carries a departments-only clause.
+    if (length(entry$n_patients) != 1L || is.na(entry$n_patients)) {
+      clauses <- c(clauses, interpolate_translation(
+        contributors_clause_row_departments_key(sR, entry),
+        row = row_labels[i], departments = departments))
+    } else {
+      clauses <- c(clauses, interpolate_translation(
+        contributors_clause_row_key(sR, entry),
+        row = row_labels[i], departments = departments,
+        patients = format_integer(entry$n_patients)))
+    }
+  }
+  # Every printed row listed a clause or aborted, so the list is never empty
+  # here.
+  rows <- paste(clauses, collapse = sR$contributors$separatorClauses)
+  # A table pooling two measures words its Quartiles half once per measure,
+  # exactly as the whole-table statement of such a table words it; the counts
+  # half above already carries each row its own departments and patients. Where
+  # it pools none, a single `inclusion` rule gives the per-row Quartiles half,
+  # and no rule at all leaves the statement its counts half alone.
+  if (!is.null(measures) && length(measures) > 0L) {
+    measure_clauses <- contributors_measure_clauses(measures, sR)
+    if (length(measure_clauses) == 0L) {
+      return(interpolate_translation(sR$contributors$perRow, rows = rows))
+    }
+    return(interpolate_translation(
+      sR$contributors$perRowMeasures, rows = rows,
+      clauses = paste(measure_clauses,
+                      collapse = sR$contributors$separatorClauses)))
+  }
+  quartile_rows <- if (is.null(inclusion) || is.null(inclusion$rule)) {
+    character(0)
+  } else {
+    contributors_per_row_quartiles_rows(sR, row_ids, row_labels, inclusion)
+  }
+  if (length(quartile_rows) == 0L) {
+    return(interpolate_translation(sR$contributors$perRow, rows = rows))
+  }
+  interpolate_translation(
+    sR$contributors$perRowQuartiles, rows = rows, quartile_rows = quartile_rows)
+}
+
+#' The per-row contributors' statement for a table, read from the dataset
+#'
+#' The table files' call for the per-row statement, beside the pooled
+#' [contributors_note()]. It reads the slot only where the dataset carries
+#' the contributors at all, and words the table's printed rows through
+#' [contributors_per_row_statement()]. A class's or range's report stores a
+#' row's withheld patients as a withheld cell, which the slot reads back as no
+#' patient count, so the row prints its departments alone with nothing passed
+#' in from the wiring.
+#' @param dataset The dataset the table reads.
+#' @param table The slot of the table the statement stands beneath.
+#' @param sR The string resources.
+#' @param row_ids,row_labels,abr,inclusion,measures As
+#'   [contributors_per_row_statement()] takes them. The wiring builds
+#'   `inclusion` from the table's own `quartile_departments` column, aligned to
+#'   the printed `row_ids`, and gives NULL where the table prints no quartiles;
+#'   a table pooling two measures passes them as `measures`, as
+#'   [contributors_note()] does today.
+#' @return The statement, or `character(0)` where the dataset has no
+#'   contributors or the slot carries no per-row entries for the table.
+contributors_per_row_note <- function(dataset, table, sR, row_ids, row_labels,
+                                      abr = NULL, inclusion = NULL,
+                                      measures = NULL) {
+  contrib <- contributors_entry(dataset)
+  if (is.null(contrib)) {
+    return(character(0))
+  }
+  contributors_per_row_statement(contrib, table, sR,
+                                 row_ids = row_ids, row_labels = row_labels,
+                                 abr = abr, inclusion = inclusion,
+                                 measures = measures)
 }
 
 #' Whether a standing opening count can fill a printed figure

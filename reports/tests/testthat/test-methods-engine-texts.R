@@ -1,7 +1,7 @@
 # The Methods section, the sections' introduction texts, and the Partner
 # Report's contrast sentence define the infectious-agent measures in prose.
 # The engine's measures differ from the ones a dataset stored before the
-# engine describes — the resistant-pathogen rate per 1000 patient-days, the
+# engine describes — the resistant-infectious-agent rate per 1000 patient-days, the
 # resistance rate over the infections with a result for the infectious agent
 # of the row, the positive share over the tested infections — so each text
 # has an `_engine` variant, and both reports compute shape checks in their
@@ -115,7 +115,8 @@ test_that("the contrast sentence names the measures the tables compute", {
     setup_definition("Partner-Report", "abr_rate_engine")
     setup_definition("Partner-Report", "organism_rate_engine")
     setup_definition("Partner-Report", "abr_table_contrast")
-    expect_match(collapse_ws(abr_table_contrast), "organism-level detections")
+    expect_match(collapse_ws(abr_table_contrast),
+                 "detections of each infectious agent")
     expect_no_match(collapse_ws(abr_table_contrast), "1000 patient-days")
   })())
 })
@@ -324,15 +325,15 @@ test_that("the Reference introduction states the denominators the data's tables 
     abr_rate_engine <<- TRUE
     engine_out <- methods_text("Reference-Report", "_introduction.Rmd")
     expect_match(collapse_ws(out),
-                 "per infections in which a pathogen was detected")
+                 "per infections in which an infectious agent was detected")
     expect_match(collapse_ws(engine_out),
                  "share of the tested infections whose test recorded at least one infectious agent")
     expect_match(collapse_ws(engine_out), "per 1000 patient-days")
     expect_no_match(collapse_ws(engine_out),
-                    "in which a pathogen was detected")
+                    "infections in which an infectious agent was detected")
     # The paragraph's other denominators stand on both shapes.
-    expect_match(collapse_ws(engine_out), "per patient days")
-    expect_match(collapse_ws(engine_out), "per patients")
+    expect_match(collapse_ws(engine_out), "per patient-days")
+    expect_match(collapse_ws(engine_out), "per patient. Each")
     # The engine's sentence names the testing measure by its engine name.
     expect_match(collapse_ws(engine_out),
                  "the positive share: the share of the tested infections")
@@ -343,7 +344,7 @@ test_that("the Reference introduction states the denominators the data's tables 
     abr_rate_engine <<- FALSE
     mixed_out <- methods_text("Reference-Report", "_introduction.Rmd")
     expect_match(collapse_ws(mixed_out),
-                 "per infections in which a pathogen was detected")
+                 "per infections in which an infectious agent was detected")
   })())
 })
 
@@ -366,7 +367,11 @@ test_that("the Partner testing-table introduction names the measures its table h
                  "positive share of those tested infections")
     expect_no_match(collapse_ws(engine_out),
                     "how frequently specific infectious agents")
-    expect_no_match(collapse_ws(engine_out), "pathogen profile")
+    # The measure word the non-engine text names stands in the layer; the
+    # engine's text speaks of tested infections instead.
+    expect_match(collapse_ws(out), "infectious-agent profile", fixed = TRUE)
+    expect_no_match(collapse_ws(engine_out), "infectious-agent profile",
+                    fixed = TRUE)
     # The cross-reference anchor stands in the engine's text too.
     expect_match(collapse_ws(engine_out), "@tbl-infectious-agent-detection-rate",
                  fixed = TRUE)
@@ -738,12 +743,12 @@ test_that("the nosocomial openings render the omission note beside the lead-in",
 # The introduction list prints the dataset resources' formatted counts as
 # they stand and never compares one it cannot read: a count that is not one
 # printable value prints as it is, and neither the department-count heading
-# nor the admissions footnote compares on such a count. The average
-# surveillance period keeps its days wording only where both counts behind
-# it stand at one printable number each and the patients count is above
-# zero; a period with no value prints as NA, an absent one leaves its line
-# empty.
-test_that("the introduction list renders on a patient count it cannot format", {
+# nor the admissions footnote compares on such a count. The mean
+# surveillance time per admission keeps its days wording only where both
+# counts behind it stand at one printable number each and the admissions
+# count is above zero; a mean with no value prints as NA, an absent one
+# leaves its line empty.
+test_that("the introduction list renders on a count it cannot format", {
   local((function() {
     leaked <- c("dR", "sR")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
@@ -758,11 +763,16 @@ test_that("the introduction list renders on a patient count it cannot format", {
       trimws(collapse_ws(gsub("^## ", "", lines)))
     }
     # The counts as a render carries them, through format_dataset_resources:
-    # an NA patients count gives the period no value to word, so it prints
-    # as NA like every other NA count, and no patients count reads
-    # "NA days".
+    # the mean reads patient-days over admissions, so an NA patients count
+    # takes no value from it — the mean prints worded, and only the
+    # patients count stands as NA like every other NA count.
     install_render_setup("Reference-Report", "none")
     sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    days_figure <- function(x) sub(".", sR$decimal_mark,
+                                   format(x, digits = 2, nsmall = 1,
+                                          scientific = FALSE,
+                                          decimal.mark = "."),
+                                   fixed = TRUE)
     dR <<- format_dataset_resources(
       list(), list(n_departments = 3L, n_patients = NA_integer_,
                    n_enrollments = 50L, n_patient_days = 300L), sR)
@@ -770,7 +780,9 @@ test_that("the introduction list renders on a patient count it cannot format", {
     expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
                              " : NA"), fixed = TRUE)
     expect_true(endsWith(out, paste0(
-      term_label(sR$headerList$averageSurveillancePeriod, sR), " : NA")))
+      term_label(sR$headerList$meanSurveillanceTime, sR), " : ",
+      interpolate_translation(sR$headerList$meanSurveillanceTimeValue,
+                              days = days_figure(300 / 50)))))
     expect_no_match(out, "NA days", fixed = TRUE)
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
@@ -790,8 +802,8 @@ test_that("the introduction list renders on a patient count it cannot format", {
                  fixed = TRUE)
     # The Partner Report's list stands on the department's own counts under
     # `own`; an unprintable department count neither hides the departments
-    # line nor stops the render, and its period from an NA patients count
-    # prints as NA without the days wording here too.
+    # line nor stops the render, and the mean over admissions prints worded
+    # here too where only the patients and departments counts are missing.
     install_render_setup("Partner-Report", "none")
     sR$decimal_mark <<- table_decimal_mark(locale_gt)
     dR <<- list(own = format_dataset_resources(
@@ -803,7 +815,9 @@ test_that("the introduction list renders on a patient count it cannot format", {
     expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
                              " : NA"), fixed = TRUE)
     expect_true(endsWith(out, paste0(
-      term_label(sR$headerList$averageSurveillancePeriod, sR), " : NA")))
+      term_label(sR$headerList$meanSurveillanceTime, sR), " : ",
+      interpolate_translation(sR$headerList$meanSurveillanceTimeValue,
+                              days = days_figure(300 / 50)))))
     expect_no_match(out, "NA days", fixed = TRUE)
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
@@ -826,10 +840,12 @@ test_that("the introduction list renders on a patient count it cannot format", {
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
     # The absent patients count, the state the clause fallbacks are wired
-    # for: format_dataset_resources() gives nothing for the patients and
-    # nothing for the surveillance period built from it, so the list prints
-    # both counts as bare value lines and closes with the period line's
-    # colon — no footnote, which compares nothing on such counts.
+    # for: format_dataset_resources() gives nothing for the patients, the
+    # list prints it as a bare value line, and the mean over the
+    # admissions it does carry prints worded — no footnote, which compares
+    # nothing on such counts. The absent admissions count is the mean's own
+    # empty state: it gives nothing for the mean and for the admissions, so
+    # the list closes with the mean line's colon.
     install_render_setup("Reference-Report", "none")
     sR$decimal_mark <<- table_decimal_mark(locale_gt)
     dR <<- format_dataset_resources(
@@ -841,9 +857,21 @@ test_that("the introduction list renders on a patient count it cannot format", {
                              term_label(sR$headerList$numberOfAdmissions, sR)),
                  fixed = TRUE)
     expect_true(endsWith(out, paste0(
-      term_label(sR$headerList$averageSurveillancePeriod, sR), " :")))
+      term_label(sR$headerList$meanSurveillanceTime, sR), " : ",
+      interpolate_translation(sR$headerList$meanSurveillanceTimeValue,
+                              days = days_figure(300 / 50)))))
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
+    dR <<- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 50L,
+                   n_patient_days = 300L), sR)
+    out <- list_shape("Reference-Report", "_introduction-list.qmd")
+    expect_match(out, paste0(term_label(sR$headerList$numberOfAdmissions, sR),
+                             " : ",
+                             term_label(sR$headerList$sumOfPatientDays, sR)),
+                 fixed = TRUE)
+    expect_true(endsWith(out, paste0(
+      term_label(sR$headerList$meanSurveillanceTime, sR), " :")))
     install_render_setup("Partner-Report", "none")
     sR$decimal_mark <<- table_decimal_mark(locale_gt)
     dR <<- list(own = format_dataset_resources(
@@ -855,24 +883,32 @@ test_that("the introduction list renders on a patient count it cannot format", {
                              term_label(sR$headerList$numberOfAdmissions, sR)),
                  fixed = TRUE)
     expect_true(endsWith(out, paste0(
-      term_label(sR$headerList$averageSurveillancePeriod, sR), " :")))
+      term_label(sR$headerList$meanSurveillanceTime, sR), " : ",
+      interpolate_translation(sR$headerList$meanSurveillanceTimeValue,
+                              days = days_figure(300 / 50)))))
     expect_no_match(out, sR$headerList$admissionsExceedRecordsNote,
                     fixed = TRUE)
-    # A patients count of zero gives the period no value too, whether the
+    dR <<- list(own = format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 50L,
+                   n_patient_days = 300L), sR))
+    out <- list_shape("Partner-Report", "_introduction-list.qmd")
+    expect_true(endsWith(out, paste0(
+      term_label(sR$headerList$meanSurveillanceTime, sR), " :")))
+    # An admissions count of zero gives the mean no value, whether the
     # patient-days are counted over it or are themselves zero: the list
-    # never reads "Inf days" or "NaN days", the period prints as NA, and
-    # the admissions footnote returns over the printed zero.
+    # never reads "Inf days" or "NaN days", the mean prints as NA, and the
+    # admissions footnote returns over the printed zero.
     install_render_setup("Reference-Report", "none")
     sR$decimal_mark <<- table_decimal_mark(locale_gt)
     for (zero_days in list(300L, 0L)) {
       dR <<- format_dataset_resources(
-        list(), list(n_departments = 3L, n_patients = 0L,
-                     n_enrollments = 50L, n_patient_days = zero_days), sR)
+        list(), list(n_departments = 3L, n_patients = 50L,
+                     n_enrollments = 0L, n_patient_days = zero_days), sR)
       out <- list_shape("Reference-Report", "_introduction-list.qmd")
-      expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
+      expect_match(out, paste0(term_label(sR$headerList$numberOfAdmissions, sR),
                                " : 0"), fixed = TRUE)
       expect_true(endsWith(out, paste0(
-        term_label(sR$headerList$averageSurveillancePeriod, sR), " : NA")))
+        term_label(sR$headerList$meanSurveillanceTime, sR), " : NA")))
       expect_no_match(out, "Inf days", fixed = TRUE)
       expect_no_match(out, "NaN days", fixed = TRUE)
       expect_match(out, sR$headerList$admissionsExceedRecordsNote,
@@ -882,18 +918,95 @@ test_that("the introduction list renders on a patient count it cannot format", {
     sR$decimal_mark <<- table_decimal_mark(locale_gt)
     for (zero_days in list(300L, 0L)) {
       dR <<- list(own = format_dataset_resources(
-        list(), list(n_departments = 3L, n_patients = 0L,
-                     n_enrollments = 50L, n_patient_days = zero_days), sR))
+        list(), list(n_departments = 3L, n_patients = 50L,
+                     n_enrollments = 0L, n_patient_days = zero_days), sR))
       out <- list_shape("Partner-Report", "_introduction-list.qmd")
-      expect_match(out, paste0(term_label(sR$headerList$numberOfPatients, sR),
+      expect_match(out, paste0(term_label(sR$headerList$numberOfAdmissions, sR),
                                " : 0"), fixed = TRUE)
       expect_true(endsWith(out, paste0(
-        term_label(sR$headerList$averageSurveillancePeriod, sR), " : NA")))
+        term_label(sR$headerList$meanSurveillanceTime, sR), " : NA")))
       expect_no_match(out, "Inf days", fixed = TRUE)
       expect_no_match(out, "NaN days", fixed = TRUE)
       expect_match(out, sR$headerList$admissionsExceedRecordsNote,
                    fixed = TRUE)
     }
+  })())
+})
+
+# The overview states the mean surveillance time per admission, the mean
+# length of stay over which exposure accrues: patient-days divided by
+# admissions, never by patient records. The mean stands at NA only where
+# printable counts give no ratio — a missing one or zero admissions — and
+# at character(0) where either count is absent altogether.
+test_that("the overview states the mean surveillance time per admission", {
+  local((function() {
+    install_render_setup("Reference-Report", "none")
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    dR <- format_dataset_resources(
+      list(), list(n_departments = 5L, n_patients = 60L,
+                   n_enrollments = 50L, n_patient_days = 300L), sR)
+    expect_identical(dR$meanSurveillanceTime,
+                     sub(".", sR$decimal_mark,
+                         format(6, digits = 2, nsmall = 1,
+                                scientific = FALSE, decimal.mark = "."),
+                         fixed = TRUE))
+    expect_null(dR$averageSurveillancePeriod)
+    dR <- format_dataset_resources(
+      list(), list(n_departments = 5L, n_patients = 60L,
+                   n_enrollments = 0L, n_patient_days = 300L), sR)
+    expect_identical(dR$meanSurveillanceTime, NA_character_)
+    dR <- format_dataset_resources(
+      list(), list(n_departments = 5L, n_patients = 60L,
+                   n_enrollments = NA_integer_, n_patient_days = 300L), sR)
+    expect_identical(dR$meanSurveillanceTime, NA_character_)
+    dR <- format_dataset_resources(
+      list(), list(n_departments = 5L, n_patients = 60L,
+                   n_patient_days = 300L), sR)
+    expect_identical(dR$meanSurveillanceTime, character(0))
+    dR <- format_dataset_resources(
+      list(), list(n_departments = 5L, n_patients = 60L,
+                   n_enrollments = 50L), sR)
+    expect_identical(dR$meanSurveillanceTime, character(0))
+  })())
+})
+
+# The list prints both quartile lines with the fields, at the shared value
+# string, and closes without either where the dataset stores none — a
+# class's dataset, or one saved before the quartiles arrived.
+test_that("the introduction list prints the overview's per-department quartiles", {
+  local((function() {
+    leaked <- c("dR", "sR")
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    list_shape <- function(report, file) {
+      lines <- strsplit(methods_text(report, file), "\n")[[1]]
+      lines <- lines[!grepl("^```", lines)]
+      trimws(collapse_ws(gsub("^## ", "", lines)))
+    }
+    install_render_setup("Reference-Report", "none")
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    dR <<- format_dataset_resources(
+      list(),
+      list(n_departments = 6L, n_patients = 210L, n_enrollments = 180L,
+           n_patient_days = 1400L,
+           n_patients_quartiles = list(q1 = 2L, q2 = 7L, q3 = 15L),
+           n_patient_days_quartiles = list(q1 = 12L, q2 = 45L, q3 = 90L)),
+      sR)
+    out <- list_shape("Reference-Report", "_introduction-list.qmd")
+    expect_match(out, paste0(term_label(
+      sR$headerList$patientRecordsPerDepartmentQuartiles, sR),
+      " : Q₁ 2, Q₂ 7, Q₃ 15"), fixed = TRUE)
+    expect_true(endsWith(out, paste0(term_label(
+      sR$headerList$patientDaysPerDepartmentQuartiles, sR),
+      " : Q₁ 12, Q₂ 45, Q₃ 90")))
+    dR <<- format_dataset_resources(
+      list(),
+      list(n_departments = 3L, n_patients = 210L, n_enrollments = 180L,
+           n_patient_days = 1400L), sR)
+    out <- methods_text("Reference-Report", "_introduction-list.qmd")
+    expect_no_match(out, term_label(
+      sR$headerList$patientRecordsPerDepartmentQuartiles, sR), fixed = TRUE)
+    expect_no_match(out, term_label(
+      sR$headerList$patientDaysPerDepartmentQuartiles, sR), fixed = TRUE)
   })())
 })
 

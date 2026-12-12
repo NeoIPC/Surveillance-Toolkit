@@ -389,5 +389,15 @@ if (ia_engine && ia_groups && any(ia_summary, na.rm = TRUE)) {
       source_note = sR$summary_block_note)
 }
 
+# The reference's contributors beneath the table, as the dataset carries
+# them for this slot. The rendered rows stand in the stored order, so the
+# built table's labels name the rows when their counts differ.
+ia_contrib <- contributors_note(reference_data, ia_slot, sR, rule = "count",
+                                units = sR$contributors$unitsConfirmedInfections,
+                                row_labels = as.character(gt_tbl$`_data`$group))
+if (length(ia_contrib))
+  gt_tbl <- gt_tbl |>
+    gt::tab_source_note(source_note = ia_contrib)
+
 gt_tbl
 ```

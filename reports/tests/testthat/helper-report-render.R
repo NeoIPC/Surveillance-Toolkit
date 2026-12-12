@@ -47,6 +47,13 @@ install_render_setup <- function(report, ci) {
   sparse_threshold <<- 16L
   params <<- list()
   infectious_agent_rows <<- "groups"
+  # The Partner Report's _setup.qmd always defines the reference dataset the
+  # tables read their comparison columns from, NULL where no reference file
+  # stands beside the partner's; a test that renders against a real reference
+  # assigns one itself before the case runs.
+  if (identical(report, "Partner-Report") &&
+      !exists("reference_data", envir = globalenv()))
+    reference_data <<- NULL
   setup_src <- knitr::purl("_setup.qmd", quiet = TRUE,
                            output = tempfile(fileext = ".R"))
   setup_def <- function(name) setup_definition(report, name, src = setup_src)

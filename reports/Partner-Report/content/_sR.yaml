@@ -142,7 +142,7 @@ outlier:
   antibiotic_rate_interpretation_all_above: >-
     All AWaRe components are above the reference range, suggesting
     broad prescribing intensity rather than a single-category signal.
-    This may be considered together with resistance and pathogen
+    This may be considered together with resistance and infectious-agent
     detection results.
   antibiotic_rate_interpretation_all_below: >-
     All AWaRe components are below the reference range. This may
@@ -160,12 +160,12 @@ outlier:
     AWaRe Reserve-group exposure is elevated while other components
     are not, suggesting selective use of last-resort agents. This
     pattern is typically associated with documented resistant
-    pathogens rather than empirical prescribing.
+    infectious agents rather than empirical prescribing.
   antibiotic_rate_interpretation_review_resistance: >-
-    This may be considered together with resistance and pathogen
+    This may be considered together with resistance and infectious-agent
     detection results, as Watch- and Reserve-group use may be expected
-    to increase where resistant or multidrug-resistant pathogens are
-    common.
+    to increase where resistant or multidrug-resistant infectious agents
+    are common.
   antibiotic_rate_interpretation_watch_high: >-
     Elevated Watch-group exposure may reflect broader-spectrum
     empirical prescribing. De-escalation practices and indication
@@ -367,12 +367,12 @@ outlier:
       infections. Blood culture practices and clinical sepsis
       diagnostic criteria may warrant review.
     action_low: >-
-      Pathogen detection rates{ref_detection_table} may help confirm
+      Infectious-agent detection rates{ref_detection_table} may help confirm
       this reflects effective prevention rather than differences in
       diagnostic practices.
     action_low_narrowed: >-
       This pattern may reflect low non-device-associated BSI.
-      Pathogen detection rates{ref_detection_table} may help
+      Infectious-agent detection rates{ref_detection_table} may help
       confirm adequate diagnostic workup.
     metric_label: "primary sepsis/BSI rate"
     paired_label: "device-associated BSI rates"
@@ -387,7 +387,7 @@ outlier:
       A focused review of central line insertion and maintenance
       practices may be warranted rather than utilization patterns.
     action_low: >-
-      Pathogen detection rates{ref_detection_table} may help confirm
+      Infectious-agent detection rates{ref_detection_table} may help confirm
       this reflects effective central line care rather than
       differences in diagnostic practices.
     action_low_narrowed: >-
@@ -404,7 +404,7 @@ outlier:
       A focused review of invasive ventilation care practices may be
       warranted rather than utilization patterns.
     action_low: >-
-      Pathogen detection for pneumonia{ref_detection_table} may help
+      Infectious-agent detection for pneumonia{ref_detection_table} may help
       confirm this reflects effective invasive ventilation care
       rather than differences in diagnostic practices.
     action_low_narrowed: >-
@@ -456,7 +456,7 @@ outlier:
       prevention measures may be warranted rather than utilization
       patterns.
     action_low: >-
-      Pathogen detection rates{ref_detection_table} may help confirm
+      Infectious-agent detection rates{ref_detection_table} may help confirm
       this reflects effective ventilatory care rather than differences
       in diagnostic practices.
     action_low_narrowed: >-
@@ -473,11 +473,11 @@ outlier:
       and weaning protocols, may be relevant areas for assessment.
     action_elevated_narrowed: >-
       The elevation may be concentrated in non-ventilator-associated
-      pneumonia. Pneumonia diagnostic criteria and pathogen
+      pneumonia. Pneumonia diagnostic criteria and infectious-agent
       detection{ref_detection_table} may warrant review.
     action_low: >-
-      Pathogen detection for pneumonia{ref_detection_table} may help
-      confirm this reflects effective respiratory care rather than
+      Infectious-agent detection for pneumonia{ref_detection_table} may
+      help confirm this reflects effective respiratory care rather than
       differences in diagnostic practices.
     action_low_narrowed: >-
       Pneumonia diagnostic criteria and case ascertainment practices
@@ -702,28 +702,29 @@ own_unit: Own department
 reference_data: Reference data
 
 tbl-abr-infection-rate:
-  n_footnote: "{column}: The aggregated number of infections with resistant pathogens in your department's infants."
+  n_footnote: "{column}: The aggregated number of infections with resistant infectious agents in your department's infants."
   n_footnote_engine: >-
     {column}: The infections in your department in which an infectious agent
     at or beneath the row was recorded resistant in this category.
   no_resistant_pathogens_note: >
-    No resistant pathogens were detected in your department's infections during this period.
+    No resistant infectious agents were detected in your department's infections during this period.
   no_resistant_pathogens_note_ast_ref: >
     If antimicrobial susceptibility testing rates in @tbl-resistance-test-rate are low,
-    under-detection of resistant organisms cannot be excluded.
-  rate_footnote: "{column}: The Antibiotic-Resistant Infection Rate for your department (percentage of infections with resistant pathogens)."
+    under-detection of resistant infectious agents cannot be excluded.
+  rate_footnote: "{column}: The Antibiotic-Resistant Infection Rate for your department (percentage of infections with resistant infectious agents)."
   rate_footnote_engine: >-
     {column}: The infections in your department per 1000 patient-days with at
     least one infectious agent recorded resistant in this category.
   ast_table_note: >-
     {reference} reports how completely susceptibility testing was performed;
-    the detected resistant pathogens and the completeness of testing are both
-    needed to interpret resistance burden.
+    the detected resistant infectious agents and the completeness of testing
+    are both needed to interpret resistance burden.
 
 tbl-organism-resistance-rate:
   abr_table_contrast: >-
     While {reference} reports the rate of infections involving resistant
-    pathogens, this table uses organism-level detections as the denominator.
+    infectious agents, this table uses the detections of each infectious
+    agent as the denominator.
   abr_table_contrast_engine: >-
     While {reference} reports the infections per 1000 patient-days with a
     resistant infectious agent, this table counts the infections with a
@@ -733,16 +734,16 @@ tbl-organism-resistance-rate:
   # replaces with the table's number; keep it untranslated and exactly where
   # its sentence places it, as moving or altering it breaks the reference.
   intro: >-
-    @tbl-organism-resistance-rate presents organism-specific resistance
-    rates, showing, for each detected pathogen species, the proportion of
+    @tbl-organism-resistance-rate presents resistance rates by infectious
+    agent, showing, for each detected infectious agent, the proportion of
     detections that fall into a given resistance category.
   # Translators: the engine's introduction sentence; keep the anchor
   # "@tbl-organism-resistance-rate" untranslated and exactly where it stands.
   intro_engine: >-
-    @tbl-organism-resistance-rate presents infectious-agent-specific
-    resistance rates, showing, for each infectious agent, the percentage of
-    the infections with a result for it in which it was recorded resistant in
-    a given resistance category.
+    @tbl-organism-resistance-rate presents resistance rates by infectious
+    agent, showing, for each infectious agent, the percentage of the
+    infections with a result for it in which it was recorded resistant in a
+    given resistance category.
   closing: >-
     This distinction is clinically important: a high organism-specific
     resistance rate for a particular species may indicate local selective
@@ -791,14 +792,14 @@ tbl-infectious-agent-detection-rate:
   # replaces with the table's number; keep it untranslated and exactly where
   # its sentence places it, as moving or altering it breaks the reference.
   intro: >-
-    The pattern of pathogen detection across different infection types
+    The pattern of infectious-agent detection across different infection types
     provides valuable insights into your department's microbial ecology.
     @tbl-infectious-agent-detection-rate shows how frequently specific
     infectious agents are identified in various types of healthcare-associated
     infections. Understanding these detection patterns helps in developing
     targeted surveillance strategies, appropriate empirical therapy
     guidelines, and infection prevention protocols tailored to your
-    department's specific pathogen profile.
+    department's specific infectious-agent profile.
   # Translators: the engine's introduction sentence; the table it introduces
   # gives how completely each infection type was tested and, of the tested
   # infections, how many recorded an infectious agent — no agent-specific
@@ -818,9 +819,9 @@ tbl-infectious-agent-detection-rate:
   rate_footnote_engine: "{column}: The share of your department's tested infections of the type whose test recorded an infectious agent, as a percentage."
 
 tbl-resistance-test-rate:
-  abr_table_note: "{reference} reports the detected resistant pathogens themselves."
-  n_footnote: "{column}: The number of pathogens in your department's infants for which the relevant resistance test result was recorded (tested positive or negative)."
-  rate_footnote: "{column}: The proportion of pathogens eligible for this resistance test for which a result was recorded. Eligibility is determined by the infectious agent: only pathogens where the resistance mechanism is clinically relevant are included in the denominator."
+  abr_table_note: "{reference} reports the detected resistant infectious agents themselves."
+  n_footnote: "{column}: The number of infectious agents in your department's infants for which the relevant resistance test result was recorded (tested positive or negative)."
+  rate_footnote: "{column}: The proportion of infectious agents eligible for this resistance test for which a result was recorded. Eligibility is determined by the infectious agent: only agents where the resistance mechanism is clinically relevant are included in the denominator."
 
 tbl-antibiotic-utilization:
   n_footnote: >-

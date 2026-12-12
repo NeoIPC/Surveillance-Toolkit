@@ -278,8 +278,7 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
           sR$`tbl-antibiotic-utilization`$aware_column_footnote,
           link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
       locations = cells_column_labels(columns = "aware"),
-      placement = "right") |>
-    tab_source_note(source_note = sR$aware_combination_therapy_footnote)
+      placement = "right")
 
   if (has_reference) {
     gt_tbl <- gt_tbl |>
@@ -304,6 +303,28 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
           rows = !is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold),
         placement = "right")
   }
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement is the joined
+  # reference's, so its rows are the benchmark's own, named as the stub
+  # prints them; its clauses follow the two measures, the days of therapy
+  # and the patients receiving a substance.
+  ab_slot <- benchmark_data$antibiotic_utilization_table
+  ab_labels <- as.character(gt_tbl$`_data`$display_name)
+  contrib <- contributors_note(
+    benchmark_data, "antibiotic_utilization_table", sR,
+    measures = list(
+       list(rule = "days", units = sR$contributors$unitsPatientDays,
+            labels = ab_labels,
+            counts = ab_slot$quartile_departments_ref),
+       list(measure = sR$contributors$measureReceiving, rule = "count",
+            units = sR$contributors$unitsPatientsGivenAntibiotic,
+            labels = ab_labels,
+            counts = ab_slot$share_quartile_departments_ref)))
+  if (length(contrib))
+    gt_tbl <- gt_tbl |>
+      gt::tab_source_note(source_note = contrib)
 
   gt_tbl
 } else {

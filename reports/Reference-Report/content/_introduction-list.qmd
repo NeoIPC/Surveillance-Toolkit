@@ -3,10 +3,10 @@
 #| output: asis
 
 # A count the dataset resources could not print stands in the list as it
-# is, the surveillance period included, which keeps its "days" wording only
-# where it has a value to word; the admissions footnote compares nothing on
-# such a count: it needs both counts at one printable value each, and an
-# unprintable one takes the comparison, not the render, down.
+# is, the mean surveillance time included, which keeps its "days" wording
+# only where it has a value to word; the admissions footnote compares
+# nothing on such a count: it needs both counts at one printable value
+# each, and an unprintable one takes the comparison, not the render, down.
 cat(sep = "\n", c(
   term_label(sR$headerList$numberOfDepartments, sR),
   "",
@@ -29,12 +29,35 @@ cat(sep = "\n", c(
   "",
   paste0(":   ", dR$sumOfPatientDays),
   "",
-  term_label(sR$headerList$averageSurveillancePeriod, sR),
+  term_label(sR$headerList$meanSurveillanceTime, sR),
   "",
-  paste0(":   ", if (opening_count_printable(dR$averageSurveillancePeriod))
+  paste0(":   ", if (opening_count_printable(dR$meanSurveillanceTime))
     interpolate_translation(
-      sR$headerList$averageSurveillancePeriodValue,
-      days = dR$averageSurveillancePeriod)
-    else dR$averageSurveillancePeriod)
+      sR$headerList$meanSurveillanceTimeValue,
+      days = dR$meanSurveillanceTime)
+    else dR$meanSurveillanceTime),
+  # The per-department quartiles ride on the dataset resources' fields,
+  # which the setup hands over only where the display rule prints them;
+  # without the fields the list ends with the mean above.
+  if (!is.null(dR$numberOfPatientsQuartiles)) c(
+    "",
+    term_label(sR$headerList$patientRecordsPerDepartmentQuartiles, sR),
+    "",
+    paste0(":   ", interpolate_translation(
+      sR$headerList$quartilesValue,
+      q1 = dR$numberOfPatientsQuartiles[["q1"]],
+      q2 = dR$numberOfPatientsQuartiles[["q2"]],
+      q3 = dR$numberOfPatientsQuartiles[["q3"]]))
+  ) else character(0),
+  if (!is.null(dR$numberOfPatientDaysQuartiles)) c(
+    "",
+    term_label(sR$headerList$patientDaysPerDepartmentQuartiles, sR),
+    "",
+    paste0(":   ", interpolate_translation(
+      sR$headerList$quartilesValue,
+      q1 = dR$numberOfPatientDaysQuartiles[["q1"]],
+      q2 = dR$numberOfPatientDaysQuartiles[["q2"]],
+      q3 = dR$numberOfPatientDaysQuartiles[["q3"]]))
+  ) else character(0)
 ))
 ```

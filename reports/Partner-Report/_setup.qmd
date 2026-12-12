@@ -1541,8 +1541,16 @@ if (!is.null(params$referenceDataFile)) {
 typedParams <- list(
   referenceDataFile = params$referenceDataFile,
   unitCodes = params$unitCodes,
-  reportingPeriodFrom = if (!is.null(params$reportingPeriodFrom)) as.Date(params$reportingPeriodFrom) else NULL,
-  reportingPeriodTo = if (!is.null(params$reportingPeriodTo)) as.Date(params$reportingPeriodTo) else NULL,
+  # The caller's period arrives as text and states none when absent, empty,
+  # zero-length or missing; only a single value that says something is a date.
+  reportingPeriodFrom = if (length(params$reportingPeriodFrom) == 1L &&
+                            !is.na(params$reportingPeriodFrom) &&
+                            nzchar(params$reportingPeriodFrom))
+                         as.Date(params$reportingPeriodFrom) else NULL,
+  reportingPeriodTo = if (length(params$reportingPeriodTo) == 1L &&
+                          !is.na(params$reportingPeriodTo) &&
+                          nzchar(params$reportingPeriodTo))
+                      as.Date(params$reportingPeriodTo) else NULL,
   birthWeightFrom = if (!is.null(params$birthWeightFrom)) as.integer(params$birthWeightFrom) else NULL,
   birthWeightTo = if (!is.null(params$birthWeightTo)) as.integer(params$birthWeightTo) else NULL,
   gestationWeeksFrom = if (!is.null(params$gestationWeeksFrom)) as.integer(params$gestationWeeksFrom) else NULL,
@@ -1851,18 +1859,21 @@ ref_counts <- if ("ref" %in% benchmark_data$dataset_names)
   extract_counts(benchmark_data, "_ref") else NULL
 
 dR <- list(
+  # The reporting period the build passed, one parameter shared by both
+  # sides; a build that passed none has no period to state.
+  reportingPeriod = format_reporting_period(
+    typedParams$reportingPeriodFrom, typedParams$reportingPeriodTo, sR),
   own = c(
-    list(creationTimestamp = format(
-      lubridate::now("UTC"), format = "%x %X", tz = "UTC", usetz = TRUE)),
+    list(creationTimestamp = format_timestamp_named(
+      lubridate::now("UTC"), sR)),
     format_dataset_resources(
       benchmark_data$metadata$own,
       own_counts, sR)
   ),
   ref = if (!is.null(ref_counts)) {
     c(
-      list(creationTimestamp = format(
-        benchmark_data$metadata$ref$calculated,
-        format = "%x %X", tz = "UTC", usetz = TRUE)),
+      list(creationTimestamp = format_timestamp_named(
+        benchmark_data$metadata$ref$calculated, sR)),
       format_dataset_resources(
         benchmark_data$metadata$ref,
         ref_counts, sR)

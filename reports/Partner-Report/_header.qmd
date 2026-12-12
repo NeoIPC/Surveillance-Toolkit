@@ -42,6 +42,11 @@ if (!has_reference) {
     "",
     paste0(":   ",dR$own$dataUpToTimestamp),
     "",
+    if (!is.null(dR$reportingPeriod)) c(
+      term_label(sR$headerList$reportingPeriod, sR),
+      "",
+      paste0(":   ", dR$reportingPeriod),
+      ""),
     term_label(sR$headerList$effectiveAnalysisPeriod, sR),
     "",
     paste0(":   ",dR$own$effectiveAnalysisPeriod, "^[", sR$headerList$effectiveAnalysisPeriodFootnote, "]"),
@@ -59,6 +64,16 @@ if (!has_reference) {
     paste0(":   ",dR$own$gestationalAgeFilter)
   ))
 } else {
+  # The reporting period the build passed stands above the table in a
+  # definition pair of its own: it is one parameter of the run, shared by
+  # both sides, not a value the table has to compare.
+  if (!is.null(dR$reportingPeriod))
+    cat(sep = "\n", c(
+      term_label(sR$headerList$reportingPeriod, sR),
+      "",
+      paste0(":   ", dR$reportingPeriod),
+      ""
+    ))
   tbl <- tibble::tibble(
     parameter = c(
       sR$headerList$created,

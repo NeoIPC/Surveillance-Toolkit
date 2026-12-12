@@ -89,18 +89,19 @@ if (all(pe_own_columns %in% names(pe_data))) {
 
   ci_pattern <- ci_pattern_inline
 
+  # The factor labels as the stub prints them; the contributors' statement
+  # names its rows by the same strings.
+  pe_factor_labels <- c(
+    cvc = sR$cvc, pvc = sR$pvc, inv = sR$inv, niv = sR$niv,
+    ab = sR$`tbl-risk-density-rates`$any_antibiotic,
+    human_milk = sR$human_milk_sc, probiotic = sR$probiotics_sc,
+    kangaroo_care = sR$kangaroo_care_sc)
+
   tbl <- tbl_data |>
     dplyr::mutate(
       factor = dplyr::recode_values(
         as.character(.data$factor),
-        "cvc" ~ sR$cvc,
-        "pvc" ~ sR$pvc,
-        "inv" ~ sR$inv,
-        "niv" ~ sR$niv,
-        "ab" ~ sR$`tbl-risk-density-rates`$any_antibiotic,
-        "human_milk" ~ sR$human_milk_sc,
-        "probiotic" ~ sR$probiotics_sc,
-        "kangaroo_care" ~ sR$kangaroo_care_sc)) |>
+        from = names(pe_factor_labels), to = unname(pe_factor_labels))) |>
     gt(rowname_col = "factor") |>
     sub_missing() |>
     gt::tab_options(
@@ -226,6 +227,32 @@ if (all(pe_own_columns %in% names(pe_data))) {
             tbl_data$count_exp < sparse_threshold),
         placement = "right")
   }
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement is the joined
+  # reference's, so its clauses read the benchmark's own long table: one
+  # clause per measure, naming the rows as the stub prints them.
+  pe_rows <- as.character(pe_data$measure)
+  pe_row_labels <- dplyr::recode_values(
+    as.character(pe_data$factor),
+    from = names(pe_factor_labels), to = unname(pe_factor_labels))
+  contrib <- contributors_note(
+    benchmark_data, "patients_exposed_table", sR,
+    measures = list(
+      list(measure = sR$`tbl-patients-exposed`$measure_exposed,
+           rule = "count", units = sR$contributors$unitsPatients,
+            labels = pe_row_labels[pe_rows == "patients_exposed"],
+            counts = pe_data$quartile_departments_ref[
+              pe_rows == "patients_exposed"]),
+       list(measure = sR$`tbl-patients-exposed`$measure_mean_days,
+            rule = "count", units = sR$contributors$unitsExposedPatients,
+            labels = pe_row_labels[pe_rows == "mean_days"],
+            counts = pe_data$quartile_departments_ref[
+              pe_rows == "mean_days"])))
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
 
   tbl
 } else {

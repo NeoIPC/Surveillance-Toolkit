@@ -37,13 +37,14 @@ incidence_densities_reference: >-
 # infectious-agent measures. The report prints the engine's sentence only
 # where both its infectious-agent tables carry the engine's data.
 rates_denominators: >-
-  Infectious agent detection rates and resistant pathogen infection rates are
-  expressed per infections in which a pathogen was detected.
+  Infectious agent detection rates are expressed per infections, and
+  infection rates with resistant infectious agents per infections in which
+  an infectious agent was detected.
 rates_denominators_engine: >-
   The infectious-agent figures give, for each infection type, the positive
   share: the share of the tested infections whose test recorded at least one
-  infectious agent; resistant pathogen infection rates are expressed per
-  1000 patient-days.
+  infectious agent; infection rates with resistant infectious agents are
+  expressed per 1000 patient-days.
 tbl-antibiotic-utilization:
   n_footnote: >-
     {column}: The aggregated number of substance-days recorded in all infants.

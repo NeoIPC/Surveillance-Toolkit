@@ -202,8 +202,7 @@ if (nrow(tbl_data) > 0 && sum(tbl_data$n, na.rm = TRUE) > 0) {
           sR$`tbl-antibiotic-utilization`$aware_column_footnote,
           link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
       locations = cells_column_labels(columns = "aware"),
-      placement = "right") |>
-    tab_source_note(source_note = sR$aware_combination_therapy_footnote)
+      placement = "right")
 
   # Sparse-data footnote for N < sparse_threshold
   if (any(!is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold, na.rm = TRUE)) {
@@ -217,6 +216,26 @@ if (nrow(tbl_data) > 0 && sum(tbl_data$n, na.rm = TRUE) > 0) {
           rows = !is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold),
         placement = "right")
   }
+
+  # The reference's contributors beneath the table, as the dataset carries
+  # them for this slot: the days of therapy divide by patient-days and the
+  # patients receiving a substance by the patients given an antibiotic, so
+  # its statement gives one clause per measure, naming the rows as the stub
+  # prints them where they differ in the departments that enter their
+  # quartiles.
+  contrib <- contributors_note(
+    reference_data, "antibiotic_utilization_table", sR,
+    measures = list(
+      list(rule = "days", units = sR$contributors$unitsPatientDays,
+           labels = tbl$display_name,
+           counts = tbl_data$quartile_departments),
+      list(measure = sR$contributors$measureReceiving, rule = "count",
+           units = sR$contributors$unitsPatientsGivenAntibiotic,
+           labels = tbl$display_name,
+           counts = tbl_data$share_quartile_departments)))
+  if (length(contrib))
+    gt_tbl <- gt_tbl |>
+      gt::tab_source_note(source_note = contrib)
 
   gt_tbl
 } else {

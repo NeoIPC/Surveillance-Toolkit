@@ -7,7 +7,7 @@ For these reasons, it is very important that the value for patient days is corre
 If this error message appears in the validation report, we have found that the stored value for patient days is not correct.
 There can be two reasons for this:
 
-1. an error in our automatic calculation prior to `r format(lubridate::date("2024-08-21"), format = "%x")` has caused the patient days value to be one day too low.
+1. an error in our automatic calculation prior to `r format_date_named(lubridate::date("2024-08-21"), sR)` has caused the patient days value to be one day too low.
 2. the admission date of the enrolment was changed after the end of surveillance form was completed.
 
 As for the first reason, we are truly sorry, because it is a problem that we have caused and that is creating work for you.

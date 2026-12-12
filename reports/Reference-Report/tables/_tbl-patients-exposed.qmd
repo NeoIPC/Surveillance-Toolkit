@@ -26,6 +26,14 @@ pe_data <- if (!is.null(reference_data$patients_exposed_table)) {
 if (is.null(pe_data)) {
   no_data_table(sR$`tbl-patients-exposed`$no_data)
 } else {
+  # The factor labels as the stub prints them; the contributors' statement
+  # names its rows by the same strings.
+  pe_factor_labels <- c(
+    cvc = sR$cvc, pvc = sR$pvc, inv = sR$inv, niv = sR$niv,
+    ab = sR$`tbl-risk-density-rates`$any_antibiotic,
+    human_milk = sR$human_milk_sc, probiotic = sR$probiotics_sc,
+    kangaroo_care = sR$kangaroo_care_sc)
+
   tbl_data <- pe_data |>
     tidyr::pivot_wider(
       id_cols = "factor",
@@ -64,14 +72,7 @@ if (is.null(pe_data)) {
     dplyr::mutate(
       factor = dplyr::recode_values(
         as.character(.data$factor),
-        "cvc" ~ sR$cvc,
-        "pvc" ~ sR$pvc,
-        "inv" ~ sR$inv,
-        "niv" ~ sR$niv,
-        "ab" ~ sR$`tbl-risk-density-rates`$any_antibiotic,
-        "human_milk" ~ sR$human_milk_sc,
-        "probiotic" ~ sR$probiotics_sc,
-        "kangaroo_care" ~ sR$kangaroo_care_sc)) |>
+        from = names(pe_factor_labels), to = unname(pe_factor_labels))) |>
     gt(rowname_col = "factor") |>
     sub_missing() |>
     gt::tab_options(
@@ -182,6 +183,29 @@ if (is.null(pe_data)) {
             tbl_data$count_exp < sparse_threshold),
         placement = "right")
   }
+
+  # The reference's contributors beneath the table, with one clause per
+  # measure: the two pool over different departments, and the mean days'
+  # rows differ in the departments that enter their quartiles. The clauses
+  # name the rows as the stub prints them.
+  pe_rows <- as.character(pe_data$measure)
+  pe_row_labels <- dplyr::recode_values(
+    as.character(pe_data$factor),
+    from = names(pe_factor_labels), to = unname(pe_factor_labels))
+  contrib <- contributors_note(
+    reference_data, "patients_exposed_table", sR,
+    measures = list(
+      list(measure = sR$`tbl-patients-exposed`$measure_exposed,
+           rule = "count", units = sR$contributors$unitsPatients,
+           labels = pe_row_labels[pe_rows == "patients_exposed"],
+           counts = pe_data$quartile_departments[pe_rows == "patients_exposed"]),
+      list(measure = sR$`tbl-patients-exposed`$measure_mean_days,
+           rule = "count", units = sR$contributors$unitsExposedPatients,
+           labels = pe_row_labels[pe_rows == "mean_days"],
+           counts = pe_data$quartile_departments[pe_rows == "mean_days"])))
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
 
   tbl
 }

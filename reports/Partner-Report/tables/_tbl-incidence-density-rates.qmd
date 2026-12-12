@@ -333,6 +333,19 @@ if (!is.null(benchmark_data$incidence_density_rate_table) &&
         placement = "right")
   }
 
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The rendered rows stand in
+  # the stored order, so the built table's labels name the rows when their
+  # counts differ.
+  contrib <- contributors_note(benchmark_data, "incidence_density_rate_table",
+                               sR, rule = "days",
+                               units = sR$contributors$unitsPatientDays,
+                               row_labels = as.character(tbl$`_data`$inf))
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
+
   tbl
 } else {
   no_data_table()

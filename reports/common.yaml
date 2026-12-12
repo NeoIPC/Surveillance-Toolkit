@@ -74,6 +74,12 @@ countryNames:
   Spain: Spain
   Switzerland: Switzerland
   UnitedKingdom: United Kingdom
+# Translators: the form of a printed date; {day} is the day of the month
+# without a leading zero, {month} the month's name from the months block,
+# {year} the four-digit year. English reads "2 December 2026"; your
+# language sets its own order of the three parts.
+date_format: >-
+  {day} {month} {year}
 day: "day"
 digit_group_separator: " "
 # fig-cap: a mapping keyed by name, never a list. The string cascade merges each layer with modifyList(),
@@ -113,8 +119,8 @@ headings:
   introduction: Introduction
   nosocomial_infections: Nosocomial Infections
   patient_population: Patient Population
-  organism_resistance: Organism-Specific Resistance Rates
-  resistant_pathogens: Resistant Pathogens
+  organism_resistance: Resistance Rates by Infectious Agent
+  resistant_pathogens: Resistant Infectious Agents
   risk_and_protective_factors: Risk and Protective Factors
   secondary_bsi: Secondary Bloodstream Infections
   severe_infections_and_nec: >
@@ -124,32 +130,469 @@ headerList:
   allBirthweights: "All eligible birth weights"
   allGestationalAges: "All eligible gestational ages"
   and: " and "
-  averageSurveillancePeriod: Average surveillance period per patient
-  # Translators:
-  # The value of the entry "Average surveillance period per patient". `{days}` is replaced by the
-  # average number of days, a number that always has a digit after the decimal mark, so use the form
-  # of the word your language takes after such a number. Keep it as written.
-  averageSurveillancePeriodValue: "{days} days"
   birthweightFilter: "Birth weight filter"
   countries: Countries
   country: Country
   created: Created
   dataUpTo: "Data up to"
+  reportingPeriod: "Reporting period"
   effectiveAnalysisPeriod: "Effective analysis period"
   gestationalAgeFilter: "Gestational age filter"
   ignoresInclusionCriteria: "ignores the NeoIPC Surveillance inclusion criteria."
   includesTestDepartments: "includes test departments"
+  meanSurveillanceTime: Mean surveillance time per admission
+  # Translators:
+  # The value of the entry "Mean surveillance time per admission". `{days}` is replaced by the
+  # mean number of days, a number that always has a digit after the decimal mark, so use the form
+  # of the word your language takes after such a number. Keep it as written.
+  meanSurveillanceTimeValue: "{days} days"
   numberOfAdmissions: Number of patient admissions
   numberOfDepartments: Number of departments contributing at least one patient record
   numberOfPatients: Number of patient records
+  patientDaysPerDepartmentQuartiles: Patient-days per department
+  patientRecordsPerDepartmentQuartiles: Patient records per department
+  # Translators:
+  # The value of the entries "Patient records per department" and "Patient-days per department".
+  # `{q1}`, `{q2}` and `{q3}` are replaced by whole numbers; the Q letters carry subscript
+  # digits, the first and the last quartile and the median. Keep them as written.
+  quartilesValue: "Q₁ {q1}, Q₂ {q2}, Q₃ {q3}"
   specialAnalysisHint: "This is a special analysis that"
   admissionsExceedRecordsNote: "Admissions may exceed records when a patient had more than one admission episode during the surveillance period"
   sumOfPatientDays: Sum of patient days
+contributors:
+  # Translators:
+  # The statement beneath each table naming how many departments and patients
+  # contribute to its pooled figures. `{departments}` and `{patients}` are
+  # replaced by whole numbers.
+  # Folded at every ": " before a placeholder: po4a's YAML module reads a
+  # line whose colon-space is followed by `{` as an inline dictionary and
+  # aborts on it, even inside a quoted string.
+  pooledOnly: >-
+    Pooled:
+    {departments} departments.
+  pooledPatients: >-
+    Pooled:
+    {departments} departments, {patients} patients.
+  # Translators:
+  # As `pooledPatients`, followed by how many departments enter the table's
+  # quartiles. `{quartile_departments}` is a whole number and
+  # `{inclusion_rule}` a phrase like "at least 50 patient-days".
+  pooledPatientsQuartiles: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles:
+    {quartile_departments} departments, those with {inclusion_rule}.
+  # Translators:
+  # As `pooledPatientsQuartiles`, for the tables whose rows each own their
+  # denominator (the days of a device, the infections followed up for a
+  # type, the detections a resistance category applies to): the
+  # shared-count sentence opens "for each row" as the table's per-row
+  # sentences do, so the row a unit names has an antecedent.
+  pooledPatientsQuartilesRow: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles: for each
+    row, {quartile_departments} departments, those with
+    {inclusion_rule}.
+  # Translators:
+  # As `pooledPatientsQuartiles` for the share table, whose rows are
+  # shares of their own denominators: its sentences open "for each share".
+  pooledPatientsQuartilesShare: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles: for each
+    share, {quartile_departments} departments, those with
+    {inclusion_rule}.
+  # Translators:
+  # The one statement beneath a pooled table, its counts half, where the table
+  # has no quartiles: one clause per row giving that row its own counts, in the
+  # order the table prints its rows. `{rows}` is that list, its clauses joined
+  # by a semicolon (see `separatorClauses`), each clause from `clauseRow` or
+  # `clauseRowDepartments`. Where the table has quartiles, this list carries the
+  # Quartiles half too, in `perRowQuartiles`. A dataset that carries the
+  # whole-table entry but no per-row entries prints no such statement.
+  perRow: >-
+    Pooled, per row:
+    {rows}.
+  # Translators:
+  # The one statement beneath a pooled table whose rows have quartiles: the
+  # per-row counts and, in the same statement, the per-row quartiles. `{rows}`
+  # is the counts list as in `perRow`; `{quartile_rows}` is each row's
+  # Quartiles clause from `clauseRowQuartiles`, joined by the same semicolon.
+  # English reads "Pooled, per row: Sepsis/BSI, 9 departments, 247 patients;
+  # …. Quartiles, per row: Sepsis/BSI, 3 departments, those with at least 100
+  # device-days; ….". Keep both halves in this one string. The fold before
+  # `{quartile_rows}` is only for po4a: keep the text one statement.
+  perRowQuartiles: >-
+    Pooled, per row:
+    {rows}. Quartiles, per row:
+    {quartile_rows}.
+  # Translators:
+  # The one statement beneath a pooled table whose rows are counted per row but
+  # whose quartiles pool two measures: the per-row counts and, in the same
+  # statement, the two measures' Quartiles clauses. `{rows}` is the counts list
+  # as in `perRow`; `{clauses}` is the measures' Quartiles clauses, the same the
+  # whole-table statement of such a table gives (from `clauseShared`/
+  # `clausePerRow` and `measureShared`/`measurePerRow`), joined by the same
+  # semicolon. The counts half is measure-agnostic: the stored entry gives each
+  # row its departments and patients once, while the two measures each carry
+  # their own entering departments in the Quartiles half. English reads "Pooled,
+  # per row: Amoxicillin, 9 departments, 247 patients; …. Quartiles: 3
+  # departments, those with at least 50 patient-days; for the patients receiving
+  # a substance, 2 departments, those with at least 5 patients given an
+  # antibiotic.". Keep both halves in this one string. The fold before
+  # `{clauses}` is only for po4a: keep the text one statement.
+  perRowMeasures: >-
+    Pooled, per row:
+    {rows}. Quartiles:
+    {clauses}.
+  # Translators:
+  # One row's clause in `perRow`: `{row}` is the row's label as the table
+  # prints it, `{departments}` and `{patients}` whole numbers. The label
+  # carries no number; do not change it. The clause holds commas of its
+  # own, which is why the list separates its clauses with semicolons. The
+  # fold before `{row}` is only for po4a: keep the text one clause.
+  clauseRow: >-
+    {row},
+    {departments} departments, {patients} patients
+  # Translators:
+  # One row's clause in `perRow` where a report withholds that row's patients:
+  # the departments only, no patient count.
+  clauseRowDepartments: >-
+    {row},
+    {departments} departments
+  # Translators:
+  # The singular forms of the two clauses above: English takes the singular
+  # of a noun standing right after a number when that number is one. R reads
+  # each row's counts and picks the key whose names mark the counts that are
+  # one, in the order the counts stand in the clause.
+  clauseRow_departments_one: >-
+    {row},
+    {departments} department, {patients} patients
+  clauseRow_patients_one: >-
+    {row},
+    {departments} departments, {patients} patient
+  clauseRow_departments_one_patients_one: >-
+    {row},
+    {departments} department, {patients} patient
+  clauseRowDepartments_departments_one: >-
+    {row},
+    {departments} department
+  # Translators:
+  # One row's Quartiles clause in `perRowQuartiles`: `{row}` is the row's label
+  # as the table prints it, `{quartile_departments}` the departments entering at
+  # least the row's inclusion rule, and `{inclusion_rule}` that rule in words
+  # (`inclusionDays` or `inclusionCount`). The clause holds commas of its own,
+  # which is why the list separates its clauses with semicolons. The fold before
+  # `{row}` is only for po4a: keep the text one clause.
+  clauseRowQuartiles: >-
+    {row},
+    {quartile_departments} departments, those with {inclusion_rule}
+  # Translators:
+  # The singular of the clause above: English drops the demonstrative "those"
+  # when the departments count is one, as in "1 department with at least 50
+  # patient-days."
+  clauseRowQuartiles_quartile_departments_one: >-
+    {row},
+    {quartile_departments} department with {inclusion_rule}
+  # Translators:
+  # The singular forms of the statements: English takes the singular of a
+  # noun standing right after a number when that number is one, and the
+  # Quartiles half of one entering department reads "1 department with at
+  # least 50 patient-days.", without the demonstrative "those" the plural
+  # needs. R reads the stored counts and picks the key whose names mark the
+  # counts that are one, in the order the counts stand in the sentence.
+  pooledOnly_departments_one: >-
+    Pooled:
+    {departments} department.
+  pooledPatients_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients.
+  pooledPatients_patients_one: >-
+    Pooled:
+    {departments} departments, {patients} patient.
+  pooledPatients_departments_one_patients_one: >-
+    Pooled:
+    {departments} department, {patients} patient.
+  pooledPatientsQuartiles_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles:
+    {quartile_departments} departments, those with {inclusion_rule}.
+  pooledPatientsQuartiles_patients_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles:
+    {quartile_departments} departments, those with {inclusion_rule}.
+  pooledPatientsQuartiles_quartile_departments_one: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles:
+    {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartiles_departments_one_patients_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles:
+    {quartile_departments} departments, those with {inclusion_rule}.
+  pooledPatientsQuartiles_departments_one_quartile_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles:
+    {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartiles_patients_one_quartile_departments_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles:
+    {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartiles_departments_one_patients_one_quartile_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles:
+    {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartilesRow_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles: for each
+    row, {quartile_departments} departments, those with
+    {inclusion_rule}.
+  pooledPatientsQuartilesRow_patients_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles: for each
+    row, {quartile_departments} departments, those with
+    {inclusion_rule}.
+  pooledPatientsQuartilesRow_quartile_departments_one: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles: for each
+    row, {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartilesRow_departments_one_patients_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles: for each
+    row, {quartile_departments} departments, those with
+    {inclusion_rule}.
+  pooledPatientsQuartilesRow_departments_one_quartile_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles: for each
+    row, {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartilesRow_patients_one_quartile_departments_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles: for each
+    row, {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartilesRow_departments_one_patients_one_quartile_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles: for each
+    row, {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartilesShare_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles: for each
+    share, {quartile_departments} departments, those with
+    {inclusion_rule}.
+  pooledPatientsQuartilesShare_patients_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles: for each
+    share, {quartile_departments} departments, those with
+    {inclusion_rule}.
+  pooledPatientsQuartilesShare_quartile_departments_one: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles: for each
+    share, {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartilesShare_departments_one_patients_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles: for each
+    share, {quartile_departments} departments, those with
+    {inclusion_rule}.
+  pooledPatientsQuartilesShare_departments_one_quartile_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles: for each
+    share, {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartilesShare_patients_one_quartile_departments_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles: for each
+    share, {quartile_departments} department with {inclusion_rule}.
+  pooledPatientsQuartilesShare_departments_one_patients_one_quartile_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles: for each
+    share, {quartile_departments} department with {inclusion_rule}.
+  # Translators:
+  # The quartiles' inclusion rule. `{units}` names the row's denominator,
+  # such as "patient-days" or "infections".
+  inclusionDays: "at least 50 {units}"
+  inclusionCount: "at least 5 {units}"
+  # Translators:
+  # The name of a row's denominator in the quartiles' inclusion rule. The
+  # sentences that divide by patient-days name the period in their body.
+  # A name stands in both shapes of the rule: in the shared-count sentence,
+  # where "for each row" or "for each share" (or, where no unit refers to
+  # the row, nothing) precedes it, and in the per-row list's sentence.
+  unitsConfirmedInfections: "confirmed infections"
+  unitsPatientDays: "patient-days in the period"
+  unitsDeviceDays: "days of its device"
+  unitsPatients: "patients"
+  # Translators:
+  # The secondary BSI rows divide by the infections followed up for that
+  # infection type.
+  unitsFollowedUpInfections: "followed-up infections of the type"
+  # Translators:
+  # The testing table's rows divide by the infections in the share's
+  # denominator.
+  unitsDenominatorInfections: "infections in its denominator"
+  # Translators:
+  # The completeness table's rows divide by the detections to which the
+  # resistance category applies.
+  unitsApplicableDetections: "applicable detections"
+  # Translators:
+  # The infectious-agent resistance table's rows divide by the infections
+  # with the row's infectious agent that were tested for the category.
+  unitsTestedInfectionsWithAgent: "tested infections with the infectious agent"
+  # Translators:
+  # The exposure table's Access share row divides by the days of antibiotic
+  # therapy.
+  unitsDaysOfTherapy: "days of therapy"
+  # Translators:
+  # The antibiotic table's second measure counts the patients given an
+  # antibiotic.
+  unitsPatientsGivenAntibiotic: "patients given an antibiotic"
+  unitsExposedPatients: "exposed patients"
+  # Translators:
+  # As `pooledPatients`, but the table's rows differ in the departments
+  # that enter their quartiles, so the sentence names each row's count.
+  # `{counts}` is a list like "CVC 12, PVC 15".
+  pooledPatientsQuartilesPerRow: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles: for each row,
+    the departments with {inclusion_rule}:
+    {counts}.
+  # Translators:
+  # The singular of the pooled half of `pooledPatientsQuartilesPerRow`; the
+  # list keeps its plural noun whatever a row's count is, as it names
+  # counts that differ from row to row.
+  pooledPatientsQuartilesPerRow_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles: for each row,
+    the departments with {inclusion_rule}:
+    {counts}.
+  pooledPatientsQuartilesPerRow_patients_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles: for each row,
+    the departments with {inclusion_rule}:
+    {counts}.
+  pooledPatientsQuartilesPerRow_departments_one_patients_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles: for each row,
+    the departments with {inclusion_rule}:
+    {counts}.
+  # Translators:
+  # As `pooledPatientsQuartilesPerRow` for the share table, opening
+  # "for each share" as its other sentences do.
+  pooledPatientsQuartilesPerRowShare: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles: for each
+    share, the departments with {inclusion_rule}:
+    {counts}.
+  pooledPatientsQuartilesPerRowShare_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles: for each
+    share, the departments with {inclusion_rule}:
+    {counts}.
+  pooledPatientsQuartilesPerRowShare_patients_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles: for each
+    share, the departments with {inclusion_rule}:
+    {counts}.
+  pooledPatientsQuartilesPerRowShare_departments_one_patients_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles: for each
+    share, the departments with {inclusion_rule}:
+    {counts}.
+  # Translators:
+  # The Quartiles clause of a table's own measure, which needs no name
+  # because the sentence opens with it. The clause stands inside a sentence
+  # and takes no final period.
+  clauseShared: >-
+    {quartile_departments} departments, those with {inclusion_rule}
+  # Translators:
+  # The singular of `clauseShared`: one entering department reads "1
+  # department with …", without the demonstrative "those".
+  clauseShared_departments_one: >-
+    {quartile_departments} department with {inclusion_rule}
+  # Translators:
+  # As `clauseShared` for a table whose own measure's rows differ in the
+  # departments that enter their quartiles. `{counts}` is a list like
+  # "CVC 12, PVC 15". The clause stands inside a sentence and takes no
+  # final period.
+  clausePerRow: >-
+    for each row, the departments with {inclusion_rule}:
+    {counts}
+  # Translators:
+  # One clause of the Quartiles sentence of a table pooling two measures.
+  # `{measure}` names the measure in words, lowercased to read inside the
+  # sentence, and `{quartile_departments}` is a whole number.
+  measureShared: >-
+    for {measure}, {quartile_departments} departments, those with
+    {inclusion_rule}
+  # Translators:
+  # The singular of `measureShared`.
+  measureShared_departments_one: >-
+    for {measure}, {quartile_departments} department with {inclusion_rule}
+  # Translators:
+  # As `measureShared` for a measure whose rows differ in the departments
+  # that enter their quartiles. `{counts}` is a list like "CVC 1, Human
+  # milk 5". The clause stands inside a sentence and takes no final period.
+  measurePerRow: >-
+    for {measure}, for each row, the departments with {inclusion_rule}:
+    {counts}
+  # Translators:
+  # Names the exposure table's row of Access days among all days of
+  # antibiotic therapy.
+  measureAccessShare: "the Access share"
+  # Translators:
+  # Names the antibiotic table's measure of the patients receiving each
+  # substance.
+  measureReceiving: "the patients receiving a substance"
+  # Translators:
+  # As `pooledPatients`, followed by one clause per measure of a table
+  # pooling two, the clauses joined with a semicolon.
+  pooledPatientsQuartilesMeasures: >-
+    Pooled:
+    {departments} departments, {patients} patients. Quartiles:
+    {clauses}.
+  # Translators:
+  # The singular of the pooled half of `pooledPatientsQuartilesMeasures`;
+  # the clauses carry their own agreement.
+  pooledPatientsQuartilesMeasures_departments_one: >-
+    Pooled:
+    {departments} department, {patients} patients. Quartiles:
+    {clauses}.
+  pooledPatientsQuartilesMeasures_patients_one: >-
+    Pooled:
+    {departments} departments, {patients} patient. Quartiles:
+    {clauses}.
+  pooledPatientsQuartilesMeasures_departments_one_patients_one: >-
+    Pooled:
+    {departments} department, {patients} patient. Quartiles:
+    {clauses}.
+  # Translators:
+  # The separator between a row's label and its count in the per-row list,
+  # normally a space; a language that joins them otherwise names it here.
+  joinLabelCount: " "
+  # Translators:
+  # The separator between the entries of the per-row list, as in
+  # "CVC 12, PVC 15".
+  separatorList: ", "
+  # Translators:
+  # The separator between the clauses of a table pooling two measures. In
+  # Greek the semicolon reads as a question mark; Greek takes the middle
+  # dot (·) here.
+  separatorClauses: "; "
+# Translators: the month's name, standing in place of the month number in
+# every printed date; the name enters the date at the position the
+# date_format string gives it.
+months:
+  january: January
+  february: February
+  march: March
+  april: April
+  may: May
+  june: June
+  july: July
+  august: August
+  september: September
+  october: October
+  november: November
+  december: December
 mrsa_label: "Methicillin-resistant Staphylococcus aureus (MRSA)"
 no_data: No data.
 not_available: Not available.
 other: Other
-patient_days: "Patient days"
+patient_days: "Patient-days"
 # The one resource that spells a percentage: English closes the percent
 # sign up, and a language that puts a space before it decides that in its
 # own translation.
@@ -235,35 +678,35 @@ tbl-abr-infection-rate:
     {count} of the infections in this Total have no row in this block because
     their resistant infectious agents are Unidentifiable, Not listed, or codes
     the released infectious-agent list lacks.
-  n_footnote: "{column}: The aggregated number of antibiotic resistant pathogens in all infections."
+  n_footnote: "{column}: The aggregated number of antibiotic-resistant infectious agents in all infections."
   n_footnote_engine: >-
     {column}: The infections in which an infectious agent at or beneath the
     row was recorded resistant in this category. The Total counts the
     infections with at least one infectious agent of this category recorded
     resistant.
   resistance_overlap_footnote: >-
-    Resistance categories are not mutually exclusive. An organism may meet the
-    criteria for more than one category and will appear under each applicable one.
+    Resistance categories are not mutually exclusive. An infectious agent may
+    meet the criteria for more than one category and will appear under each
+    applicable one.
   total_dedup_footnote: >-
-    The Total row counts infections in which at least one resistant pathogen of
-    this resistance category was detected. Because a single infection may involve
-    resistant organisms from more than one organism group, the organism-level
-    subtotals may sum to more than the Total.
-  no_data: "No resistant pathogen infection data available for these report settings."
-  pooled_footnote: "{column}: The resistant pathogen infection rate calculated across all infants from all departments."
+    The Total row counts infections in which at least one resistant infectious
+    agent of this resistance category was detected. Because a single infection
+    may involve resistant infectious agents from more than one infectious-agent
+    group, the infectious-agent-level subtotals may sum to more than the Total.
+  no_data: "No infection data on resistant infectious agents available for these report settings."
+  pooled_footnote: "{column}: The infection rate with resistant infectious agents calculated across all infants from all departments."
   pooled_footnote_engine: "{column}: The infection rate with resistant infectious agents calculated across all departments: the infections per 1000 patient-days with at least one infectious agent recorded resistant in this category."
-  rate_denominator: "Number of infections where a pathogen was detected"
-  rate_denominator_engine: "Patient-days"
+  rate_denominator: "Number of infections with a detected infectious agent"
   rate_footnote_engine: >-
     {column}: The infections per 1000 patient-days with at least one
     infectious agent recorded resistant in this category.
-  rate_name: "Resistant pathogen infection rate"
+  rate_name: "Infection rate with resistant infectious agents"
   rate_name_engine: "Infection rate with resistant infectious agents"
-  rate_numerator: "Number of antibiotic resistant pathogens in infections"
+  rate_numerator: "Number of antibiotic-resistant infectious agents in infections"
   rate_numerator_engine: >-
     Infections with at least one infectious agent recorded resistant in the
     category
-  tbl-cap: "Nosocomial infections with resistant pathogens"
+  tbl-cap: "Nosocomial Infections With Resistant Infectious Agents"
 tbl-antibiotic-utilization:
   aware_column_footnote: >-
     WHO AWaRe classification (Access, Watch, Reserve). See {link}.
@@ -295,13 +738,12 @@ tbl-organism-resistance-rate:
     {column}: The infections with a result for an infectious agent of the row
     in which at least one was recorded resistant in this category, as a
     percentage.
-  rate_name: "Organism-specific resistance rate"
+  rate_name: "Resistance rate by infectious agent"
   rate_name_engine: "Infectious-agent resistance rate"
   rate_numerator: "Number of resistant detections of the organism"
   rate_numerator_engine: >-
     Infections with at least one infectious agent at or beneath the row
     recorded resistant in the category
-  tbl-cap: "Organism-specific resistance rates"
   # po4a's YAML reader dies on any line with a colon, a space, and an opening
   # brace or bracket, comments included, which stops the whole po4a run; every
   # note below therefore starts with a word before its first placeholder.
@@ -340,20 +782,20 @@ tbl-agent-per-infection-rate:
     infectious agents in all microbiologically confirmed infections.
   no_data: "No infectious agent data available for these report settings."
   pooled_footnote: "{column}: The Agent-per-Infection Rate calculated across all infants from all departments."
-  rate_denominator: "No of infections where an infectious agent was detected"
+  rate_denominator: "Number of infections where an infectious agent was detected"
   rate_denominator_engine: >-
-    No of microbiologically confirmed infections with an infectious agent
+    Number of microbiologically confirmed infections with an infectious agent
     other than Unidentifiable, Not listed, or a code the released list lacks
-    (the Total: no of microbiologically confirmed infections)
+    (the Total: number of microbiologically confirmed infections)
   rate_name: "Agent-per-Infection Rate"
-  rate_numerator: "No of infectious agents that were detected in infections"
+  rate_numerator: "Number of infectious agents that were detected in infections"
   rate_numerator_engine: >-
-    No of microbiologically confirmed infections with an infectious agent at or
-    beneath the row (the Total: no of infectious agents)
-  tbl-cap: "Infectious agents detected in nosocomial infections"
+    Number of microbiologically confirmed infections with an infectious agent at or
+    beneath the row (the Total: number of infectious agents)
+  tbl-cap: "Infectious Agents Detected in Nosocomial Infections"
   tbl_cap_engine: >-
-    Infectious agents detected in microbiologically confirmed nosocomial
-    infections
+    Infectious Agents Detected in Microbiologically Confirmed Nosocomial
+    Infections
   total_only_footnote: >-
     {count} infectious agents were recorded as Unidentifiable, Not listed, or
     under a code the released infectious-agent list lacks; they count in the
@@ -367,14 +809,14 @@ tbl-agent-per-infection-rate:
     microbiologically confirmed infection of that type.
 tbl-device-associated-incidence-density-rates:
   dev_ass_incidence_density_rate: "Device-Associated Incidence Density Rate"
-  grp_vc: "Vascular catheter associated sepsis / bloodstream infection"
-  grp_vs: "Ventilatory support associated pneumonia"
+  grp_vc: "Vascular catheter-associated sepsis / bloodstream infection"
+  grp_vs: "Ventilatory support-associated pneumonia"
   n_dev_ass_inf: "Number of device-associated infections"
   n_dev_days: "Device days"
   n_footnote: "{column}: The aggregated number of device-associated infections in all infants."
   no_data: "No device-associated infection data available for these report settings."
   pooled_footnote: "{column}: The Device-Associated Incidence Density Rate calculated across all infants from all departments."
-  tbl-cap: "Incidence Density Rates of device-associated infections"
+  tbl-cap: "Incidence Density Rates of Device-Associated Infections"
   cvc: "CVC-associated sepsis/BSI"
   inv: "INV-associated pneumonia"
   niv: "NIV-associated pneumonia"
@@ -416,7 +858,7 @@ tbl-incidence-density-rates:
   no_data: "No infection data available for these report settings."
   pooled_footnote: "{column}: The Incidence Density Rate calculated across all infants from all departments."
   si_footnote: "{endpoint} is a composite endpoint combining primary sepsis/BSI and pneumonia."
-  tbl-cap: "Incidence Density Rates of nosocomial infections"
+  tbl-cap: "Incidence Density Rates of Nosocomial Infections"
 tbl-infectious-agent-detection-rate:
   # Translators: a footnote on the primary sepsis/BSI row of the table of
   # microbiological testing in both reports. It explains why that row shows no
@@ -456,13 +898,13 @@ tbl-infectious-agent-detection-rate:
   positive_sparse_footnote_no_ci: >-
     Fewer than {threshold} tested infections; interpret the share with
     caution.
-  rate_denominator: "No of infections"
-  rate_denominator_engine: "No of tested infections"
+  rate_denominator: "Number of infections"
+  rate_denominator_engine: "Number of tested infections"
   rate_name: "Infectious Agent Detection Rate"
   rate_name_engine: "Positive share"
-  rate_numerator: "No of infections with agent"
-  rate_numerator_engine: "No of tested infections with agent"
-  tbl-cap: "Infections in which an infectious agent has been identified, including secondary BSI following the infection."
+  rate_numerator: "Number of infections with agent"
+  rate_numerator_engine: "Number of tested infections with agent"
+  tbl-cap: "Infections in Which an Infectious Agent Has Been Identified, Including Secondary BSI Following the Infection"
   tbl_cap_engine: "Microbiological Testing of Nosocomial Infections and Its Yield by Infection Type"
   # Translators: the placeholder {column} stands for the column's own header,
   # which the footnote quotes at its start. The note defines both shares of
@@ -489,13 +931,18 @@ tbl-patients-exposed:
   abbreviations_footnote: "Abbreviations: CI, confidence interval; CVC, central venous catheter; INV, invasive ventilation; NIV, non-invasive ventilation; PVC, peripheral venous catheter."
   mean: "Mean"
   mean_days: "Mean days per exposed patient"
+  # Translators:
+  # The two measures of the table named lowercased, to read inside the
+  # contributors' Quartiles sentence beneath it.
+  measure_exposed: "the patients exposed"
+  measure_mean_days: "the mean days per exposed patient"
   no_data: "No exposure data available for these report settings."
   patients_exposed: "Patients exposed (%)"
   percent: "%"
   tbl-cap: "Patients Exposed to Risk and Protective Factors and Their Days of Exposure"
   total_days: "Total days"
 tbl-reconciliation-summary:
-  tbl-cap: "Records the NeoIPC coordinating centre reconciled"
+  tbl-cap: "Records the NeoIPC Coordinating Centre Reconciled"
   reconciliations:
     # Translators:
     # A row label in the table of the records the NeoIPC coordinating centre reconciled, in the
@@ -584,13 +1031,13 @@ tbl-reconciliation-summary:
 tbl-resistance-test-rate:
   carbr_if_3gcr: "in case of 3GCR"
   colr_if_3gcr_and_carbr: "in case of 3GCR and CARBR"
-  n_footnote: "{column}: The aggregated number of antibiotic resistant pathogens that have a documented test for antibiotic resistance."
+  n_footnote: "{column}: The aggregated number of antibiotic-resistant infectious agents that have a documented test for antibiotic resistance."
   no_data: "No antibiotic resistance diagnostics data available for these report settings."
   pooled_footnote: "{column}: The antibiotic resistance test rate calculated across all infants from all departments."
-  rate_denominator: "Number of pathogens eligible for antibiotic resistance test recording"
+  rate_denominator: "Number of infectious agents eligible for antibiotic resistance test recording"
   rate_name: "Antibiotic resistance test rate"
-  rate_numerator: "Number of pathogens with recorded test for antibiotic resistance"
-  tbl-cap: "Antibiotic resistance diagnostics"
+  rate_numerator: "Number of infectious agents with recorded test for antibiotic resistance"
+  tbl-cap: "Antibiotic Resistance Diagnostics"
 tbl-risk-density-rates:
   any: "Any"
   any_antibiotic: "Any antibiotic"
@@ -600,7 +1047,7 @@ tbl-risk-density-rates:
   no_data: "No risk/protective factor data available for these report settings."
   exposure_density_rate: "Exposure Density Rate"
   pooled_footnote: "{column}: The Exposure Density Rate calculated across all infants from all departments in the reference data."
-  tbl-cap: "Factors influencing the infants' risk of developing an infection or acquiring antibiotic-resistant pathogens."
+  tbl-cap: "Factors Influencing the Infants' Risk of Developing an Infection or Acquiring Antibiotic-Resistant Infectious Agents"
   vascular_catheter: "Vascular catheter"
   ventilatory_support: "Ventilatory support"
 tbl-secondary-bsi-rates:
@@ -617,7 +1064,6 @@ tbl-secondary-bsi-rates:
   rate_denominator: "Number of infections with follow-up for secondary BSI"
   rate_name: "Secondary BSI rate"
   rate_numerator: "Number of infections with secondary BSI"
-  tbl-cap: "Secondary bloodstream infections"
 tbl-surgical-procedure-rates:
   abdominal_surgery: "Abdominal surgery"
   cardiac_and_large_vessel_surgery: "Cardiac- / large vessel surgery"
@@ -630,13 +1076,12 @@ tbl-surgical-procedure-rates:
   oesophageal_surgery: "Oesophageal surgery"
   overall: "Overall"
   pooled_footnote: "{column}: The Surgical Procedure Rate calculated across all infants from all departments."
-  rate_denominator: "No of Patients"
+  rate_denominator: "Number of patients"
   rate_name: "Surgical Procedure Rate"
-  rate_numerator: "No of procedures"
-  tbl-cap: "Surgical procedures by category"
+  rate_numerator: "Number of procedures"
   to_be_categorized: "Not yet categorized"
 tbl-validation-summary:
-  tbl-cap: "Records flagged by the validation rules"
+  tbl-cap: "Records Flagged by the Validation Rules"
   # Translators:
   # The row label of one rule in the table of the records the validation rules flagged, in the
   # Partner and Reference Reports. `{rule}` is replaced by the rule's number, a whole number. Keep it
@@ -899,7 +1344,10 @@ methods:
     Surgical procedure rates are calculated per 100 patients, not per 1,000
     patient-days. One patient may contribute multiple procedures.
 vre_label: "Vancomycin-resistant Enterococcus (VRE)"
-week_abbreviation: "w"
+# Translators: the abbreviation of "week" a table or figure prints after a
+# count ("28 wk"); running text spells the word out. It is never
+# capitalized, as the AMA Manual of Style sets table and figure units.
+week_abbreviation: "wk"
 worldBankClassNames:
   high_income: High income
   low_income: Low income
