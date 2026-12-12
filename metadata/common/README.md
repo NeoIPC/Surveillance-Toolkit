@@ -55,6 +55,11 @@ directory, e.g. the round-trip gate) the converter derives the profiles from the
 
 ## User roles
 
+The roles carry none of DHIS2's own authorities that a release has dropped. DHIS2 stores a role's authorities as
+strings it never checks against its own, so an authority a release dropped would stay in a role, where the server
+ignores it, and each deployment would write it back. A client can still read such an authority from a user's
+authorities: Tracker Capture reads `F_PROGRAM_DASHBOARD_CONFIG_ADMIN`, which DHIS2 2.41 no longer lists.
+
 `NEOIPC-COMPAT(neoipc-app-key)` — the `NEOIPC_ADMIN` and `ReportViewer` rows in
 [`userRoles.csv`](userRoles.csv) each list **two** app authorities for the same app, `M_neoipcapp` and
 `M_NeoIPC`. A CSV row has no comment syntax, so the marker lives here.

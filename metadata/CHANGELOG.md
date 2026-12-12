@@ -13,6 +13,17 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+### Changed
+
+- The user roles drop the 8 authorities that DHIS2 2.41 no longer keeps: `F_EXPORT_EVENTS`, `F_IMPORT_DATA`,
+  `F_IMPORT_EVENTS`, `F_TRACKER_IMPORTER_EXPERIMENTAL`, `F_PROGRAM_DASHBOARD_CONFIG_ADMIN`,
+  `F_USERGROUP_MANAGING_RELATIONSHIPS_ADD`, and `F_USERGROUP_MANAGING_RELATIONSHIPS_VIEW`, which 2.41 no longer
+  lists, and `F_DATAVALUE_DELETE`, which its database migration deletes from every stored role. Superuser held all 8,
+  StandardUserRole `F_PROGRAM_DASHBOARD_CONFIG_ADMIN` and `F_TRACKER_IMPORTER_EXPERIMENTAL`, and NeoDecoExport
+  `F_EXPORT_EVENTS`. Tracker Capture still reads `F_PROGRAM_DASHBOARD_CONFIG_ADMIN` from a user's authorities, so
+  StandardUserRole's members no longer save or lock the program's dashboard layout, nor remove a widget under a locked
+  one; Superuser keeps these through `ALL`. A deployment that changes a role's authorities ends its members' sessions.
+
 ## [0.3.0-alpha] - 2026-12-03
 
 ### Changed
