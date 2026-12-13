@@ -137,7 +137,8 @@ test_that("the resistance-test copy names the rows the report's own table chunk 
   # format fixture for that table; this test is the tie between them, comparing
   # the chunk's levels to the underscore form built from the copy's own
   # literals. Without it, a row added to the chunk and missed in the copy would
-  # go unnoticed here while the rendered report lost that row's outlier text.
+  # go unnoticed here while the rendered report left that row's outliers to the
+  # generic sentence.
   expect_equal(sort(chunk_resistance_levels), sort(resistance_levels))
 })
 
