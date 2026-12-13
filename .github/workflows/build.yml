@@ -965,9 +965,11 @@ jobs:
               # the missing package, so it belongs in this list.
               shell: bash
               run: |
-                # libssl-dev and libsodium-dev are httr2's and askpass's build requirements, and
-                # libicu-dev readr's; the CRAN closure of neoipcr builds those for the step below,
-                # and r-base-dev carries no ICU headers.
+                # libssl-dev is the build requirement of openssl, which httr2 and ids
+                # import; the CRAN closure of neoipcr builds it in the step below.
+                # libsodium-dev and libicu-dev serve no package that closure builds:
+                # sodium and jose are only suggested, and stringi, the one package
+                # naming ICU, comes prebuilt from apt with r-cran-stringr.
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
                   libuv1-dev libcurl4-openssl-dev libssl-dev libsodium-dev libicu-dev \
@@ -1036,36 +1038,37 @@ jobs:
                 options(warn = 2)
                 lib <- path.expand(Sys.getenv("R_LIBS_USER"))
                 dcf <- read.dcf("/tmp/neoipcr-src/DESCRIPTION")
-                # Split on the commas between package specs only: a comma inside
-                # a parenthesized version group separates that package's second
-                # constraint, not a new package.
-                specs <- unlist(lapply(intersect(c("Depends", "Imports"), colnames(dcf)),
-                                       function(f) strsplit(dcf[1, f], ",(?![^(]*\\))",
-                                                            perl = TRUE)[[1]]))
-                specs <- trimws(specs)
-                specs <- specs[nzchar(specs) & !grepl("^R([ (]|$)", specs)]
-                pkg_names <- regmatches(specs, regexpr("^[A-Za-z][A-Za-z0-9.]*", specs))
-                deps <- unique(pkg_names)
+                fields <- intersect(c("Depends", "Imports"), colnames(dcf))
+                # tools:::.split_dependencies() is R's own reader of a
+                # DESCRIPTION dependency field, unexported; no exported base R
+                # function reads the field's version constraints. It errors on
+                # an invalid version specification such as "(*)," and the step
+                # then stops; it does not error on a comma inside a parenthesized
+                # constraint group but mis-splits it, and the names it produces
+                # then fail the install, which options(warn = 2) turns into an
+                # error. R's own DESCRIPTION check refuses both forms, so
+                # neoipcr's fields never hold either.
+                entries <- list()
+                for (f in fields) {
+                  parsed <- tryCatch(tools:::.split_dependencies(dcf[1, f]),
+                                     error = function(e) stop("the ", f, " field of neoipcr's DESCRIPTION is one R's own dependency reader cannot read; this step cannot evaluate its version constraints", call. = FALSE))
+                  entries <- c(entries, parsed)
+                }
+                deps <- unique(vapply(entries, function(e) e$name, character(1)))
+                deps <- setdiff(deps, "R")
                 need <- character(0)
                 for (pkg in deps) {
-                  # Every constraint on the dependency, each read and evaluated
-                  # on its own — the comma-separated parts of one parenthesized
-                  # group included; a constraint this script cannot read sends
-                  # the package to CRAN rather than trusting a requirement it
-                  # left unevaluated.
-                  cons_all <- unlist(regmatches(specs[pkg_names == pkg],
-                                                gregexpr("\\([^)]*\\)", specs[pkg_names == pkg])))
-                  cons <- trimws(unlist(strsplit(
-                    sub("^\\(", "", sub("\\)$", "", cons_all)), ",")))
+                  ent <- entries[vapply(entries, function(e) identical(e$name, pkg), logical(1))]
                   have <- tryCatch(packageVersion(pkg), error = function(e) NULL)
-                  ok <- !is.null(have) && all(vapply(cons, function(c0) {
-                    # "(*)", the field's spelling of any version, asks nothing of
-                    # the installed copy; an installed package satisfies it.
-                    if (identical(c0, "*")) return(TRUE)
-                    m <- regmatches(c0, regexec("^[[:space:]]*(<=|>=|==|!=|<|>|=)[[:space:]]*([0-9][0-9.\\-]*)[[:space:]]*$", c0))[[1]]
-                    if (length(m) != 3L) return(FALSE)
-                    ver <- numeric_version(m[3])
-                    switch(m[2],
+                  # Every constraint the package carries is evaluated, all
+                  # entries of its name together; an entry whose version R's
+                  # reader left as text is one this step will not evaluate,
+                  # and sends the package to CRAN.
+                  ok <- !is.null(have) && all(vapply(ent, function(e) {
+                    if (is.null(e$op)) return(TRUE)
+                    if (!inherits(e$version, "package_version")) return(FALSE)
+                    ver <- e$version
+                    switch(e$op,
                            "<"  = have < ver,
                            "<=" = have <= ver,
                            ">"  = have > ver,

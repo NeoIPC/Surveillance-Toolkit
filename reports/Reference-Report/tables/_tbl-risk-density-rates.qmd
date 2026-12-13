@@ -247,18 +247,22 @@ gt_tbl <- gt_tbl |>
 if (rd_new_shape) {
   # The footnote's scale sentence names the table of antibiotic use; the variant
   # without it prints when the report leaves that table out, which the report's
-  # front-matter parameter default does and only the full preset overrides.
+  # front-matter parameter default does and only the full preset overrides. Each
+  # call fills exactly the placeholders of the variant it names, so the
+  # interpolation gate can check both against their own templates.
   dot_footnote <- if (isTRUE(params$includeAntibioticUtilisationTable))
-    sR$`tbl-risk-density-rates`$days_of_therapy_footnote else
-    sR$`tbl-risk-density-rates`$days_of_therapy_footnote_no_utilization_table
+    interpolate_translation(
+      sR$`tbl-risk-density-rates`$days_of_therapy_footnote,
+      rows = paste(sR$access, sR$watch, sR$reserve, sR$not_classified, sep = ", "),
+      scale = format(abx_rate_scale(reference_data$antibiotic_utilization_table)),
+      link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)") else
+    interpolate_translation(
+      sR$`tbl-risk-density-rates`$days_of_therapy_footnote_no_utilization_table,
+      rows = paste(sR$access, sR$watch, sR$reserve, sR$not_classified, sep = ", "),
+      link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")
   gt_tbl <- gt_tbl |>
     tab_footnote(
-      footnote = md(
-        interpolate_translation(
-          dot_footnote,
-          rows = paste(sR$access, sR$watch, sR$reserve, sR$not_classified, sep = ", "),
-          scale = format(abx_rate_scale(reference_data$antibiotic_utilization_table)),
-          link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
+      footnote = md(dot_footnote),
       locations = gt::cells_stub(
         rows = tidyselect::any_of(c(
           sR$access,
