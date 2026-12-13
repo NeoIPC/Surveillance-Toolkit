@@ -969,7 +969,8 @@ jobs:
                 # import; the CRAN closure of neoipcr builds it in the step below.
                 # libsodium-dev and libicu-dev serve no package that closure builds:
                 # sodium and jose are only suggested, and stringi, the one package
-                # naming ICU, comes prebuilt from apt with r-cran-stringr.
+                # naming ICU, comes prebuilt from apt with r-cran-stringr. Both stay
+                # installed, since no run of this job without them has been green.
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
                   libuv1-dev libcurl4-openssl-dev libssl-dev libsodium-dev libicu-dev \
@@ -1050,8 +1051,15 @@ jobs:
                 # neoipcr's fields never hold either.
                 entries <- list()
                 for (f in fields) {
-                  parsed <- tryCatch(tools:::.split_dependencies(dcf[1, f]),
-                                     error = function(e) stop("the ", f, " field of neoipcr's DESCRIPTION is one R's own dependency reader cannot read; this step cannot evaluate its version constraints", call. = FALSE))
+                  # rlang::abort with the caught condition as parent, so R's own
+                  # message — which names the version specification it refused,
+                  # for example "invalid version specification '*'" — survives
+                  # in the log.
+                  parsed <- tryCatch(
+                    tools:::.split_dependencies(dcf[1, f]),
+                    error = function(e) rlang::abort(
+                      paste0("reading the ", f, " field of neoipcr's DESCRIPTION with R's own dependency reader stopped; this step cannot evaluate that field's version constraints"),
+                      parent = e))
                   entries <- c(entries, parsed)
                 }
                 deps <- unique(vapply(entries, function(e) e$name, character(1)))

@@ -494,10 +494,14 @@ test_that("the Reference risk-density table renders the days-of-therapy shape an
   # The Reference Report leaves the table of antibiotic use out by default, so
   # the days-of-therapy footnote prints its no-reference variant: the scale
   # sentence naming that table must not print, and with it no unfilled {scale}.
+  # The variant's own placeholders stand filled too: no {rows} or {link} prints
+  # bare, and the AWaRe-category list {rows} carries reads in the footnote.
   joined <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_no_match(joined, "ATC 4th-level group per 1000 patient-days",
                   fixed = TRUE)
   expect_no_match(joined, "\\{scale\\}")
+  expect_no_match(joined, "\\{[a-z_]+\\}")
+  expect_match(joined, "Access, Watch, Reserve, Not classified", fixed = TRUE)
   expect_match(joined, "days of therapy per 100 patient-days", fixed = TRUE)
 })
 
@@ -523,7 +527,9 @@ test_that("the Reference risk-density footnote names the antibiotic table's scal
 # The same condition on the Partner Report's copy of that footnote: its
 # documents default the antibiotic table in, so the state that leaves it out is
 # driven through the parameter, and neither the scale sentence nor a stray
-# placeholder may print there.
+# placeholder may print there. The variant's own placeholders stand filled too:
+# no {rows} or {link} prints bare, and the AWaRe-category list {rows} carries
+# reads in the footnote.
 test_that("the Partner risk-density footnote names the antibiotic table's scale only where that table is in the report", {
   absent <- render_case("Partner-Report", "rate", "benchmark_data",
                         antibiotic_shape_benchmark(),
@@ -534,6 +540,8 @@ test_that("the Partner risk-density footnote names the antibiotic table's scale 
   expect_no_match(joined_absent, "ATC 4th-level group per 1000 patient-days",
                   fixed = TRUE)
   expect_no_match(joined_absent, "\\{scale\\}")
+  expect_no_match(joined_absent, "\\{[a-z_]+\\}")
+  expect_match(joined_absent, "Access, Watch, Reserve, Not classified", fixed = TRUE)
 })
 
 # The same risk-density table on a STORED earlier-shape dataset keeps the
