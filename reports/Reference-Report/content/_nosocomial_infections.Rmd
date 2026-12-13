@@ -1,1 +1,1 @@
-Nosocomial infections are the primary end point of the NeoIPC Surveillance. Overall, `r nosocomial_severe_infections_clause``r nosocomial_patients_clause`.
+Nosocomial infections are the primary end point of the NeoIPC Surveillance.`r if (nzchar(nosocomial_overall_sentence)) paste0(" ", nosocomial_overall_sentence)`

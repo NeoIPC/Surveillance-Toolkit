@@ -1580,7 +1580,7 @@ opening_count_printable <- function(count) {
 #'   over their own departments only, so the reference dataset's findings
 #'   name no record its reader could correct.
 #' @param form `"clause"` where the severe clause of the nosocomial opening
-#'   stands and the static prose closes the sentence after the note,
+#'   stands and the opening's lead sentence closes the note,
 #'   `"sentence"` where the reference comparison of the Partner Report holds
 #'   the whole sentence and the code closes it, `"opening"` where the content
 #'   file's lead-in stands before the infectious-agent slot and the code

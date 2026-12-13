@@ -16,6 +16,7 @@ if (!dir.exists(report_common)) {
 logDebug <- function(...) invisible(NULL)
 
 source(file.path(report_common, "infectious-agent-rows.R"), local = TRUE)
+source(file.path(report_common, "withheld.R"), local = TRUE)
 source(file.path(report_common, "..", "Partner-Report", "metric-states.R"),
      local = TRUE)
 source(file.path(report_common, "antibiotic-table-shape.R"), local = TRUE)

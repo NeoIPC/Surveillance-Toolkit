@@ -405,7 +405,7 @@ declared <- list(
     templates = paste0("outlier$composed$clause_", c(
       "concordant_high", "concordant_low", "concordant_high_pooled", "concordant_low_pooled",
       "discordant_high", "discordant_low", "discordant_high_pooled", "discordant_low_pooled",
-      "within_iqr", "no_quartiles"))),
+      "within_iqr", "no_quartiles", "reference_withheld", "reference_refused"))),
   "common/helpers.R in labels_for(): template" = list(
     unchecked = "labels_for() hands its template and values on unchanged, and its calls are checked"),
   "Validation-Report/_problem_text.qmd in problem_text(): interpolate_translation passed as a value" = list(

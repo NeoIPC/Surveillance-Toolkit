@@ -19,9 +19,10 @@ if (!requireNamespace("gt", quietly = TRUE)) {
 # skipped: without it the getter is not present to read the stored dataset, the
 # render cannot run, and a skipped case would stay green while the days-of-therapy
 # Reference render went unchecked. The CI step running this suite installs
-# neoipcr at the commit reports/tests/fixtures/neoipcr-commit records — the one
-# the fixtures were generated from — so the getter here reads the same shape the
-# fixtures hold. The Partner table renders from gt alone, but every case loads in
+# neoipcr at the commit reports/tests/fixtures/neoipcr-commit records, later
+# than the commit these fixtures were generated at; the getter reads the
+# dataset the fixtures store, whose shape is the one stored at generation.
+# The Partner table renders from gt alone, but every case loads in
 # this one file, so the guard below holds the whole file: with no neoipcr it
 # stops before any case runs, which CI's install step keeps from happening.
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
@@ -307,8 +308,9 @@ test_that("the Reference risk-density table prints no interval-engine internal c
 # refused table, this one included, and leaves its reference columns empty while
 # naming the reference dataset. Testing `has_reference` by column name alone
 # then prints a "Reference data" spanner over Pooled and the quartiles of dashes
-# with the pooled footnote; the gate is the value, so the empty reference cannot
-# survive the rename into headers and the department's own rows stand alone.
+# with the pooled footnote; the gate is the table's record in
+# `not_comparable`, not a value of a single column, so the chunk drops the
+# reference columns and the department's own rows stand alone.
 test_that("a department earlier than the network renders its risk-density table own-only", {
   tbl <- render_case("Partner-Report", "rate", "benchmark_data",
                      antibiotic_shape_benchmark_earlier(),

@@ -51,3 +51,50 @@ tbl-antibiotic-utilization:
     {column}: The aggregated number of substance-days recorded in all infants.
 tbl-risk-density-rates:
   n_footnote: "{column}: The aggregated number of days the risk/protective factor was present in all infants."
+# An edition's report withholds figures to protect the departments behind
+# them and stores them withheld in its dataset; the report says so where the
+# figure would have stood.
+# Translators: the lead sentence of the section's opening. The placeholder
+# for the clauses stands between "Overall, " and the period; it holds the
+# clause of the severe infections and the clause of the patients joined in
+# the order the sentence gives them, neither of which ends in a period, since
+# this sentence closes them.
+nosocomial_opening_overall: "Overall, {clauses}."
+# Translators: this sentence follows "Overall, " and holds the place of the
+# severe-infections figures the report's dataset withholds, naming the
+# patients the report still counts; begin lowercase and leave no period at
+# the end, since the lead sentence closes it.
+nosocomial_severe_infections_withheld_clause: >-
+  {patient_count} patients were included, but this report withholds its
+  severe-infection figures
+# Translators: the one-patient form of the sentence above; same place, same
+# leading case, no period at the end.
+nosocomial_severe_infections_withheld_clause_one: >-
+  {patient_count} patient was included, but this report withholds its
+  severe-infection figures
+# The one sentence under the overview list, printed where any of its counts
+# is withheld; {names} stands for exactly the counts that left the list,
+# each named by the name the list gives it, so that the reader learns what
+# left the list and why.
+# Translators: the placeholder names is replaced by the list of withheld
+# counts, composed with the join strings below; keep the sentence's own
+# enumeration out of it.
+overview_withheld_lead: >-
+  This report withholds {names}, so that no department's figures can be
+  worked out from them.
+# The name the sentence above gives a withheld count, lowercase and without
+# a period, as it stands inside the enumeration; the average surveillance
+# period is the ratio over the patients, so it leaves with either count of
+# that ratio and is named on its own.
+overview_withheld_names:
+  numberOfDepartments: the number of departments
+  numberOfPatients: the number of patient records
+  numberOfAdmissions: the number of patient admissions
+  sumOfPatientDays: the sum of patient days
+  averageSurveillancePeriod: the average surveillance period per patient
+# The joins of that enumeration: the pair join stands between two names, and
+# from three names on the join stands between the others while the final
+# join closes the list; the report's English closes with the serial comma.
+overview_withheld_pair_join: " and "
+overview_withheld_join: ", "
+overview_withheld_last_join: ", and "

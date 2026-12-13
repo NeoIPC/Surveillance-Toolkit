@@ -10,7 +10,14 @@
 # identifier column of the table otherwise.
 
 # ── Metric state levels (ordered) ──────────────────────────────────
+# `reference_withheld` and `reference_refused` name a comparison the dataset
+# made impossible — a row whose reference figures the withheld index covers,
+# or a table whose join the engine refused. The `_setup.qmd` registry applies
+# them over `classify_metrics()`'s answer, where it reads the index and the
+# refusal record; `classify_metrics()` itself never emits them, and no text
+# may describe such a quartile as one the reference has not yet reached.
 metric_state_levels <- c("na", "no_benchmark",
+                          "reference_withheld", "reference_refused",
                           "extreme_below_pooled", "extreme_above_pooled",
                           "zero", "below_q1",
                           "q1_to_q2", "q2_to_q3", "above_q3")

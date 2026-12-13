@@ -1,10 +1,18 @@
-# The neoipcr commit the antibiotic fixtures in this directory were generated
-# from. The render tests read the table as this commit builds it, which the
-# release that compatibility.yml pins does not, so the reports-test step of
-# .github/workflows/build.yml installs neoipcr from this pointer rather than
-# from a release: the tests exercise the same shape the fixtures hold and fail
-# rather than skip. Regenerating the fixtures against a newer commit —
-# reports/tests/tools/generate-antibiotic-shape-fixtures.R and
-# generate-antibiotic-shape-earlier-benchmark.R require the checkout at this
-# commit — and updating CI's install move together here.
-d3a3bde7daa199c2938db627b19343a1114b4896
+# The neoipcr commit the reports' tests install: the reports-test step of
+# .github/workflows/build.yml installs neoipcr from this pointer rather
+# than from a release. It is the commit the withheld fixture family under
+# reports/tests/fixtures/ stands at: its base fixtures are marked through
+# the installed engine at this commit by withhold_cells(), so the oracle of
+# test-withheld-engine-oracle.R answers the rule table of
+# helper-withheld-rule.R against the same engine that marked them, and the
+# withheld tests fail rather than skip. Re-pinning a fixture family to a
+# newer commit, updating CI's install, and replacing the engine version
+# literal that test-withheld-engine-oracle.R pins against the install all
+# move together here. A generator refuses a checkout that is not exactly at
+# the revision it names: the withheld and days-of-therapy shape generators
+# this commit (fixture-commit-check.R); the stored-shape generator and the
+# days-of-therapy benchmark's stored phase the release tag v0.0.0.9008, not
+# this commit. The committed days-of-therapy fixtures hold the joined tables
+# a run at d3a3bde serialized, the pointer then; the shape tests render the
+# tables as stored.
+dce4e0b650d761bfb06edfe304178a736742f1ab
