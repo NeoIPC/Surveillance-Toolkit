@@ -843,8 +843,9 @@ outlier_groupings <- list(
       # the glossary, but draws the extra generic sentence for it; naming NEC
       # keeps the row on its registered outlier text.
       # NEOIPC-PERMANENT(dataset-format): never drop "nec" from these metrics. A
-      # stored dataset outlives every release; the "all" drop in group_outliers()
-      # reasons the same format.
+      # stored dataset outlives every release. The "all" drop in group_outliers()
+      # covers the wider set: an "all" row stands in every format before neoipcr
+      # 5d48216 (2026-11-22), an NEC row only in those before e7108e7.
       metrics = c("bsi", "hap", "nec", "ssi"),
       template_prefix = "agent_detection_per_inf_type",
       interpret = interpret_agent_detection_per_inf_type
@@ -1049,14 +1050,14 @@ group_outliers <- function(state_map, table_name = NULL, sR = NULL,
     }
   }
 
-  # A dataset stored before neoipcr's classification engine arrived carries
-  # the pooled share over all types as an "all" row of the per-infection-type
-  # table. No group claims it — the text quotes the types alone — so the
+  # A dataset stored before neoipcr 5d48216 (2026-11-22) carries the pooled
+  # share over all types as an "all" row of the per-infection-type table. No
+  # group claims it — the text quotes the types alone — so the
   # grouping must drop it itself, or the generic fallback calls it out under
   # its internal name.
   # NEOIPC-PERMANENT(dataset-format): never drop this block. A stored dataset
   # outlives every release, and this report renders a dataset saved before
-  # the engine arrived no matter how far compatibility moves on.
+  # 5d48216 no matter how far compatibility moves on.
   if (identical(table_name, "infectious_agent_detection_rate_per_inf_type_table")) {
     grouped$ungrouped$below_q1 <- remove_case_insensitive(
       grouped$ungrouped$below_q1, "all")
