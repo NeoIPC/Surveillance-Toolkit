@@ -233,7 +233,7 @@ foreach ($targetCulture in $targetCultures)
     }
     else
     {
-        $revDate = "revdate=$([datetime]::UtcNow.ToString('yyyy-MM-dd'))"
+        $revDate = "revdate=$([datetime]::UtcNow.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture))"
         Write-Information "Generating NeoIPC Core Protocol for the default locale (en-GB)"
     }
 

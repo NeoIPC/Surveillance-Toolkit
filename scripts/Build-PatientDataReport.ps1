@@ -226,7 +226,7 @@ $errors = @()
 $outputFiles = @()
 $buildCompleted = $false
 $startedAt = (Get-Date -AsUTC).ToString('o')
-$scriptTimestamp = [datetime]::UtcNow.ToString("yyyy-MM-dd_HHmmss'Z'")
+$scriptTimestamp = [datetime]::UtcNow.ToString("yyyy-MM-dd_HHmmss'Z'", [cultureinfo]::InvariantCulture)
 $generatedDataFilePath = $null
 
 try {

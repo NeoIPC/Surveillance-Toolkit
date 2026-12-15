@@ -33,6 +33,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Fixed
 
+- The protocol document built for the default locale prints its revision date in the Gregorian
+  year: `Build-NeoIPCCoreProtocol.ps1` formatted that date with the session's culture, so under a
+  culture of the Buddhist calendar it carried that calendar's year. The revision date of a
+  document built for a named locale prints, as before, in that locale's own format.
 - The Master Data Collection Sheet asks the day of life at admission. The sheet left it out as a value
   a program rule computes, but the rule assigns it only to an infant delivered in the hospital or
   admitted on the day of birth, where it is 1; for an infant transferred in later only the person

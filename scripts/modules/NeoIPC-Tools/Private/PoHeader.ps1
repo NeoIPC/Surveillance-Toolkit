@@ -143,7 +143,7 @@ function Write-NeoIPCPoHeader {
     [void]$sb.AppendLine('msgstr ""')
     [void]$sb.AppendLine('"Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"')
     if (-not $Locale) {
-        $stamp = if ($PotCreationDate) { $PotCreationDate } else { (Get-Date).ToString('yyyy-MM-dd HH:mmzzz') -replace ':(\d\d)$', '$1' }
+        $stamp = if ($PotCreationDate) { $PotCreationDate } else { (Get-Date).ToString('yyyy-MM-dd HH:mmzzz', [cultureinfo]::InvariantCulture) -replace ':(\d\d)$', '$1' }
         [void]$sb.AppendLine(('"POT-Creation-Date: {0}\n"' -f $stamp))
     }
     [void]$sb.AppendLine('"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"')
