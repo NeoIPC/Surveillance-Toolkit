@@ -969,13 +969,12 @@ jobs:
               run: |
                 # libssl-dev is the build requirement of openssl, which httr2 and ids
                 # import; the CRAN closure of neoipcr builds it in the step below.
-                # libsodium-dev and libicu-dev serve no package that closure builds:
-                # sodium and jose are only suggested, and stringi, the one package
-                # naming ICU, comes prebuilt from apt with r-cran-stringr. Both stay
-                # installed, since no run of this job without them has been green.
+                # libsodium-dev and libicu-dev are not among the requirements: they
+                # belong to sodium and jose, which that closure only suggests, and to
+                # stringi, which apt supplies prebuilt with r-cran-stringr.
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
-                  libuv1-dev libcurl4-openssl-dev libssl-dev libsodium-dev libicu-dev \
+                  libuv1-dev libcurl4-openssl-dev libssl-dev \
                   r-cran-glue r-cran-yaml r-cran-stringr \
                   r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
                   r-cran-testthat r-cran-rlang

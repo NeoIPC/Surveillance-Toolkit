@@ -59,6 +59,26 @@ test_that("the state query helpers report the outliers", {
   expect_false(has_outliers(empty))
 })
 
+test_that("a zero against a reference whose Q1 is itself 0 stands within the range", {
+  # A rare measure: the engine gives 0 for every row a department did not
+  # record, and a rare row's reference Q1 is 0 too. A figure is below the
+  # reference range only where it falls below Q1, so a 0 against a Q1 of 0
+  # stands within the range; the contrast row, the same 0 against a Q1 of 8,
+  # keeps the zero state the main fixture pins.
+  tbl <- tibble::tribble(
+    ~node_id, ~group, ~pooled_own, ~pooled_ref, ~ci_lower_ref, ~ci_upper_ref,
+    ~ci_lower_own, ~ci_upper_own, ~q1_ref, ~q2_ref, ~q3_ref,
+    # Q1 is 0, the other quartiles stand
+    "z1", "Z1", 0.0, 10, 8, 12, NA_real_, NA_real_, 0, 5, 8,
+    # all three quartiles 0
+    "z2", "Z2", 0.0, 10, 8, 12, NA_real_, NA_real_, 0, 0, 0,
+    # the same 0 against a Q1 above 0 stays a zero
+    "z3", "Z3", 0.0, 10, 8, 12, NA_real_, NA_real_, 8, 10, 12)
+  states <- classify_metrics(tbl)
+  expect_identical(as.character(states), c("q1_to_q2", "q1_to_q2", "zero"))
+  expect_setequal(get_outliers_below(states), "z3")
+})
+
 test_that("a wrong identifier length aborts under its own class", {
   conds <- expect_condition(
     classify_metrics(make_benchmark_fixture(), identifiers = c("a", "b")),

@@ -4,7 +4,10 @@
 # that take the built table apart — the labels its columns show in built
 # order, which columns a spanner covers, one body column's rendered text,
 # the footnotes on a column's cells and at its label, and the widths
-# `cols_width()` declared. Each test keeps only its own assertions and the
+# `cols_width()` declared. The tests that use it are the resistance,
+# microbiological-testing, secondary-BSI, exposed-patients, and surgery
+# table tests, and the printed-columns and withheld-notes tests that read
+# the footnotes at labels; each keeps only its own assertions and the
 # readers specific to its table.
 
 report_path <- function(...) {
@@ -38,6 +41,7 @@ install_render_setup <- function(report, ci) {
   old <- setwd(report_path(report))
   on.exit(setwd(old))
   logDebug <<- function(...) invisible(NULL)
+  source("../common/parse-args.R")
   source("../common/helpers.R")
   source("../common/infectious-agent-rows.R")
   source("../common/withheld.R")

@@ -863,31 +863,43 @@ get_dataset_options <- function(
     testUnitFilter,
     defaultPatientFilter,
     validationExceptionFile
-    )  neoipcr::dhis2_dataset_options(
-      include_world_bank_class = "full",
-      include_country = "full",
-      include_department = "pseudo",
-      include_patient = "full",
-      patient_columns = c("id", "sex", "birth_weight", "gestational_age",
-                           "delivery_mode", "siblings"),
-      include_enrollment = "full",
-      include_event = "full",
-      surveillance_end_from = lubridate::as_date(
-        dplyr::coalesce(reportingPeriodFrom, "2024-01-01")),
-      surveillance_end_to = lubridate::as_date(
-        dplyr::coalesce(reportingPeriodTo, as.character(Sys.Date()))),
-      birth_weight_from = birthWeightFrom,
-      birth_weight_to = birthWeightTo,
-      gestational_age_from = gestationWeeksFrom,
-      gestational_age_to = gestationWeeksTo,
-      country_filter = if (!is.null(reportingCountries))
-        unlist(strsplit(reportingCountries, ",")),
-      department_filter = if (!is.null(departmentFilter))
-        unlist(strsplit(departmentFilter, ",")),
-      include_test_data = !dplyr::coalesce(testUnitFilter, TRUE),
-      include_ineligible_patients = !dplyr::coalesce(defaultPatientFilter, TRUE),
-      include_invalid_patients = get_validation_exceptions(
-        validationExceptionFile))
+    ) {
+  # The bounds arrive as Quarto parameter text: lubridate::as_date() turns
+  # `15.01.2024` into an NA bound on a warning alone, which a stored dataset
+  # then prints; as_date_or_null takes ISO yyyy-MM-dd alone and refuses the
+  # rest. The defaults below bound an open side, so the pair's order is
+  # checked once they stand.
+  surveillance_end_from <- dplyr::coalesce(
+    as_date_or_null(reportingPeriodFrom, "reportingPeriodFrom"),
+    as.Date("2024-01-01"))
+  surveillance_end_to <- dplyr::coalesce(
+    as_date_or_null(reportingPeriodTo, "reportingPeriodTo"),
+    Sys.Date())
+  refuse_reversed_dates(surveillance_end_from, surveillance_end_to,
+                        "reportingPeriodFrom", "reportingPeriodTo")
+  neoipcr::dhis2_dataset_options(
+    include_world_bank_class = "full",
+    include_country = "full",
+    include_department = "pseudo",
+    include_patient = "full",
+    patient_columns = c("birth_weight", "gestational_age", "siblings"),
+    include_enrollment = "full",
+    include_event = "full",
+    surveillance_end_from = surveillance_end_from,
+    surveillance_end_to = surveillance_end_to,
+    birth_weight_from = birthWeightFrom,
+    birth_weight_to = birthWeightTo,
+    gestational_age_from = gestationWeeksFrom,
+    gestational_age_to = gestationWeeksTo,
+    country_filter = if (!is.null(reportingCountries))
+      unlist(strsplit(reportingCountries, ",")),
+    department_filter = if (!is.null(departmentFilter))
+      unlist(strsplit(departmentFilter, ",")),
+    include_test_data = !dplyr::coalesce(testUnitFilter, TRUE),
+    include_ineligible_patients = !dplyr::coalesce(defaultPatientFilter, TRUE),
+    include_invalid_patients = get_validation_exceptions(
+      validationExceptionFile))
+}
 
 #' Escape a value for insertion into Pandoc Markdown as literal text.
 #'
@@ -979,6 +991,31 @@ format_range_filter <- function(from, to, unit, all_label) {
     paste0("\u2265 ", format_integer(from), " ", unit)
   } else {
     paste0(format_integer(from), " ", unit, " - ", format_integer(to), " ", unit)
+  }
+}
+
+#' Format the surveillance-end dates the build passed, for the title table
+#'
+#' Both bounds are inclusive: neoipcr keeps records with a surveillance-end
+#' date on or after `from` and on or before `to`. An open side takes a plain
+#' phrase rather than a comparison, which reads oddly before a date; a closed
+#' range takes the form of the effective analysis period's row beside it, and
+#' a selection with neither bound stands as the "all" label.
+#' @param from Earliest selected surveillance-end date (NULL if open)
+#' @param to Latest selected surveillance-end date (NULL if open)
+#' @param sR String resources
+#' @return Formatted selection string
+format_selected_surveillance_ends <- function(from, to, sR) {
+  if (is.null(from) && is.null(to)) {
+    sR$headerList$allSurveillanceEnds
+  } else if (is.null(from)) {
+    as.character(interpolate_translation(sR$headerList$surveillanceEndUpTo,
+                                         date = format(to, format = "%x")))
+  } else if (is.null(to)) {
+    as.character(interpolate_translation(sR$headerList$surveillanceEndFrom,
+                                         date = format(from, format = "%x")))
+  } else {
+    paste(format(from, format = "%x"), format(to, format = "%x"), sep = " - ")
   }
 }
 
@@ -1442,6 +1479,12 @@ format_dataset_resources <- function(metadata, counts, sR) {
     } else {
       sR$not_available
     },
+    selectedSurveillanceEnds = format_selected_surveillance_ends(
+      metadata$dataset_options$surveillance_end_from,
+      metadata$dataset_options$surveillance_end_to,
+      sR
+    ),
+    effectiveAnalysisPeriodFootnote = sR$headerList$effectiveAnalysisPeriodFootnote,
     countriesList = {
       countries_data <- metadata$countries
       if (!is.data.frame(countries_data)) {
@@ -1471,14 +1514,17 @@ format_dataset_resources <- function(metadata, counts, sR) {
     # patients to divide by — stand as NA, printed unworded like every
     # other NA count. The formatter turns those ratios into the strings
     # "NA", "Inf", or "NaN", which pass the lists' printability guard and
-    # pick up the days wording.
+    # pick up the days wording. Each count is read with the arithmetic guard,
+    # since both enter the division; a date, a text count, or a list there
+    # leaves the period as NA like a missing count, and a factor, whose
+    # comparison gives NA, is caught before the `> 0` test reads it.
     averageSurveillancePeriod = {
       period_days <- counts$n_patient_days
       period_patients <- counts$n_patients
       if (length(period_days) == 0L || length(period_patients) == 0L) {
         character(0)
-      } else if (opening_count_printable(period_days) &&
-                 opening_count_printable(period_patients) &&
+      } else if (arithmetic_count_printable(period_days) &&
+                 arithmetic_count_printable(period_patients) &&
                  period_patients > 0) {
         fmt_decimal(period_days / period_patients)
       } else {
@@ -1516,25 +1562,71 @@ format_dataset_resources <- function(metadata, counts, sR) {
   # Surgery fields (optional — present in Reference-Report)
   if (!is.null(counts$n_surgical_departments)) {
     result$numberOfSurgicalDepartments <- format_integer(counts$n_surgical_departments)
-    result$proportionOfSurgicalDepartments <- format_percent_value(
-      fmt_decimal(counts$n_surgical_departments / counts$n_departments * 100),
-      sR)
+    # The share of departments that operate, guarded under the same rule as
+    # the operated-patients' share below: a denominator of zero or NA turns
+    # the division into "Inf" or "NaN", which format through the percent word
+    # and pass the printability guard. An unprintable numerator or a
+    # denominator that is unprintable or zero stands the share as NA, like
+    # every other NA count. Both counts are read with the arithmetic guard,
+    # since both enter the division; one that is not a number stands the
+    # share as NA like an unprintable one.
+    result$proportionOfSurgicalDepartments <- if (
+      length(counts$n_surgical_departments) == 0L ||
+      length(counts$n_departments) == 0L) {
+      character(0)
+    } else if (arithmetic_count_printable(counts$n_surgical_departments) &&
+      arithmetic_count_printable(counts$n_departments) &&
+      counts$n_departments > 0) {
+      format_percent_value(
+        fmt_decimal(counts$n_surgical_departments / counts$n_departments * 100),
+        sR)
+    } else {
+      NA_character_
+    }
   }
   if (!is.null(counts$n_surgical_procedures)) {
     result$numberOfSurgicalProcedures <- format_integer(counts$n_surgical_procedures)
   }
   if (!is.null(counts$n_surgical_patients)) {
     result$numberOfSurgicalPatients <- format_integer(counts$n_surgical_patients)
+    # The share of the dataset's patients operated on, worded like the
+    # departments' share above and guarded under the same rule as the
+    # surveillance period's ratio: a slot carrying no value leaves the share
+    # without one, while an unprintable numerator or a denominator that is
+    # unprintable or zero stands the share as NA, printed unworded like every
+    # other NA count. Both counts are read with the arithmetic guard, since
+    # both enter the division.
+    result$proportionOfOperatedPatients <- if (length(counts$n_surgical_patients) == 0L ||
+      length(counts$n_patients) == 0L) {
+      character(0)
+    } else if (arithmetic_count_printable(counts$n_surgical_patients) &&
+      arithmetic_count_printable(counts$n_patients) && counts$n_patients > 0) {
+      format_percent_value(
+        fmt_decimal(counts$n_surgical_patients / counts$n_patients * 100), sR)
+    } else {
+      NA_character_
+    }
   }
   if (!is.null(counts$n_surgical_procedures) && !is.null(counts$n_surgical_patients)) {
-    result$numberOfSurgicalProceduresPerPatient <- fmt_decimal(
-      counts$n_surgical_procedures / counts$n_surgical_patients
-    )
-  }
-  if (!is.null(counts$n_surgical_site_infections)) {
-    result$numberOfSurgicalSiteInfections <- format_integer(
-      counts$n_surgical_site_infections
-    )
+    # The procedures per patient operated on, under the same rule as the
+    # surveillance period's ratio above: an operated-patient count of zero
+    # turns the division into the strings "Inf" or "NaN", which pass the
+    # lists' printability guard and print as figures. A ratio with no divisor
+    # stands as NA like every other NA count, a slot carrying no value leaves
+    # the ratio itself without one, and each count is read with the arithmetic
+    # guard, since both enter the division.
+    per_procedures <- counts$n_surgical_procedures
+    per_patients <- counts$n_surgical_patients
+    result$numberOfSurgicalProceduresPerPatient <- {
+      if (length(per_procedures) == 0L || length(per_patients) == 0L) {
+        character(0)
+      } else if (arithmetic_count_printable(per_procedures) &&
+                 arithmetic_count_printable(per_patients) && per_patients > 0) {
+        fmt_decimal(per_procedures / per_patients)
+      } else {
+        NA_character_
+      }
+    }
   }
 
   result
@@ -1558,6 +1650,24 @@ format_dataset_resources <- function(metadata, counts, sR) {
 #' @return TRUE where the value is one and not missing.
 opening_count_printable <- function(count) {
   length(count) == 1L && !is.na(count)
+}
+
+#' Whether a raw count can carry a figure that is divided
+#'
+#' The ratios and shares of a report divide the raw counts behind them or
+#' compare a denominator to zero, so a count that is not one number there
+#' stops the render instead of standing its figures out: the division of a
+#' date, a text count, or a list is undefined, and a factor in a comparison
+#' gives NA and trips the guard's test. This guard adds a numeric test to
+#' [opening_count_printable()] for the counts a guard feeds to a division or
+#' to `> 0`, so a standing count that is not a number leaves its figure out
+#' as a missing count does. The guards that read a formatted figure and
+#' compare it as a string, the introduction lists, keep reading
+#' [opening_count_printable()], which admits that figure.
+#' @param count A raw count as the render carries it, entering arithmetic.
+#' @return TRUE where the value is one non-missing number.
+arithmetic_count_printable <- function(count) {
+  opening_count_printable(count) && is.numeric(count)
 }
 
 #' The note an opening prints in place of figures it leaves out
@@ -1667,14 +1777,18 @@ agent_type_fields_printable <- function(with_agent, tested, totals) {
                                       absent(totals[[t]])), logical(1))]
   # The total decides before the zero-drop: a type stands out as having no
   # infection only once its own infection count is one number, and only then
-  # do its tested and agent counts enter the clause.
+  # do its tested and agent counts enter the clause. The total of every
+  # candidate type and the tested and agent counts of each type that survives
+  # the zero-drop are read with the arithmetic guard, since the total enters
+  # the `> 0` test and the other two enter the shares format_agent_type_fields
+  # divides.
   for (type in types) {
-    if (!opening_count_printable(totals[[type]])) return(FALSE)
+    if (!arithmetic_count_printable(totals[[type]])) return(FALSE)
   }
   types <- types[vapply(types, \(t) totals[[t]] > 0, logical(1))]
   for (type in types) {
-    if (!opening_count_printable(tested[[type]]) ||
-        !opening_count_printable(with_agent[[type]])) return(FALSE)
+    if (!arithmetic_count_printable(tested[[type]]) ||
+        !arithmetic_count_printable(with_agent[[type]])) return(FALSE)
   }
   TRUE
 }

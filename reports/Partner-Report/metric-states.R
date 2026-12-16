@@ -115,7 +115,10 @@ classify_metrics <- function(table_data, identifier_col = NULL,
       } else {
         states[i] <- "no_benchmark"
       }
-    } else if (own == 0) {
+    } else if (own == 0 && q1[i] > 0) {
+      # A figure is below the reference range only where it falls below Q1:
+      # a rare row's Q1 is itself 0, and the engine's 0 for a row nobody
+      # recorded then stands within the range, not below it.
       states[i] <- "zero"
     } else if (own < q1[i]) {
       states[i] <- "below_q1"
@@ -254,7 +257,6 @@ localize_metric_name <- function(metric_id, sR, table_name = NULL,
     incidence_density_rate_table = "tbl-incidence-density-rates",
     dev_ass_incidence_density_rate_table = "tbl-device-associated-incidence-density-rates",
     usage_density_rate_table = "tbl-risk-density-rates",
-    surgery_rate_table = "tbl-surgical-procedure-rates",
     infectious_agent_detection_rate_per_inf_type_table = "tbl-infectious-agent-detection-rate",
     resistance_test_rate_table = "tbl-resistance-test-rate",
     secondary_bsi_rate_table = "tbl-secondary-bsi-rates"
@@ -276,7 +278,6 @@ localize_metric_name <- function(metric_id, sR, table_name = NULL,
   table_sections <- c(
     "tbl-risk-density-rates",
     "tbl-device-associated-incidence-density-rates",
-    "tbl-surgical-procedure-rates",
     "tbl-incidence-density-rates",
     "tbl-infectious-agent-detection-rate",
     "tbl-resistance-test-rate"

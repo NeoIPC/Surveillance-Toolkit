@@ -8,6 +8,9 @@
 # this by path; it defines two functions and runs nothing. The CI reports-test
 # step sources it too and reads the pointer file by `.named_fixture_commit()`,
 # so the step enforces this reader's own rule instead of a second copy of it.
+# A generator whose fixture stands at a commit the pointer file does not name
+# passes that commit itself as `commit`, and the same checks run on its
+# checkout.
 
 .named_fixture_commit <- function(pointer_file, fix_dir) {
   pointer_lines <- trimws(readLines(pointer_file))
@@ -17,17 +20,28 @@
   # reader of the same file took another.
   named <- pointer_lines[nzchar(pointer_lines) & !grepl("^#", pointer_lines)]
   if (length(named) == 0L) {
-    stop("no commit named in ", fix_dir, "/neoipcr-commit.")
+    rlang::abort(paste0("no commit named in ", fix_dir, "/neoipcr-commit."),
+                 class = "reports_fixture_commit")
   }
   if (length(named) > 1L) {
-    stop(length(named), " commits named in ", fix_dir,
-         "/neoipcr-commit; the file names exactly one.")
+    rlang::abort(paste0(length(named), " commits named in ", fix_dir,
+                        "/neoipcr-commit; the file names exactly one."),
+                 class = "reports_fixture_commit")
   }
   named[1]
 }
 
-require_fixture_commit <- function(neoipcr_src, pointer_file, fix_dir) {
-  fixture_commit <- .named_fixture_commit(pointer_file, fix_dir)
+require_fixture_commit <- function(neoipcr_src, pointer_file = NULL, fix_dir = NULL,
+                                   commit = NULL) {
+  # The two sources of the required commit are exclusive: a call naming both
+  # would be checked against one while a reader assumed the other, and a call
+  # naming neither has no commit to enforce.
+  if (is.null(pointer_file) == is.null(commit)) {
+    rlang::abort(paste0("require_fixture_commit takes either a pointer file ",
+                        "or a commit, not both and not neither."),
+                 class = "reports_fixture_commit")
+  }
+  fixture_commit <- if (is.null(commit)) .named_fixture_commit(pointer_file, fix_dir) else commit
   git <- function(args) {
     # The return value carries stdout only. `stderr = ""` sends git's stderr to R's
     # error stream rather than into `out`, so a stray advisory (an unsafe-directory
@@ -47,19 +61,27 @@ require_fixture_commit <- function(neoipcr_src, pointer_file, fix_dir) {
   ok <- function(res) is.null(res$status) || identical(res$status, 0L)
   want <- git(c("rev-parse", "--verify", "--quiet", paste0(fixture_commit, "^{commit}")))
   if (!ok(want) || !nzchar(paste0(want$out, collapse = ""))) {
-    stop("the checkout ", neoipcr_src, " cannot resolve commit ", fixture_commit,
-         " (named in ", fix_dir, "/neoipcr-commit); fetch it before regenerating.")
+    rlang::abort(paste0("the checkout ", neoipcr_src, " cannot resolve commit ",
+                        fixture_commit, " (named in ",
+                        if (is.null(commit)) paste0(fix_dir, "/neoipcr-commit")
+                        else "the calling generator",
+                        "); fetch it before regenerating."),
+                 class = "reports_fixture_commit")
   }
   head <- git(c("rev-parse", "HEAD"))
   if (!ok(head) || !identical(head$out, want$out)) {
-    stop("the checkout ", neoipcr_src, " is not at commit ", fixture_commit,
-         " (its HEAD is ", if (length(head$out)) head$out[1] else "unknown",
-         "); check it out before regenerating the fixtures.")
+    rlang::abort(paste0("the checkout ", neoipcr_src, " is not at commit ",
+                        fixture_commit, " (its HEAD is ",
+                        if (length(head$out)) head$out[1] else "unknown",
+                        "); check it out before regenerating the fixtures."),
+                 class = "reports_fixture_commit")
   }
   dirty <- git(c("status", "--porcelain"))
   if (!ok(dirty) || length(dirty$out)) {
-    stop("the checkout ", neoipcr_src, " has a dirty tree; regenerate only from the",
-         " clean commit ", fixture_commit, ".")
+    rlang::abort(paste0("the checkout ", neoipcr_src, " has a dirty tree; ",
+                        "regenerate only from the clean commit ",
+                        fixture_commit, "."),
+                 class = "reports_fixture_commit")
   }
   invisible(fixture_commit)
 }

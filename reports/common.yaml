@@ -119,10 +119,16 @@ headings:
   secondary_bsi: Secondary Bloodstream Infections
   severe_infections_and_nec: >
     Severe Neonatal Infections and Necrotizing Enterocolitis
-  surgical_procedures_by_category: Surgical Procedures by Category
+
 headerList:
   allBirthweights: "All eligible birth weights"
   allGestationalAges: "All eligible gestational ages"
+  # Translators: the value of the entry "Selected surveillance end dates"
+  # when the report bounds its dataset on no surveillance-end date, so
+  # records of every surveillance-end date are in the report: the Partner
+  # Report shows it whenever its caller selects no date, as a Reference
+  # Report always bounds its dataset at both ends, its defaults included.
+  allSurveillanceEnds: "All surveillance end dates"
   and: " and "
   averageSurveillancePeriod: Average surveillance period per patient
   # Translators:
@@ -139,9 +145,33 @@ headerList:
   gestationalAgeFilter: "Gestational age filter"
   ignoresInclusionCriteria: "ignores the NeoIPC Surveillance inclusion criteria."
   includesTestDepartments: "includes test departments"
+  # Translators: three or more names joined into a sentence. `{rest}` is all
+  # the names before the last one, separated by the `listSeparator` string
+  # below; `{last}` is the last name. Write what your language puts before
+  # the last name: its conjunction, with the separator it uses there.
+  listJoin: "{rest}, and {last}"
+  # Translators: the string between the names before the last one in a list,
+  # the `{rest}` of `listJoin` above. Chinese and Japanese separate a list
+  # with "、" and Arabic with "، "; English puts a space after the comma.
+  # Include the spacing your language puts after its separator.
+  listSeparator: ", "
   numberOfAdmissions: Number of patient admissions
   numberOfDepartments: Number of departments contributing at least one patient record
   numberOfPatients: Number of patient records
+  # Translators: the title-table entry naming the surveillance-end dates the
+  # report was built with; the value is either an explicit span, one of the
+  # one-sided entries below, or the all-dates entry.
+  selectedSurveillanceEnds: "Selected surveillance end dates"
+  # Translators: the value of the entry "Selected surveillance end dates"
+  # with the open side left out: the earliest surveillance-end date the
+  # build kept, which is itself kept (records ending on it count). `{date}`
+  # arrives formatted already and must survive translation unchanged.
+  surveillanceEndFrom: "from {date}"
+  # Translators: the value of the entry "Selected surveillance end dates"
+  # with the open side left out: the latest surveillance-end date the build
+  # kept, which is itself kept (records ending on it count). `{date}`
+  # arrives formatted already and must survive translation unchanged.
+  surveillanceEndUpTo: "up to {date}"
   specialAnalysisHint: "This is a special analysis that"
   admissionsExceedRecordsNote: "Admissions may exceed records when a patient had more than one admission episode during the surveillance period"
   sumOfPatientDays: Sum of patient days
@@ -158,6 +188,22 @@ patient_days: "Patient days"
 percent_value: "{value}%"
 si: "Severe infection"
 surgical_procedures: "Surgical Procedures"
+# The eight procedure groups the surgical-procedure tables list, keyed by the group code
+# `get_procedure_group()` returns. §13.9.2 defines the groups by body site in a fixed order; the tables
+# list the rows in that order and read each row's label from the matching key here.
+# Translators:
+# The row labels of the eight surgical-procedure groups, in the surgical-procedure tables of the Partner
+# and Reference Reports. Each names one group of procedures by body site; the parentheticals and "and"
+# join two body sites into one group. Keep which body sites each label covers.
+procedure_groups:
+  abdominal_surgery: "Abdominal surgery"
+  abdominal_wall_surgery: "Abdominal wall surgery"
+  cardiac_great_vessel_surgery: "Cardiac and great-vessel surgery"
+  head_neck_upper_airway_surgery: "Head, neck, and upper airway surgery"
+  inguinal_umbilical_hernia_repair: "Inguinal and umbilical hernia repair"
+  neurosurgery: "Neurosurgery"
+  non_cardiac_thoracic_surgery: "Non-cardiac thoracic surgery"
+  skin_soft_tissue_urogenital_surgery: "Skin, soft tissue, perineal, and urogenital surgery"
 # The clause the nosocomial openings add after the severe infections.
 # Translators: the count {patient_count} is the patients, {infected_count}
 # those with at least one severe infection. The _one key agrees with one patient.
@@ -221,12 +267,27 @@ residual_above_genus_footnote: >-
   at its node that no row beneath it counts.
 sparse_data_footnote: "Fewer than {threshold} events; interpret rate and confidence interval with caution."
 sparse_data_footnote_no_ci: "Fewer than {threshold} events; interpret rate with caution."
+# The sparse-data note of a share, whose flag tests the share's denominator,
+# not events. {threshold} is the threshold number and {units} the plain plural
+# of the unit the denominator counts — the surgery tables pass their patients.
+# Translators: the placeholders {threshold} and {units} stand for a number
+# and a plain plural noun, both replaced before translation; write the
+# sentence they fit.
+sparse_data_share_footnote: >-
+  The equivalent of fewer than {threshold} independent {units} in the
+  denominator; the share is uncertain, as its confidence interval shows.
+sparse_data_share_footnote_no_ci: >-
+  The equivalent of fewer than {threshold} independent {units} in the
+  denominator; the share is uncertain.
 summary_block_note: >-
   The summary block counts bacteria by Gram reaction and by oxygen
   requirement, apart from the groups; its rows therefore count infections
   that the group rows count again.
 table_headers:
   count: "N"
+  # The count column's header on the tables whose count is a number of patients
+  # or procedures read as a "No.", where the bare "N" would read as a statistic.
+  count_no: "No."
   followed_up: "Followed up"
   pooled: "Pooled"
   q1: "Q₁"
@@ -725,22 +786,88 @@ tbl-secondary-bsi-rates:
   rate_numerator: "Number of infections with secondary BSI"
   tbl-cap: "Secondary bloodstream infections"
 tbl-surgical-procedure-rates:
-  abdominal_surgery: "Abdominal surgery"
-  cardiac_and_large_vessel_surgery: "Cardiac- / large vessel surgery"
-  inguinal_hernia_surgery: "Inguinal hernia surgery"
-  lung_pleural_space_thoracic_surgery: "Lung- / pleural space- / thoracic surgery"
-  n_footnote: "{column}: The aggregated number of surgical procedures performed in all infants."
-  neurosurgery: "Neurosurgery"
-  no_data: "No surgical procedure data available for this report."
-  not_surgery: "Not a surgical procedure"
-  oesophageal_surgery: "Oesophageal surgery"
+  # The two measures, each a spanner over its own columns; §13.9.1 defines them.
+  # Translators: the first is a percentage of patients, the second a count of
+  # procedures divided by the operated patients, not a percentage.
+  patients_operated_on: "Patients operated on (%)"
+  operations_per_patient: "Operations per patient operated on"
+  # The "No." column of each measure; the row groups' labels are in
+  # `procedure_groups`.
+  no_operations_footnote: >-
+    {column}: The number of surgical procedures of the row's group, each counted
+    once.
+  no_share_footnote: >-
+    {column}: The number of patients with at least 1 surgical procedure of the
+    row's group, of any group in the overall row.
+  # The reference's Pooled column of each measure, in the Partner Report's
+  # benchmarked table: what pooling there means, per measure.
+  # Translators: the placeholder {column} is the column heading, as in the
+  # "No." footnotes.
+  share_pooled_footnote: >-
+    {column}: The share of patients with at least 1 surgical procedure of the
+    row's group, calculated across all departments in the reference data.
+  operations_pooled_footnote: >-
+    {column}: The operations per patient operated on in the row's group,
+    calculated across all departments in the reference data.
   overall: "Overall"
-  pooled_footnote: "{column}: The Surgical Procedure Rate calculated across all infants from all departments."
-  rate_denominator: "No of Patients"
-  rate_name: "Surgical Procedure Rate"
-  rate_numerator: "No of procedures"
-  tbl-cap: "Surgical procedures by category"
-  to_be_categorized: "Not yet categorized"
+  no_data: "No surgical procedure data available for this report."
+  # Translators: "an earlier release" is an older version of the NeoIPC
+  # tools; the sentence says the surgical procedure data in the database were
+  # saved in an older edition of the table than the one this report reads, in
+  # a form this report cannot show as a table.
+  older_release: >-
+    The surgical procedure data were saved by an earlier release in a form
+    this report cannot show.
+  tbl-cap: "Surgical Procedures by Procedure Group"
+  # The two measures' formulae, each printed under its spanner; the share is a
+  # percentage, the operations a per-patient ratio without × 100.
+  share_formula: >-
+    {patients_operated} = {counted} / {over} × 100
+  operations_formula: >-
+    {operations} = {procedures} / {counted}
+  # The formula operands, named after each measure's "Counted" and "Over".
+  # Translators: these name what the formula divides; keep them aligned with the
+  # two "No." footnotes above and the measure labels.
+  counted_share: "patients with at least one surgical procedure of the group"
+  all_patients: "all patients"
+  procedures_of_group: "procedures of the group"
+  counted_operations: "patients operated on in the group"
+  # The plain plural of the unit these tables count, the denominator unit of
+  # the share's sparse-data footnote.
+  # Translators: the placeholder {units} in that footnote stands for this
+  # word alone.
+  patients: "patients"
+  # Footnote 1: what makes a surgical procedure.
+  procedure_definition_footnote: >-
+    A surgical procedure makes at least 1 incision through skin or mucosa
+    (laparoscopic or thoracoscopic ports and burr holes included), re-enters an
+    operative wound, or closes a stoma or an open body-wall defect, sutured or
+    sutureless, wherever it takes place, the cot side included. A frenotomy
+    counts, and so does a drain placed through an incision, in any cavity; every
+    procedure coded as percutaneous pleural drainage (JCB.JB.AE), under which
+    WHO's International Classification of Health Interventions files the tube
+    thoracostomy, counts, needle drains among them, while a percutaneous
+    drainage of any other site, the abdomen's and the peritoneum's included, is
+    a needle puncture, a drain placed through an incision being coded as open
+    drainage. Vascular catheters and ports, other needle punctures, endoscopy
+    and dilatation without an incision, laser or cryotherapy, imaging,
+    dressings, and the care of devices do not count.
+  # Footnote 2: how each procedure is placed in one group.
+  procedure_counting_footnote: >-
+    Each procedure counts once, by all its codes, in the first of the groups its
+    codes place it in, in the order of the rows; an approach code, such as a
+    laparotomy, gives way to the operation done through it, and a procedure that
+    holds only an approach code counts in the approach's group, its definitive
+    operation unknown. A procedure none of whose codes a group takes, such as
+    one holding only a malformed code, is left out of this table and of the SSI
+    rate until its codes are corrected.
+  # Beneath the table: which departments enter each measure's quartiles.
+  # Translators: the count {departments} is the number of departments.
+  contributors_footnote: >-
+    Quartiles: for the share, the {departments} departments that
+    operated in the period with at least 5 patients; for the operations
+    per patient operated on, those with at least 5 patients operated on in
+    the group, at least 5 departments wherever quartiles show.
 tbl-validation-summary:
   tbl-cap: "Records flagged by the validation rules"
   # Translators:

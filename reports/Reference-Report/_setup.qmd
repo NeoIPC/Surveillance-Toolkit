@@ -14,6 +14,7 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 ```{r Set up functions}
 #| include: false
 
+source("../common/parse-args.R")
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
@@ -383,13 +384,7 @@ ref_counts <- list(
     },
   n_surgical_departments = reference_data$n_surgical_departments,
   n_surgical_patients = reference_data$n_surgical_patients |> dplyr::pull("total"),
-  # Use the table's Overall row to match the displayed N (excludes "not_surgery")
-  n_surgical_procedures = if (!is.null(reference_data$surgery_rate_table))
-    reference_data$surgery_rate_table |>
-      dplyr::filter(.data$pro_cat == "overall") |> dplyr::pull("n")
-    else 0L,
-  n_surgical_site_infections = reference_data$n_infections |>
-    dplyr::filter(inf_type == "ssi") |> dplyr::pull("total")
+  n_surgical_procedures = reference_data$n_surgical_procedures |> dplyr::pull("total")
 )
 
 dR <- c(

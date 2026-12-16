@@ -49,10 +49,10 @@ if (length(note_names) > 0L) {
   names_text <- if (length(note_names) == 1L) {
     note_names[[1]]
   } else if (length(note_names) == 2L) {
-    paste0(note_names[[1]], sR$overview_withheld_pair_join, note_names[[2]])
+    paste0(note_names[[1]], sR$headerList$and, note_names[[2]])
   } else {
     paste0(paste(note_names[-length(note_names)],
-                 collapse = sR$overview_withheld_join),
+                 collapse = sR$headerList$listSeparator),
            sR$overview_withheld_last_join, note_names[[length(note_names)]])
   }
   lines <- c(lines, interpolate_translation(sR$overview_withheld_lead,

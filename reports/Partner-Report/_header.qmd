@@ -1,4 +1,4 @@
-```{r Create header as definition list or as as comparative table depending on reference data availability}
+```{r Create header as definition list or as comparative table depending on reference data availability}
 #| echo: false
 #| output: asis
 
@@ -44,7 +44,11 @@ if (!has_reference) {
     "",
     term_label(sR$headerList$effectiveAnalysisPeriod, sR),
     "",
-    paste0(":   ",dR$own$effectiveAnalysisPeriod, "^[", sR$headerList$effectiveAnalysisPeriodFootnote, "]"),
+    paste0(":   ",dR$own$effectiveAnalysisPeriod, "^[", dR$own$effectiveAnalysisPeriodFootnote, "]"),
+    "",
+    term_label(sR$headerList$selectedSurveillanceEnds, sR),
+    "",
+    paste0(":   ",dR$own$selectedSurveillanceEnds),
     "",
     term_label(if(length(benchmark_data$metadata$own$countries) > 1)sR$headerList$countries else sR$headerList$country, sR),
     "",
@@ -64,6 +68,7 @@ if (!has_reference) {
       sR$headerList$created,
       sR$headerList$dataUpTo,
       sR$headerList$effectiveAnalysisPeriod,
+      sR$headerList$selectedSurveillanceEnds,
       if(length(benchmark_data$metadata$own$countries) > 1) {
         sR$headerList$countries
       } else {
@@ -76,6 +81,7 @@ if (!has_reference) {
       dR$own$creationTimestamp,
       dR$own$dataUpToTimestamp,
       dR$own$effectiveAnalysisPeriod,
+      dR$own$selectedSurveillanceEnds,
       dR$own$countriesList,
       dR$own$birthweightFilter,
       dR$own$gestationalAgeFilter
@@ -84,6 +90,7 @@ if (!has_reference) {
       dR$ref$creationTimestamp,
       dR$ref$dataUpToTimestamp,
       dR$ref$effectiveAnalysisPeriod,
+      dR$ref$selectedSurveillanceEnds,
       dR$ref$countriesList,
       dR$ref$birthweightFilter,
       dR$ref$gestationalAgeFilter
@@ -112,7 +119,10 @@ if (!has_reference) {
       footnote = sR$headerList$effectiveAnalysisPeriodFootnote,
       locations = cells_stub(rows = parameter == sR$headerList$effectiveAnalysisPeriod)
     ) |>
-    fmt_markdown(columns = !1, rows = 4)
+    fmt_markdown(
+      columns = !1,
+      rows = parameter %in% c(sR$headerList$country, sR$headerList$countries)
+    )
 
   # Highlight rows with differences
   if (metadata_diff$birthweight_differs) {

@@ -899,6 +899,75 @@ test_that("the introduction list renders on a patient count it cannot format", {
   })())
 })
 
+# The operations-per-patient ratio follows the same rule as the surveillance
+# period's: an operated-patient count of zero turns the division into "Inf"
+# or "NaN" — strings the list's printability guard lets through as printed
+# figures. The ratio without a divisor stands as NA, printed unworded like
+# every other NA count; a divisor that is absent leaves the field out, as an
+# absent patients count leaves the period line empty; and a stored slot that
+# carries no value leaves the ratio itself without one, empty as an absent
+# figure.
+test_that("the dataset resources print no operations-per-patient figure without operated patients", {
+  local((function() {
+    leaked <- "sR"
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    install_render_setup("Reference-Report", "none")
+    sR$decimal_mark <<- table_decimal_mark(locale_gt)
+    for (zero_procedures in list(42L, 0L)) {
+      resources <- format_dataset_resources(
+        list(), list(n_departments = 3L, n_patients = 6L,
+                     n_enrollments = 50L, n_patient_days = 300L,
+                     n_surgical_departments = 1L, n_surgical_patients = 0L,
+                     n_surgical_procedures = zero_procedures), sR)
+      expect_identical(resources$numberOfSurgicalProceduresPerPatient,
+                       NA_character_)
+    }
+    resources <- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 6L,
+                   n_enrollments = 50L, n_patient_days = 300L,
+                   n_surgical_departments = 1L,
+                   n_surgical_procedures = 42L), sR)
+    expect_false("numberOfSurgicalProceduresPerPatient" %in% names(resources))
+    resources <- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 6L,
+                   n_enrollments = 50L, n_patient_days = 300L,
+                   n_surgical_departments = 1L, n_surgical_patients = integer(0),
+                   n_surgical_procedures = integer(0)), sR)
+    expect_identical(resources$numberOfSurgicalProceduresPerPatient, character(0))
+    expect_identical(resources$proportionOfOperatedPatients, character(0))
+    # The same for an operated count that carries a value it cannot print:
+    # the share of the patients operated on stands as NA, never as a
+    # formatted "NA%" naming no value.
+    resources <- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 8L,
+                   n_enrollments = 50L, n_patient_days = 300L,
+                   n_surgical_departments = 1L, n_surgical_patients = NA_integer_,
+                   n_surgical_procedures = 42L), sR)
+    expect_identical(resources$proportionOfOperatedPatients, NA_character_)
+    resources <- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 6L,
+                   n_enrollments = 50L, n_patient_days = 300L,
+                   n_surgical_departments = 1L, n_surgical_patients = 4L,
+                   n_surgical_procedures = 42L), sR)
+    expect_identical(resources$numberOfSurgicalProceduresPerPatient, "10.5")
+    # The share of the patients operated on, the field the rewritten surgery
+    # paragraph prints: the worded percentage over a printable patient count,
+    # and the same NA the period's ratio takes over an unprintable one.
+    resources <- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = 8L,
+                   n_enrollments = 50L, n_patient_days = 300L,
+                   n_surgical_departments = 1L, n_surgical_patients = 2L,
+                   n_surgical_procedures = 42L), sR)
+    expect_identical(resources$proportionOfOperatedPatients, "25.0%")
+    resources <- format_dataset_resources(
+      list(), list(n_departments = 3L, n_patients = NA_integer_,
+                   n_enrollments = 50L, n_patient_days = 300L,
+                   n_surgical_departments = 1L, n_surgical_patients = 2L,
+                   n_surgical_procedures = 42L), sR)
+    expect_identical(resources$proportionOfOperatedPatients, NA_character_)
+  })())
+})
+
 # The infectious-agent section's two slots in their fallback states, as each
 # report's own file composes them: the lower-case note the code closes in
 # the opening's place with the clause block adding nothing, and the types
