@@ -7,6 +7,13 @@
 # commit — reports/tests/tools/generate-antibiotic-shape-fixtures.R and
 # generate-antibiotic-shape-earlier-benchmark.R require the checkout at this
 # commit — and updating CI's install move together here.
+# The withheld-recovery audit restates the withholding of this same commit:
+# reports/common/audit-withheld.R says "the pin" for it, and its suite
+# (reports/tests/testthat/test-audit-engine-pins.R) answers against the engine
+# installed from here. Move this pointer and re-derive the audit's line
+# citations at once: grep all of reports/ for the seven-character short id of
+# the current commit wherever it stands, read every hit's lines at the new
+# commit, and keep the correction in the same commit that moves the pointer.
 # surgery-tables.rds carries a later shape: the two-measure surgery table that
 # reports/tests/tools/generate-surgery-fixtures.R builds at the newer commit
 # that file requires. The render tests read it as data and look at no installed
