@@ -97,11 +97,11 @@ function ConvertFrom-NeoIPCAuthoredUserCsv {
     .PARAMETER UserPath
         users.csv (username, firstName, surname).
     .PARAMETER RoleAssignmentPath
-        userRoleAssignments.csv (username, role). Every user must have at least one role.
+        userRoleAssignments.csv (username, role), the role given by its code. Every user must have at least one role.
     .PARAMETER OrgUnitAssignmentPath
         userOrgUnitAssignments.csv (username, organisationUnit).
     .PARAMETER RoleUid
-        Map of userRole name -> real UID (from the captured package).
+        Map of userRole code -> real UID (from the package, plus 'Superuser' for DHIS2's own first-start role).
     .PARAMETER OrgUnitUid
         Map of org-unit code -> UID (from Read-NeoIPCAuthoredOrgUnit).
     .PARAMETER Password

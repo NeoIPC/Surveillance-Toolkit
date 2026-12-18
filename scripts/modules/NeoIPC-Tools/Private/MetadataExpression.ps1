@@ -214,7 +214,11 @@ function Get-NeoIPCMetadataExpressionFinding {
         [string]$ObjectType,
         [string]$ObjectId,
         [string]$ObjectName,
-        [string]$Field
+        [string]$Field,
+        # The program-rule-variable names and data-element and attribute UIDs whose option set holds the code -1
+        # (NEOIPC_YES_NO_NOT_TESTED's "Not tested", say): an == / != comparison of one of them against -1 tests a
+        # real option and is no sentinel typo.
+        [System.Collections.Generic.HashSet[string]]$NegativeOneCode
     )
     $out = [System.Collections.Generic.List[object]]::new()
 
@@ -228,13 +232,18 @@ function Get-NeoIPCMetadataExpressionFinding {
     }
 
     # Lookahead excludes digits, '.', and the exponent marker e/E so a longer numeric literal (-10, -1.5, -1e5)
-    # is not misread as the -1 sentinel.
-    $sentinel = [regex]::Matches($Expression, '(==|!=)\s*-\s*1(?![0-9.eE])')
+    # is not misread as the -1 sentinel. A comparison whose left operand is a reference (#{name}, A{name},
+    # #{stage.dataElement}) to an item with the option code -1 is left out.
+    $sentinel = @([regex]::Matches($Expression, '(==|!=)\s*-\s*1(?![0-9.eE])') | Where-Object {
+            if (-not $NegativeOneCode) { return $true }
+            $ref = [regex]::Match($Expression.Substring(0, $_.Index), '[#A]\{([^}]+)\}\s*$')
+            -not ($ref.Success -and ($NegativeOneCode.Contains($ref.Groups[1].Value) -or $NegativeOneCode.Contains(($ref.Groups[1].Value -split '\.')[-1])))
+        })
     if ($sentinel.Count -gt 0) {
         $out.Add([pscustomobject]@{
                 Rule = 'NegativeSentinelComparison'; Severity = 'Warning'
                 ObjectType = $ObjectType; ObjectId = $ObjectId; ObjectName = $ObjectName; Field = $Field
-                Message = ('Equality/inequality comparison against -1 ({0} occurrence(s)); for a yes/no or categorical data item this is almost certainly a typo (e.g. should be "!= 1").' -f $sentinel.Count)
+                Message = ('Equality/inequality comparison against -1 ({0} occurrence(s)) of an item whose option set has no code -1; for a yes/no or categorical data item this is almost certainly a typo (e.g. should be "!= 1").' -f $sentinel.Count)
                 Expression = $Expression
             })
     }

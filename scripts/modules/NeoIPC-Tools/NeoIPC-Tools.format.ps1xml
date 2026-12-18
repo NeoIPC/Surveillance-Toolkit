@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Views of the typed records NeoIPC-Tools returns, each fitting 120 columns. -->
+<Configuration>
+  <ViewDefinitions>
+    <View>
+      <Name>NeoIPC.UserRoleMigrationStep</Name>
+      <ViewSelectedBy>
+        <TypeName>NeoIPC.UserRoleMigrationStep</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Action</Label><Width>25</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Target</Label><Width>26</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Detail</Label><Width>56</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Done</Label><Width>5</Width></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Action</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Target</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Detail</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Done</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+  </ViewDefinitions>
+</Configuration>

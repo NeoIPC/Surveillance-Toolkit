@@ -115,10 +115,10 @@ function Add-NeoIPCGeneratedOptionMetadata {
         NEOIPC_ANTIMICROBIAL_SUBSTANCES option set + options, the 34 ATC-4 + 3 AWaRe option groups, and the
         ATC5 / WHO_AWARE option-group-sets (from the antibiotics curation CSVs, whose `uid` columns carry the
         opaque UIDs). None of these are in the directory config (they are directory-excluded), so this is a pure
-        ADD — no replace-by-key, no salvage. The generators run WITHOUT -ExistingPackage (no seed); the deployed
-        sharing they used to copy is reproduced from the PUBLIC_RW profile, and the group-sets' dataDimension
-        defaults to true (both verified against the deployed export). Fails loud on a duplicate id across the
-        spliced result. Mutates and returns Config. No DHIS2 API calls.
+        ADD — no replace-by-key, no salvage. The generators run WITHOUT -ExistingPackage (no seed); the generated
+        objects take the PUBLIC_READ profile of the loaded sharing.yaml, and the group-sets' dataDimension defaults
+        to true (verified against the deployed export). Fails loud on a duplicate id across the spliced result, and
+        when no sharing profiles are loaded. Mutates and returns Config. No DHIS2 API calls.
     .PARAMETER Config
         The directory-sourced config package (ordered dict: type -> object array) — spliced in place.
     .PARAMETER OntologyPath
@@ -142,16 +142,16 @@ function Add-NeoIPCGeneratedOptionMetadata {
     $abxGrpFrag    = New-NeoIPCAntibioticOptionGroup -OptionSet $abxOptFrag -PoDirectory $PoDirectory
     $abxGrpSetFrag = New-NeoIPCAntibioticOptionGroupSet -OptionGroup $abxGrpFrag -PoDirectory $PoDirectory
 
-    # Reproduce the deployed sharing the export used to supply: PUBLIC_RW on the option sets / groups / group-sets,
-    # and dataDimension=true on the group-sets (options carry no sharing of their own). A fresh sharing literal per
-    # object — never a shared reference — so the objects stay independent.
+    # The generated option sets / groups / group-sets take the PUBLIC_READ profile of sharing.yaml, like every
+    # directory object that needs nothing else, and the group-sets dataDimension=true (options carry no sharing of
+    # their own). Expand-NeoIPCSharingProfile returns a fresh object per call, so the objects stay independent.
     $genOptionSets      = @($optionFrag['optionSets']) + @($abxOptFrag['optionSets'])
     $genOptionGroups    = @($abxGrpFrag['optionGroups'])
     $genOptionGroupSets = @($abxGrpSetFrag['optionGroupSets'])
-    foreach ($o in ($genOptionSets + $genOptionGroups)) { if (-not $o.Contains('sharing')) { $o['sharing'] = [ordered]@{ public = 'rw------' } } }
+    foreach ($o in ($genOptionSets + $genOptionGroups)) { if (-not $o.Contains('sharing')) { $o['sharing'] = Expand-NeoIPCSharingProfile -Key 'PUBLIC_READ' } }
     foreach ($gs in $genOptionGroupSets) {
         if (-not $gs.Contains('dataDimension')) { $gs['dataDimension'] = $true }
-        if (-not $gs.Contains('sharing')) { $gs['sharing'] = [ordered]@{ public = 'rw------' } }
+        if (-not $gs.Contains('sharing')) { $gs['sharing'] = Expand-NeoIPCSharingProfile -Key 'PUBLIC_READ' }
     }
 
     $genOptions = @($optionFrag['options']) + @($abxOptFrag['options'])

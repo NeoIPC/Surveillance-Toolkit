@@ -67,7 +67,7 @@ function Remove-NeoIPCPatient {
         -ErrorAction Stop deletes nothing while any selected patient is refused or not found; failures are written
         after the last deletion, so that they never cut a confirmed run short.
 
-        Who may delete. A patient with a live enrolment needs F_TEI_CASCADE_DELETE, which the role "Update Delete User"
+        Who may delete. A patient with a live enrolment needs F_TEI_CASCADE_DELETE, which the role NEOIPC_DELETE
         carries and ALL includes, or DHIS2 refuses it (E1100). The patient's registration org unit must lie within your
         data-capture org units, on DHIS2 2.40 to 2.42 even for a superuser (E1000). Without ALL, a deletion also needs
         data-write access to the NeoIPC Patient type and to a program of it, and ownership: the owner of the CLOSED

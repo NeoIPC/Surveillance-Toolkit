@@ -29,7 +29,7 @@ Format follows data shape (most-suitable format per object, not CSV-for-everythi
   ontology).
 - **Named `sharing` profiles** (`metadata/common/sharing.yaml`): only a handful of distinct
   sharing shapes recur, so each is named once and a CSV's `sharing` cell carries just the
-  profile key (`PUBLIC_RW`, …), not a JSON blob repeated on hundreds of rows. Grants are
+  profile key (`PUBLIC_READ`, …), not a JSON blob repeated on hundreds of rows. Grants are
   keyed by user-group **code** (else unique name) for human-editability; the converter
   resolves the handle to a UID and fails loud on an unknown code or shape.
 - **Per-expression text files** (one DHIS2 expression per file) for the expression-heavy

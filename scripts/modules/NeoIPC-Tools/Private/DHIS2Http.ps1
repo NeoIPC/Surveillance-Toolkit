@@ -440,6 +440,54 @@ function Invoke-NeoIPCDhis2Put {
     }
 }
 
+function Invoke-NeoIPCDhis2Patch {
+    <#
+    .SYNOPSIS
+        PATCH a JSON Patch body to a DHIS2 endpoint, returning the transport status code and the parsed response body.
+    .DESCRIPTION
+        The PATCH counterpart of Invoke-NeoIPCDhis2Put, for DHIS2's JSON Patch on a metadata object
+        (PATCH api/<type>/<id>), which DHIS2 applies through the metadata import, its object hooks included. Like the
+        PUT helper it does not throw on a non-2xx status; interpreting the outcome is the caller's job. Higher-level
+        callers run their own confirmation and invoke this with -Confirm:$false.
+    .PARAMETER Path
+        API path including the api/ segment.
+    .PARAMETER Body
+        The request body string: an already-serialized JSON Patch array.
+    #>
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable]$Auth,
+
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [string]$Scheme = 'https',
+        [string]$Hostname,
+        [Nullable[int]]$Port = $null,
+
+        [Parameter(Mandatory)][string]$Body,
+        [string]$ContentType = 'application/json-patch+json'
+    )
+    $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname
+    $uri = New-NeoIPCDhis2Uri -Scheme $Scheme -Hostname $Hostname -Port $Port -Path $Path
+    $invokeParams = @{
+        Method             = 'Patch'
+        Uri                = $uri
+        ContentType        = $ContentType
+        Body               = $Body
+        SkipHttpErrorCheck = $true
+        StatusCodeVariable = 'statusCode'
+    }
+    Set-NeoIPCDhis2Auth -InvokeParams $invokeParams -Auth $Auth -AllowUnencrypted
+    if ($PSCmdlet.ShouldProcess("PATCH $uri", "Change DHIS2 metadata via PATCH ${uri}?", 'Changing DHIS2 metadata')) {
+        Write-Debug "PATCH $uri"
+        $result = Invoke-RestMethod @invokeParams
+        return [pscustomobject]@{ StatusCode = $statusCode; Body = $result }
+    }
+}
+
 function Invoke-NeoIPCDhis2Post {
     <#
     .SYNOPSIS

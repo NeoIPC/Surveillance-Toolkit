@@ -308,7 +308,9 @@ function Test-NeoIPCMetadataExpression {
           - MixedBooleanPrecedence (Warning): a parenthesized group mixes && and || directly; && binds
             tighter than ||, so the grouping may not be what was intended.
           - NegativeSentinelComparison (Warning): an == / != comparison against -1 — for a yes/no or
-            categorical data item this is almost always a typo.
+            categorical data item this is almost always a typo. A comparison of an item whose option set
+            holds the code -1 (a "not tested" option, say), referred to by its program-rule variable or its
+            data element, is none.
           - LegacyD2FunctionArgForm (Info): a name-argument d2-function (d2:hasValue/count/countIfValue/
             countIfZeroPos/lastEventDate) uses the #/A/C/V{...} reference form instead of the canonical
             quoted name; Update-NeoIPCMetadata -Canonicalize rewrites it.
@@ -338,6 +340,32 @@ function Test-NeoIPCMetadataExpression {
         throw 'Package must be a dictionary/hashtable (parse the export with ConvertFrom-Json -AsHashtable).'
     }
 
+    # The items whose option set holds the code -1, by data-element or attribute UID and by the name of each
+    # program-rule variable that reads one: comparing them against -1 tests a real option.
+    $ordinal = [System.StringComparer]::Ordinal
+    $codeById = @{}
+    foreach ($opt in @($pkg['options'])) { if ($opt -is [System.Collections.IDictionary]) { $codeById[[string]$opt['id']] = [string]$opt['code'] } }
+    $setsWithNegativeOne = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    foreach ($set in @($pkg['optionSets'])) {
+        if ($set -is [System.Collections.IDictionary] -and @($set['options'] | ForEach-Object { if ($_ -is [System.Collections.IDictionary]) { $codeById[[string]$_['id']] } }) -ccontains '-1') {
+            [void]$setsWithNegativeOne.Add([string]$set['id'])
+        }
+    }
+    $negativeOne = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    foreach ($itemType in 'dataElements', 'trackedEntityAttributes') {
+        foreach ($item in @($pkg[$itemType])) {
+            if ($item -is [System.Collections.IDictionary] -and $item['optionSet'] -is [System.Collections.IDictionary] -and $setsWithNegativeOne.Contains([string]$item['optionSet']['id'])) {
+                [void]$negativeOne.Add([string]$item['id'])
+            }
+        }
+    }
+    foreach ($v in @($pkg['programRuleVariables'])) {
+        if ($v -isnot [System.Collections.IDictionary]) { continue }
+        foreach ($ref in 'dataElement', 'trackedEntityAttribute') {
+            if ($v[$ref] -is [System.Collections.IDictionary] -and $negativeOne.Contains([string]$v[$ref]['id'])) { [void]$negativeOne.Add([string]$v['name']) }
+        }
+    }
+
     $rank = @{ Info = 0; Warning = 1; Error = 2 }
     $min = $rank[$MinimumSeverity]
     $findings = [System.Collections.Generic.List[object]]::new()
@@ -347,7 +375,7 @@ function Test-NeoIPCMetadataExpression {
             $oid = [string]$o['id']
             $oname = [string]$o['name']
             foreach ($slot in (Get-NeoIPCMetadataExpressionSlot -Object $o -Type $type)) {
-                foreach ($f in (Get-NeoIPCMetadataExpressionFinding -Expression $slot.Value -ObjectType $type -ObjectId $oid -ObjectName $oname -Field $slot.Path)) {
+                foreach ($f in (Get-NeoIPCMetadataExpressionFinding -Expression $slot.Value -ObjectType $type -ObjectId $oid -ObjectName $oname -Field $slot.Path -NegativeOneCode $negativeOne)) {
                     if ($rank[$f.Severity] -ge $min) { $findings.Add($f) }
                 }
             }
@@ -596,10 +624,15 @@ function New-NeoIPCMetadataPackage {
     $config = Read-NeoIPCMetadataDirectoryPackage -Path $commonDir
     foreach ($t in $script:NeoIPCMetadataExcludedTypes) { if ($config.Contains($t)) { $config.Remove($t) } }
 
-    # userRole NAME -> real UID, from the directory config (for the authored user role assignments).
-    $roleUid = @{}
+    # userRole CODE -> real UID, from the directory config (for the authored user role assignments), plus DHIS2's own
+    # first-start Superuser role, which the package does not define and which an authored user names by its code.
+    $roleUid = @{ 'Superuser' = $script:NeoIPCDhis2SuperuserRoleUid }
     foreach ($r in @($config['userRoles'])) {
-        if ($r -is [System.Collections.IDictionary] -and $r['name']) { $roleUid[[string]$r['name']] = [string]$r['id'] }
+        if ($r -isnot [System.Collections.IDictionary]) { continue }
+        if ([string]$r['id'] -eq $script:NeoIPCDhis2SuperuserRoleUid -or [string]$r['code'] -eq 'Superuser') {
+            throw "The directory defines DHIS2's first-start Superuser role ('$($r['id'])'); the package leaves that role to DHIS2."
+        }
+        if ($r['code']) { $roleUid[[string]$r['code']] = [string]$r['id'] }
     }
 
     # Splice in the still-generated OPTION-DOMAIN (pathogen options from the YAML + UID sidecar; antibiotic option

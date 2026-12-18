@@ -46,8 +46,9 @@ principles, the capability matrix, and the verification gates — lives in
 | `Public/Auth.ps1` + `Private/Auth.ps1`, `Private/DHIS2Http.ps1`, `Private/Dhis2Version.ps1` | DHIS2 auth (a personal access token of either version, or a username and password), the instance's DHIS2 version, and the REST GET/POST/PUT/DELETE layer every live call goes through, whose errors carry DHIS2's own message |
 | `Public/OrgUnits.ps1`, `Tracker.ps1`, `UserInfo.ps1`, `DataElements.ps1`, `PAT.ps1` | Live, pipeline-composable inspection of org units, patients/enrolments/events, users, data-element codes, and personal-access-token lifecycle; `Private/OrgUnits.ps1`, `Private/TrackerRead.ps1`, and `Private/UserInfo.ps1` hold what each needs beside the requests |
 | `Private/OrgUnitHierarchy.ps1` | The org units of the caller's hierarchy (its data-capture org units and those below them), read per capture unit, and org units looked up by code or UID within it |
-| `Public/Onboarding.ps1` + `Private/Onboarding.ps1`, `Public/OnboardingCoordinates.ps1` + `Private/OnboardingCoordinates.ps1`, `Public/OnboardingOrgUnits.ps1` | **Onboard a partner site**: the NeoIPC hospital code from the UN/LOCODE and an acronym (`New-NeoIPCHospitalCode`, `Resolve-NeoIPCHospitalCode`), the coordinates looked up on a map (`Get-NeoIPCMapCoordinates`), and the hospital and department org units with their groups and the department's program assignment (`Add-NeoIPCPartnerSite`), found by code within the caller's hierarchy, after a country the instance lacks, created from the org-unit scaffold with the scaffold's UID and added to the scaffold first when the scaffold lacks it too |
+| `Public/Onboarding.ps1` + `Private/Onboarding.ps1`, `Public/OnboardingCoordinates.ps1` + `Private/OnboardingCoordinates.ps1`, `Public/OnboardingOrgUnits.ps1` | **Onboard a partner site**: the NeoIPC hospital code from the UN/LOCODE and an acronym (`New-NeoIPCHospitalCode`, `Resolve-NeoIPCHospitalCode`), the coordinates looked up on a map (`Get-NeoIPCMapCoordinates`), and the hospital and department org units with their groups and the department's program assignment, after which the program's version is raised so that clients reload its departments (`Add-NeoIPCPartnerSite`), found by code within the caller's hierarchy, after a country the instance lacks, created from the org-unit scaffold with the scaffold's UID and added to the scaffold first when the scaffold lacks it too |
 | `Public/MetadataCountry.ps1` + `Private/MetadataCountry.ps1` | **Add a country to the org-unit scaffold** (`Add-NeoIPCMetadataCountry`): a random UID, the English name .NET gives the region, a World Bank income-class membership for each fiscal year the groups cover (the World Bank's API, and its historical classification workbook, read with `DocumentFormat.OpenXml`), and the country's test units in the play package |
+| `Public/UserRoleMigration.ps1` | **Move users to the current roles** (`Update-NeoIPCUserRoleAssignment`): after a deployment that carries the roles of `metadata/common/README.md`, add the reopen role to the delete role's holders, take the retired roles from every user, disable instead an account they would leave without a role, and delete the retired roles and groups, asking once ([Moving Users to the Current Roles](#moving-users-to-the-current-roles)) |
 | `Public/PatientRemoval.ps1` + `Private/PatientRemoval.ps1` | **Remove patients** entered in error (`Remove-NeoIPCPatient`): select them by department and patient ID or by UID, refuse what a deletion would take with it unseen, preview with DHIS2's own dry run, confirm once, delete one patient per request, and prove each deletion by reading it back; the planning half is free of I/O ([Removing Patients](#removing-patients)) |
 | `Public/ReportHelpers.ps1` | Report-build helpers — scoped auth env vars, Quarto/Rscript invocation, locale resolution, build summaries |
 | `Public/BuildReport.ps1` | The build report every report wrapper writes (`Write-NeoIPCBuildReport`), its steps, and the parameters it records, with the report's JSON schema owned in one place |
@@ -415,6 +416,32 @@ Read-UserInfo -Auth $auth | Where-Object TwoFactorEnabled -eq $false |
     Select-Object Username, LastLogin, EditUrl
 ```
 
+## Moving Users to the Current Roles
+
+`Update-NeoIPCUserRoleAssignment` completes, on an instance whose users still hold the roles of earlier packages, a
+deployment of the package's current roles and groups ([`metadata/common/README.md`](../../../metadata/common/README.md)).
+It runs as a superuser, and stops before writing anything when the package's roles `NEOIPC_DELETE` and
+`NEOIPC_REOPEN` are missing or the system setting that lets an account grant its own roles is on. It then:
+
+1. adds `NEOIPC_REOPEN` to every holder of `NEOIPC_DELETE`, whose predecessor carried the reopen right too;
+2. takes the retired roles from every user, and `NEOIPC_USER_MANAGER` too on a DHIS2 release that lets a user manager
+   grant roles beyond its own authorities (every 2.40 release, 2.41 before 2.41.10.1, 2.42 before 2.42.7.1, 2.43
+   before 2.43.2.1; advisory GHSA-358v-xm7h-p6h3), and disables instead an account these removals would leave without
+   any role, which keeps its roles;
+3. clears the self-registration role where it names a retired role, which DHIS2 would otherwise keep from being
+   deleted;
+4. deletes the retired roles no user holds any more, and the retired groups.
+
+It asks once, listing every write, and a run stopped by a failure is completed by running it again.
+
+```powershell
+# What the call would write, without writing
+Update-NeoIPCUserRoleAssignment -Auth $auth -Hostname dhis2.example.org -WhatIf
+
+# Write it, after one confirmation
+Update-NeoIPCUserRoleAssignment -Auth $auth -Hostname dhis2.example.org
+```
+
 ## Patient, Enrolment, and Event Inspection (Pipeline-Composable)
 
 `Read-PatientInfo`, `Read-EnrolmentInfo`, and `Read-EventInfo` read the
@@ -627,7 +654,7 @@ patient is refused or not found.
 **Who may delete.**
 
 1. A patient with a live enrolment needs `F_TEI_CASCADE_DELETE` (the role
-   "Update Delete User" carries it, and `ALL` includes it), or DHIS2 refuses it
+   `NEOIPC_DELETE` carries it, and `ALL` includes it), or DHIS2 refuses it
    with `E1100`.
 2. The patient's registration org unit must lie within your data-capture org
    units, on DHIS2 2.40 to 2.42 even for a superuser (`E1000`).
@@ -919,7 +946,7 @@ runs `msgfmt -c` (via WSL on Windows) when gettext is available.
 | Tracker | `Read-PatientInfo`, `Read-EnrolmentInfo`, `Read-EventInfo`, `Remove-NeoIPCPatient` |
 | DataElements | `Get-NeoIPCDataElementCodes` |
 | PAT | `Read-DHIS2PersonalAccessToken`, `Remove-DHIS2PersonalAccessToken`, `Clear-DHIS2PersonalAccessTokens` |
-| User | `Read-UserInfo` |
+| User | `Read-UserInfo`, `Update-NeoIPCUserRoleAssignment` |
 | Quarto | `Resolve-NeoIPCReportHostname`, `Invoke-WithNeoIPCAuth`, `Invoke-QuartoRender`, `Invoke-Rscript`, `Build-QmdParamPairs`, `Write-NeoIPCBuildReport`, `New-NeoIPCBuildStep`, `Complete-NeoIPCBuildStep`, `Get-NeoIPCParameterSnapshot`, `Get-NeoIPCRenderLogLevel`, `Test-NeoIPCRenderWarningHead`, `Test-QuartoInstallation`, `Split-NeoIPCLocale`, `Resolve-NeoIPCLocaleQmd` |
 | InfectiousAgents | `Find-NextFreeInfectiousAgentId`, `Add-NeoIPCInfectiousAgentUid`, `Get-NeoIPCInfectiousAgentCodeSet`, `Export-NeoIPCInfectiousAgentCodeSet` |
 | Metadata pipeline | `ConvertFrom-NeoIPCMetadataJson`, `ConvertTo-NeoIPCMetadataJson`, `Compare-NeoIPCMetadata`, `Test-NeoIPCMetadataRoundTrip`, `Merge-NeoIPCMetadataJson`, `Select-NeoIPCMetadataClosure`, `Test-NeoIPCMetadataExpression`, `Update-NeoIPCMetadata`, `New-NeoIPCMetadataPackage`, `Export-NeoIPCMetadataTranslation`, `Import-NeoIPCMetadataTranslation`, `Update-NeoIPCMetadataDirectory` |

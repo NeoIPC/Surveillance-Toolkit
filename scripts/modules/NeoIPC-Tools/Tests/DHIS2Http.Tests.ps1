@@ -339,6 +339,8 @@ function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }
                    Question = 'Replace DHIS2 data via PUT https://given.example.org/api/organisationUnits/OrgAAAAAA01?' }
                 @{ Helper = 'Invoke-NeoIPCDhis2Post'; Arguments = "-Path 'api/metadata' -Body '{}'"
                    Question = 'Send data to DHIS2 via POST https://given.example.org/api/metadata?' }
+                @{ Helper = 'Invoke-NeoIPCDhis2Patch'; Arguments = "-Path 'api/programs/PrgAAAAAA01' -Body '[]'"
+                   Question = 'Change DHIS2 metadata via PATCH https://given.example.org/api/programs/PrgAAAAAA01?' }
             ) {
                 $ui = $script:ScriptedHost.ScriptedUI
                 $ui.Answers.Clear(); $ui.Prompts.Clear()
@@ -492,6 +494,24 @@ $Command -Json '$($Payload.Replace("'", "''"))' -Auth @{ AuthType = 'Token'; Tok
                 foreach ($p in @($help.parameters.parameter)) { $descriptions[[string]$p.name] = (($p.description | Out-String) -replace '\s+', ' ').Trim() }
                 foreach ($p in $Parameters) { $descriptions[$p] | Should -Not -BeNullOrEmpty -Because "-$p needs a description" }
                 $descriptions['Hostname'] | Should -BeLike '*NEOIPC_DHIS2_HOST*with neither*stops*'
+            }
+        }
+
+        Describe 'Invoke-NeoIPCDhis2Patch' {
+            It 'sends the JSON Patch body to the address as PATCH with the JSON Patch content type, and returns the answer' {
+                Mock Invoke-RestMethod {
+                    $script:PatchRequest = @{ Method = $Method; Uri = [string]$Uri; ContentType = $ContentType; Body = $Body }
+                    [pscustomobject]@{ httpStatusCode = 200; status = 'OK' }
+                }
+                $body = '[{"op":"replace","path":"/version","value":8}]'
+
+                $r = Invoke-NeoIPCDhis2Patch -Auth @{ AuthType = 'Token'; Token = 'not-a-real-token' } -Hostname 'given.example.org' -Path 'api/programs/PrgAAAAAA01' -Body $body -Confirm:$false
+
+                $script:PatchRequest.Method | Should -Be 'Patch'
+                $script:PatchRequest.Uri | Should -BeExactly 'https://given.example.org/api/programs/PrgAAAAAA01'
+                $script:PatchRequest.ContentType | Should -BeExactly 'application/json-patch+json'
+                $script:PatchRequest.Body | Should -BeExactly $body
+                $r.Body.status | Should -BeExactly 'OK'
             }
         }
 

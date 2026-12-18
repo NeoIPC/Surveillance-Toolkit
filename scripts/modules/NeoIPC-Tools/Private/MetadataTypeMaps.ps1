@@ -93,7 +93,7 @@ $script:NeoIPCMetadataRetiredRuleUids['NeoIPC HAP - set pathogen attribute varia
 #   userRoles and userGroups — the access-control config. userRoles (authorities + restrictions) are
 #   deployment-agnostic and referenced only by user accounts (which are excluded/synthetic), so nothing in
 #   the program closure points at them. userGroups carry the group definitions; one of them
-#   (NEOIPC_PATHOGEN_LIST_ADMINS) is the recipientUserGroup of every program notification template, so a
+#   (NEOIPC_INFECTIOUS_AGENT_CURATORS) is the recipientUserGroup of every program notification template, so a
 #   closure object DOES reference it by {id} — but since userGroups is packaged whole, that reference is
 #   satisfied without indexing the type into the closure walk (previously it resolved only because excluded
 #   types are treated as import-time overlays). Their per-deployment membership (the anonymized users[]) is
@@ -111,13 +111,41 @@ $script:NeoIPCMetadataDeferredTypes = @(
 )
 
 # DHIS2 system default objects (default Category / CategoryCombo / CategoryOption /
-# CategoryOptionCombo). Fixed system UIDs — never authored, minted, or diffed as package content.
+# CategoryOptionCombo) and the two objects DHIS2 creates on a database's first start
+# (DefaultAdminUserPopulator, from 2.40 to 2.43): the Superuser role and the admin user. Fixed system UIDs —
+# never authored, minted, or diffed as package content, and never reported as present only on an instance.
 $script:NeoIPCMetadataDefaultUids = @(
     'GLevLNI9wkl',
     'bjDvmb4bfuf',
     'xYerKDKCefk',
-    'HllvX50cXC0'
+    'HllvX50cXC0',
+    'yrB6vc5Ip3r',
+    'M5zQapPyTZI'
 )
+
+# DHIS2's first-start Superuser role (code Superuser). The package does not define it, since a deployment would
+# rewrite another instance's role; an authored play user assigned the code 'Superuser' refers to it by this UID.
+$script:NeoIPCDhis2SuperuserRoleUid = 'yrB6vc5Ip3r'
+
+# NEOIPC-COMPAT(retired-user-roles): remove once no deployment holds any of these (api/userRoles and api/userGroups
+# by these UIDs empty on every instance). The user roles and groups that earlier packages defined and the current one
+# does not, by the UIDs those packages gave them, since the roles carried no code. Update-NeoIPCUserRoleAssignment
+# moves users off them and deletes them, and the scoped configuration leaves them out of the NeoIPC scope.
+$script:NeoIPCRetiredUserRoles = [ordered]@{
+    HhPyparp7LL = 'Base'; GuDCEG5fXdn = 'Metadata export'; GYL3tFe0NdF = 'NeoDecoExport'; Ec4B4EEQg2b = 'Nothing'
+    G3910GlHxL7 = 'Organisation Unit Manager'; UPF7N5ryEUJ = 'Self-registered'; ARp217GrqEZ = 'StandardUserRole'
+    qttHu2VI51O = 'UserReader'
+}
+$script:NeoIPCRetiredUserGroups = [ordered]@{ zMDKk4Hg20T = 'NEOIPC_SPAIN'; sYUratKexos = 'NEOIPC_TESTERS'; bKee8TbEslM = 'NEOIPC_USER_MANAGERS' }
+# NEOIPC-COMPAT(retired-org-unit-attributes): remove once no deployment holds any of these (api/attributes by these UIDs
+# empty on every instance). The org-unit attributes earlier packages defined and the current one does not: the contact
+# details, which onboarding keeps outside DHIS2, and the dates of the concluded NeoDeco trial. The scoped
+# configuration leaves them out of the NeoIPC scope, which otherwise keeps every attribute an instance holds.
+$script:NeoIPCRetiredAttributes = [ordered]@{
+    QMtyyuercQf = 'OPERATIONAL_CONTACT'; ZqC7qKHn4Qo = 'REPRESENTATIVE'
+    QdWREB9i6r3 = 'NEODECO_BASELINE_START'; gZKXXSO2Oqo = 'NEODECO_INTERVENTION_END'
+    LnfELKM5njh = 'NEODECO_INTERVENTION_START'; sUIaJabCLli = 'NEODECO_RR_SURVEILLANCE_END'
+}
 
 # Per-type conversion maps. Each entry:
 #   NaturalKey  - property name (or @('a','b') composite) used as the deterministic-mint SEED for
@@ -263,7 +291,7 @@ $script:NeoIPCMetadataTypeMaps = [ordered]@{
         compulsory = 'bool'; dataDimension = 'bool'; includeSubhierarchyInAnalytics = 'bool'; organisationUnitGroups = 'idArray' } }   # idArray (NOT idArrayOrdered): OrganisationUnitGroupSet.hbm.xml maps organisationUnitGroups as an unordered <set> (no list-index) -> member order is not significant, ordinal-sort for determinism. Contrast optionGroupSets.optionGroups, an ordered <list> with a sort_order column -> idArrayOrdered.
     'organisationUnitLevels' = @{ NaturalKey = 'level'; Nesting = 'TopLevel'; Properties = $IdentifiableBase + [ordered]@{
         level = 'int'; offlineLevels = 'int' } }
-    'userRoles'             = @{ NaturalKey = 'name'; Nesting = 'TopLevel'; Properties = $IdentifiableBase + [ordered]@{
+    'userRoles'             = @{ NaturalKey = 'code'; Nesting = 'TopLevel'; Properties = $IdentifiableBase + [ordered]@{
         description = 'string'; authorities = 'stringArray'; restrictions = 'stringArray' } }   # description is userRole's OWN field (BaseIdentifiableObject, not nameable) — not the name-family one
     'userGroups'            = @{ NaturalKey = 'code'; Nesting = 'TopLevel'; Properties = $IdentifiableBase + [ordered]@{
         managedGroups = 'idArray' } }

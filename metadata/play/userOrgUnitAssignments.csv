@@ -16,3 +16,6 @@ play.e2e.data1,AT_TEST_TEST2
 play.e2e.data1,BE_TEST_TEST2
 play.e2e.data1,CZ_TEST_TEST2
 play.e2e.data1,EE_TEST_TEST2
+play.reporting.admin1,NEOIPC
+play.user.manager1,NEOIPC
+play.curator1,NEOIPC

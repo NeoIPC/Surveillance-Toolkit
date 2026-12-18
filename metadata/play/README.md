@@ -13,7 +13,7 @@ a known, clearly-test password.
 |------|----------|
 | `organisationUnits.csv` | Synthetic **test hospital + department per country** (`<CC>_TEST` / `<CC>_TEST_TEST`), plus four **`*_TEST_TEST2`** scratch departments (`AT` / `BE` / `CZ` / `EE`) for the Tracker Capture e2e coverage suite. The production base carries no test hierarchy of its own. |
 | `organisationUnitGroupMemberships.csv` | Authored group memberships for the synthetic units — `TEST_UNITS`, `NEO_DEPARTMENT`, and the eligibility / trial-site groups (`NEOIPC_ALL_PATIENTS_ELIGIBLE`, `NEOIPC_NEODECO_TRIAL_SITES`). |
-| `users.csv` | Synthetic accounts — a superuser admin, data-entry users (including the Tracker Capture e2e account `play.e2e.data1`, see below), the report-only personas (`play.at.report1` / `play.ch.report1`), and report-admin / admin-only variants. |
+| `users.csv` | Synthetic accounts — a superuser admin, data-entry users (including the Tracker Capture e2e account `play.e2e.data1`, see below), the report-only personas (`play.at.report1` / `play.ch.report1`), report-admin / admin-only variants scoped to two Austrian departments, and the central personas scoped to the NeoIPC root: the reporting administrator `play.reporting.admin1`, the user manager `play.user.manager1`, and the infectious-agent list curator `play.curator1`. |
 | `userRoleAssignments.csv`, `userGroupMemberships.csv`, `userOrgUnitAssignments.csv` | Each play user's roles, group membership, and org-unit scope. |
 
 Row order is deterministic (see [`../common/README.md`](../common/README.md)); this
@@ -24,12 +24,13 @@ overlay mirrors the layout production supplies out-of-band via `-OverlayPath`.
 `play.e2e.data1` is the account the Tracker Capture e2e coverage suite runs as. Its role assignment
 (`userRoleAssignments.csv`) is chosen precisely, in **both** directions:
 
-- **Base + Data entry** for the data entry the suite drives, **plus `Update Delete User`** — the last one
-  deliberately, because every spec **tears down the patient it provisions**. The bottom-up delete
-  (events → enrollment → tracked entity) needs the cascade-delete authorities that role bundles
-  (`F_ENROLLMENT_CASCADE_DELETE` / `F_TEI_CASCADE_DELETE` / `F_UNCOMPLETE_EVENT`); without them a spec
-  cannot remove what it created and the target accumulates orphaned records run after run. It is a
-  materially higher privilege than plain data entry, and it is present on purpose.
+- **`NEOIPC_DATA_ENTRY`** for the data entry the suite drives, **plus `NEOIPC_DELETE`** — deliberately,
+  because every spec **tears down the patient it provisions**. The bottom-up delete (events → enrollment →
+  tracked entity) needs the cascade-delete authorities of `NEOIPC_DELETE`, `F_ENROLLMENT_CASCADE_DELETE` above
+  all; without them a spec cannot remove what it created and the target accumulates orphaned records run after
+  run. They are a materially higher privilege than plain data entry, and they are present on purpose.
+  **`NEOIPC_REOPEN`** keeps the account's `F_UNCOMPLETE_EVENT`, which the predecessor of `NEOIPC_DELETE` carried,
+  as the migration of users keeps it for every holder of that role; the teardown does not need it.
 - **Not a superuser** (no `ALL`), equally on purpose: `ALL` makes the registration form's rule-driven
   `required` indicator return false outright, so a superuser account could not observe the
   mandatory-field program rules at all — the suite would silently pass without testing them.

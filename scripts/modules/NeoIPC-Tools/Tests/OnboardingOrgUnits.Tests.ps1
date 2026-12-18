@@ -61,6 +61,9 @@ Describe 'Add-NeoIPCPartnerSite' {
             }
             Groups   = @($groupCodes | ForEach-Object { [ordered]@{ id = "Group$($_.Length)$($groupCodes.IndexOf($_))aaaa".Substring(0, 11); code = $_ } })
             Programs = @([ordered]@{ id = 'ProgramUid01'; code = 'NEOIPC_CORE' })
+            ProgramVersion = 7
+            Patches  = [System.Collections.Generic.List[string]]::new()
+            RefusePatch = $false
             NewUids  = @{ DE_BER_CHA = 'HospitalUid1'; DE_BER_CHA_NEO = 'DepartmentU1'; AR = 'ArgentinaU1'; UY = 'UruguayUid1'; AR_BUE_HOS = 'HospitalUid2'; AR_BUE_HOS_NEO = 'DepartmentU2'; UY_MVD_HOS = 'HospitalUid3'; UY_MVD_HOS_NEO = 'DepartmentU3'; KE = 'KenyaUid001'; KE_NBO_EXH = 'HospitalUid4'; KE_NBO_EXH_NEO = 'DepartmentU4' }
             Refuse   = $false
             RefuseCode = $null
@@ -94,7 +97,15 @@ Describe 'Add-NeoIPCPartnerSite' {
                 $s = $script:OnboardingTestScenario
                 if ($Path -ceq 'api/organisationUnitGroups') { @{ organisationUnitGroups = $s.Groups } }
                 elseif ($Path -ceq 'api/programs') { @{ programs = $s.Programs } }
+                elseif ($Path -ceq 'api/programs/ProgramUid01') { @{ version = $s.ProgramVersion } }
                 else { throw "unexpected read of $Path" }
+            }
+            # DHIS2 answers a JSON Patch it applied with its web message, and one its import refused with a conflict.
+            Mock Invoke-NeoIPCDhis2Patch {
+                $s = $script:OnboardingTestScenario
+                $s.Patches.Add("$Path $Body")
+                if ($s.RefusePatch) { return [pscustomobject]@{ StatusCode = 409; Body = [pscustomobject]@{ httpStatus = 'Conflict'; httpStatusCode = 409; status = 'ERROR'; message = 'One or more errors occurred' } } }
+                [pscustomobject]@{ StatusCode = 200; Body = [pscustomobject]@{ httpStatus = 'OK'; httpStatusCode = 200; status = 'OK' } }
             }
             # A unit comes back as the real lookup returns it: its id and code, and of each field asked for what DHIS2's
             # field filter gives. 'parent[id]' gives the parent's id alone, and an object asked for without sub-fields
@@ -397,7 +408,29 @@ Describe 'Add-NeoIPCPartnerSite' {
                 "On https://dhis2.example.org:"
                 "  1. create the hospital 'DE_BER_CHA' named 'Example Hospital' below the country 'DE' and add it to the group HOSPITAL"
                 "  2. create the department 'DE_BER_CHA_NEO' named 'Example Hospital Neonatology' below the hospital 'DE_BER_CHA', add it to the group NEO_DEPARTMENT, and assign it to the program NEOIPC_CORE"
+                "  3. raise the version of the program NEOIPC_CORE, so that clients that cached it load the new department"
             ) -join "`n")
+    }
+
+    It 'raises the program''s version by one after it assigns the department, by a JSON Patch of the version alone' {
+        Add-NeoIPCPartnerSite @script:params | Out-Null
+
+        @($script:state.Patches) | Should -Be @('api/programs/ProgramUid01 [{"op":"replace","path":"/version","value":8}]')
+    }
+
+    It 'leaves the program''s version alone when the department is assigned already' {
+        $script:state.Units['DE_BER_CHA'] = [ordered]@{ id = 'HospitalUid1'; code = 'DE_BER_CHA'; name = 'Example Hospital'; parent = @{ id = 'CountryUid01' }; organisationUnitGroups = @() }
+        $script:state.Units['DE_BER_CHA_NEO'] = [ordered]@{ id = 'DepartmentU1'; code = 'DE_BER_CHA_NEO'; name = 'Example Hospital Neonatology'; parent = @{ id = 'HospitalUid1' }; organisationUnitGroups = @(); programs = @(@{ id = 'ProgramUid01' }) }
+
+        Add-NeoIPCPartnerSite @script:params | Out-Null
+
+        @($script:state.Patches).Count | Should -Be 0
+    }
+
+    It 'names what it wrote and how to move the version when DHIS2 refuses the raise' {
+        $script:state.RefusePatch = $true
+
+        { Add-NeoIPCPartnerSite @script:params } | Should -Throw "The call created the hospital 'DE_BER_CHA' with the id HospitalUid1;*assigned it to the program NEOIPC_CORE, but raising the version of the program NEOIPC_CORE failed,*Deploy-NeoIPCMetadata -BumpProgramVersion*"
     }
 
     It 'names the scheme and the port given in its question' {
@@ -426,6 +459,7 @@ Describe 'Add-NeoIPCPartnerSite' {
         @($output | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] }).Message | Should -BeExactly (@(
                 "On https://dhis2.example.org:"
                 "  1. add the department 'DE_BER_CHA_NEO' to the group NEO_DEPARTMENT and assign it to the program NEOIPC_CORE"
+                "  2. raise the version of the program NEOIPC_CORE, so that clients that cached it load the new department"
             ) -join "`n")
     }
 
@@ -1031,7 +1065,15 @@ Import-Module '$($manifest.Replace("'", "''"))' -Force
         }
         if (`$Path -ceq 'api/organisationUnitGroups') { return @{ organisationUnitGroups = @(@{ id = 'GroupHosp01'; code = 'HOSPITAL' }, @{ id = 'GroupNeoD01'; code = 'NEO_DEPARTMENT' }) } }
         if (`$Path -ceq 'api/programs') { return @{ programs = @(@{ id = 'ProgramUid01'; code = 'NEOIPC_CORE' }) } }
+        if (`$Path -ceq 'api/programs/ProgramUid01') { return @{ version = 7 } }
         throw "unexpected read of `$Path"
+    }
+    function script:Invoke-NeoIPCDhis2Patch {
+        [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
+        param(`$Auth, `$Scheme, `$Hostname, `$Port, `$Path, `$Body)
+        if (-not `$PSCmdlet.ShouldProcess("PATCH `$Path", 'Change DHIS2 metadata')) { return }
+        `$global:Posts.Add("PATCH `$Path")
+        [pscustomobject]@{ StatusCode = 200; Body = [pscustomobject]@{ httpStatus = 'OK'; httpStatusCode = 200; status = 'OK' } }
     }
     function script:Invoke-NeoIPCDhis2Post {
         [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
@@ -1085,6 +1127,7 @@ Import-Module '$($manifest.Replace("'", "''"))' -Force
         $script:listing = @(
             "  1. create the hospital 'DE_BER_CHA' named 'Example Hospital' below the country 'DE' and add it to the group HOSPITAL"
             "  2. create the department 'DE_BER_CHA_NEO' named 'Example Hospital Neonatology' below the hospital 'DE_BER_CHA', add it to the group NEO_DEPARTMENT, and assign it to the program NEOIPC_CORE"
+            "  3. raise the version of the program NEOIPC_CORE, so that clients that cached it load the new department"
         ) -join "`n"
     }
     AfterAll {
@@ -1109,7 +1152,8 @@ Import-Module '$($manifest.Replace("'", "''"))' -Force
             'api/organisationUnitGroups/GroupHosp01/organisationUnits/HospitalUid1'
             'api/organisationUnits'
             'api/organisationUnitGroups/GroupNeoD01/organisationUnits/DepartmentU1'
-            'api/programs/ProgramUid01/organisationUnits/DepartmentU1')
+            'api/programs/ProgramUid01/organisationUnits/DepartmentU1'
+            'PATCH api/programs/ProgramUid01')
         $run.Records.Created | Should -Be @($true, $true)
     }
 
@@ -1128,7 +1172,7 @@ Import-Module '$($manifest.Replace("'", "''"))' -Force
         $run = & $script:ask -Answers 'Yes' -Arguments '-Confirm'
 
         $run.Prompts.Count | Should -Be 1
-        $run.Posts.Count | Should -Be 5
+        $run.Posts.Count | Should -Be 6
     }
 
     It 'ends at a refusal before it writes anything, although the caller passes -ErrorAction SilentlyContinue' {

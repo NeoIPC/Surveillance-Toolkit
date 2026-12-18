@@ -175,6 +175,114 @@ Describe 'Retired HAP aggregate rule ships inert (metadata/common)' {
     }
 }
 
+Describe 'User roles, groups, and sharing (metadata/common)' {
+    # metadata/common/README.md states the model these check. DHIS2 lets an account grant a role only if it holds every
+    # authority of the role, so the user manager's role must hold every authority of the roles it grants, or it can no
+    # longer grant one of them, nor edit its holders, the day an authority is added to it.
+    BeforeAll {
+        Import-Module powershell-yaml -ErrorAction Stop
+        $script:rgCommon = (Resolve-Path (Join-Path $PSScriptRoot '../../../../metadata/common')).Path
+        $script:rgRoles = @(Import-Csv (Join-Path $script:rgCommon 'userRoles.csv'))
+        $script:rgGroups = @(Import-Csv (Join-Path $script:rgCommon 'userGroups.csv'))
+        $script:rgProfiles = Get-Content -LiteralPath (Join-Path $script:rgCommon 'sharing.yaml') -Raw | ConvertFrom-Yaml -Ordered
+        $script:rgAuthorities = @{}
+        foreach ($r in $script:rgRoles) { $script:rgAuthorities[$r.code] = @(([string]$r.authorities) -split ' ' | Where-Object { $_ }) }
+        $script:rgGranted = 'NEOIPC_DATA_ENTRY', 'NEOIPC_REPORTS', 'NEOIPC_REOPEN', 'NEOIPC_DELETE', 'NEOIPC_INFECTIOUS_AGENT_CURATOR'
+        # The public reads metadata and nothing more, or nothing at all.
+        $script:rgPublicAllowed = 'r-------', '--------'
+        # DHIS2's authorities that manage users or act as another user (F_USER_*, F_USERROLE_*, F_USERGROUP_*,
+        # F_REPLICATE_USER, F_IMPERSONATE_USER), and the Users app.
+        $script:rgUserManagement = '^(F_[A-Z_]*USER[A-Z_]*|M_dhis-web-user)$'
+    }
+
+    It 'gives every role and every group a NEOIPC_ code' {
+        @($script:rgRoles | Where-Object { [string]$_.code -cnotmatch '^NEOIPC_[A-Z0-9_]+$' } | ForEach-Object { $_.name }) | Should -BeNullOrEmpty
+        @($script:rgGroups | Where-Object { [string]$_.code -cnotmatch '^NEOIPC_[A-Z0-9_]+$' } | ForEach-Object { $_.name }) | Should -BeNullOrEmpty
+    }
+
+    It 'has the roles the user manager grants and the user manager' {
+        foreach ($code in $script:rgGranted + 'NEOIPC_USER_MANAGER') { $script:rgAuthorities.ContainsKey($code) | Should -BeTrue -Because "the role $code is part of the model" }
+    }
+
+    It 'gives the user manager every authority of the roles it grants' {
+        $needed = @($script:rgGranted | ForEach-Object { $script:rgAuthorities[$_] }) | Sort-Object -Unique
+        @($needed | Where-Object { $script:rgAuthorities['NEOIPC_USER_MANAGER'] -cnotcontains $_ }) | Should -BeNullOrEmpty `
+            -Because 'DHIS2 lets an account grant a role only if it holds every authority of the role'
+    }
+
+    It 'gives no role ALL, and a user-management authority or the Users app to the user manager alone' {
+        foreach ($code in $script:rgAuthorities.Keys) {
+            $script:rgAuthorities[$code] | Should -Not -Contain 'ALL'
+            if ($code -ne 'NEOIPC_USER_MANAGER') {
+                @($script:rgAuthorities[$code] | Where-Object { $_ -cmatch $script:rgUserManagement }) | Should -BeNullOrEmpty -Because "$code manages no users"
+            }
+        }
+    }
+
+    It 'takes <Authority> for a user-management authority' -ForEach @(
+        @{ Authority = 'F_USER_ADD' }, @{ Authority = 'F_USERROLE_PUBLIC_ADD' }, @{ Authority = 'F_USERGROUP_PRIVATE_ADD' }
+        @{ Authority = 'F_REPLICATE_USER' }, @{ Authority = 'F_IMPERSONATE_USER' }, @{ Authority = 'M_dhis-web-user' }
+    ) {
+        $Authority | Should -Match $script:rgUserManagement
+    }
+
+    It 'uses every sharing profile, and defines every profile a row names' {
+        $used = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($csv in Get-ChildItem -LiteralPath $script:rgCommon -Filter '*.csv') {
+            foreach ($row in Import-Csv -LiteralPath $csv.FullName) {
+                if ($row.PSObject.Properties['sharing'] -and $row.sharing) { [void]$used.Add([string]$row.sharing) }
+            }
+        }
+        @($used | Where-Object { -not $script:rgProfiles.Contains($_) }) | Should -BeNullOrEmpty
+        @($script:rgProfiles.Keys | Where-Object { -not $used.Contains([string]$_) }) | Should -BeNullOrEmpty
+    }
+
+    It 'gives the public no more than metadata read in any profile, and grants only to groups of the package' {
+        $codes = @($script:rgGroups | ForEach-Object { $_.code })
+        foreach ($key in $script:rgProfiles.Keys) {
+            $spec = $script:rgProfiles[$key]
+            [string]$spec['public'] | Should -BeIn $script:rgPublicAllowed -Because "$key keeps the public to metadata read"
+            if ($spec.Contains('userGroups')) { @($spec['userGroups'].Keys | Where-Object { $codes -notcontains $_ }) | Should -BeNullOrEmpty }
+        }
+    }
+
+    It "names exactly one group by each of the WHO exporter's words ACCESS, DATA, and ADMIN" {
+        foreach ($word in 'ACCESS', 'DATA', 'ADMIN') {
+            @($script:rgGroups | Where-Object { ([string]$_.code -split '_') -ccontains $word }).Count | Should -Be 1 -Because "the exporter finds the $word group by that word"
+        }
+    }
+
+    It 'builds packages that define no Superuser role, give the public no more than metadata read, and give the play administrator DHIS2''s own Superuser role' {
+        $dir = Split-Path -Parent $script:rgCommon
+        $production = (New-NeoIPCMetadataPackage -MetadataDirectory $dir -PassThru -WarningAction SilentlyContinue).Package
+        $play = (New-NeoIPCMetadataPackage -MetadataDirectory $dir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue).Package
+        foreach ($pkg in $production, $play) {
+            @($pkg['userRoles'] | Where-Object { [string]$_['id'] -eq 'yrB6vc5Ip3r' -or [string]$_['code'] -eq 'Superuser' }).Count | Should -Be 0
+            $groupIds = @($pkg['userGroups'] | ForEach-Object { [string]$_['id'] })
+            foreach ($type in $pkg.Keys) {
+                foreach ($o in @($pkg[$type])) {
+                    if ($o -isnot [System.Collections.IDictionary] -or -not $o.Contains('sharing')) { continue }
+                    [string]$o['sharing']['public'] | Should -BeIn $script:rgPublicAllowed -Because "$type $($o['id']) keeps the public to metadata read"
+                    if ($o['sharing'].Contains('userGroups')) {
+                        @($o['sharing']['userGroups'].Keys | Where-Object { $groupIds -notcontains $_ }) | Should -BeNullOrEmpty -Because "$type $($o['id']) grants only to groups of the package"
+                    }
+                }
+            }
+        }
+        $admin = @($play['users'] | Where-Object { [string]$_['username'] -eq 'play.admin' })[0]
+        @($admin['userRoles'] | ForEach-Object { [string]$_['id'] }) | Should -Be @('yrB6vc5Ip3r')
+    }
+}
+
+Describe 'Expressions (metadata/common)' {
+    # Deploy-NeoIPCMetadata warns about these findings on every deployment, where nobody acts on them; here a new one
+    # fails the suite instead.
+    It 'gives the expression lint no warning on the package' {
+        $package = (New-NeoIPCMetadataPackage -MetadataDirectory (Resolve-Path (Join-Path $PSScriptRoot '../../../../metadata')).Path -PassThru -WarningAction SilentlyContinue).Package
+        @(Test-NeoIPCMetadataExpression -Package $package -MinimumSeverity Warning | ForEach-Object { "$($_.Rule): $($_.ObjectType) $($_.ObjectName)" }) | Should -BeNullOrEmpty
+    }
+}
+
 InModuleScope 'NeoIPC-Tools' {
     Describe 'Infectious-agent list (metadata/common/infectious-agents)' {
         # The checks of Private/InfectiousAgentValidation.ps1, applied to the committed list. The release check reads

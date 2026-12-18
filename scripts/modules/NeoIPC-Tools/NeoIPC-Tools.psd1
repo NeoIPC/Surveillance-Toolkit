@@ -69,6 +69,8 @@
         'Clear-DHIS2PersonalAccessTokens'
         # UserInfo
         'Read-UserInfo'
+        # UserRoleMigration
+        'Update-NeoIPCUserRoleAssignment'
         # Tracker
         'Read-PatientInfo'
         'Read-EnrolmentInfo'
@@ -123,6 +125,9 @@
         # Data dictionary
         'Export-NeoIPCDataDictionary'
     )
+
+    # Views of the typed records the module returns
+    FormatsToProcess = @('NeoIPC-Tools.format.ps1xml')
 
     # Cmdlets to export from this module
     CmdletsToExport = @()

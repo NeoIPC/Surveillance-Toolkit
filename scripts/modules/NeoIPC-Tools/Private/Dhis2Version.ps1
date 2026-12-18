@@ -44,3 +44,17 @@ function Test-NeoIPCVerifiedDhis2Version {
     }
     $false
 }
+
+function Test-NeoIPCDhis2RoleGrantChecked {
+    # Whether DHIS2 at this version refuses an account that grants a user a role whose authorities it does not all hold
+    # (DHIS2-21665, advisory GHSA-358v-xm7h-p6h3). The fix is in 2.41.10.1, 2.42.7.1, and 2.43.2.1 and the later patches
+    # of each line, the release tags that carry its commits in dhis2-core; 2.40 has none, and a line not listed here is
+    # taken as unchecked until its source is read.
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)][version]$Version)
+    foreach ($fixed in [version]'2.41.10.1', [version]'2.42.7.1', [version]'2.43.2.1') {
+        if ($Version.Major -eq $fixed.Major -and $Version.Minor -eq $fixed.Minor) { return $Version -ge $fixed }
+    }
+    $false
+}

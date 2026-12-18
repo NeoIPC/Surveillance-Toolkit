@@ -11,9 +11,10 @@
 #    groupings (ATC/AWaRe option groups keyed on antimicrobial-substance options; NEOIPC_ data-element groups).
 $script:NeoIPCMetadataMembershipFields = [ordered]@{ optionGroups = 'options'; optionGroupSets = 'optionGroups'; dataElementGroups = 'dataElements' }
 #  - OWNERSHIP: custom-attribute definitions are entirely deployment-authored (DHIS2 ships none), so in
-#    NeoIPC's single-tenant instance every `attributes` object is NeoIPC's — kept wholesale. A code/name
-#    prefix rule was rejected: it would drop IsTestunit / OPERATIONAL_CONTACT / REPRESENTATIVE (NeoIPC
-#    org-unit attributes whose values live on overlay org units, so they carry no project-name prefix).
+#    NeoIPC's single-tenant instance every `attributes` object is NeoIPC's — kept wholesale, but for those the
+#    package has retired, which the scoped configuration leaves out. A code/name prefix rule was rejected: it
+#    would drop IsTestunit (a NeoIPC org-unit attribute whose values live on overlay org units, so it carries no
+#    project-name prefix).
 $script:NeoIPCMetadataKeepAllTypes = @('attributes')
 #  - EXPRESSION-SOURCE: include an object that depends on the closure only through its EXPRESSION text and is
 #    referenced by nothing — validationRules point AT data elements / programIndicators via leftSide/rightSide
@@ -308,8 +309,8 @@ function Get-NeoIPCMetadataClosure {
 
 function Get-NeoIPCMetadataScopedConfig {
     # THE single definition of the NeoIPC SCOPE: the NEOIPC_CORE dependency closure PLUS the non-closure config
-    # DEFINITION types the program references only by code (org-unit groups / group-sets / levels, user roles /
-    # groups), noise-stripped. This is exactly what the materialized directory represents and what
+    # DEFINITION types the program references only by code (org-unit groups / group-sets / levels, and the user roles /
+    # groups whose code begins with NEOIPC_), noise-stripped. This is exactly what the materialized directory represents and what
     # New-NeoIPCMetadataPackage assembles its config from, so the assembler AND the reverse path
     # (Update-NeoIPCMetadataDirectory) share ONE scope so every comparison is like-against-like and no reconcile
     # code path ever sees the raw full export (which would diff out-of-closure foreign objects as spurious drift).
@@ -331,6 +332,25 @@ function Get-NeoIPCMetadataScopedConfig {
     else { $Package }
     $config = (Get-NeoIPCMetadataClosure -Package $pkg -SeedType $SeedType -SeedCode $SeedCode).Package
     foreach ($t in $script:NeoIPCMetadataNonClosureTypes) { if ($pkg.Contains($t)) { $config[$t] = $pkg[$t] } }
+    # The package's user roles and groups all carry a NEOIPC_ code (metadata/common/README.md); an instance also holds
+    # DHIS2's own Superuser role, roles and groups of its own, and, until its users are moved, the retired ones of
+    # earlier packages, some of which carry a NEOIPC_ code too: none of these is NeoIPC content, so they stay out of
+    # scope.
+    $retired = @{ userRoles = $script:NeoIPCRetiredUserRoles; userGroups = $script:NeoIPCRetiredUserGroups }
+    foreach ($t in 'userRoles', 'userGroups') {
+        if (-not $config.Contains($t)) { continue }
+        $all = @($config[$t])
+        $config[$t] = @($all | Where-Object { $_ -is [System.Collections.IDictionary] -and [string]$_['code'] -clike 'NEOIPC_*' -and -not $retired[$t].Contains([string]$_['id']) })
+        $left = $all.Count - @($config[$t]).Count
+        if ($left -gt 0) { Write-Verbose "Left $left $t without a NEOIPC_ code, or retired, out of the NeoIPC scope." }
+    }
+    # Every attribute is NeoIPC's (OWNERSHIP above), but for those the package has retired.
+    if ($config.Contains('attributes')) {
+        $all = @($config['attributes'])
+        $config['attributes'] = @($all | Where-Object { -not ($_ -is [System.Collections.IDictionary] -and $script:NeoIPCRetiredAttributes.Contains([string]$_['id'])) })
+        $left = $all.Count - @($config['attributes']).Count
+        if ($left -gt 0) { Write-Verbose "Left $left retired attributes out of the NeoIPC scope." }
+    }
     Remove-NeoIPCMetadataNoise -Object $config
 }
 

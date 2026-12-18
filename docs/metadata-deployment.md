@@ -79,7 +79,7 @@ runs.
 
 A deployment therefore sends the references that rules 2 and 3 would drop in a second request, R2, once every
 target exists. For the play package as a whole, which creates everything on a new instance, that is exactly
-`optionGroupSets.optionGroups`: its managing user group comes after the groups it manages.
+`optionGroupSets.optionGroups`: no user group of the package manages another.
 
 ### 2.2 Rule Actions That Send a Notification
 
