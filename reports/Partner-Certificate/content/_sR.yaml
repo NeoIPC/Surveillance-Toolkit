@@ -8,7 +8,6 @@
 #
 # Language: en
 
-signature_offset: 3.25
 # Text equivalent for the scanned signature image. Deliberately generic — a
 # signature's accessible name must not spell out the signatory's name.
 signature_alt: Handwritten signature

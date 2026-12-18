@@ -21,18 +21,22 @@ format:
   pdf:
     template-partials:
       - before-body.tex
-    documentclass: scrartcl
+    documentclass: article
     # LuaLaTeX pinned: `pdf-standard` reaches LaTeX as \DocumentMetadata, which
     # needs LuaLaTeX. Pinning it here keeps every render path on one engine (the
     # .NET service injects the same value on its own path).
     pdf-engine: lualatex
-    # Archival only. PDF/UA-2 is deliberately NOT declared: it requires tagged
-    # structure, and KOMA-Script does not support LaTeX tagging — under
-    # `documentclass: scrartcl` it warns "Activated tagging detected but not
-    # supported!" and emits headings as ordinary paragraph text (no Sect /
-    # section / subsection structure elements), so declaring ua-2 would assert a
-    # conformance the file does not have. Re-declare it only once the reports
-    # move to a tagging-capable class.
+    # Archival PDF/A-4 only: PDF/UA-2 is not declared. Quarto turns tagging on
+    # for a standard that requires tagged structure, and packages these renders
+    # load are not recorded compatible in the LaTeX Tagging Project's status
+    # table (https://latex3.github.io/tagging-project/tagging-status/): caption
+    # and subcaption, which Quarto's own pandoc filters load, and multirow,
+    # which the gt tables draw, are currently-incompatible; babel is unchecked.
+    # The article class itself is recorded compatible. ua-2 joins a report's
+    # declaration only when every package its render loads is recorded
+    # compatible and a veraPDF run has passed the file. The manual gate
+    # scripts/Test-ReportPdfTagging.ps1 (qpdf a prerequisite) fails a rendered
+    # file that carries structure this declaration does not claim.
     pdf-standard: [a-4]
     # PDF/A-4 requires every font to be embedded. R's pdf() device, which
     # Quarto's `fig-format: pdf` selects, writes a figure's text in the standard
@@ -56,8 +60,7 @@ format:
     sansfont: "Noto Sans"
     monofont: "EB Garamond"
     fontsize: 10pt
-    classoption: [footsepline=true, plainfootsepline=true]
-    papersize: a4paper
+    papersize: a4
     fig-pos: 'H'
     tbl-pos: 'H'
     colorlinks: true
@@ -67,6 +70,12 @@ format:
       - left=25mm
       - right=25mm
       - heightrounded
+      # geometry computes the top margin when it loads, before the header
+      # block below runs, so the height the header occupies is its option,
+      # not a later \setlength: raising \headheight after geometry has left
+      # the text block ~39 pt below the declared top margin. A 4 cm logo
+      # with the line box around it needs 54.02 pt, rounded up to 54.1 pt.
+      - headheight=54.1pt
     include-in-header:
       text: |
         \usepackage{float}
@@ -75,18 +84,51 @@ format:
         \floatplacement{figure}{H}
         \floatplacement{table}{H}
         \usepackage{graphicx}
-        \usepackage{wrapfig}
-        \usepackage{scrlayer-scrpage}
-        \ModifyLayer[addvoffset=-.6ex]{scrheadings.foot.above.line}
-        \ModifyLayer[addvoffset=-.6ex]{plain.scrheadings.foot.above.line}
-        \ihead{\includegraphics[width=4cm]{../logos/LOGO_NEOIPC_2.png}}
-        \ifoot*{\includegraphics[width=1.37cm]{../logos/eu-flag-hr.jpg}}
-        \ofoot*{\pagemark}
+        \usepackage{fancyhdr}
+        \pagestyle{fancy}
+        \fancyhf{}
+        \fancyhead[L]{\includegraphics[width=4cm]{../logos/LOGO_NEOIPC_2.png}}
+        \fancyfoot[L]{\includegraphics[width=1.37cm]{../logos/eu-flag-hr.jpg}}
+        \fancyfoot[R]{\thepage}
         \newcommand{\FooterText}{}
-        \cfoot*{%
+        \fancyfoot[C]{%
           \raggedright
-          \hspace{1.6cm}\parbox{0.8\textwidth}{\FooterText}
+          \hspace{1.6cm}\parbox{0.8\textwidth}{\slshape\FooterText}
         }
+        % The reports carry a rule above the footer on every page including the
+        % title page: \footrulewidth draws it on both page styles, the plain
+        % (title) page mirrors the fancy footer, and with \headrule emptied the
+        % header carries no rule.
+        \renewcommand{\footrulewidth}{0.4pt}
+        \renewcommand{\headrule}{}
+        \fancypagestyle{plain}{%
+          \fancyhf{}
+          \fancyfoot[L]{\includegraphics[width=1.37cm]{../logos/eu-flag-hr.jpg}}
+          \fancyfoot[R]{\thepage}
+          \fancyfoot[C]{%
+            \raggedright
+            \hspace{1.6cm}\parbox{0.8\textwidth}{\slshape\FooterText}
+          }
+        }
+        % The title, sectioning headings, and description labels are set in the
+        % sans family and bold, at the sizes the reports have always measured:
+        % 20.66 pt for the title, 14.35 pt and 11.96 pt for the first two
+        % heading levels, 9.96 pt for a label. Plain class hooks reproduce the
+        % look, and adding no package keeps the tagging claim intact.
+        \makeatletter
+        \renewcommand\section{\@startsection{section}{1}{\z@}%
+          {-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus.2ex}%
+          {\normalfont\Large\bfseries\sffamily}}
+        \renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+          {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+          {\normalfont\large\bfseries\sffamily}}
+        \renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+          {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+          {\normalfont\normalsize\bfseries\sffamily}}
+        \renewcommand*\descriptionlabel[1]{\hspace\labelsep\normalfont\bfseries\sffamily #1}
+        \let\neoipcoldtitle\title
+        \renewcommand*{\title}[1]{\neoipcoldtitle{\sffamily\bfseries\huge #1}}
+        \makeatother
     number-sections: true
   docx:
     highlight-style: github

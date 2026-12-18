@@ -12,27 +12,29 @@ format:
     template-partials:
       - before-body.tex
       - title.tex
-    documentclass: scrartcl
+    documentclass: article
     # LuaLaTeX pinned: `pdf-standard` reaches LaTeX as \DocumentMetadata, which
     # needs LuaLaTeX. Pinning it here keeps every render path on one engine.
     # (No html format → no axe here.)
     pdf-engine: lualatex
-    # Archival only. PDF/UA-2 is deliberately NOT declared: it requires tagged
-    # structure, and KOMA-Script does not support LaTeX tagging — under
-    # `documentclass: scrartcl` it warns "Activated tagging detected but not
-    # supported!" and emits headings as ordinary paragraph text (no Sect /
-    # section / subsection structure elements), so declaring ua-2 would assert a
-    # conformance the file does not have. Re-declare it only once the reports
-    # move to a tagging-capable class.
+    # Archival PDF/A-4 only: PDF/UA-2 is not declared. Quarto turns tagging on
+    # for a standard that requires tagged structure, and the textpos package
+    # that lays out this certificate's single page — like caption and subcaption,
+    # which Quarto's own pandoc filters load — is recorded currently-incompatible
+    # with LaTeX tagging in the LaTeX Tagging Project's status table
+    # (https://latex3.github.io/tagging-project/tagging-status/), so under
+    # tagging the structure would be wrong and the declaration would assert a
+    # conformance the file does not have. ua-2 joins a declaration only when
+    # every package the render loads is recorded compatible and a veraPDF run
+    # has passed the file. The manual gate scripts/Test-ReportPdfTagging.ps1
+    # (qpdf a prerequisite) fails a rendered file that carries structure this
+    # declaration does not claim.
     pdf-standard: [a-4]
-    classoption:
-      - footsepline=true
-      - plainfootsepline=true
     mainfont: "Noto Sans"
     sansfont: "Noto Sans"
     monofont: "Noto Sans"
     fontsize: 12pt
-    papersize: a4paper
+    papersize: a4
     geometry:
       - top=15mm
       - bottom=20mm
@@ -48,11 +50,42 @@ format:
         \usepackage{float}
         \usepackage{placeins}
         \usepackage{graphicx}
-        \usepackage{wrapfig}
-        \usepackage{scrlayer-scrpage}
-        \pagenumbering{gobble}
-        \setlength{\footheight}{1.5cm}
-        \ModifyLayer[addvoffset=-.6ex]{scrheadings.foot.above.line}
-        \ModifyLayer[addvoffset=-.6ex]{plain.scrheadings.foot.above.line}
-        \addtokomafont{pagefoot}{\footnotesize}
-        \ifoot*{\includegraphics[width=1.37cm]{../logos/eu-flag.png}}
+        \usepackage{fancyhdr}
+        \pagestyle{fancy}
+        \fancyhf{}
+        \newcommand{\CertFooterText}{}
+        \fancyfoot[L]{\footnotesize\includegraphics[width=1.37cm]{../logos/eu-flag.png}}
+        \fancyfoot[C]{\footnotesize\parbox[b]{\linewidth}{\raggedright\leftskip=1.5cm\relax\slshape\CertFooterText}}
+        % A rule spans the footer on every page: \footrulewidth draws it, and the
+        % plain (title) page mirrors the footer, so the \maketitle page carries
+        % the flag and the funding text too — the body renews \CertFooterText,
+        % and both page styles read it at ship-out. \footnotesize sizes the
+        % footer material because the certificate body is 12 pt, and the text
+        % stands slanted as the running footers of the other reports do.
+        \renewcommand{\footrulewidth}{0.4pt}
+        \renewcommand{\headrule}{}
+        \fancypagestyle{plain}{%
+          \fancyhf{}
+          \fancyfoot[L]{\footnotesize\includegraphics[width=1.37cm]{../logos/eu-flag.png}}
+          \fancyfoot[C]{\footnotesize\parbox[b]{\linewidth}{\raggedright\leftskip=1.5cm\relax\slshape\CertFooterText}}
+        }
+        % The title, sectioning headings, and description labels are set in the
+        % sans family and bold, at the sizes the reports have always measured:
+        % 20.66 pt for the title, 14.35 pt and 11.96 pt for the first two
+        % heading levels, 9.96 pt for a label, the certificate's 12 pt base
+        % scaling every size class. Plain class hooks reproduce the look, and
+        % adding no package keeps the tagging claim intact.
+        \makeatletter
+        \renewcommand\section{\@startsection{section}{1}{\z@}%
+          {-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus.2ex}%
+          {\normalfont\Large\bfseries\sffamily}}
+        \renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+          {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+          {\normalfont\large\bfseries\sffamily}}
+        \renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+          {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+          {\normalfont\normalsize\bfseries\sffamily}}
+        \renewcommand*\descriptionlabel[1]{\hspace\labelsep\normalfont\bfseries\sffamily #1}
+        \let\neoipcoldtitle\title
+        \renewcommand*{\title}[1]{\neoipcoldtitle{\sffamily\bfseries\huge #1}}
+        \makeatother
