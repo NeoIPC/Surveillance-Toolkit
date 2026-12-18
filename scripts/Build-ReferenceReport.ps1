@@ -41,6 +41,27 @@
     testUnitFilter and defaultPatientFilter on every build from -IncludeTestUnits and
     -IncludeNonCorePatients, so a preset carrying them would not take effect here.
 
+.PARAMETER EditionSet
+    Build the whole set of reference-report editions in one run: the overall edition plus the four
+    birth-weight-class and gestational-age-range editions. One whole-range import stands behind all
+    five: the data generation asks the engine to calculate each edition from that one import,
+    writing each edition's dataset beside the overall one, and each edition renders from its own
+    dataset — the four class and range editions with the class-range-edition preset, the overall
+    edition without it. An explicitly named -Preset reaches every render, the overall among them;
+    the class and range editions additionally apply class-range-edition beneath it. The overall
+    edition's render outputs keep the unslugged names; the class and range editions carry their
+    slug. The floor of contributing departments stays a hard stop for the overall edition; a class
+    or range edition below the floor warns with its count, and the count stands in the build
+    report, since publishing one is decided outside the build. Not supported with -DataFile, which
+    renders one existing dataset, or with an import bound by -BirthWeightFrom, -BirthWeightTo,
+    -GestationWeeksFrom, or -GestationWeeksTo: the set calculates every edition from one
+    whole-range import. A -Preset whose parameters carry one of these, or an Edition or File
+    parameter the child would take for its own, or — explicitly named or carried by a -Preset — a
+    parameter value starting with a dash, is refused before any credential is asked for, so no
+    route reaches an unsupported combination. The
+    editions and the build report's editions field belong to this Reference Report wrapper alone;
+    the other Build-* wrappers do not carry them.
+
 .PARAMETER OutputDir
     Directory the reports, the generated data, and the build report are written to. A relative path resolves
     against the caller's current location, and the directory is created when it does not exist yet. Defaults
@@ -175,6 +196,8 @@ param(
     [Parameter()]
     [string]$Preset,
     [Parameter()]
+    [switch]$EditionSet,
+    [Parameter()]
     [string]$OutputDir = $null,
     [Parameter(ParameterSetName='Online')]
     [Nullable[System.DateOnly]]
@@ -295,6 +318,32 @@ if ($isDataFileMode -and ($OutputFormats -contains 'json')) {
     throw "The 'json' format is not supported with -DataFile. The data file is already JSON."
 }
 
+# The two refusals of -EditionSet: -DataFile renders one existing dataset and has no import to
+# calculate the editions from, and an import already bound by birth weight or gestational age is
+# one no edition of the set could be cut from whole — the set calculates every edition from one
+# whole-range import.
+if ($EditionSet -and $isDataFileMode) {
+    throw '-EditionSet acquires its own whole-range import and renders one existing dataset per edition; it cannot be combined with -DataFile.'
+}
+if ($EditionSet) {
+    $boundImportParameters = @('BirthWeightFrom', 'BirthWeightTo', 'GestationWeeksFrom', 'GestationWeeksTo') |
+        Where-Object { $PSBoundParameters.ContainsKey($_) }
+    if ($boundImportParameters) {
+        throw ("-EditionSet calculates every edition from one whole-range import; it cannot be combined with -{0}." -f ($boundImportParameters -join ', -'))
+    }
+    # A value starting with a dash reaches the child as one more option token
+    # of its own, long or short, whatever parameter carried it; the import
+    # behind all five editions would carry a change no caller named. The
+    # module's Get-NeoIPCReferenceEditionPresetConflict weighs the preset's
+    # parameters the same way once the named preset has resolved.
+    $dashValueParameters = @($PSBoundParameters.GetEnumerator() |
+        Where-Object { $_.Value -is [string] -and $_.Value.StartsWith('-') } |
+        ForEach-Object { $_.Key })
+    if ($dashValueParameters) {
+        throw ("-EditionSet passes parameter values as values, not options; -{0} carries a value starting with a dash." -f ($dashValueParameters -join ', -'))
+    }
+}
+
 $scriptTimestamp = (Get-Date -AsUTC).ToString("yyyy-MM-dd_HHmmss'Z'", [cultureinfo]::InvariantCulture)
 $repoRootDirPath = Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')
 $reportDirPath = Resolve-Path -LiteralPath (Join-Path $repoRootDirPath 'reports/Reference-Report')
@@ -305,12 +354,37 @@ $reportDirPath = Resolve-Path -LiteralPath (Join-Path $repoRootDirPath 'reports/
 # renders. Renderers other than this builder carry their own treatment of the count.
 $minimumContributingDepartments = 5
 
+# The class and range editions -EditionSet builds besides the overall one, as slugs: the same slugs
+# Generate-ReferenceData.R maps to the engine's edition bounds, the file names of the edition
+# datasets, and the suffix of the edition render outputs.
+$referenceEditionSlugs = @('500-999-g', '1000-1499-g', '24-27-weeks', '28-31-weeks')
+
 # Resolve the named preset to its render parameters here, so a name the presets file
 # does not carry ends the build before it starts asking for credentials. The
 # parameters seed $qmdParams below, under the explicit assignments, which win.
 $presetParameters = $null
 if ($Preset) {
     $presetParameters = Get-NeoIPCReportPreset -PresetsFilePath (Join-Path $reportDirPath 'presets.json') -Name $Preset
+}
+
+# A preset's parameters reach the R child the same way a named parameter's do,
+# so the whole-range refusal above has to weigh them too. The check is the
+# module's Get-NeoIPCReferenceEditionPresetConflict, held and tested there
+# with the other edition surface; this is the point where an unknown preset
+# name has already ended the build and no credential was asked for yet.
+if ($EditionSet -and $presetParameters) {
+    $presetEditionConflicts = @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $presetParameters)
+    if ($presetEditionConflicts) {
+        throw ("-EditionSet calculates every edition from one whole-range import; the preset carries -{0}." -f ($presetEditionConflicts -join ', -'))
+    }
+}
+
+# The class and range editions of an -EditionSet build render with this preset; the overall edition
+# renders with the call's own parameters alone. Resolved here so a presets file without the entry
+# ends the build before it asks for credentials.
+$editionPresetParameters = $null
+if ($EditionSet) {
+    $editionPresetParameters = Get-NeoIPCReportPreset -PresetsFilePath (Join-Path $reportDirPath 'presets.json') -Name 'class-range-edition'
 }
 
 # Resolve OutputDir relative to the caller's location ($PWD); fall back to the report's _output.
@@ -374,9 +448,22 @@ if ($isDataFileMode) {
     # no json stays an intermediate, removed when the build ends clean.
     $needsJson = $true
 
-    $jsonFilePath = Join-Path $outputDirPath "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report.json"
-    $jsonIntermediate = $needsJson -and (-not $wantsJson)
+    $reportNameStem = "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report"
+    # The overall edition of an edition-set build keeps the name a single
+    # build has always written; the class and range editions carry their slug
+    # beside the stem.
+    $jsonFilePath = Join-Path $outputDirPath "$reportNameStem.json"
+    # Of an edition set build, every dataset stands beside the reports as an output for the
+    # upload and the audit: none of them is intermediate, whatever -OutputFormats asked for.
+    $jsonIntermediate = $needsJson -and (-not $wantsJson) -and (-not $EditionSet)
     $backupFilePath = Join-Path $outputDirPath "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report.dataset.json.7z"
+    $editionDatasetPaths = $null
+    if ($EditionSet) {
+        $editionDatasetPaths = [ordered]@{ overall = $jsonFilePath }
+        foreach ($editionSlug in $referenceEditionSlugs) {
+            $editionDatasetPaths[$editionSlug] = Join-Path $outputDirPath "$reportNameStem.$editionSlug.json"
+        }
+    }
 }
 
 # Snapshot the bound parameters in script scope — inside the Invoke-WithNeoIPCAuth
@@ -534,17 +621,54 @@ $buildCompleted = $false
 $startedAt = (Get-Date -AsUTC).ToString('o')
 $totalSteps = 0
 $completedSteps = 0
+# One round per rendered edition: an -EditionSet build renders the overall edition and each class or
+# range edition of the set, every other build one round with no edition. Built as a list because a
+# one-element result of an if expression is unwrapped by assignment, which would leave the single
+# round of a plain build as a bare $null that foreach iterates zero times.
+$renderEditions = [System.Collections.Generic.List[object]]::new()
+if ($EditionSet) {
+    $renderEditions.Add('overall')
+    foreach ($renderSlug in $referenceEditionSlugs) {
+        $renderEditions.Add($renderSlug)
+    }
+} else {
+    $renderEditions.Add($null)
+}
 if ($needsJson) { $totalSteps++ }
-$totalSteps += ($renderFormats.Count * $OutputLocales.Count)
+$totalSteps += ($renderFormats.Count * $OutputLocales.Count * $renderEditions.Count)
+
+# The finally below reads this even when the build threw before the edition
+# report was assembled, so the variable must exist ahead of the try.
+$editionReport = $null
 
 try {
     if ($needsJson) {
         $completedSteps++
         $percentComplete = if ($totalSteps -gt 0) { [int](100 * $completedSteps / $totalSteps) } else { 0 }
         Write-Progress -Activity 'Reference Report Build' -Status 'Generating JSON' -PercentComplete $percentComplete
-        if ($PSCmdlet.ShouldProcess($jsonFilePath, 'Generate reference data JSON')) {
-            Write-Verbose "Generating reference data JSON: $jsonFilePath"
-            $rArgs = @('--vanilla', (Join-Path $reportDirPath 'Generate-ReferenceData.R'), '--file', $jsonFilePath)
+        # In set mode one child call writes every edition's dataset, so the
+        # confirmation names the set rather than one path of it.
+        $generateTarget = if ($EditionSet) {
+            "$($editionDatasetPaths.Count) edition datasets in $outputDirPath"
+        } else {
+            $jsonFilePath
+        }
+        if ($PSCmdlet.ShouldProcess($generateTarget, 'Generate reference data JSON')) {
+            if ($EditionSet) {
+                Write-Verbose "Generating reference data JSON for $($editionDatasetPaths.Count) editions in $outputDirPath"
+            } else {
+                Write-Verbose "Generating reference data JSON: $jsonFilePath"
+            }
+            $rArgs = @('--vanilla', (Join-Path $reportDirPath 'Generate-ReferenceData.R'))
+            if ($EditionSet) {
+                # One R process, one import: the child cuts every edition from the whole-range
+                # import itself and writes each edition's dataset to its named path.
+                foreach ($editionEntry in $editionDatasetPaths.GetEnumerator()) {
+                    $rArgs += @('--edition', "$($editionEntry.Key)=$($editionEntry.Value)")
+                }
+            } else {
+                $rArgs += @('--file', $jsonFilePath)
+            }
             $rArgs += $rscriptVerbosityArgs
             foreach ($kvp in $qmdParams.GetEnumerator()) {
                 if ($null -ne $kvp.Value -and '' -ne $kvp.Value) {
@@ -562,10 +686,17 @@ try {
             if ($rResult.Status -eq 'Error') {
                 throw "Generate-ReferenceData.R failed (exit code $($rResult.ExitCode))."
             }
-            if (-not $jsonIntermediate) {
-                $outputFiles += $jsonFilePath
+            if ($EditionSet) {
+                $outputFiles += @($editionDatasetPaths.Values)
+                foreach ($editionName in $editionDatasetPaths.Keys) {
+                    Write-Verbose "Generated output: $($editionDatasetPaths[$editionName])"
+                }
+            } else {
+                if (-not $jsonIntermediate) {
+                    $outputFiles += $jsonFilePath
+                }
+                Write-Verbose "Generated output: $jsonFilePath"
             }
-            Write-Verbose "Generated output: $jsonFilePath"
             if ($BackupDataset) {
                 $outputFiles += $backupFilePath
                 Write-Verbose "Generated output: $backupFilePath"
@@ -579,14 +710,50 @@ try {
     # renders nothing, and its own finally reports it as cancelled. An online
     # -WhatIf preview has generated no dataset to count and previews as planned;
     # a -DataFile preview names a real file and counts it, which is the same read
-    # the real build would make.
+    # the real build would make. -WhatIf over stale output of the same names
+    # counts that dataset the same way, and cancels on it the same way.
     $floorDatasetPath = if ($isDataFileMode) { $resolvedDataFilePath } else { $jsonFilePath }
+    $contributingDepartments = $null
     if (Test-Path -LiteralPath $floorDatasetPath) {
         $contributingDepartments = Get-NeoIPCReferenceDatasetDepartmentCount -DatasetFilePath $floorDatasetPath
-        if ($contributingDepartments -lt $minimumContributingDepartments) {
-            Write-Warning ("Fewer than {0} departments contribute to this build's dataset (found {1}); this build renders no Reference Report." -f $minimumContributingDepartments, $contributingDepartments)
-            return
+    }
+
+    # The floor of an -EditionSet build's class and range editions stands apart from the overall
+    # edition's hard stop below: a small class or range falls below five contributing departments
+    # while the pooled import still stands well above the floor, and whether such an edition is
+    # published is decided outside the build. The build therefore warns with the edition and its
+    # count, renders it too, and records the count in the build report for that decision. The
+    # counts are read and assembled before the overall hard stop decides, so the build report of
+    # a cancelled set names the counts the build had already read.
+    $editionReport = $null
+    if ($EditionSet) {
+        $editionReport = [ordered]@{}
+        $overallEdition = [ordered]@{
+            datasetFilePath = $editionDatasetPaths['overall']
         }
+        if ($null -ne $contributingDepartments) {
+            $overallEdition['contributingDepartments'] = $contributingDepartments
+        }
+        $editionReport['overall'] = $overallEdition
+        foreach ($editionSlug in $referenceEditionSlugs) {
+            $editionDatasetPath = $editionDatasetPaths[$editionSlug]
+            $editionEntry = [ordered]@{
+                datasetFilePath = $editionDatasetPath
+            }
+            if (Test-Path -LiteralPath $editionDatasetPath) {
+                $editionDepartments = Get-NeoIPCReferenceDatasetDepartmentCount -DatasetFilePath $editionDatasetPath
+                if ($editionDepartments -lt $minimumContributingDepartments) {
+                    Write-Warning ("Fewer than {0} departments contribute to the {1} edition's dataset (found {2}); the build records the count and carries on, since publishing this edition below the floor is decided outside the build." -f $minimumContributingDepartments, $editionSlug, $editionDepartments)
+                }
+                $editionEntry['contributingDepartments'] = $editionDepartments
+            }
+            $editionReport[$editionSlug] = $editionEntry
+        }
+    }
+
+    if ($null -ne $contributingDepartments -and $contributingDepartments -lt $minimumContributingDepartments) {
+        Write-Warning ("Fewer than {0} departments contribute to this build's dataset (found {1}); this build renders no Reference Report." -f $minimumContributingDepartments, $contributingDepartments)
+        return
     }
 
     $quartoArgsCommon = @()
@@ -596,54 +763,76 @@ try {
 
     Push-Location -LiteralPath $reportDirPath
     try {
-        foreach ($locale in $OutputLocales) {
-            $localeParts = Split-NeoIPCLocale -Locale $locale
-            $qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Reference-Report' -Locale $locale
-            $qmdFileName = [System.IO.Path]::GetFileName($qmdFilePath)
-            $profileName = $localeParts.Language
-
-            # Set LC_ALL so R picks up the full locale (territory-specific resources)
-            if ($localeParts.Territory) {
-                $env:LC_ALL = "${locale}.UTF-8"
-            } else {
-                # Let the QMD file set its own default LC_ALL
-                [Environment]::SetEnvironmentVariable('LC_ALL', $null, 'Process')
+        foreach ($editionRound in $renderEditions) {
+            # The class and range editions render with the edition preset seeded beneath every
+            # $qmdParams entry — a parameter named on the command line, the -Preset's own, and the
+            # filters the build forces all outrank it; the overall edition renders from $qmdParams
+            # alone.
+            $editionParams = @{}
+            if ($null -ne $editionRound -and $editionRound -ne 'overall') {
+                foreach ($presetParameter in $editionPresetParameters.GetEnumerator()) {
+                    $editionParams[$presetParameter.Key] = $presetParameter.Value
+                }
             }
+            foreach ($paramEntry in $qmdParams.GetEnumerator()) {
+                $editionParams[$paramEntry.Key] = $paramEntry.Value
+            }
+            $editionDataFile = if ($null -ne $editionRound) { $editionDatasetPaths[$editionRound] } else { $jsonFilePath }
+            # The overall edition renders under the unslugged name, the name a
+            # single build has always written: the slug marks a class or range
+            # edition off from it, and there is nothing to mark off in itself.
+            $editionNameSuffix = if ($null -ne $editionRound -and $editionRound -ne 'overall') { ".$editionRound" } else { '' }
 
-            foreach ($format in $renderFormats) {
-                $completedSteps++
-                $percentComplete = if ($totalSteps -gt 0) { [int](100 * $completedSteps / $totalSteps) } else { 0 }
-                Write-Progress -Activity 'Reference Report Build' `
-                    -Status "Rendering $format for $locale" -PercentComplete $percentComplete
-                $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report.${locale}.${format}"
-                $outFilePath = Join-Path $outputDirPath $outFileName
-                $quartoArgs = @('render', $qmdFileName, '--profile', $profileName, '--to', $format, '-o', $outFileName)
-                # All parameters via -P (R reads params$, conditional
-                # blocks use cat() + when-meta="alwaysTrue" wrappers)
-                foreach ($kvp in $qmdParams.GetEnumerator()) {
-                    if ($null -ne $kvp.Value -and '' -ne $kvp.Value) {
-                        $quartoArgs += @('-P', "$($kvp.Key):$($kvp.Value)")
+            foreach ($locale in $OutputLocales) {
+                $localeParts = Split-NeoIPCLocale -Locale $locale
+                $qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Reference-Report' -Locale $locale
+                $qmdFileName = [System.IO.Path]::GetFileName($qmdFilePath)
+                $profileName = $localeParts.Language
+
+                # Set LC_ALL so R picks up the full locale (territory-specific resources)
+                if ($localeParts.Territory) {
+                    $env:LC_ALL = "${locale}.UTF-8"
+                } else {
+                    # Let the QMD file set its own default LC_ALL
+                    [Environment]::SetEnvironmentVariable('LC_ALL', $null, 'Process')
+                }
+
+                foreach ($format in $renderFormats) {
+                    $completedSteps++
+                    $percentComplete = if ($totalSteps -gt 0) { [int](100 * $completedSteps / $totalSteps) } else { 0 }
+                    $renderLabel = if ($null -ne $editionRound) { "$format for $locale ($editionRound edition)" } else { "$format for $locale" }
+                    Write-Progress -Activity 'Reference Report Build' `
+                        -Status "Rendering $renderLabel" -PercentComplete $percentComplete
+                    $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report${editionNameSuffix}.${locale}.${format}"
+                    $outFilePath = Join-Path $outputDirPath $outFileName
+                    $quartoArgs = @('render', $qmdFileName, '--profile', $profileName, '--to', $format, '-o', $outFileName)
+                    # All parameters via -P (R reads params$, conditional
+                    # blocks use cat() + when-meta="alwaysTrue" wrappers)
+                    foreach ($kvp in $editionParams.GetEnumerator()) {
+                        if ($null -ne $kvp.Value -and '' -ne $kvp.Value) {
+                            $quartoArgs += @('-P', "$($kvp.Key):$($kvp.Value)")
+                        }
                     }
-                }
-                if ($needsJson -or $isDataFileMode) {
-                    $quartoArgs += @('-P', "referenceDataFile:$jsonFilePath")
-                }
-                if (-not $isDataFileMode) {
-                    if ($Dhis2Scheme) { $quartoArgs += @('-P', "dhis2Scheme:$Dhis2Scheme") }
-                    if ($Dhis2Hostname) { $quartoArgs += @('-P', "dhis2Hostname:$Dhis2Hostname") }
-                    if ($Dhis2Port) { $quartoArgs += @('-P', "dhis2Port:$Dhis2Port") }
-                    if ($Dhis2Path) { $quartoArgs += @('-P', "dhis2Path:$Dhis2Path") }
-                }
-                $quartoArgs += $quartoArgsCommon
-                if ($PSCmdlet.ShouldProcess($outFilePath, "Render $format for $locale")) {
-                    Write-Verbose "Rendering $format for $locale"
-                    $renderResult = Invoke-QuartoRender -Arguments $quartoArgs -Description "$format for $locale" -InformationAction $moduleInformationAction
-                    if ($renderResult.Status -eq 'Error') {
-                        $errors += $renderResult.Messages
-                        throw "Quarto render failed for $locale/$format."
+                    if ($needsJson -or $isDataFileMode) {
+                        $quartoArgs += @('-P', "referenceDataFile:$editionDataFile")
                     }
-                    $outputFiles += $outFilePath
-                    Write-Verbose "Generated output: $outFilePath"
+                    if (-not $isDataFileMode) {
+                        if ($Dhis2Scheme) { $quartoArgs += @('-P', "dhis2Scheme:$Dhis2Scheme") }
+                        if ($Dhis2Hostname) { $quartoArgs += @('-P', "dhis2Hostname:$Dhis2Hostname") }
+                        if ($Dhis2Port) { $quartoArgs += @('-P', "dhis2Port:$Dhis2Port") }
+                        if ($Dhis2Path) { $quartoArgs += @('-P', "dhis2Path:$Dhis2Path") }
+                    }
+                    $quartoArgs += $quartoArgsCommon
+                    if ($PSCmdlet.ShouldProcess($outFilePath, "Render $renderLabel")) {
+                        Write-Verbose "Rendering $renderLabel"
+                        $renderResult = Invoke-QuartoRender -Arguments $quartoArgs -Description $renderLabel -InformationAction $moduleInformationAction
+                        if ($renderResult.Status -eq 'Error') {
+                            $errors += $renderResult.Messages
+                            throw "Quarto render failed for $locale/$format."
+                        }
+                        $outputFiles += $outFilePath
+                        Write-Verbose "Generated output: $outFilePath"
+                    }
                 }
             }
         }
@@ -680,14 +869,28 @@ finally {
         filePath = if ($BackupDataset) { $backupFilePath } else { $null }
     }
     $reportFilePath = if ($JsonReport) { $buildReportFilePath } else { $null }
-    $status = Write-NeoIPCBuildReport -Name 'Reference Report Build' -StartedAt $startedAt `
-        -Errors $errors -OutputFilePaths $outputFiles -BuildCompleted $buildCompleted `
-        -BuildReportFilePath $reportFilePath `
-        -ScriptTimestamp $scriptTimestamp -OutputDirPath $outputDirPath `
-        -OutputLocales $OutputLocales -OutputFormats $OutputFormats `
-        -GeneratedDataFile $json -Backup $backup `
-        -ParameterHash $paramSnapshot.hash -Parameters $paramSnapshot.source `
-        -InformationAction $moduleInformationAction
+    $buildReportArgs = @{
+        Name                 = 'Reference Report Build'
+        StartedAt            = $startedAt
+        Errors               = $errors
+        OutputFilePaths      = $outputFiles
+        BuildCompleted       = $buildCompleted
+        BuildReportFilePath  = $reportFilePath
+        ScriptTimestamp      = $scriptTimestamp
+        OutputDirPath        = $outputDirPath
+        OutputLocales        = $OutputLocales
+        OutputFormats        = $OutputFormats
+        GeneratedDataFile    = $json
+        Backup               = $backup
+        ParameterHash        = $paramSnapshot.hash
+        Parameters           = $paramSnapshot.source
+    }
+    if ($null -ne $editionReport) {
+        # The report writer takes this build's one-off fields through ExtraFields; editions maps
+        # each edition's slug to its dataset path and its contributing-department count.
+        $buildReportArgs['ExtraFields'] = [ordered]@{ editions = $editionReport }
+    }
+    $status = Write-NeoIPCBuildReport @buildReportArgs -InformationAction $moduleInformationAction
 
     if ($status -ne 'success') {
         exit 1

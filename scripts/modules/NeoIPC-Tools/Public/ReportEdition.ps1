@@ -63,6 +63,65 @@ function Get-NeoIPCReportPreset {
 
 <#
 .SYNOPSIS
+Name the preset parameters an edition-set build cannot forward.
+
+.DESCRIPTION
+An edition-set build passes its preset's parameters to the data-generation child as --key value
+arguments, the way it passes explicitly named parameters, so a preset must not carry a parameter
+the child would read as its own: an import bound by birth weight or gestational age (which the
+set cannot cut its editions from whole), an edition parameter the child would take for another
+edition specification, a file parameter the child would take for a single --file output, or a
+parameter value starting with a dash, which the child would read as a further option of its own,
+a long --flag as the preceding option's value never being one and a short -x as an option in
+place of the value. The
+key comparison is case-insensitive as PowerShell hashtables are; a spelling the child would not
+bind at all is named too, the conservative direction. The call returns the offending parameter
+names, empty when the preset can be forwarded, so the caller can refuse with its own words.
+
+.PARAMETER PresetParameters
+The parameters of one preset, as Get-NeoIPCReportPreset returns them.
+
+.OUTPUTS
+[System.String[]] The parameter names the edition-set build cannot forward, empty when the preset
+can be forwarded whole.
+
+.EXAMPLE
+$conflicts = Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $presetParameters
+
+Names the parameters of one preset that an edition-set build would refuse to forward.
+#>
+function Get-NeoIPCReferenceEditionPresetConflict {
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable]$PresetParameters
+    )
+
+    $reservedKeys = @(
+        'BirthWeightFrom', 'BirthWeightTo', 'GestationWeeksFrom', 'GestationWeeksTo',
+        'Edition', 'File'
+    )
+    $conflicts = [System.Collections.Generic.List[string]]::new()
+    foreach ($key in $PresetParameters.Keys) {
+        if ($reservedKeys -contains $key) {
+            $conflicts.Add($key)
+            continue
+        }
+        # A value starting with a dash reaches the child as one more option
+        # token of its own, whatever key carried it: the child's parser reads
+        # a --flag as an option's value but treats a following -x as a short
+        # option of its own, so either form forwards an option, not a value.
+        # Only string values can start so.
+        if ($PresetParameters[$key] -is [string] -and $PresetParameters[$key].StartsWith('-')) {
+            $conflicts.Add($key)
+        }
+    }
+    return @($conflicts)
+}
+
+<#
+.SYNOPSIS
 Read the number of departments a serialized reference dataset was built from.
 
 .DESCRIPTION

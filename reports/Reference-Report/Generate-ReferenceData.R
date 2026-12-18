@@ -11,6 +11,7 @@ suppressPackageStartupMessages({
   source(file.path(script_dir, "../common/load-neoipcr.R"))
   load_neoipcr(dev_pkg_path = file.path(script_dir, "../../../neoipcr"))
   source(file.path(script_dir, "../common/parse-args.R"))
+  source(file.path(script_dir, "../common/reference-editions.R"))
   source(file.path(script_dir, "../common/logging.R"))
   source(file.path(script_dir, "../common/helpers.R"))
   library(jsonlite)
@@ -35,6 +36,12 @@ printUsage <- function() {
     "  --includeNonCorePatients, -n         Include non-core patients\n",
     "  --validationExceptionFile, -v <path> Input CSV file path\n",
     "  --backup-dataset, -B <path>          Encrypted JSON backup (.7z)\n",
+    "  --edition <slug>=<path>              Calculate one edition of a set from the\n",
+    "                                       whole-range import and write its dataset\n",
+    "                                       to <path>; repeat once per edition\n",
+    "                                       (", paste(reference_edition_slugs(), collapse = ", "), ").\n",
+    "                                       Not combined with --file or the birth\n",
+    "                                       weight and gestational age bounds.\n",
     "  --quiet, -q                          Suppress non-critical output\n",
     "  --verbose, -V                        Verbose output\n",
     "  --debug, -D                          Debug output\n",
@@ -228,13 +235,23 @@ backupReferenceDataset <- function(data, backupPath) {
   invisible(TRUE)
 }
 
-args <- parse_args(commandArgs(trailingOnly = TRUE),
-  long_map = long_map, short_map = short_map)
+rawArgs <- commandArgs(trailingOnly = TRUE)
 
-if (isTRUE(args$help)) {
+# Asking for help is never an argument error: the usage answers on the raw
+# arguments before any of them is read, whatever else the command line holds —
+# including a dangling --edition that split_edition_args() would refuse.
+if (any(rawArgs %in% c("--help", "-h"))) {
   printUsage()
   quit(status = 0)
 }
+
+# The repeated --edition specifications leave parse_args() before it runs: that
+# parser keeps one value per key, so the editions would arrive as a single spec.
+splitArgs <- split_edition_args(rawArgs)
+
+args <- parse_args(splitArgs$kept,
+  long_map = long_map, short_map = short_map)
+editionSet <- parse_edition_specs(splitArgs$specs)
 
 # Verbosity precedence: an explicit CLI flag wins; otherwise inherit
 # NEOIPC_LOG_LEVEL (set by the PowerShell wrapper or the .NET service);
@@ -272,6 +289,51 @@ includeNonCorePatients <- as_bool(
 validationExceptionFile <- as_null(args$validationExceptionFile, "validationExceptionFile")
 backupDataset <- as_null(args$backupDataset, "backupDataset")
 
+# An edition set calculates every edition from one whole-range import, so it
+# runs against neither an import bound at its edges nor a single --file
+# output. The refusal ends the run before the import: the engine would abort
+# on a bound edition, but only after the data was pulled. --file is passed
+# raw, before as_null() spells: any given value at all is one the set would
+# not write.
+validate_edition_set(
+  editionSet,
+  birth_weight_from = birthWeightFrom,
+  birth_weight_to = birthWeightTo,
+  gestational_age_from = gestationWeeksFrom,
+  gestational_age_to = gestationWeeksTo,
+  output_file = args$file
+)
+
+# The set names the edition argument on every calculation, so it needs a
+# neoipcr whose calculate_reference_data() takes one; refusing a package that
+# does not here ends the run before the import it would otherwise pay for and
+# fail only after.
+if (length(editionSet) > 0L &&
+    !"edition" %in% names(formals(neoipcr::calculate_reference_data))) {
+  rlang::abort(paste0(
+    "Calculating an edition set needs a neoipcr whose ",
+    "calculate_reference_data() takes an edition argument; the one loaded ",
+    "does not have one."
+  ))
+}
+
+write_reference_data <- function(referenceData, path) {
+  json <- jsonlite::serializeJSON(
+    referenceData,
+    pretty = TRUE
+  )
+  if (is.null(path)) {
+    cat(json)
+  } else {
+    outputDir <- dirname(path)
+    if (!dir.exists(outputDir)) {
+      dir.create(outputDir, recursive = TRUE, showWarnings = FALSE)
+    }
+    write_lines_lf(json, path)
+    logInfo("Reference data written to: {path}")
+  }
+}
+
 # get_connection_options() supplies the production host default when --host is
 # omitted (neoipcr itself no longer defaults to any deployment).
 connectionOptions <- get_connection_options(
@@ -304,21 +366,46 @@ if (!is.null(backupDataset)) {
   logVerbose("Creating encrypted backup: {backupPath}")
   backupReferenceDataset(rawData, backupPath)
 }
-referenceData <- neoipcr::calculate_reference_data(rawData)
-
-logDebug("Reference data calculation completed.")
-
-json <- jsonlite::serializeJSON(
-  referenceData,
-  pretty = TRUE
-)
-if (is.null(referenceDataFile)) {
-  cat(json)
-} else {
-  outputDir <- dirname(referenceDataFile)
-  if (!dir.exists(outputDir)) {
-    dir.create(outputDir, recursive = TRUE, showWarnings = FALSE)
+if (length(editionSet) > 0L) {
+  # One import stands behind all editions: the loop names the edition
+  # argument on every calculation, so the run needs an edition-capable
+  # neoipcr, refused above before the import if it is not. Each bounded
+  # edition's calculation narrows the import to its bounds; the overall
+  # edition takes NULL and is the import as it stands. Every edition is
+  # calculated before any dataset is written, as in the single-dataset
+  # branch below: a failed calculation then leaves no dataset of the set
+  # on disk that the failed run's build report does not name.
+  calculated <- list()
+  for (edition in editionSet) {
+    logVerbose("Calculating the {edition$slug} edition...")
+    referenceData <- neoipcr::calculate_reference_data(
+      rawData,
+      edition = edition$edition
+    )
+    if (is.null(referenceData$withheld)) {
+      # A calculation that carries no withheld index at all has marked
+      # nothing, and the dataset it writes is the one the upload takes
+      # and the audit reads, both of which need the file's withheld
+      # index present even when it is empty. Say so here rather than
+      # let the reader of the dataset find the absence.
+      rlang::abort(paste0(
+        "The calculated ", edition$slug, " edition carries no withheld ",
+        "index; the loaded neoipcr does not withhold over its calculations."
+      ))
+    }
+    logDebug("Reference data calculation completed for {edition$slug}.")
+    calculated[[length(calculated) + 1L]] <- list(
+      path = edition$path,
+      referenceData = referenceData
+    )
   }
-  write_lines_lf(json, referenceDataFile)
-  logInfo("Reference data written to: {referenceDataFile}")
+  for (entry in calculated) {
+    write_reference_data(entry$referenceData, entry$path)
+  }
+} else {
+  referenceData <- neoipcr::calculate_reference_data(rawData)
+
+  logDebug("Reference data calculation completed.")
+
+  write_reference_data(referenceData, referenceDataFile)
 }

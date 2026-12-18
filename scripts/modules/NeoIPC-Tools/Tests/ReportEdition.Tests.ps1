@@ -330,3 +330,36 @@ Describe 'The Reference Report edition preset' {
         @($edition.PSObject.Properties.Name) | Should -Not -Contain 'includeAntibioticUtilisationTable' -Because 'the edition stays off where the document default is off; only the overall report enables it, by parameter'
     }
 }
+
+Describe 'Get-NeoIPCReferenceEditionPresetConflict' {
+    It 'names every parameter an edition-set build cannot forward' {
+        $preset = @{
+            BirthWeightFrom = 500
+            GestationWeeksTo = 31
+            Edition = 'overall=out.json'
+            file = 'single.json'
+        }
+        $conflicts = @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $preset)
+        @($conflicts | Sort-Object) | Should -BeExactly @('BirthWeightFrom', 'Edition', 'GestationWeeksTo', 'file' | Sort-Object) -Because 'the bound import, the edition specification, and the single --file output are each named, the file key in the spelling the preset carries it'
+    }
+
+    It 'names a key whose value would reach the child as another option' {
+        $preset = @{ includeValidationSummaryTable = $false; departmentFilter = '--edition=overall=bad.json' }
+        $conflicts = @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $preset)
+        $conflicts | Should -BeExactly 'departmentFilter' -Because 'the value starting with -- would reach the child as an option token of its own, whatever key carried it'
+        $shortForm = @{ departmentFilter = '-t' }
+        @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $shortForm) |
+            Should -BeExactly 'departmentFilter' -Because 'a value starting with a single dash leaves the preceding option valueless and binds as a short option of its own, the child parser reading a following token that starts with a dash as no value'
+    }
+
+    It 'names nothing for a preset an edition-set build can forward whole' {
+        $preset = Get-NeoIPCReportPreset -PresetsFilePath $ReferencePresetsPath -Name 'class-range-edition'
+        @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $preset) |
+            Should -BeNullOrEmpty -Because 'the class and range preset holds only table switches, none of them an option the child reads as its own'
+    }
+
+    It 'names a bound-import key whatever case the preset spells it in' {
+        $conflicts = @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters @{ birthweightfrom = 500 })
+        $conflicts | Should -BeExactly 'birthweightfrom' -Because 'PowerShell hashtables match keys case-insensitively, and a spelling the child would not bind is refused with them, the conservative direction'
+    }
+}

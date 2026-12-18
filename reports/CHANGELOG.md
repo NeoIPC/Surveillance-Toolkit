@@ -22,6 +22,22 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   the quartiles of the reference beside it in the Partner Report and the
   reference's own in the Reference Report. The mean prints without an
   interval: the calculated datasets carry none for it.
+- `Build-ReferenceReport.ps1` takes `-EditionSet`: one run builds the whole edition
+  set, the overall report beside the four birth-weight-class and gestational-age-range
+  editions. One whole-range import stands behind all five datasets:
+  `Generate-ReferenceData.R` calculates each edition from that one import
+  (`--edition <slug>=<path>`; each bounded calculation narrows the import to its
+  edition's bounds, the overall calculation takes none; a neoipcr without
+  the edition argument is refused before the import) and the build renders
+  every edition from its own dataset, the four class and range editions with the
+  `class-range-edition` preset and the overall edition without it; a class or range
+  render carries its slug in the output file name, the overall render keeps the plain
+  name a single build writes. The floor of
+  contributing departments stays a hard stop for the overall edition; a single class or
+  range edition below the floor warns with its count, and the count
+  stands in the build report, since publishing such an edition is decided outside the
+  build. Every edition dataset stands beside the reports as an output: none of them is
+  intermediate.
 - `Build-ReferenceReport.ps1` takes `-Preset`: a named preset of the report's
   `presets.json`, applied beneath the parameters named on the command line, so an explicit
   parameter wins over the preset's value for it. The file adds `class-range-edition`, the
