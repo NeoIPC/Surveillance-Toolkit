@@ -13,7 +13,9 @@
     through Pester mocks of the HTTP helpers; the cannot-ask and -WhatIf runspaces over a mocked HTTP boundary installed in
     the runspace's own module scope, where a Pester mock does not reach, so the real code-map fetch and the real CSV writes
     run. The pure assembler, serializer and directory reader use a hand-built code map in place of the fetch. No DHIS2
-    instance is reached.
+    instance is reached. A default Pester mock of the transport — the GET and POST helpers and the raw Invoke-WebRequest
+    and Invoke-RestMethod — throws naming the request, so a test that arranges no HTTP mock of its own fails at that
+    boundary rather than reaching the network.
 
 .EXAMPLE
     Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/PlayData.Tests.ps1
@@ -29,6 +31,17 @@ InModuleScope 'NeoIPC-Tools' {
         # because neither script scope nor the top of InModuleScope is visible during Pester's run
         # phase (see the header of TestFileHelpers.ps1).
         . (Join-Path $PSScriptRoot '..' '..' 'TestFileHelpers.ps1')
+
+        # A faked HTTP boundary for every test here, at two layers. The two DHIS2 transport helpers throw naming the
+        # request when a call matches no test's own Mock, so a regression reaching an unexpected path fails here rather
+        # than reaching the network; this also catches a test that arranges no HTTP Mock of its own (the payload-file
+        # guards), where the real helper would otherwise run. Below them the raw cmdlets throw too, the module's belt-and-
+        # braces, in case a path reaches the transport directly rather than through the helpers. Pester serves each test's
+        # own Mock for the paths it filters and falls back to these defaults for any other.
+        Mock Invoke-NeoIPCDhis2Get { throw "PlayData test reached an unarranged HTTP GET for '$Path'." }
+        Mock Invoke-NeoIPCDhis2Post { throw "PlayData test reached an unarranged HTTP POST for '$Path'." }
+        Mock Invoke-WebRequest { throw 'PlayData test reached the network through Invoke-WebRequest.' }
+        Mock Invoke-RestMethod { throw 'PlayData test reached the network through Invoke-RestMethod.' }
 
         # A hand-built code map — the offline stand-in for Get-NeoIPCPlayDataCodeMap's fetch. Map values are
         # opaque UIDs the converters copy through; only the play-data row ids must be real 11-char UIDs.
@@ -426,7 +439,7 @@ function global:Invoke-WebRequest { throw 'A test reached the network.' }
         param([Parameter(Mandatory)]`$Auth, [Parameter(Mandatory)]`$Path, [string]`$Scheme, [string]`$Hostname, [Nullable[int]]`$Port, [string[]]`$Fields, [string[]]`$Filter, [hashtable]`$QueryParameters, [switch]`$AsHashtable, [Nullable[int]]`$PageSize)
         if (`$Path -eq 'api/system/info') { return @{ version = '2.41.10' } }
         if (`$Path -eq 'api/tracker/events') { return @{ events = @() } }
-        return @{}
+        throw "PlayData import runspace test reached an unarranged HTTP GET for '`$Path'."
     }
     function script:Invoke-NeoIPCDhis2Post {
         [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
