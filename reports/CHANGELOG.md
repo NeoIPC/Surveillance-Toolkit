@@ -111,6 +111,15 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   Reference Report bounds its dataset at both ends by its own defaults and shows the range that
   holds. The date bounds reach data acquisition and the report as ISO `yyyy-MM-dd`, and a build
   refuses a reversed range rather than quietly selecting no record.
+- The methods of both reports state how the reports of the birth-weight classes and
+  gestational-age ranges keep a department's figures private and what the edition accepts of
+  a read-back of them, what comparing a department with patients like its own costs in
+  statistical power, which classes hold no reference of their own, and how many actively
+  participating departments a report needs before it is published; they describe how a
+  figure whose uncertainty cannot be estimated prints, without an interval and with a note
+  that says so; and they state that the edition prints crude rates and that the NeoIPC Core
+  Protocol's stratified comparison and its standardized infection rate are not yet
+  implemented.
 
 ### Changed
 
@@ -321,6 +330,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   the report 543 years off and a file name was written with that calendar's year. The Reference
   Report wrapper now takes the bounds as dates, as its Partner counterpart already does, and
   accepts them as ISO dates whatever the session's culture.
+- The surgery methods give the table's two measures, the share of patients with at least one
+  surgical procedure of the group and the operations per patient operated on, in place of the
+  earlier single rate per 100 patients; the risk-factor methods name the 2025 edition of the
+  WHO AWaRe classification.
 - Of a patient's attributes, the Partner and Reference Reports now import only birth weight,
   gestational age, and siblings: their render and data generation steps named the patient's id,
   sex, and delivery mode as well, which nothing in either report reads — the engine joins the

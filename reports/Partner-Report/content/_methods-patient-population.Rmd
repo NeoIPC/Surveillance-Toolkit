@@ -1,1 +1,13 @@
 `r sR$methods$patient_population`
+
+`r sR$methods$crude_rates`
+
+`r sR$methods$class_reports_protection`
+
+`r sR$methods$class_reports_read_back`
+
+`r sR$methods$class_reference_price`
+
+`r sR$methods$classes_without_report`
+
+`r sR$methods$report_floor_departments`
