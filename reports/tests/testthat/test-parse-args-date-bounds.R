@@ -19,6 +19,7 @@ test_that("a date string arrives as the date the report prints", {
 
 test_that("empty and null-like values stay open bounds", {
   expect_null(as_date_or_null(NULL, "surveillance_end_from"))
+  expect_null(as_date_or_null(character(0), "surveillance_end_from"))
   expect_null(as_date_or_null("", "surveillance_end_from"))
   expect_null(as_date_or_null("na", "surveillance_end_from"))
 })

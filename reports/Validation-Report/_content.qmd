@@ -6,7 +6,7 @@
 
 `{r} term_label(sR$headerList$created, sR)`
 
-:   `{r} format(Sys.time(), format = "%x %X", tz = "UTC", usetz = TRUE)`
+:   `{r} format_timestamp_named(Sys.time(), sR)`
 
 `{r} term_label(if (nrow(departments) > 1) sR$header$departments else sR$header$department, sR)`
 

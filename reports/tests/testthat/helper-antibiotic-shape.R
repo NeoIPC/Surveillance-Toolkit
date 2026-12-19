@@ -124,10 +124,12 @@ fixture_risk_density_old_render <- function() {
 
 # The names the interval engine leaves beside its figures: the effective count
 # the flags test, the degrees of freedom behind the interval, and the flags
-# themselves on every figure (R/ci.R's wired engine, on the department's own
-# side of the benchmark), and the quartiles' open-side flags and notes on the
-# reference side, which the benchmark suffixes `_ref` as it does `q1` and
-# `quartile_departments`. The names stand as the engine's source names them.
+# themselves on every figure (R/ci.R's wired engine), and the quartiles'
+# open-side flags and notes on the reference side. These are the engine's bare
+# names; a joined benchmark suffixes the department's own side `_own` as it
+# does `q1_own`, the reference side `_ref` as it does `q1_ref` and
+# `quartile_departments_ref`, and the bare names stand on the network
+# reference table, which joins no partner.
 risk_density_internal_columns <- function() {
   list(
     own = c("effective_value", "ci_df", "no_interval", "sparse_data",
@@ -139,21 +141,20 @@ risk_density_internal_columns <- function() {
                    "entering_departments"), "_ref"))
 }
 
-# The days-of-therapy risk-density benchmark table carrying those internals: the real
-# benchmark's columns plus the engine's own-side figures and flags bare and its
-# quartile open-side flags and notes `_ref`-suffixed, as the wired interval
-# engine leaves them on the table a benchmark joins. The committed fixtures at
-# the pointer hold none of these; this variant stands in for the table the
-# engine's interval wiring builds, and the report's selection of the laid-out
-# columns is what keeps such a column from the reader. Like the own-only fixture
-# above, it varies the benchmark the way a caller reads one, not a hand-drawn
-# shape.
+# The days-of-therapy risk-density benchmark table with its interval-engine
+# internals pinned: the committed fixture already carries them as the joined
+# benchmark stores them, the own side under `_own` and the reference side
+# under `_ref`; this variant overwrites them with a fixed, display-neutral
+# state, so the tests read a column set they name rather than one the engine
+# data happens to carry. The report's selection of the laid-out columns is
+# what keeps such a column from the reader. Like the own-only fixture above,
+# it varies the benchmark the way a caller reads one, not a hand-drawn shape.
 fixture_risk_density_engine_internals <- function() {
   antibiotic_shape_benchmark()$usage_density_rate_table |>
     dplyr::mutate(
-      effective_value = NA_real_, ci_df = NA_real_,
-      no_interval = TRUE, sparse_data = FALSE, df_low = FALSE,
-      few_patients = FALSE, n_contributing_patients = NA_integer_,
+      effective_value_own = NA_real_, ci_df_own = NA_real_,
+      no_interval_own = TRUE, sparse_data_own = FALSE, df_low_own = FALSE,
+      few_patients_own = FALSE, n_contributing_patients_own = NA_integer_,
       q1_ci_lower_open_ref = FALSE, q1_ci_upper_open_ref = FALSE,
       q2_ci_lower_open_ref = FALSE, q2_ci_upper_open_ref = FALSE,
       q3_ci_lower_open_ref = FALSE, q3_ci_upper_open_ref = FALSE,
@@ -162,10 +163,11 @@ fixture_risk_density_engine_internals <- function() {
       entering_departments_ref = NA_integer_)
 }
 
-# The network reference table carrying the same internals under their bare
-# names: this table joins no partner and carries no `_ref` suffix at all, as
-# `q1` stands where the benchmark suffixes it, so its laid-out selection has to
-# hold the internals back on this side too.
+# The network reference table with the same internals pinned under their bare
+# names, which the committed fixture already carries: this table joins no
+# partner and carries no suffix at all, as `q1` stands where the benchmark
+# suffixes it, so its laid-out selection has to hold the internals back on
+# this side too.
 fixture_risk_density_reference_internals <- function() {
   antibiotic_shape_reference()$usage_density_rate_table |>
     dplyr::mutate(

@@ -46,10 +46,13 @@ abx_new_shape <- function(table_data) {
 # be classified by the same classifier the rate uses. A projection of the
 # table over these renamed columns classifies the share exactly as the rate:
 # quartile bands by the point estimate, and, where the reference's quartiles
-# are withheld, the gate on the intervals. No column of the rate stays in the
-# projection, so the classifier meets one own-side column and reads the share
-# alone. NEOIPC-PERMANENT(dataset-format): the share exists in no earlier-shape
-# dataset; reading it is gated on its columns, never on a version.
+# are withheld, the gate on the intervals and on the engine's flags beside
+# the reference's pooled share, without which the classifier would fall back
+# to the interval-width gate of the shape stored before those flags. No
+# column of the rate stays in the projection, so the classifier meets one
+# own-side column and reads the share alone. NEOIPC-PERMANENT(dataset-format):
+# the share exists in no earlier-shape dataset; reading it is gated on its
+# columns, never on a version.
 # The rename a projection of the table feeds `rename()`: names are the new
 # (classifier) names, values the benchmark's share columns they come from, the
 # form `rename()`'s character vector takes.
@@ -60,6 +63,9 @@ share_classify_rename <- c(
   pooled_ref = "pooled_share_ref",
   ci_lower_ref = "ci_lower_share_ref",
   ci_upper_ref = "ci_upper_share_ref",
+  no_interval_ref = "no_interval_share_ref",
+  df_low_ref = "df_low_share_ref",
+  sparse_data_ref = "sparse_data_share_ref",
   q1_ref = "q1_share_ref",
   q2_ref = "q2_share_ref",
   q3_ref = "q3_share_ref")

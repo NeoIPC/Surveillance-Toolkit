@@ -164,44 +164,49 @@ test_that("the overview list leaves withheld counts out and says so", {
     slot <- function(name) withheld_reference_slot(base, name)
     dR <<- list(numberOfDepartments = "3", numberOfPatients = "10",
                 numberOfAdmissions = "12", sumOfPatientDays = "230",
-                averageSurveillancePeriod = "23.0")
-    # A single withheld count leaves the list together with its label, and
-    # the note says why: a count that leaves the list owes the reader the
-    # reason, and `withhold_cells()` records a lone overview mark as it
-    # records any cell. The counts beside it print.
+                meanSurveillanceTime = "23.0")
+    # A withheld count leaves the list together with its label, and the note
+    # says why: a count that leaves the list owes the reader the reason, and
+    # `withhold_cells()` records a lone overview mark as it records any cell.
+    # The counts beside it print. The mean surveillance time is the ratio of
+    # the patient-days over the admissions, so the withheld admissions take
+    # it out too, and the note names both.
     reference_data <<- withheld_dataset_with_marks(
       list(n_enrollments = slot("n_enrollments")),
       list(list(table = "n_enrollments", part = "")))
     setup_definition("Reference-Report", "overview_withheld_terms")
-    expect_identical(overview_withheld_terms, "numberOfAdmissions")
+    expect_identical(overview_withheld_terms,
+                     c("numberOfAdmissions", "meanSurveillanceTime"))
     out <- paste(capture.output(build_labelled_chunk(
       report_path("Reference-Report", "content", "_introduction-list.qmd"),
       "overview-list"), type = "output"), collapse = "\n")
     expect_false(grepl(sR$headerList$numberOfAdmissions, out, fixed = TRUE))
+    expect_false(grepl(sR$headerList$meanSurveillanceTime, out, fixed = TRUE))
     expect_true(grepl(sR$headerList$numberOfPatients, out, fixed = TRUE))
     expect_true(grepl(sR$headerList$sumOfPatientDays, out, fixed = TRUE))
-    # The note names only the count that left the list: one withheld count,
-    # one name, and the counts that print beside it stay unnamed. The note
-    # states the protection itself, without sending the reader to a methods
-    # text.
+    # The note names only the terms that left the list: the withheld
+    # admissions with the mean they take down, and the counts that print
+    # beside them stay unnamed. The note states the protection itself,
+    # without sending the reader to a methods text.
     expect_true(grepl(
-      paste0("This report withholds the number of patient admissions, so ",
-             "that no department's figures can be worked out from them."),
+      paste0("This report withholds the number of patient admissions and ",
+             "the mean surveillance time per admission, so that no ",
+             "department's figures can be worked out from them."),
       out, fixed = TRUE))
     # The note no longer carries its four names as one fixed sentence: a
-    # note for one withheld count says none of the other counts.
+    # note for two withheld terms says nothing of the other counts.
     expect_false(grepl("numbers of patient records and admissions", out,
                        fixed = TRUE))
 
-    # The mean surveillance period is a ratio of the patient-days and the
-    # patients: withheld on either side, it leaves with them, and the note
+    # The mean surveillance time is a ratio of the patient-days and the
+    # admissions: withheld on either side, it leaves with them, and the note
     # stands wherever either count leaves the list.
     reference_data <<- withheld_dataset_with_marks(
       list(n_patient_days = slot("n_patient_days")),
       list(list(table = "n_patient_days", part = "")))
     setup_definition("Reference-Report", "overview_withheld_terms")
     expect_true("sumOfPatientDays" %in% overview_withheld_terms)
-    expect_true("averageSurveillancePeriod" %in% overview_withheld_terms)
+    expect_true("meanSurveillanceTime" %in% overview_withheld_terms)
     out <- paste(capture.output(build_labelled_chunk(
       report_path("Reference-Report", "content", "_introduction-list.qmd"),
       "overview-list"), type = "output"), collapse = "\n")
@@ -209,18 +214,18 @@ test_that("the overview list leaves withheld counts out and says so", {
     # figure names, joined without a comma at two.
     expect_true(grepl(
       paste0("This report withholds the sum of patient days and the ",
-             "average surveillance period per patient, so that no ",
+             "mean surveillance time per admission, so that no ",
              "department's figures can be worked out from them."),
       out, fixed = TRUE))
 
     # With the patients withheld, the admissions footnote compares nothing:
     # the admissions count prints, bare of the note that needs both counts.
+    # The mean is a ratio over the admissions, not the patients, so it stays.
     reference_data <<- withheld_dataset_with_marks(
       list(n_patients = slot("n_patients")),
       list(list(table = "n_patients", part = "total")))
     setup_definition("Reference-Report", "overview_withheld_terms")
-    expect_identical(overview_withheld_terms,
-                     c("numberOfPatients", "averageSurveillancePeriod"))
+    expect_identical(overview_withheld_terms, "numberOfPatients")
     out <- paste(capture.output(build_labelled_chunk(
       report_path("Reference-Report", "content", "_introduction-list.qmd"),
       "overview-list"), type = "output"), collapse = "\n")
@@ -228,13 +233,11 @@ test_that("the overview list leaves withheld counts out and says so", {
     expect_true(grepl(sR$headerList$numberOfAdmissions, out, fixed = TRUE))
     expect_false(grepl(sR$headerList$admissionsExceedRecordsNote, out,
                        fixed = TRUE))
-    # The withheld patients still take the note, with the admissions bare.
-    # The mean surveillance period is a ratio of the patient-days and the
-    # patients, so it leaves with them and the note names both.
+    # The withheld patients leave alone: the admissions print beside it,
+    # bare of the footnote, and the note names the one count that left.
     expect_true(grepl(
-      paste0("This report withholds the number of patient records and the ",
-             "average surveillance period per patient, so that no ",
-             "department's figures can be worked out from them."),
+      paste0("This report withholds the number of patient records, so that ",
+             "no department's figures can be worked out from them."),
       out, fixed = TRUE))
 
     # The departments count is an overview count like the others: withheld,
@@ -256,8 +259,8 @@ test_that("the overview list leaves withheld counts out and says so", {
       out, fixed = TRUE))
 
     # Pin: a dataset with no index renders the list as it stood before the
-    # index was read at all, with no note and the period's value line as its
-    # closing line.
+    # index was read at all, with no note and the mean surveillance time's
+    # value line as its closing line.
     reference_data <<- list()
     setup_definition("Reference-Report", "overview_withheld_terms")
     expect_identical(overview_withheld_terms, character())
@@ -266,7 +269,7 @@ test_that("the overview list leaves withheld counts out and says so", {
       "overview-list"), type = "output"), collapse = "\n")
     for (term in c("numberOfDepartments", "numberOfPatients",
                    "numberOfAdmissions", "sumOfPatientDays",
-                   "averageSurveillancePeriod")) {
+                   "meanSurveillanceTime")) {
       expect_true(grepl(sR$headerList[[term]], out, fixed = TRUE))
     }
     # The admissions footnote stands where both counts print and differ.
@@ -486,7 +489,7 @@ test_that("the nosocomial opening assembles at the section's lead-in", {
     opening()
     out <- methods_text("Reference-Report", "_nosocomial_infections.Rmd")
     expect_match(collapse_ws(out),
-                 "primary end point of the NeoIPC Surveillance. Overall, 10 ",
+                 "focus of the NeoIPC Surveillance. Overall, 10 ",
                  fixed = TRUE)
     expect_no_match(out, "Surveillance\\. {2,}")
     # The note for figures the dataset could not print stands in the same
@@ -522,7 +525,7 @@ test_that("the nosocomial opening assembles at the section's lead-in", {
     out <- methods_text("Reference-Report", "_nosocomial_infections.Rmd")
     trimmed <- sub("[[:space:]]*\n+$", "", out)
     expect_no_match(trimmed, " $")
-    expect_match(trimmed, "primary end point of the NeoIPC Surveillance\\.$")
+    expect_match(trimmed, "focus of the NeoIPC Surveillance\\.$")
   })())
 })
 
@@ -591,14 +594,14 @@ test_that("an edition that withholds its overview's counts keeps the first sente
     setup_definition("Reference-Report", "overview_withheld_terms")
     expect_identical(overview_withheld_terms,
                      c("numberOfPatients", "numberOfAdmissions",
-                       "sumOfPatientDays", "averageSurveillancePeriod"))
+                       "sumOfPatientDays", "meanSurveillanceTime"))
     # With the four gone together the note names all four, in the order the
     # list gives them, the last one closed by the serial comma's "and"; the
     # departments' count prints above it, unnamed.
     dR$numberOfDepartments <<- "3"
     dR$numberOfAdmissions <<- format_integer(NA_integer_)
     dR$sumOfPatientDays <<- format_integer(NA_integer_)
-    dR$averageSurveillancePeriod <<- format_integer(NA_integer_)
+    dR$meanSurveillanceTime <<- format_integer(NA_integer_)
     out <- paste(capture.output(build_labelled_chunk(
       report_path("Reference-Report", "content", "_introduction-list.qmd"),
       "overview-list"), type = "output"), collapse = "\n")
@@ -609,7 +612,7 @@ test_that("an edition that withholds its overview's counts keeps the first sente
     expect_true(grepl(
       paste0("This report withholds the number of patient records, the ",
              "number of patient admissions, the sum of patient days, and ",
-             "the average surveillance period per patient, so that no ",
+             "the mean surveillance time per admission, so that no ",
              "department's figures can be worked out from them."),
       out, fixed = TRUE))
     expect_null(sR[["nosocomial_patients_withheld_clause"]])

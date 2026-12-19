@@ -69,11 +69,11 @@ overview_withheld_lead: >-
   This report withholds {names}, so that no department's figures can be
   worked out from them.
 # The name the sentence above gives a withheld count, lowercase and without
-# a period, as it stands inside the enumeration; the average surveillance
-# period is the ratio over the patients, so it leaves with either count of
-# that ratio and is named on its own.
+# a period, as it stands inside the enumeration; the mean surveillance time
+# is the ratio over the admissions, so it leaves with either count of that
+# ratio and is named on its own.
 overview_withheld_names:
-  averageSurveillancePeriod: the average surveillance period per patient
+  meanSurveillanceTime: the mean surveillance time per admission
   numberOfAdmissions: the number of patient admissions
   numberOfDepartments: the number of departments
   numberOfPatients: the number of patient records
@@ -82,13 +82,14 @@ overview_withheld_names:
 # infectious-agent measures. The report prints the engine's sentence only
 # where both its infectious-agent tables carry the engine's data.
 rates_denominators: >-
-  Infectious agent detection rates and resistant pathogen infection rates are
-  expressed per infections in which a pathogen was detected.
+  Infectious agent detection rates are expressed per infections, and
+  infection rates with resistant infectious agents per infections in which
+  an infectious agent was detected.
 rates_denominators_engine: >-
   The infectious-agent figures give, for each infection type, the positive
   share: the share of the tested infections whose test recorded at least one
-  infectious agent; resistant pathogen infection rates are expressed per
-  1000 patient-days.
+  infectious agent; infection rates with resistant infectious agents are
+  expressed per 1000 patient-days.
 tbl-antibiotic-utilization:
   n_footnote: >-
     {column}: The aggregated number of days of therapy recorded in all infants.

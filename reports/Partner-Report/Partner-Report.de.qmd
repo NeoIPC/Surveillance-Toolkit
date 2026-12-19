@@ -35,7 +35,6 @@ params:
   includeOrganismResistanceRateTable: false
   includeAntibioticResistanceTestRateTable: false
   includeSecondaryBsiRateTable: true
-  sparseDataThreshold: 16
   infectiousAgentRows: "groups"
 subtitle: '`r paste0(params$unitCodes, collapse = ", ")`'
 ---

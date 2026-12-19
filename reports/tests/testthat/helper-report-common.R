@@ -17,6 +17,8 @@ logDebug <- function(...) invisible(NULL)
 
 source(file.path(report_common, "parse-args.R"), local = TRUE)
 source(file.path(report_common, "infectious-agent-rows.R"), local = TRUE)
+source(file.path(report_common, "interval-flags.R"), local = TRUE)
+source(file.path(report_common, "helpers.R"), local = TRUE)
 source(file.path(report_common, "withheld.R"), local = TRUE)
 source(file.path(report_common, "..", "Partner-Report", "metric-states.R"),
      local = TRUE)

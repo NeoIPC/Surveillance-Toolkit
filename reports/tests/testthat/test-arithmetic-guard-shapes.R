@@ -71,7 +71,7 @@ test_that("arithmetic_count_printable reads a raw count that enters arithmetic",
   })())
 })
 
-test_that("the surveillance-period ratio leaves its figure out for every shape", {
+test_that("the mean surveillance time leaves its figure out for every shape", {
   local((function() {
     leaked <- c("sR")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
@@ -79,14 +79,14 @@ test_that("the surveillance-period ratio leaves its figure out for every shape",
     sR$decimal_mark <<- table_decimal_mark(locale_gt)
     for (shape in names(arithmetic_guard_shapes)) {
       numerator <- modifyList(sound_counts(), list(n_patient_days = arithmetic_guard_shapes[[shape]]))
-      denominator <- modifyList(sound_counts(), list(n_patients = arithmetic_guard_shapes[[shape]]))
-      expect_identical(read_guard_field(numerator, "averageSurveillancePeriod", sR),
+      denominator <- modifyList(sound_counts(), list(n_enrollments = arithmetic_guard_shapes[[shape]]))
+      expect_identical(read_guard_field(numerator, "meanSurveillanceTime", sR),
                        NA_character_, info = paste(shape, "as days"))
-      expect_identical(read_guard_field(denominator, "averageSurveillancePeriod", sR),
-                       NA_character_, info = paste(shape, "as patients"))
+      expect_identical(read_guard_field(denominator, "meanSurveillanceTime", sR),
+                       NA_character_, info = paste(shape, "as admissions"))
     }
     # A sound ratio still prints.
-    expect_identical(read_guard_field(sound_counts(), "averageSurveillancePeriod", sR),
+    expect_identical(read_guard_field(sound_counts(), "meanSurveillanceTime", sR),
                      "10.0", info = "sound ratio")
   })())
 })

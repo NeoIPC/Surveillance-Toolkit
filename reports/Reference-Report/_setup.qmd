@@ -18,6 +18,7 @@ source("../common/parse-args.R")
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/interval-flags.R")
 source("../common/withheld.R")
 source("../common/antibiotic-table-shape.R")
 configure_logging(report = "reference-report")
@@ -159,6 +160,18 @@ wrap_ci_default    <- include_quartile_ci && include_pooled_ci
 # back must opt in explicitly via `ci_pattern <- ci_pattern_default`.
 ci_pattern_default <- if (wrap_ci_default) ci_pattern_wrap else ci_pattern_inline
 ci_pattern         <- ci_pattern_default
+# A merged cell that stands one preformatted interval text in its own column
+# — the text of an open-sided interval carries the measure's minimum and the
+# word for open, which the three-column pattern cannot print — takes the
+# `_text` pattern; the text already holds the dash and both limits.
+ci_pattern_text_inline <- "{1} ({2})"
+ci_pattern_text_wrap   <- if (knitr::is_latex_output()) {
+  "{1} \\newline({2})"
+} else {
+  "{1}<br>({2})"
+}
+ci_pattern_text_default <- if (wrap_ci_default) ci_pattern_text_wrap else ci_pattern_text_inline
+ci_pattern_text         <- ci_pattern_text_default
 
 # ── Adaptive column widths ─────────────────────────────────────────
 # Reference Report layout: stub | N | Pooled(CI) | Q1(CI) | Q2(CI) | Q3(CI)
@@ -199,11 +212,6 @@ compute_col_widths <- function(tbl_data, stub_min = 25,
 # a table without one.
 summary_table_font_size <- compute_col_widths(tibble::tibble(), stub_min = 0)$font_size
 
-# Sparse data threshold: rows with fewer than this many events are flagged.
-# Default: 16 (relative standard error ≥ 25%, aligned with WA DOH criterion).
-# Relative standard error = 1/√n: n=10 → 31.6%, n=16 → 25.0%, n=20 → 22.4%.
-sparse_threshold <- as.integer(params$sparseDataThreshold %||% 16L)
-
 # The rows the infectious-agent tables render: the reporting groups of the
 # released classification, or the full ontology when the parameter asks for
 # it. Any other value gives the groups, which both reports show by default.
@@ -243,6 +251,12 @@ if (!is.null(params$referenceDataFile)) {
         validationExceptionFile = params$validationExceptionFile)) |>
       neoipcr::calculate_reference_data())
 }
+
+# The threshold the sparse footnotes name is the one the calculation stored
+# in the dataset (API-DESIGN.md §13.1.2)
+# (NEOIPC-PERMANENT(sparse-threshold-from-metadata): see the marker at
+# `sparse_threshold_from()` in reports/common/interval-flags.R).
+sparse_threshold <- sparse_threshold_from(reference_data)
 
 ```
 
@@ -339,11 +353,42 @@ if (withheld_is_withheld(reference_data, "n_departments", part = "n")) {
 # table whose rows the section's own table needs guards its use there, in
 # `_tbl-agent-per-infection-rate.qmd`.
 ia_agent_table <- reference_data$infectious_agent_detection_rate_per_agent_table
+# The engine computes the departments' quartiles for every reference
+# dataset, whatever its division: a class or range edition prints no
+# quartile line, so the edition decides and the dataset's stored
+# quartiles stand unused. The edition is the dataset's own, read from the
+# birth-weight and gestation bounds it was built with in its stored
+# dataset options, so it answers the data, not the render invocation: a
+# stored reference dataset prints no quartiles however it is passed in,
+# whether the caller's bounds stand beside it or not. The bounds sit in a
+# list so each keeps its own length, and a bound counts only as a single
+# non-empty value: a multi-element or empty bound answers unset, as the
+# period guards elsewhere read it.
+overview_range_edition <- any(vapply(
+  list(reference_data$metadata$dataset_options$birth_weight_from,
+       reference_data$metadata$dataset_options$birth_weight_to,
+       reference_data$metadata$dataset_options$gestational_age_from,
+       reference_data$metadata$dataset_options$gestational_age_to),
+  function(bound) length(bound) == 1L && !is.na(bound) &&
+    nzchar(as.character(bound)), logical(1L)))
 ref_counts <- list(
   n_departments = reference_data$n_departments,
   n_patients = reference_data$n_patients$total,
   n_enrollments = reference_data$n_enrollments$total,
   n_patient_days = reference_data$n_patient_days$total,
+  # The departments' quartiles of patient records and of patient-days,
+  # handed to the introduction list only where the display rule prints
+  # them: in an overall edition, from 5 departments, and where the
+  # dataset stores them — a stored dataset predating the engine's
+  # quartiles does not.
+  # NEOIPC-PERMANENT(dataset-format): see the overview-quartiles marker in
+  # common/helpers.R; never drop the NULL read.
+  n_patients_quartiles = overview_quartiles(
+    reference_data$n_patients, reference_data$n_departments,
+    overview_range_edition),
+  n_patient_days_quartiles = overview_quartiles(
+    reference_data$n_patient_days, reference_data$n_departments,
+    overview_range_edition),
   n_patients_with_severe_infection = reference_data$n_patients_with_severe_infection,
   n_severe_infections = reference_data$incidence_density_rate_table |>
     dplyr::filter(inf == "si") |> dplyr::pull("n"),
@@ -388,17 +433,32 @@ ref_counts <- list(
 )
 
 dR <- c(
-  list(creationTimestamp = format(
-    lubridate::now("UTC"), format = "%x %X", tz = "UTC", usetz = TRUE)),
+  list(creationTimestamp = format_timestamp_named(
+    lubridate::now("UTC"), sR)),
   format_dataset_resources(reference_data$metadata, ref_counts, sR)
 )
+
+# The reporting period the build passed, stated beside the instant the import
+# finished; a build that passed none has no period to state. The dates arrive
+# as the caller's text and state none by standing absent, empty, zero-length
+# or missing; only a single value that says something is a date.
+dR$reportingPeriod <- format_reporting_period(
+  if (length(params$reportingPeriodFrom) == 1L &&
+      !is.na(params$reportingPeriodFrom) &&
+      nzchar(params$reportingPeriodFrom))
+    lubridate::as_date(params$reportingPeriodFrom) else NULL,
+  if (length(params$reportingPeriodTo) == 1L &&
+      !is.na(params$reportingPeriodTo) &&
+      nzchar(params$reportingPeriodTo))
+    lubridate::as_date(params$reportingPeriodTo) else NULL,
+  sR)
 
 # The overview list's terms whose count the dataset stores as withheld, keyed
 # by the term's own name, which is how `_introduction-list.qmd` reads them:
 # an edition's report withholds an overview count to protect the departments
 # behind it, and a withheld count leaves the list with its note rather than
-# printing a figure that is not there. The mean surveillance period is no
-# slot of its own but the ratio of the patient-days over the patients, so it
+# printing a figure that is not there. The mean surveillance time is no
+# slot of its own but the ratio of the patient-days over the admissions, so it
 # leaves with either side. The terms come in the order the list gives them.
 overview_withheld_terms <- local({
   marks <- withheld_overview_counts(reference_data)
@@ -407,8 +467,8 @@ overview_withheld_terms <- local({
   if ("n_patients" %in% marks) hit <- c(hit, "numberOfPatients")
   if ("n_enrollments" %in% marks) hit <- c(hit, "numberOfAdmissions")
   if ("n_patient_days" %in% marks) hit <- c(hit, "sumOfPatientDays")
-  if (any(c("n_patients", "n_patient_days") %in% marks)) {
-    hit <- c(hit, "averageSurveillancePeriod")
+  if (any(c("n_enrollments", "n_patient_days") %in% marks)) {
+    hit <- c(hit, "meanSurveillanceTime")
   }
   hit
 })

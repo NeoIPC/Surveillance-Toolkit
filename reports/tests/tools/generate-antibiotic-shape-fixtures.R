@@ -14,9 +14,10 @@
 #     reports/tests/tools/generate-antibiotic-shape-fixtures.R
 #
 # It needs a neoipcr that writes the days-of-therapy shape and carries the test-fixture
-# builder it reads: a checkout of neoipcr main checked out exactly at the commit
-# named in reports/tests/fixtures/neoipcr-commit, with a clean tree, which the
-# generator requires. CI installs that same commit, so the fixtures and the test
+# builder it reads: a checkout of the neoipcr branch that carries the commit
+# named in reports/tests/fixtures/neoipcr-commit, checked out exactly at that
+# commit, with a clean tree, which the generator requires. CI installs that
+# same commit, so the fixtures and the test
 # step build against one tree. There is no default for NEOIPC_SRC: it would name a
 # path that does not exist outside this workspace, and the workspace's own pin of
 # repos/neoipcr can trail this commit and then cannot build these fixtures. It reads

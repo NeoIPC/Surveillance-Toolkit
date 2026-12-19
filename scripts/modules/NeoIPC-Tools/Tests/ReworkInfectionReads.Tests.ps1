@@ -136,7 +136,13 @@ counts <- list(n_departments = 7L, n_patients = 100L, n_enrollments = 120L,
 sR <- list(headerList = list(allBirthweights = "all", allGestationalAges = "all"),
              not_available = "n/a",
              unit_separator = " ",
-             digit_group_separator = " ", decimal_mark = ".")
+             digit_group_separator = " ", decimal_mark = ".",
+             date_format = "{day} {month} {year}",
+             months = list(january = "January", february = "February",
+                           march = "March", april = "April", may = "May",
+                           june = "June", july = "July", august = "August",
+                           september = "September", october = "October",
+                           november = "November", december = "December"))
 out <- format_dataset_resources(list(), counts, sR)
 without <- format_dataset_resources(
   list(), counts[names(counts) != "n_patients_with_severe_infection"], sR)
@@ -193,10 +199,10 @@ cat(if (ok) "PASS" else paste("FAIL:", paste(langs, got, collapse = " "), "es-MX
             }
         }
 
-        It 'the average surveillance period prints at the mark the shares use' {
-            # The opening gives the period beside the shares, which the resources
+        It 'the mean surveillance time per admission prints at the mark the shares use' {
+            # The list gives the mean beside the shares, which the resources
             # format at the locale's mark; format() alone follows options(OutDec),
-            # so a German opening printed "12.5 days" beside "100,0 %".
+            # so a German list printed "10.0 days" beside "100,0 %".
             $out = Invoke-RSnippet -Guard @('format_dataset_resources') -Body @'
 counts <- list(n_departments = 7L, n_patients = 32L, n_enrollments = 40L,
                n_patient_days = 400L, n_severe_infections = 30L,
@@ -204,14 +210,20 @@ counts <- list(n_departments = 7L, n_patients = 32L, n_enrollments = 40L,
                n_surgical_patients = 2L)
 sR <- list(headerList = list(allBirthweights = "all", allGestationalAges = "all"),
            not_available = "n/a", percent_value = "{value}%",
-           digit_group_separator = " ", decimal_mark = ",")
+           digit_group_separator = " ", decimal_mark = ",",
+           date_format = "{day} {month} {year}",
+           months = list(january = "January", february = "February",
+                         march = "March", april = "April", may = "May",
+                         june = "June", july = "July", august = "August",
+                         september = "September", october = "October",
+                         november = "November", december = "December"))
 out <- format_dataset_resources(list(), counts, sR)
 plain <- format_dataset_resources(list(), counts, modifyList(sR, list(decimal_mark = ".")))
-ok <- identical(out$averageSurveillancePeriod, "12,5") &&
-      identical(plain$averageSurveillancePeriod, "12.5") &&
+ok <- identical(out$meanSurveillanceTime, "10,0") &&
+      identical(plain$meanSurveillanceTime, "10.0") &&
       identical(out$numberOfSurgicalProceduresPerPatient, "2,5") &&
       identical(out$proportionOfSurgicalDepartments, "57,1%")
-cat(if (ok) "PASS" else paste("FAIL:", out$averageSurveillancePeriod, out$numberOfSurgicalProceduresPerPatient, out$proportionOfSurgicalDepartments), "\n")
+cat(if (ok) "PASS" else paste("FAIL:", out$meanSurveillanceTime, out$numberOfSurgicalProceduresPerPatient, out$proportionOfSurgicalDepartments), "\n")
 '@
             $out | Should -MatchExactly '\bPASS\b' -Because 'the decimals the dataset resources format print at the resources'' decimal mark, the dot where the mark is the dot'
         }
@@ -935,16 +947,29 @@ Describe 'The exposed patients and their days are a table of their own' {
             $block.total_days | Should -Not -BeNullOrEmpty -Because 'the days count column is headed for the days it sums'
         }
 
-        It 'the mean days print without intervals the dataset does not carry' {
+        It 'the mean days print the intervals their quartiles carry, and the pooled means print bare' {
+            # The engine stores order-statistic intervals for the quartiles of
+            # the mean days, and both tables merge them beside the quartile
+            # figures. No interval exists for the pooled mean days: the
+            # Reference drops their bounds before the table, and no rename
+            # gives the Partner's means an interval column. Bound columns and
+            # merged texts enter the table only to be merged and hidden, never
+            # to print as columns of their own.
             foreach ($file in 'Reference-Report/tables/_tbl-patients-exposed.qmd',
                               'Partner-Report/tables/_tbl-patients-exposed.qmd') {
                 $text = Get-ReportSource $file
-                # The intervals may be named only to be dropped: no rename may
-                # give one a column of the table, and no merge may sit one
-                # beside a mean.
-                $text | Should -Not -Match '=\s*"[a-z0-9_]*ci_[a-z_]*mean_days"' -Because "$file carries no mean-days interval into the table"
-                $text | Should -Not -Match 'c\((rate|pooled|q[1-3])_days, [^)\r\n]*ci_' -Because "$file merges no interval beside a mean"
-                $text | Should -Not -Match 'ci_lower_rate_days|ci_lower_pooled_days' -Because "$file leaves the means no interval columns"
+                if ($file -like 'Partner-*') {
+                    $text | Should -Match 'paste0\("q", q, "_days"\), paste0\("q", q, "_days_ci_text"\)' -Because "$file merges the mean quartiles' stored intervals beside their figures"
+                    $text | Should -Match '"q1_days_ci_text", "q2_days_ci_text", "q3_days_ci_text"' -Because 'the merged texts hide again, so no interval column stands in the rendered table'
+                    $text | Should -Match 'rep\(c\("lower", "upper"\), 3\), "_days"' -Because 'the mean-days bounds hide again after the merge'
+                } else {
+                    $text | Should -Match 'c\(q1_days, q1_ci_text_days\)' -Because "$file merges the mean quartiles' stored intervals beside their figures"
+                    $text | Should -Match '"q1_ci_text_days", "q2_ci_text_days", "q3_ci_text_days"' -Because 'the merged texts hide again, so no interval column stands in the rendered table'
+                    $text | Should -Match '"q1_ci_lower_mean_days", "q1_ci_upper_mean_days"' -Because 'the mean-days bounds hide again after the merge'
+                    $text | Should -Match '"ci_lower_mean_days", "ci_upper_mean_days"' -Because 'the pooled mean drops its bounds before the table and prints bare'
+                }
+                $text | Should -Not -Match 'c\((rate|pooled)_days, [^)\r\n]*ci_' -Because "$file merges no interval beside the pooled mean days"
+                $text | Should -Not -Match 'ci_lower_rate_days|ci_lower_pooled_days' -Because "$file leaves the pooled means no interval columns"
             }
         }
 
@@ -993,14 +1018,20 @@ Describe 'The exposed patients and their days are a table of their own' {
         It 'both table files label all eight factors' {
             # The labels themselves are the shared glossary terms and derived
             # sentence-case variants, not a second copy in the table's block;
-            # what the file must show is each dataset key bound to an sR lookup
-            # on its recode arm.
+            # what the file must show is each dataset key bound to an sR
+            # lookup, as a recode arm or through the label vector.
             foreach ($file in 'Reference-Report/tables/_tbl-patients-exposed.qmd',
                               'Partner-Report/tables/_tbl-patients-exposed.qmd') {
                 $text = Get-ReportSource $file
                 foreach ($key in 'cvc', 'pvc', 'inv', 'niv', 'ab',
                                  'human_milk', 'probiotic', 'kangaroo_care') {
-                    $text | Should -Match ('"' + $key + '"\s*~\s*sR\$') -Because "$file binds the $key factor to its label"
+                    # Either binding form counts, quoted or bare, at the
+                    # start of a line or within one: the recode arm's tilde
+                    # or the named label vector's equals sign, in a file
+                    # that recodes through that vector and reads it for its
+                    # contributors' row names besides.
+                    $text | Should -Match ('(?m)((^[\t ]*|[\s,(])"?' + $key +
+                                 '"?\s*[~=]\s*sR\$)') -Because "$file binds the $key factor to its label"
                 }
             }
         }
@@ -1064,7 +1095,13 @@ counts <- list(n_departments = 7L, n_patients = 100L, n_enrollments = 120L,
 sR <- list(headerList = list(allBirthweights = "all", allGestationalAges = "all"),
              not_available = "n/a",
              unit_separator = " ",
-             digit_group_separator = " ", decimal_mark = ".")
+             digit_group_separator = " ", decimal_mark = ".",
+             date_format = "{day} {month} {year}",
+             months = list(january = "January", february = "February",
+                           march = "March", april = "April", may = "May",
+                           june = "June", july = "July", august = "August",
+                           september = "September", october = "October",
+                           november = "November", december = "December"))
 out <- format_dataset_resources(list(), counts, sR)
 cat(if (is.null(out$infectiousAgentDetectionRate)) "PASS" else "FAIL", "\n")
 '@

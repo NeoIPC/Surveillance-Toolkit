@@ -73,7 +73,10 @@
 # their intervals and sparse-data flags stand only on neoipcr pull request
 # 67's branch, which
 #   git fetch <the NeoIPC neoipcr remote> pull/67/head
-# reaches; the commit named below stands on that branch. Against a checkout at
+# reaches; the commit named below stands on that branch.
+# NEOIPC-COMPAT(neoipcr-pin-on-pull-request-head): see the mark of this name
+# in reports/tests/fixtures/neoipcr-commit, which carries its condition.
+# Against a checkout at
 # a commit predating the two measures the generator would build a different
 # shape, which the render tests fail rather than pass silently.
 # There is no default for NEOIPC_SRC: it would name a path
@@ -95,10 +98,11 @@ if (!nzchar(neoipcr_src) || !dir.exists(file.path(neoipcr_src, "R"))) {
 }
 
 # The commit this fixture's two-measure surgery table stands at, named here
-# alone: reports/tests/fixtures/neoipcr-commit names the commit CI installs and
-# the antibiotic fixtures were built at, whose surgery table has no two
-# measures, so this generator cannot require that pointer; a regeneration moves
-# this constant along with the fixture it writes.
+# alone: the guard below requires the checkout at it, so a regeneration can
+# only write the shape the render tests read.
+# reports/tests/fixtures/neoipcr-commit names the commit CI installs; its
+# header says its value is this same commit, and the two move independently —
+# the pointer follows CI's install, this constant follows the stored bytes.
 surgery_engine_commit <- "8194d94ef07b9d5b372a445b1664a363899f0fff"
 source(file.path(tool_dir, "fixture-commit-check.R"))
 require_fixture_commit(neoipcr_src, commit = surgery_engine_commit)
