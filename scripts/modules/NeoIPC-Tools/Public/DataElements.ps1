@@ -55,7 +55,10 @@ function Get-NeoIPCDataElementCodes {
     }
 
     $codes = if ($resp.dataElements) {
-        @($resp.dataElements | ForEach-Object { $_.code } | Where-Object { $_ }) | Sort-Object -Unique
+        # CaseSensitive: -Unique is case-insensitive by default, while codes are case-exact in object
+        # identity (typedEquals, BaseIdentifiableObject.java:547-548) — codes differing only in case are two
+        # codes, and the caller must see both.
+        @($resp.dataElements | ForEach-Object { $_.code } | Where-Object { $_ }) | Sort-Object -Unique -CaseSensitive
     } else { @() }
 
     return $codes

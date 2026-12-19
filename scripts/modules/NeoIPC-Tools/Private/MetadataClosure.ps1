@@ -119,9 +119,11 @@ function Get-NeoIPCMetadataClosure {
 
     # 1. Index every top-level object of a mapped, non-excluded, non-nested type by id; build reverse indexes
     #    for the back-reference fields the program object does NOT forward-list (program, programStage).
-    $index = @{}
-    $byProgram = @{}
-    $byStage = @{}
+    # Ordinal: every one of these maps is keyed by UID, which DHIS2 compares case-sensitively
+    # (typedEquals, BaseIdentifiableObject.java:547-548); a case-folded index would resolve one UID's refs onto its twin.
+    $index = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
+    $byProgram = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
+    $byStage = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($type in $script:NeoIPCMetadataTypeMaps.Keys) {
         $map = $script:NeoIPCMetadataTypeMaps[$type]
         if ($map.Nesting -eq 'NestedOnly') { continue }
@@ -165,8 +167,8 @@ function Get-NeoIPCMetadataClosure {
     $included = [System.Collections.Generic.HashSet[string]]::new()
     $queue = [System.Collections.Generic.Queue[string]]::new()
     [void]$included.Add([string]$seed['id']); $queue.Enqueue([string]$seed['id'])
-    $danglingRefs = @{}   # idString (bare-string UID) refs whose target isn't in the package, keyed by uid
-    $structuredUnresolved = @{}   # structured {id} refs to a top-level object of an unmapped collection (not mapped/excluded/deferred) — dropped; flagged so the type can be mapped, keyed by uid
+    $danglingRefs = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)   # idString (bare-string UID) refs whose target isn't in the package, keyed by uid
+    $structuredUnresolved = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)   # structured {id} refs to a top-level object of an unmapped collection (not mapped/excluded/deferred) — dropped; flagged so the type can be mapped, keyed by uid
 
     # Drain the worklist to a fixpoint: forward structured {id} refs (wrapper-agnostic) + bare-string UID refs
     # (idString fields the {id} walk can't see, e.g. programRuleActions.templateUid -> notification template)
@@ -215,8 +217,8 @@ function Get-NeoIPCMetadataClosure {
     #    - Unresolved: target is NOT in the indexed metadata — a non-closure org-unit group (OUG{…}) or an
     #      excluded COC, an unmapped type (constant / dataSet / indicator / relationshipType — the type maps would
     #      need extending if NeoIPC adopts it), or a dangling ref. Reported, never silently dropped.
-    $structuredMiss = @{}
-    $unresolved = @{}
+    $structuredMiss = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
+    $unresolved = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     $scannedForExpr = [System.Collections.Generic.HashSet[string]]::new()
     do {
         $startCount = $included.Count

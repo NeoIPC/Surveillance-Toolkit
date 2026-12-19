@@ -176,6 +176,13 @@ InModuleScope 'NeoIPC-Tools' {
             Set-TestFileContent -LiteralPath (Join-Path $script:Dir 'curated/events.csv') -Value "id,enrollment,programStage,orgUnit,occurredAt,status,completedAt`nevtAdmAAAA1,enrActAAAA1,xyz,AT_TEST_TEST,2025-03-01,COMPLETED,2025-03-01"
             { Read-NeoIPCPlayDataDirectory -Path $script:Dir } | Should -Throw '*unknown programStage*'
         }
+        It 'rejects a programStage key spelled in another case than the minted key' {
+            # The minted keys are lowercase and the payload resolver matches them ordinally; the validator
+            # must refuse a key that differs only in case here rather than accept it and let the resolver
+            # miss it later as "did not resolve".
+            Set-TestFileContent -LiteralPath (Join-Path $script:Dir 'curated/events.csv') -Value "id,enrollment,programStage,orgUnit,occurredAt,status,completedAt`nevtAdmAAAA1,enrActAAAA1,ADM,AT_TEST_TEST,2025-03-01,COMPLETED,2025-03-01"
+            { Read-NeoIPCPlayDataDirectory -Path $script:Dir } | Should -Throw '*unknown programStage key*'
+        }
         It 'rejects a dangling event.enrollment reference' {
             Set-TestFileContent -LiteralPath (Join-Path $script:Dir 'curated/events.csv') -Value "id,enrollment,programStage,orgUnit,occurredAt,status,completedAt`nevtAdmAAAA1,enrOtherAA1,adm,AT_TEST_TEST,2025-03-01,COMPLETED,2025-03-01"
             { Read-NeoIPCPlayDataDirectory -Path $script:Dir } | Should -Throw '*unknown enrollment*'
@@ -253,6 +260,34 @@ InModuleScope 'NeoIPC-Tools' {
         It 'fails loud on an org-unit UID absent from the reverse map' {
             $bad = [pscustomobject]@{ trackedEntities = @([pscustomobject]@{ orgUnit = 'ouXXAAAAAA1'; attributes = @([pscustomobject]@{ attribute = 'teaPIDAAAA1'; value = 'DEMO-9' }); enrollments = @() }) }
             { ConvertTo-NeoIPCPlayDataRow -Payload @($bad) -Maps $script:Map } | Should -Throw '*did not reverse-resolve*'
+        }
+    }
+
+    Describe 'Export-NeoIPCPlayDataCsv (offline, mocked HTTP)' {
+        It 'keeps a tracked-entity-attribute column whose code is a case twin of a preferred code' {
+            # The row map carries tracked-entity-attribute codes ordinally, so a code that is a case twin of a
+            # preferred code is its own column: the preferred pick and the extras union must match it with the
+            # same case sensitivity,
+            # or the column and its values never reach trackedEntities.csv, without an error.
+            Mock Invoke-NeoIPCDhis2Get -ParameterFilter { $Path -eq 'api/metadata' } {
+                [pscustomobject]@{ programs = @([pscustomobject]@{
+                        id = 'progAAAAAA1'; trackedEntityType = [pscustomobject]@{ id = 'tetAAAAAAA1' }
+                        programTrackedEntityAttributes = @(
+                            [pscustomobject]@{ trackedEntityAttribute = [pscustomobject]@{ id = 'teaPIDAAAA1'; code = 'NEOIPC_PATIENT_ID' } }
+                            [pscustomobject]@{ trackedEntityAttribute = [pscustomobject]@{ id = 'teaSEXAAAA1'; code = 'NEOIPC_TEA_SEX' } }
+                            [pscustomobject]@{ trackedEntityAttribute = [pscustomobject]@{ id = 'teaSexTwin01'; code = 'NeoIPC_TEA_SEX' } }
+                        )
+                        programStages = @() }) }
+            }
+            Mock Invoke-NeoIPCDhis2Get -ParameterFilter { $Path -eq 'api/organisationUnits' } {
+                [pscustomobject]@{ organisationUnits = @([pscustomobject]@{ id = 'ouATAAAAAA1'; code = 'AT_TEST_TEST' }) }
+            }
+            $json = '{"trackedEntities":[{"orgUnit":"ouATAAAAAA1","attributes":[{"attribute":"teaPIDAAAA1","value":"T-1"},{"attribute":"teaSEXAAAA1","value":"m"},{"attribute":"teaSexTwin01","value":"f"}],"enrollments":[]}]}'
+            $out = Join-Path $TestDrive 'teacsv'
+            Export-NeoIPCPlayDataCsv -InputJson @($json) -OutputDirectory $out -Auth @{ } -Hostname 'example.invalid' -Confirm:$false
+            $header = (Get-Content -LiteralPath (Join-Path $out 'trackedEntities.csv') -TotalCount 1)
+            (@($header -split ',') | Where-Object { $_ -ceq 'NEOIPC_TEA_SEX' }).Count | Should -Be 1
+            (@($header -split ',') | Where-Object { $_ -ceq 'NeoIPC_TEA_SEX' }).Count | Should -Be 1
         }
     }
 

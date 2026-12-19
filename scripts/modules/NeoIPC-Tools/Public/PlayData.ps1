@@ -482,7 +482,7 @@ function Export-NeoIPCPlayDataCsv {
         'NeoIPC_TEA_TOTAL_GESTATION_DAYS', 'NEOIPC_TEA_DELIVERY_MODE', 'NEOIPC_TEA_MULTIPLE_BIRTH', 'NEOIPC_TEA_SIBLINGS')
     $presentTea = [System.Collections.Generic.List[string]]::new()
     foreach ($r in $teRows) { foreach ($k in $r.Keys) { if ($k -notin 'id', 'orgUnit' -and -not $presentTea.Contains($k)) { $presentTea.Add($k) } } }
-    $teaCols = @($preferredTea | Where-Object { $presentTea.Contains($_) }) + @(Get-NeoIPCMetadataOrdinalSort -Values @($presentTea | Where-Object { $_ -notin $preferredTea }))
+    $teaCols = @($preferredTea | Where-Object { $presentTea.Contains($_) }) + @(Get-NeoIPCMetadataOrdinalSort -Values @($presentTea | Where-Object { $_ -cnotin $preferredTea }))
     $teColumns = @('id', 'orgUnit') + $teaCols
 
     Write-NeoIPCPlayDataCsv -Path (Join-Path $OutputDirectory 'trackedEntities.csv') -Column $teColumns -Row $teRows

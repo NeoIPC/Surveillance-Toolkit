@@ -146,8 +146,12 @@ function Read-NeoIPCMetadataDirectoryPackage {
     # retired-name row reaches the instance: an active one keeps the retirement from happening at all, a wrongly-
     # cased or action-carrying one ships metadata DHIS2 cannot use. Refuse before any consumer — the package
     # build, the round-trip gate, the refresh — reads the directory.
+    # Ignore-case: this guard matches rule NAMES, and inside one program the instance rejects a second rule
+    # whose name equals another's ignoring case, under a UID that also differs ignoring case (E4057,
+    # ProgramRuleObjectBundleHook.java:59-63), so the retired rule reaches it under any spelling — one the
+    # instance would take as that rule on import.
     $retiredRuleNames = [System.Collections.Generic.HashSet[string]]::new(
-        [string[]]@($script:NeoIPCMetadataRetiredRuleNames | ForEach-Object { ConvertTo-NeoIPCSubstanceUnpaddedName $_ }), [System.StringComparer]::Ordinal)
+        [string[]]@($script:NeoIPCMetadataRetiredRuleNames | ForEach-Object { ConvertTo-NeoIPCSubstanceUnpaddedName $_ }), [System.StringComparer]::OrdinalIgnoreCase)
     $retiredRows = @(@($package['programRules']) | Where-Object {
         $_ -is [System.Collections.IDictionary] -and [string]$_['name'] -and
         $retiredRuleNames.Contains((ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$_['name'])))
@@ -597,9 +601,24 @@ function New-NeoIPCMetadataPackage {
     foreach ($t in $script:NeoIPCMetadataExcludedTypes) { if ($config.Contains($t)) { $config.Remove($t) } }
 
     # userRole NAME -> real UID, from the directory config (for the authored user role assignments).
+    # A name lookup, matching case-insensitively by design (the literal stays, registered under the hygiene
+    # gate's name category); only the UID values are case-exact (typedEquals, BaseIdentifiableObject.java:547-548).
+    # Two directory roles whose names match ignoring case are refused at the build when their ids differ or either
+    # is blank: the folding lookup would otherwise answer for either role, the instance's case-sensitive name
+    # constraint letting the spellings coexist and an identically spelled second row fall at it on import.
     $roleUid = @{}
+    $roleNameFirst = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($r in @($config['userRoles'])) {
-        if ($r -is [System.Collections.IDictionary] -and $r['name']) { $roleUid[[string]$r['name']] = [string]$r['id'] }
+        if ($r -is [System.Collections.IDictionary] -and $r['name']) {
+            $rName = [string]$r['name']
+            $rId = [string]$r['id']
+            $seen = $roleNameFirst[$rName]
+            if ($null -ne $seen -and (([string]$seen.Id -cne $rId) -or -not $rId)) {
+                throw "Two user roles in the metadata directory are named '$($seen.Name)' and '$rName' (roles '$($seen.Id)' and '$rId'); the role assignment cannot tell them apart."
+            }
+            if ($null -eq $seen) { $roleNameFirst[$rName] = [pscustomobject]@{ Id = $rId; Name = $rName } }
+            $roleUid[$rName] = $rId
+        }
     }
 
     # Splice in the still-generated OPTION-DOMAIN (pathogen options from the YAML + UID sidecar; antibiotic option
@@ -611,7 +630,9 @@ function New-NeoIPCMetadataPackage {
     # overlay (the production install base) there are none.
     if ($variantDir) {
         $orgUnits = Read-NeoIPCAuthoredOrgUnit -Path @((Join-Path $commonDir 'organisationUnits.csv'), (Join-Path $variantDir 'organisationUnits.csv'))
-        $ouUid = @{}
+        # Ordinal: keyed by org-unit CODE, case-exact in object identity (typedEquals,
+        # BaseIdentifiableObject.java:547-548).
+        $ouUid = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
         foreach ($o in $orgUnits) { $ouUid[[string]$o['code']] = [string]$o['id'] }
         $userArgs = @{
             UserPath              = (Join-Path $variantDir 'users.csv')
@@ -996,8 +1017,9 @@ function Import-NeoIPCMetadataTranslation {
         throw ("None of the requested locale(s) has a catalogue in '$PoDirectory' (present: " +
                ($present -join ', ') + "). Importing anyway would strip the package's existing translations.")
     }
-
-    $poByLocale = @{}
+    # Ordinal: keys are the caller's locale tokens, matched exactly like the metadata.<locale>.po file names
+    # built from them, and passed to Add-NeoIPCMetadataTranslationToPackage which keys its own map the same way.
+    $poByLocale = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($loc in $wanted) {
         $poPath = Join-Path $PoDirectory "metadata.$loc.po"
         $poByLocale[$loc] = Read-NeoIPCMetadataPoText -Text (Get-Content -LiteralPath $poPath -Raw)

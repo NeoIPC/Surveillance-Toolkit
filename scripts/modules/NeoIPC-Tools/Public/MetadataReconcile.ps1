@@ -219,12 +219,15 @@ function Update-NeoIPCMetadataDirectory {
                         $srcCsv = Join-Path $tmp "$t.csv"
                         $dirRows = if (Test-Path -LiteralPath $dstCsv) { @(Read-NeoIPCMetadataCsv -Path $dstCsv) } else { @() }
                         $srcRows = if (Test-Path -LiteralPath $srcCsv) { @(Read-NeoIPCMetadataCsv -Path $srcCsv) } else { @() }
-                        $srcById = @{}
+                        # Ordinal: keyed by row id, a UID, case-exact in object identity (typedEquals,
+                        # BaseIdentifiableObject.java:547-548).
+                        $srcById = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
                         foreach ($r in $srcRows) { $srcById[[string]$r['id']] = $r }
 
                         # Base = the directory's current rows (so every untouched row, incl. Removed, is KEPT verbatim);
                         # then apply this type's Changed (replace) + Added (insert) from the incoming.
-                        $merged = [ordered]@{}
+                        # Ordinal, ordered: keyed by row id (UID); directory insertion order is kept.
+                        $merged = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
                         foreach ($r in $dirRows) { $merged[[string]$r['id']] = $r }
                         foreach ($d in @($autoWriteDeltas | Where-Object { [string]$_.Type -eq $t })) {
                             $id = [string]$d.Id

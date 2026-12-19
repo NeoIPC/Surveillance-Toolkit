@@ -68,14 +68,19 @@ $script:NeoIPCMetadataDomainOptionSetCodes = [System.Collections.Generic.HashSet
 # per-slot resistance rules replace — the colistin #22/#23 residue), which the directory and the assembled package
 # shed while it is ACTIVE; an INERT copy (condition 'false', no actions) instead ships as an ordinary row, the
 # first write of the two-deployment retirement (docs/metadata-deployment.md §5).
+# Ignore-case: inside one program the instance rejects a second rule whose name equals another's ignoring
+# case, under a UID that also differs ignoring case (E4057, ProgramRuleObjectBundleHook.java:59-63), so any
+# spelling of a retired rule's name is that rule and reaches this guard.
 $script:NeoIPCMetadataRetiredRuleNames = [System.Collections.Generic.HashSet[string]]::new(
-    [string[]]@('NeoIPC HAP - set pathogen attribute variables'), [System.StringComparer]::Ordinal)
+    [string[]]@('NeoIPC HAP - set pathogen attribute variables'), [System.StringComparer]::OrdinalIgnoreCase)
 
 # The DEPLOYED UID each retired rule must be written under: the directory's inert row exists to land the write
 # on the deployed rule, so Read-NeoIPCMetadataDirectoryPackage refuses a retired-name row under any other id.
-# The names are already slot-normalized (ConvertTo-NeoIPCSubstanceUnpaddedName is their identity), the ids are
-# case-sensitive as every DHIS2 UID is, and a new retired name goes into BOTH sets at once.
-$script:NeoIPCMetadataRetiredRuleUids = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+# The names are already slot-normalized (ConvertTo-NeoIPCSubstanceUnpaddedName is their identity) and matched
+# ignore-case like the retired-name guards; the stored UIDs keep their exact case — UIDs are case-exact in
+# object identity (typedEquals, BaseIdentifiableObject.java:547-548) — and a new retired name goes into both
+# sets at once.
+$script:NeoIPCMetadataRetiredRuleUids = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $script:NeoIPCMetadataRetiredRuleUids['NeoIPC HAP - set pathogen attribute variables'] = 'aWPufeaxUBf'
 
 # NON-CLOSURE types — first-class NeoIPC metadata the dependency closure cannot reach STRUCTURALLY, packaged
