@@ -16,6 +16,7 @@ cat(antibiotic_methods, "", sep = "\n")
 ```
 
 ```{r}
+#| output: asis
 #| label: tbl-antibiotic-utilization
 #| tbl-cap: !expr 'sR$`tbl-antibiotic-utilization`$`tbl-cap`'
 #| tbl-cap-location: top

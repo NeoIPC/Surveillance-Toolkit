@@ -1,1 +1,1 @@
-Surgical interventions in neonates carry inherent infection risks. The following subsection presents the share of patients operated on and the operations per patient operated on, by procedure group.
+Surgical interventions in neonates carry inherent infection risks. `r if (surgery_table_state$printed) sR[["tbl-surgical-procedure-rates"]]$section_announcement else ""`

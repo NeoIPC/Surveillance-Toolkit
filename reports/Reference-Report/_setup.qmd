@@ -295,6 +295,40 @@ agent_per_infection_engine <- ia_engine_table(
       "infectious_agent_detection_rate_per_agent_ontology_table",
     "infectious_agent_detection_rate_per_agent_table"))
 
+# Whether the surgery section prints its surgery table stands here, before
+# both the section's opening sentence and the table's chunk read it: the
+# opening names the table by a cross-reference and must name it only where the
+# table prints.
+# The table stands in a slot of its own of the calculated datasets, in the
+# two-measure shape of the shared engine; the report release that reads it
+# pins the neoipcr release that computes it. A dataset without the slot, or
+# holding the single-rate table an older engine stored under it, offers
+# nothing the table can read, and the table prints its no-data note then. The
+# slot is read directly: the engine's getter hands a stored reference dataset's
+# own table back unchanged, and the only shape this reading prints is the one
+# the slot itself holds.
+# NEOIPC-PERMANENT(dataset-format): never let this read fail on such a
+# dataset. A stored reference dataset outlives every release, and this report
+# renders one saved before the two-measure table existed no matter how far
+# compatibility moves on.
+# The check names every column whose absence would abort the table's reading —
+# the renames, the pulled department count, and the one drop the reading cannot
+# skip — so a slot holding any other shape, a two-measure table of the
+# department edition without the quartiles or one of an older engine release
+# without the sparse-data flags, prints the note instead of aborting.
+surgery_table_printed <- local({
+  sr_data <- reference_data$surgery_rate_table
+  !is.null(sr_data) && all(c(
+    "pro_cat", "n_patients_operated", "n_operations",
+    "pooled_share", "q1_share", "q2_share", "q3_share",
+    "q1_ci_lower_share", "q1_ci_upper_share",
+    "q2_ci_lower_share", "q2_ci_upper_share",
+    "q3_ci_lower_share", "q3_ci_upper_share",
+    "pooled_operations", "q1_operations", "q2_operations", "q3_operations",
+    "sparse_data_share", "sparse_data_operations",
+    "quartile_departments_share") %in% names(sr_data))
+})
+
 # The antibiotic utilization table's methods text states the use rate's scale, so
 # it follows the table's shape: the days-of-therapy shape counts days of therapy per
 # 1000 patient-days, a stored earlier dataset counts substance-days per 100. The

@@ -39,6 +39,9 @@ render_partner_case <- function(ci, table) {
   source(report_path("Partner-Report", "metric-states.R"), local = FALSE)
   assign("benchmark_data", list(surgery_rate_table = table),
          envir = globalenv())
+  # The chunk reads whether its table prints from `_setup.qmd`, as the
+  # section's introduction does; pull that same reading for the case.
+  setup_definition("Partner-Report", "surgery_table_state")
   tbl <- build_table_chunk("Partner-Report", "tbl-surgical-procedure-rates")
   list(
     tbl = tbl,
@@ -269,6 +272,7 @@ test_that("the Partner surgery table prints its no-data note for a stored
   })
   install_render_setup("Partner-Report", "all")
   assign("benchmark_data", list(), envir = globalenv())
+  setup_definition("Partner-Report", "surgery_table_state")
   tbl <- NULL
   printed <- capture.output(
     tbl <- build_table_chunk("Partner-Report", "tbl-surgical-procedure-rates"))
@@ -301,6 +305,7 @@ test_that("the Partner surgery table names the older release for a stored
   install_render_setup("Partner-Report", "all")
   assign("benchmark_data", list(surgery_rate_table = old_shape),
          envir = globalenv())
+  setup_definition("Partner-Report", "surgery_table_state")
   tbl <- NULL
   printed <- capture.output(
     tbl <- build_table_chunk("Partner-Report", "tbl-surgical-procedure-rates"))
@@ -331,6 +336,7 @@ test_that("the Partner surgery table names the older release for a stored
   install_render_setup("Partner-Report", "all")
   assign("benchmark_data", list(surgery_rate_table = released_shape),
          envir = globalenv())
+  setup_definition("Partner-Report", "surgery_table_state")
   tbl <- NULL
   printed <- capture.output(
     tbl <- build_table_chunk("Partner-Report", "tbl-surgical-procedure-rates"))
@@ -376,6 +382,7 @@ test_that("the Partner surgery table prints its no-data note for a dataset
   install_render_setup("Partner-Report", "all")
   assign("benchmark_data", list(surgery_rate_table = no_operations),
          envir = globalenv())
+  setup_definition("Partner-Report", "surgery_table_state")
   tbl <- NULL
   printed <- capture.output(
     tbl <- build_table_chunk("Partner-Report", "tbl-surgical-procedure-rates"))
@@ -413,6 +420,7 @@ test_that("the Partner surgery table names the older release for a stored
   source(report_path("Partner-Report", "metric-states.R"), local = FALSE)
   assign("benchmark_data", list(surgery_rate_table = no_flags),
          envir = globalenv())
+  setup_definition("Partner-Report", "surgery_table_state")
   tbl <- NULL
   printed <- capture.output(
     tbl <- build_table_chunk("Partner-Report", "tbl-surgical-procedure-rates"))
@@ -444,6 +452,7 @@ test_that("the Partner surgery table names the older release for a stored
   source(report_path("Partner-Report", "metric-states.R"), local = FALSE)
   assign("benchmark_data", list(surgery_rate_table = no_pooled_ops),
          envir = globalenv())
+  setup_definition("Partner-Report", "surgery_table_state")
   tbl <- NULL
   printed <- capture.output(
     tbl <- build_table_chunk("Partner-Report", "tbl-surgical-procedure-rates"))
@@ -476,6 +485,7 @@ test_that("the Partner surgery table names the older release for a stored
   source(report_path("Partner-Report", "metric-states.R"), local = FALSE)
   assign("benchmark_data", list(surgery_rate_table = operations_only),
          envir = globalenv())
+  setup_definition("Partner-Report", "surgery_table_state")
   tbl <- NULL
   printed <- capture.output(
     tbl <- build_table_chunk("Partner-Report", "tbl-surgical-procedure-rates"))

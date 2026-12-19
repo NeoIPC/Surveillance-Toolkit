@@ -52,3 +52,11 @@ tbl-antibiotic-utilization:
     {column}: The aggregated number of substance-days recorded in all infants.
 tbl-risk-density-rates:
   n_footnote: "{column}: The aggregated number of days the risk/protective factor was present in all infants."
+tbl-surgical-procedure-rates:
+  # Translators: the closing clause of the surgery section's opening
+  # sentence, printed only where the surgery table prints. "@tbl-surgical-
+  # procedure-rates" is a cross-reference anchor Quarto replaces with the
+  # table's number; keep it untranslated and whole. The leading space and
+  # the parentheses are yours to adapt to the language's punctuation, full-
+  # width parentheses included.
+  opening_cross_reference: " (@tbl-surgical-procedure-rates)"

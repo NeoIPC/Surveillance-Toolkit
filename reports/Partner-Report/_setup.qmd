@@ -1754,6 +1754,49 @@ agent_per_infection_engine <- ia_engine_table(
       "infectious_agent_detection_rate_per_agent_ontology_table",
     "infectious_agent_detection_rate_per_agent_table"))
 
+# The surgical section's introduction names the surgical procedure table by a
+# cross-reference the report prints only where that table prints, and the
+# table's chunk reads the stored slot for the same decision; one reading of
+# the slot answers both, so it stands here beside the shape checks the other
+# prose files follow, before any of them is included.
+# The benchmark join appends each dataset's name to every column, so the
+# joined surgery table carries the department's `..._own` figures beside the
+# reference's `..._ref` pooled and quartile figures, both measures suffixed
+# `_share` or `_operations`. NEOIPC-PERMANENT(dataset-format): never let this
+# read fail. A stored dataset outlives every release, and one stored before
+# the current shape of the two-measure table existed has its slot filled under
+# older names: the single-rate engine writes `n_own`, its one measure —
+# `pooled_own`, or `rate_own` in the last state before the two measures — and
+# the measure's interval and quartile columns, and neoipcr's join keeps a
+# side's share columns absent rather than filling them; a two-measure side
+# lacking the sparse-data flag columns is an older form too — this report
+# renders only the current shape, and the Reference Report's check rejects a
+# side without the flags for the same reason. This check likewise names every
+# own-side column the table path reads, so a side missing one prints the
+# sentence naming the older release instead of a print that aborts or silently
+# loses a measure's marks. The department's own columns therefore tell the
+# shapes apart: `printed` is true for the current shape with operations, which
+# renders the table; without operations the slot prints the no-data sentence,
+# and so does a slot the join hands over without any own-side surgery table;
+# `older_stored` is true for a slot filled under an older engine release's
+# names, which prints the sentence naming that release.
+surgery_table_state <- local({
+  surgery_data <- benchmark_data$surgery_rate_table
+  own_shape_columns <- c(
+    "pro_cat", "n_patients_operated_own", "n_operations_own",
+    "pooled_share_own", "ci_lower_share_own", "ci_upper_share_own",
+    "sparse_data_share_own", "pooled_operations_own",
+    "ci_lower_operations_own", "ci_upper_operations_own",
+    "sparse_data_operations_own")
+  own_shape_present <- all(own_shape_columns %in% names(surgery_data))
+  list(
+    printed = own_shape_present &&
+      sum(surgery_data$n_patients_operated_own, na.rm = TRUE) > 0,
+    older_stored = !own_shape_present &&
+      any(c("pooled_own", "rate_own", "pooled_share_own",
+            "pooled_operations_own") %in% names(surgery_data)))
+})
+
 # The contrast sentence of the infectious-agent resistance table's
 # introduction names the measures of both resistance tables, so it waits for
 # both checks above and takes the engine's wording only where both of them

@@ -188,6 +188,16 @@ render_case <- function(report, ci, data_name, data_value, label,
   # just above, and a Partner case is the one that carries it and has the block.
   if (exists("benchmark_data", envir = globalenv(), inherits = FALSE)) {
     setup_definition(report, "not_comparable_tables")
+    # The surgery chunk reads whether its table prints from `_setup.qmd`, as
+    # the section's introduction does; the harness pulls that same reading so
+    # a surgery case built through it sees the state the render would.
+    if (identical(report, "Partner-Report")) {
+      setup_definition(report, "surgery_table_state")
+    }
+  }
+  if (identical(report, "Reference-Report") &&
+      exists("reference_data", envir = globalenv(), inherits = FALSE)) {
+    setup_definition(report, "surgery_table_printed")
   }
   build_table_chunk(report, label, table = table, preceding = preceding)
 }

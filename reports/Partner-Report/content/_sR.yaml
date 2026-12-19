@@ -890,6 +890,23 @@ tbl-secondary-bsi-rates:
   rate_footnote: "{column}: The Secondary Bloodstream Infection Rate for your department (percentage of infections with secondary BSI)."
 
 tbl-surgical-procedure-rates:
+  # Translators: the sentence introducing the surgery table, printed only
+  # where the table prints; where it does not, the section's remaining
+  # introduction stands alone. "@tbl-surgical-procedure-rates" is a
+  # cross-reference anchor Quarto replaces with the table's number; keep it
+  # untranslated and exactly where its sentence places it, as moving or
+  # altering it breaks the reference.
+  intro: >-
+    @tbl-surgical-procedure-rates shows, for your department, the share of
+    patients operated on and the operations per patient operated on, per
+    procedure group.
+  # Translators: the sentence with which the section announces its two
+  # measures, printed only where the surgery table prints; where it does
+  # not, the section's general sentence stands alone. Keep the two measure
+  # names as in `intro` and the table's column spanners.
+  section_announcement: >-
+    The following subsection presents the share of patients operated on and
+    the operations per patient operated on, by procedure group.
   # The department's own figures for the two measures; the "No." counts use the
   # shared per-measure footnotes in `common.yaml`.
   share_rate_footnote: >-

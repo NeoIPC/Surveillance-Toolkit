@@ -35,43 +35,14 @@ include_localised("_methods-surgical-procedures.Rmd")
 #| label: tbl-surgical-procedure-rates
 #| tbl-cap: !expr 'sR$`tbl-surgical-procedure-rates`$`tbl-cap`'
 #| tbl-cap-location: top
-# The benchmark join appends each dataset's name to every column, so the joined
-# surgery table carries the department's `..._own` figures beside the reference's
-# `..._ref` pooled and quartile figures, both measures suffixed `_share` or
-# `_operations`. NEOIPC-PERMANENT(dataset-format): never let this read fail. A
-# stored dataset outlives every release, and one stored before the current
-# shape of the two-measure table existed has its slot filled under older
-# names: the single-rate engine writes `n_own`, its one measure — `pooled_own`,
-# or `rate_own` in the last state before the two measures — and the measure's
-# interval and quartile
-# columns, and neoipcr's join keeps a side's share columns absent rather
-# than filling them; a two-measure side lacking the sparse-data flag columns
-# is an older form too — this report renders only the current shape, and the
-# Reference Report's check rejects a side without the flags for the same
-# reason. This check likewise names every own-side column the table
-# path reads, so a side missing one prints the sentence naming the older
-# release instead of a print that aborts or silently loses a measure's marks.
-# The department's own columns therefore tell the shapes
-# apart — the current shape renders the table or, with no operations, prints
-# the no-data sentence; an older stored shape prints the sentence naming the
-# older release; a slot the join hands over without any own-side surgery table
-# prints the no-data sentence too.
+# Whether this table prints, and whether an older release's table stands in
+# the slot, is read once from the stored dataset in the report's `_setup.qmd`
+# (`surgery_table_state`), where the section's introduction reads it too: the
+# introduction names this table only where the table prints.
 surgery_data <- benchmark_data$surgery_rate_table
-own_shape_columns <- c(
-  "pro_cat", "n_patients_operated_own", "n_operations_own",
-  "pooled_share_own", "ci_lower_share_own", "ci_upper_share_own",
-  "sparse_data_share_own", "pooled_operations_own",
-  "ci_lower_operations_own", "ci_upper_operations_own",
-  "sparse_data_operations_own")
-own_shape_present <- all(own_shape_columns %in% names(surgery_data))
-has_data <- own_shape_present &&
-  sum(surgery_data$n_patients_operated_own, na.rm = TRUE) > 0
-older_stored <- !own_shape_present &&
-  any(c("pooled_own", "rate_own", "pooled_share_own",
-        "pooled_operations_own") %in% names(surgery_data))
 check_outlier_interpretation <- FALSE
 
-if (has_data) {
+if (surgery_table_state$printed) {
   has_reference <- "pooled_share_ref" %in% names(surgery_data) &&
     "q1_share_ref" %in% names(surgery_data)
   check_outlier_interpretation <- has_reference
@@ -482,7 +453,7 @@ if (has_data) {
           localize_procedure_groups(operations_below, sR), sR))))
 
   tbl
-} else if (older_stored) {
+} else if (surgery_table_state$older_stored) {
   surgery_outlier_texts <- character(0)
   no_data_table(sR$`tbl-surgical-procedure-rates`$older_release)
 } else {

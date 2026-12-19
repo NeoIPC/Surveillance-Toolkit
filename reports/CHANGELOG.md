@@ -114,6 +114,17 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The surgical sections name the surgical procedure rate table only where that
+  table prints. Where the stored dataset carries no surgical slot or a shape
+  the report cannot read, the reports print a short sentence in its place; the
+  Partner Report's introduction now opens directly on the case-mix prose and
+  the Reference Report's opening sentence closes without the reference, so no
+  page sends the reader to a table that was not printed.
+- The Reference Report prints the sentence that stands in a table it cannot
+  read as prose, not as markup: its surgical procedure and antibiotic
+  utilization chunks omitted the option that passes such a sentence through
+   as it is, and a rendered page showed the Pandoc div markers and a raw
+   LaTeX longtable where the reader should have found the sentence.
 - The report headers state the reporting period the build passed, its two
   dates joined by an en dash, beside the instant the import finished; a build
   that passed no period states none.
