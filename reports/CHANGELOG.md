@@ -114,6 +114,9 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The Patient Data Report's Surgical Procedures table names its group column
+  "Procedure group" and lists every ICHI code a procedure records, not only the
+  one that matched its body-site group.
 - The report headers state the reporting period the build passed, its two
   dates joined by an en dash, beside the instant the import finished; a build
   that passed no period states none.
@@ -168,8 +171,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   stores with the figures — in the dataset, or in the comparison join it builds over two
   datasets: the footnotes on rows flagged as resting on too few events now name the threshold
   those rows were tested against. Where the Partner Report calculates its department data
-  beside a reference, it calculates it at the reference's stored threshold, which is the one
-  the benchmark's merged figures are flagged against.
+   beside a reference, it calculates it at the reference's stored threshold, which is the one
+   the benchmark's merged figures are flagged against.
 - The surgery tables of both reports are rebuilt on neoipcr's two-measure
   surgery table: each procedure group's row, replacing the old categories,
   gives the share of patients with at least one surgical procedure of that
@@ -336,6 +339,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Fixed
 
+- The Patient Data Report renders again for a patient with a surgical procedure
+  or an infection. Its surgical and infection sections called getters neoipcr no
+  longer exports, so the render stopped at either; they now take the body-site
+  group a procedure joins from all three of its ICHI codes and name each
+  infectious agent by its concept name.
 - The Validation Report leaves the Solutions section out when nothing stands under it:
   some problem details cite no solution, and a report raised on nothing but those ended
   with the Solutions heading and its lead-in over an empty section.

@@ -110,17 +110,15 @@ if (nrow(enrollment) > 0) {
 
 cat("\n\n## ", sR$section$infections, "\n\n")
 
-pathogen_taxonomy <- neoipcr::get_pathogen_taxonomy()
+infectious_agents <- neoipcr::get_infectious_agents() |>
+  dplyr::mutate(.keep = "none", pathogen_key = as.character(id), name = concept_name)
 
-format_pathogens <- function(agent_findings, taxonomy) {
+format_pathogens <- function(agent_findings, agents) {
   if (is.null(agent_findings) || nrow(agent_findings) == 0) return(NULL)
 
   result <- agent_findings |>
-    dplyr::left_join(
-      taxonomy |>
-        dplyr::distinct(input_id, .keep_all = TRUE) |>
-        dplyr::select(pathogen_key = input_id, name = output_name),
-      by = "pathogen_key") |>
+    dplyr::mutate(pathogen_key = as.character(pathogen_key)) |>
+    dplyr::left_join(agents, by = "pathogen_key") |>
     dplyr::mutate(
       resistance_flags = purrr::pmap_chr(
         list(
@@ -187,7 +185,7 @@ for (i in seq_len(nrow(bsi))) {
   bsi_pathogens <- pathogens |>
     dplyr::filter(event_key == bsi$event_key[i], !secondary_bsi)
   if (nrow(bsi_pathogens) > 0) {
-    ptbl <- format_pathogens(bsi_pathogens, pathogen_taxonomy)
+    ptbl <- format_pathogens(bsi_pathogens, infectious_agents)
     if (!is.null(ptbl)) print(knitr::kable(ptbl))
     cat("\n\n")
   }
@@ -196,7 +194,7 @@ for (i in seq_len(nrow(bsi))) {
     dplyr::filter(event_key == bsi$event_key[i], secondary_bsi)
   if (nrow(bsi_sec) > 0) {
     cat("#### ", sR$section$secondary_bsi, "\n\n")
-    ptbl <- format_pathogens(bsi_sec, pathogen_taxonomy)
+    ptbl <- format_pathogens(bsi_sec, infectious_agents)
     if (!is.null(ptbl)) print(knitr::kable(ptbl))
     cat("\n\n")
   }
@@ -218,7 +216,7 @@ for (i in seq_len(nrow(nec))) {
     dplyr::filter(event_key == nec$event_key[i], secondary_bsi)
   if (nrow(nec_sec) > 0) {
     cat("#### ", sR$section$secondary_bsi, "\n\n")
-    ptbl <- format_pathogens(nec_sec, pathogen_taxonomy)
+    ptbl <- format_pathogens(nec_sec, infectious_agents)
     if (!is.null(ptbl)) print(knitr::kable(ptbl))
     cat("\n\n")
   }
@@ -239,7 +237,7 @@ for (i in seq_len(nrow(hap))) {
   hap_pathogens <- pathogens |>
     dplyr::filter(event_key == hap$event_key[i], !secondary_bsi)
   if (nrow(hap_pathogens) > 0) {
-    ptbl <- format_pathogens(hap_pathogens, pathogen_taxonomy)
+    ptbl <- format_pathogens(hap_pathogens, infectious_agents)
     if (!is.null(ptbl)) print(knitr::kable(ptbl))
     cat("\n\n")
   }
@@ -248,7 +246,7 @@ for (i in seq_len(nrow(hap))) {
     dplyr::filter(event_key == hap$event_key[i], secondary_bsi)
   if (nrow(hap_sec) > 0) {
     cat("#### ", sR$section$secondary_bsi, "\n\n")
-    ptbl <- format_pathogens(hap_sec, pathogen_taxonomy)
+    ptbl <- format_pathogens(hap_sec, infectious_agents)
     if (!is.null(ptbl)) print(knitr::kable(ptbl))
     cat("\n\n")
   }
@@ -269,7 +267,7 @@ for (i in seq_len(nrow(ssi))) {
   ssi_pathogens <- pathogens |>
     dplyr::filter(event_key == ssi$event_key[i], !secondary_bsi)
   if (nrow(ssi_pathogens) > 0) {
-    ptbl <- format_pathogens(ssi_pathogens, pathogen_taxonomy)
+    ptbl <- format_pathogens(ssi_pathogens, infectious_agents)
     if (!is.null(ptbl)) print(knitr::kable(ptbl))
     cat("\n\n")
   }
@@ -278,7 +276,7 @@ for (i in seq_len(nrow(ssi))) {
     dplyr::filter(event_key == ssi$event_key[i], secondary_bsi)
   if (nrow(ssi_sec) > 0) {
     cat("#### ", sR$section$secondary_bsi, "\n\n")
-    ptbl <- format_pathogens(ssi_sec, pathogen_taxonomy)
+    ptbl <- format_pathogens(ssi_sec, infectious_agents)
     if (!is.null(ptbl)) print(knitr::kable(ptbl))
     cat("\n\n")
   }
@@ -295,14 +293,40 @@ cat("\n\n## ", sR$surgical_procedures, "\n\n")
 if (nrow(surgery) == 0) {
   cat(sR$no_procedures, "\n")
 } else {
+  # The procedure's body-site group in this report's own words, one value for
+  # the whole procedure. get_procedure_group places it into the first group any
+  # of its three ICHI codes matches, so all three are offered; a procedure whose
+  # codes record no surgical procedure, match no group, or record no code shows
+  # a plain-language notice in its group column instead. The Code column lists
+  # every ICHI code the procedure records, so all its codes show, not only the
+  # one that matched the group.
+  procedure_group_label <- function(main, side1, side2) {
+    placed <- as.character(neoipcr::get_procedure_group(main, side1, side2))
+    vapply(placed, function(group) {
+      if (is.na(group)) sR$procedure_group$no_code
+      else if (group == "not_surgery") sR$procedure_group$not_surgery
+      else if (group == "no_group") sR$procedure_group$no_group
+      else sR$procedure_groups[[group]]
+    }, character(1), USE.NAMES = FALSE)
+  }
+
+  procedure_codes <- function(main, side1, side2) {
+    vapply(seq_along(main), function(i) {
+      codes <- c(main[i], side1[i], side2[i])
+      paste(codes[!is.na(codes) & nzchar(codes)], collapse = ", ")
+    }, character(1), USE.NAMES = FALSE)
+  }
+
   surgery_display <- surgery |>
     dplyr::left_join(events |> dplyr::select(event_key, occurredAt),
       by = "event_key") |>
-    dplyr::transmute(
+    dplyr::mutate(
+      .keep = "none",
       !!sR$field$procedure_date := format_date_named(occurredAt, sR),
-      !!sR$field$procedure_code := main_procedure_code,
-      !!sR$field$procedure_category :=
-        neoipcr::get_procedure_category(main_procedure_code)
+      !!sR$field$procedure_code := procedure_codes(
+        main_procedure_code, side_procedure_code_1, side_procedure_code_2),
+      !!sR$field$procedure_group := procedure_group_label(
+        main_procedure_code, side_procedure_code_1, side_procedure_code_2)
     )
   knitr::kable(surgery_display)
 }
