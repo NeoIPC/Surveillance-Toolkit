@@ -1379,7 +1379,8 @@ abr_table_note <- table_note(
 # ── Section visibility flags ─────────────────────────────────────
 # A section heading is shown iff at least one table in that section
 # (or a child section) will be rendered. Computed bottom-up.
-show_section_surgical    <- params$includeSurgicalProcedureRateTable
+show_section_surgical    <- params$includeSurgicalProcedureRateTable ||
+  params$includeSsiRateTable
 show_section_infectious  <- params$includeAgentPerInfectionRateTable ||
   params$includeResistantPathogenInfectionRateTable ||
   params$includeOrganismResistanceRateTable

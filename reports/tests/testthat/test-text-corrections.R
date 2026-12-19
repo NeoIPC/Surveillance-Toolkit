@@ -104,7 +104,8 @@ test_that("every table caption is a title, in title case and without a period", 
     "Microbiological Testing of Nosocomial Infections and Its Yield by Infection Type",
     "Resistance Rates by Infectious Agent",
     "Secondary Bloodstream Infections",
-    "Surgical Procedures by Procedure Group")))
+    "Surgical Procedures by Procedure Group",
+    "Surgical Site Infections per 100 Surgical Procedures")))
 })
 
 test_that("the header labels hyphenate the unit and name the agents", {

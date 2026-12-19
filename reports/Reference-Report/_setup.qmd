@@ -490,7 +490,8 @@ opening_flags_records <- validation_summary_has_findings(
   reference_data$validationSummary)
 
 # ── Section visibility flags ─────────────────────────────────────
-show_section_surgical    <- params$includeSurgicalProcedureRateTable
+show_section_surgical    <- params$includeSurgicalProcedureRateTable ||
+  params$includeSsiRateTable
 show_section_infectious  <- params$includeAgentPerInfectionRateTable ||
   params$includeResistantPathogenInfectionRateTable ||
   params$includeOrganismResistanceRateTable

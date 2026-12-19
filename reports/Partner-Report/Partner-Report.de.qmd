@@ -31,6 +31,8 @@ params:
   includeRiskDensityRateTable: true
   includeAntibioticUtilisationTable: true
   includeSurgicalProcedureRateTable: true
+  includeSsiRateTable: true
+  includeSsiRateGroupsAndStrata: false
   includeResistantPathogenInfectionRateTable: false
   includeOrganismResistanceRateTable: false
   includeAntibioticResistanceTestRateTable: false

@@ -125,7 +125,7 @@ headings:
   secondary_bsi: Secondary Bloodstream Infections
   severe_infections_and_nec: >
     Severe Neonatal Infections and Necrotizing Enterocolitis
-
+  ssi_rate: Surgical Site Infections
 headerList:
   allBirthweights: "All eligible birth weights"
   allGestationalAges: "All eligible gestational ages"
@@ -634,6 +634,7 @@ surgical_procedures: "Surgical Procedures"
 # The eight procedure groups the surgical-procedure tables list, keyed by the group code
 # `get_procedure_group()` returns. §13.9.2 defines the groups by body site in a fixed order; the tables
 # list the rows in that order and read each row's label from the matching key here.
+# The SSI rate tables look their group-row labels up by these keys as well.
 # Translators:
 # The row labels of the eight surgical-procedure groups, in the surgical-procedure tables of the Partner
 # and Reference Reports. Each names one group of procedures by body site; the parentheticals and "and"
@@ -1276,6 +1277,47 @@ tbl-secondary-bsi-rates:
   followup_share_units: "infections of this type"
   rate_name: "Secondary BSI rate"
   rate_numerator: "Number of infections with secondary BSI"
+tbl-ssi-rate-per-100-procedures:
+  # The overall row's label. The surgical-procedure table's own "Overall"
+  # is a same-value duplicate on the allowlist: the two tables' rows can
+  # change their wording apart.
+  overall: "Overall"
+  # The row labels of the three infection-type depths of the overall row.
+  depths:
+    superficial_incisional: "Superficial incisional"
+    deep_incisional: "Deep incisional"
+    organ_space: "Organ/space"
+  # The row labels of the four infection-risk strata of a procedure group,
+  # by the surgery form's wound class, primary closure, and implant.
+  strata:
+    clean: "Clean"
+    clean_with_implant: "Clean with an implant"
+    clean_contaminated: "Clean-contaminated"
+    contaminated_dirty: "Contaminated or dirty"
+  # The row label of a group's procedures that stand in none of its strata,
+  # a class I procedure not closed primarily and without a code of the group
+  # opening a tract among them.
+  remainder: "Remaining procedures"
+  remainder_note: "Procedures in its group that stand in none of its strata."
+  ssis: "SSIs"
+  procedures: "Procedures"
+  present: "SSIs present at surgery"
+  # Translators: the placeholder {column} in these footnotes is replaced by
+  # the column's own heading from this table, already translated; keep it as
+  # written.
+  n_footnote: "{column}: The surgical site infections attributed to the procedures of this row."
+  procedures_footnote: "{column}: The surgical procedures of this row; the rate stands per 100 of them."
+  present_footnote: "{column}: The SSIs already present at the surgery they were attributed to, which leave the rate with their procedures."
+  # The reference's rate, pooled across departments — in the Reference
+  # Report's own table and in the Partner Report's reference column; the
+  # Partner layer adds a `rate_footnote` for the department's own column.
+  pooled_footnote: "{column}: The Surgical Site Infection Rate calculated across all infants from all departments."
+  # The rate's own name for the formula footnote; the formula's numerator is
+  # `ssis` and its denominator the section heading `surgical_procedures`,
+  # each shared as the string layer requires.
+  rate_name: "Surgical Site Infection Rate"
+  no_data: "No surgical site infection data available for these report settings."
+  tbl-cap: "Surgical Site Infections per 100 Surgical Procedures"
 tbl-surgical-procedure-rates:
   # The two measures, each a spanner over its own columns; §13.9.1 defines them.
   # Translators: the first is a percentage of patients, the second a count of

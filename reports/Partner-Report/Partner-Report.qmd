@@ -140,6 +140,16 @@ params:
   # @type logical
   includeSurgicalProcedureRateTable: true
 
+  # Include the surgical-site-infection rate table.
+  # @type logical
+  includeSsiRateTable: true
+
+  # Add the procedure groups, their infection-risk strata, and their
+  # remainders to the surgical-site-infection rate table, which otherwise
+  # shows the overall row and its three infection-type depths.
+  # @type logical
+  includeSsiRateGroupsAndStrata: false
+
   # Include the resistant-pathogen-infection rate table.
   # @type logical
   includeResistantPathogenInfectionRateTable: false

@@ -34,6 +34,8 @@ params:
   includeRiskDensityRateTable: true
   includeAntibioticUtilisationTable: false
   includeSurgicalProcedureRateTable: true
+  includeSsiRateTable: true
+  includeSsiRateGroupsAndStrata: false
   includeSecondaryBsiRateTable: false
 ---
 
