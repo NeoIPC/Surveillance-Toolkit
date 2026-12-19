@@ -655,8 +655,8 @@ if (inherits(x, 'neoipcr_bnch_ds')) {
                     if ($BirthWeightTo -ne $null) { $qmdParams['birthWeightTo'] = $BirthWeightTo }
                     if ($GestationWeeksFrom -ne $null) { $qmdParams['gestationWeeksFrom'] = $GestationWeeksFrom }
                     if ($GestationWeeksTo -ne $null) { $qmdParams['gestationWeeksTo'] = $GestationWeeksTo }
-                    if ($IncludeNonCorePatients.IsPresent) { $qmdParams['includeNonCorePatients'] = 'true' }
-                    if ($IncludeTestData.IsPresent) { $qmdParams['includeTestData'] = 'true' }
+                    if ($IncludeNonCorePatients.IsPresent) { $qmdParams['includeNonCorePatients'] = $true }
+                    if ($IncludeTestData.IsPresent) { $qmdParams['includeTestData'] = $true }
                     if ($resolvedValidationExceptionFilePath) { $qmdParams['validationExceptionFile'] = $resolvedValidationExceptionFilePath }
                     if ($Dhis2Scheme) { $qmdParams['dhis2Scheme'] = $Dhis2Scheme }
                     if ($Dhis2Hostname) { $qmdParams['dhis2Hostname'] = $Dhis2Hostname }
@@ -665,25 +665,25 @@ if (inherits(x, 'neoipcr_bnch_ds')) {
                 }
 
                 if ($resolvedReferenceDataFilePath) { $qmdParams['referenceDataFile'] = $resolvedReferenceDataFilePath }
-                if ($HideIntroductionTexts.IsPresent) { $qmdParams['includeIntroductionTexts'] = 'false' }
+                if ($HideIntroductionTexts.IsPresent) { $qmdParams['includeIntroductionTexts'] = $false }
                 # Parameter binding is not case-sensitive, the report setup's
                 # comparison is: forward the lower-cased values it takes.
                 if ($ConfidenceIntervals) { $qmdParams['includeConfidenceIntervals'] = ($ConfidenceIntervals | ForEach-Object { $_.ToLowerInvariant() }) -join ',' }
-                if ($HideMethodsTexts.IsPresent) { $qmdParams['includeMethodsTexts'] = 'false' }
+                if ($HideMethodsTexts.IsPresent) { $qmdParams['includeMethodsTexts'] = $false }
                 # Parameter binding is not case-sensitive, the report setup's
                 # comparison is: forward the lower-cased value it takes.
                 if ($InfectiousAgentRows) { $qmdParams['infectiousAgentRows'] = $InfectiousAgentRows.ToLowerInvariant() }
-                if ($HideOutlierInterpretation.IsPresent) { $qmdParams['includeOutlierInterpretation'] = 'false' }
+                if ($HideOutlierInterpretation.IsPresent) { $qmdParams['includeOutlierInterpretation'] = $false }
 
                 # Apply per-element overrides on top of QMD defaults.
                 # -EnableElements forces listed elements ON; -DisableElements forces them OFF.
                 # Elements in neither list keep their QMD defaults (no -P flag emitted).
                 # If an element appears in both lists, -DisableElements wins (disables run second).
                 foreach ($element in $EnableElements) {
-                    $qmdParams[$elementMapping[$element]] = 'true'
+                    $qmdParams[$elementMapping[$element]] = $true
                 }
                 foreach ($element in $DisableElements) {
-                    $qmdParams[$elementMapping[$element]] = 'false'
+                    $qmdParams[$elementMapping[$element]] = $false
                 }
 
                 $paramPairs = Build-QmdParamPairs -Values $qmdParams

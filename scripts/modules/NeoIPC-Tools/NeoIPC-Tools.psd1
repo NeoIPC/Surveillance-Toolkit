@@ -53,6 +53,7 @@
         'Invoke-QuartoRender'
         'Invoke-Rscript'
         'Build-QmdParamPairs'
+        'Format-QmdParamValue'
         'Write-NeoIPCBuildReport'
         'New-NeoIPCBuildStep'
         'Complete-NeoIPCBuildStep'

@@ -587,7 +587,52 @@ function Test-QuartoInstallation {
 
 <#
 .SYNOPSIS
+Format a value for a Quarto -P parameter as a single-quoted YAML scalar.
+
+.DESCRIPTION
+Quarto reads each -P value as YAML, and a value that stands there plain can arrive as something other than the text given: everything after a space and a hash sign falls away, a colon and a space turn the value into a mapping, leading and repeated spaces are lost, and the words null, true and false or a number-like word arrive as no value, a boolean, or a number. Within a single-quoted scalar every character reaches the render as given, and only the quote itself is written doubled inside.
+
+A value holding a line feed, a carriage return, or the separators U+2028 and U+2029 is refused, with no quoting as alternative: Quarto matches the whole key and value pair against a pattern whose dot excludes exactly those four, and a pair it does not match it drops without a word, so the value would be gone from the render in silence.
+
+.PARAMETER Value
+The string to format. The empty string formats to a pair of quotes; whether an empty value is passed to the render is the caller's decision, not this function's.
+
+.PARAMETER Name
+The parameter the value belongs to, which a refused value is named by in the error message. The message names no value, since parameter values can carry patient data.
+
+.OUTPUTS
+The value as a single-quoted YAML scalar.
+#>
+function Format-QmdParamValue {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Value,
+
+        [Parameter()]
+        [string]$Name
+    )
+
+    # parseMetadataFlagValue (quarto-cli) pairs each -P argument with
+    # /^([^=:]+)[=:](.*)$/ and drops one that does not match; the dot excludes
+    # line feed, carriage return, U+2028, and U+2029.
+    if ($Value -match '[\n\r\u2028\u2029]') {
+        $located = if ($Name) { "The value of the $Name parameter" } else { 'A parameter value' }
+        throw "$located contains a line break, which Quarto drops together with the whole parameter, without a warning."
+    }
+
+    # YAML 1.2, section 6.9: the single quote is the only character that needs
+    # doubling inside a single-quoted scalar.
+    "'" + $Value.Replace("'", "''") + "'"
+}
+
+<#
+.SYNOPSIS
 Convert a hashtable of parameter values into Quarto -P key:value argument pairs.
+
+.DESCRIPTION
+String values go through Format-QmdParamValue, so each reaches the render as the text given. Values of every other type go plain: the reports read their switches with isTRUE() and keep their numeric parameters as numbers, and a quoted value arrives as text whatever it looked like — isTRUE() of text is false, and a number arrives as a string rather than a number.
 
 .PARAMETER Values
 Hashtable of parameter names and values.
@@ -607,7 +652,7 @@ function Build-QmdParamPairs {
         $v = $Values[$k]
         if ($null -ne $v -and -not ([string]::IsNullOrWhiteSpace([string]$v))) {
             $pairs += '-P'
-            $pairs += "${k}:$v"
+            $pairs += if ($v -is [string]) { "${k}:$(Format-QmdParamValue -Name $k -Value $v)" } else { "${k}:$v" }
         }
     }
     return $pairs

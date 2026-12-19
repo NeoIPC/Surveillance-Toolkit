@@ -786,12 +786,19 @@ $step = $step | Complete-NeoIPCBuildStep -Result $renderResult
 ### Quarto Parameter Pairs
 
 ```powershell
-# Convert a hashtable to -P key:value pairs for quarto render
+# Convert a hashtable to -P key:value pairs for quarto render. Strings are
+# quoted as single-quoted YAML scalars, so a value with a colon, a hash sign or
+# a leading space reaches the render as the text given; booleans and numbers go
+# plain, so they arrive as a boolean and a number rather than as text.
 $pairs = Build-QmdParamPairs -Values @{
     unitCodes = 'NEO_DE_01'
     reportingPeriodFrom = '2025-01-01'
 }
-# @('-P', 'unitCodes:NEO_DE_01', '-P', 'reportingPeriodFrom:2025-01-01')
+# @('-P', "unitCodes:'NEO_DE_01'", '-P', "reportingPeriodFrom:'2025-01-01'")
+
+# The quoting Build-QmdParamPairs applies to every string value, on its own for
+# a pair a wrapper builds by hand
+Format-QmdParamValue -Name hospitalName -Value 'St Mary: NICU'   # 'St Mary: NICU'
 ```
 
 ### Report Editions and the Department Floor
@@ -921,7 +928,7 @@ runs `msgfmt -c` (via WSL on Windows) when gettext is available.
 | DataElements | `Get-NeoIPCDataElementCodes` |
 | PAT | `Read-DHIS2PersonalAccessToken`, `Remove-DHIS2PersonalAccessToken`, `Clear-DHIS2PersonalAccessTokens` |
 | User | `Read-UserInfo` |
-| Quarto | `Resolve-NeoIPCReportHostname`, `Invoke-WithNeoIPCAuth`, `Invoke-QuartoRender`, `Invoke-Rscript`, `Build-QmdParamPairs`, `Write-NeoIPCBuildReport`, `New-NeoIPCBuildStep`, `Complete-NeoIPCBuildStep`, `Get-NeoIPCParameterSnapshot`, `Get-NeoIPCRenderLogLevel`, `Test-NeoIPCRenderWarningHead`, `Test-QuartoInstallation`, `Split-NeoIPCLocale`, `Resolve-NeoIPCLocaleQmd` |
+| Quarto | `Resolve-NeoIPCReportHostname`, `Invoke-WithNeoIPCAuth`, `Invoke-QuartoRender`, `Invoke-Rscript`, `Build-QmdParamPairs`, `Format-QmdParamValue`, `Write-NeoIPCBuildReport`, `New-NeoIPCBuildStep`, `Complete-NeoIPCBuildStep`, `Get-NeoIPCParameterSnapshot`, `Get-NeoIPCRenderLogLevel`, `Test-NeoIPCRenderWarningHead`, `Test-QuartoInstallation`, `Split-NeoIPCLocale`, `Resolve-NeoIPCLocaleQmd` |
 | InfectiousAgents | `Find-NextFreeInfectiousAgentId`, `Add-NeoIPCInfectiousAgentUid`, `Get-NeoIPCInfectiousAgentCodeSet`, `Export-NeoIPCInfectiousAgentCodeSet` |
 | Metadata pipeline | `ConvertFrom-NeoIPCMetadataJson`, `ConvertTo-NeoIPCMetadataJson`, `Compare-NeoIPCMetadata`, `Test-NeoIPCMetadataRoundTrip`, `Merge-NeoIPCMetadataJson`, `Select-NeoIPCMetadataClosure`, `Test-NeoIPCMetadataExpression`, `Update-NeoIPCMetadata`, `New-NeoIPCMetadataPackage`, `Export-NeoIPCMetadataTranslation`, `Import-NeoIPCMetadataTranslation`, `Update-NeoIPCMetadataDirectory` |
 | Metadata deployment | `Deploy-NeoIPCMetadata`, `Import-NeoIPCMetadata`, `Test-NeoIPCMetadataImport`, `Test-NeoIPCProgramRuleActionServed` |

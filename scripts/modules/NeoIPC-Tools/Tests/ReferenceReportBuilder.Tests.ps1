@@ -161,7 +161,7 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
         It 'hands the preset parameters to the render' {
             $params = & $QuartoParams $QuartoLog
             $params | Should -Contain 'includeMethodsTexts:False'
-            $params | Should -Contain 'includeConfidenceIntervals:none'
+            $params | Should -Contain 'includeConfidenceIntervals:''none'''
         }
 
         It 'still renders' {
@@ -180,7 +180,7 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
 
         It 'lets the command line win and does not pass the preset value as well' {
             $params = & $QuartoParams $QuartoLog
-            @($params | Where-Object { $_ -like 'includeConfidenceIntervals:*' }) | Should -BeExactly 'includeConfidenceIntervals:pooled'
+            @($params | Where-Object { $_ -like 'includeConfidenceIntervals:*' }) | Should -BeExactly 'includeConfidenceIntervals:''pooled'''
         }
 
         It 'still applies the preset parameters nobody overrode' {
@@ -201,7 +201,7 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
         It 'renders the introduction texts the preset turned off' {
             $Result.Exit | Should -Be 0
             $params = & $QuartoParams $QuartoLog
-            @($params | Where-Object { $_ -like 'includeIntroductionTexts:*' }) | Should -BeExactly 'includeIntroductionTexts:true'
+            @($params | Where-Object { $_ -like 'includeIntroductionTexts:*' }) | Should -BeExactly 'includeIntroductionTexts:True'
         }
     }
 
@@ -219,7 +219,7 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
             # comparison does not: what reaches the render must be lower case.
             $params = & $QuartoParams $QuartoLog
             @($params | Where-Object { $_ -like 'infectiousAgentRows:*' }) |
-                Should -BeExactly 'infectiousAgentRows:ontology'
+                Should -BeExactly 'infectiousAgentRows:''ontology'''
         }
     }
 
@@ -238,7 +238,7 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
             # silently renders no interval.
             $params = & $QuartoParams $QuartoLog
             @($params | Where-Object { $_ -like 'includeConfidenceIntervals:*' }) |
-                Should -BeExactly 'includeConfidenceIntervals:all'
+                Should -BeExactly 'includeConfidenceIntervals:''all'''
         }
     }
 

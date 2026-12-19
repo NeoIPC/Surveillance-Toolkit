@@ -499,7 +499,7 @@ InModuleScope 'NeoIPC-Tools' {
                     $null = & $script:Certificate 'A. Signatory' $script:Signature -DepartmentCode '^DEPT_A1$' -Dhis2Hostname $script:Host1 `
                         -Dhis2Path '/dhis/api' -OutputDir (Join-Path $TestDrive 'out') -WarningAction SilentlyContinue 6>$null
                     Should -Invoke Get-NeoIPCDepartments -Times 1 -Exactly
-                    Should -Invoke Invoke-QuartoRender -Times 1 -Exactly -ParameterFilter { $Arguments -ccontains 'departmentCode:DEPT_A1' -and $Arguments -ccontains 'dhis2Path:/dhis/api' }
+                    Should -Invoke Invoke-QuartoRender -Times 1 -Exactly -ParameterFilter { $Arguments -ccontains "departmentCode:'DEPT_A1'" -and $Arguments -ccontains "dhis2Path:'/dhis/api'" }
                 }
 
                 It 'warns, renders nothing, and reports the build as cancelled when no department matches' {

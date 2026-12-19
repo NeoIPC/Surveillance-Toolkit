@@ -267,15 +267,12 @@ if ($ValidationExceptionFile) {
     $validationExceptionPath = $resolvedPath.Path
 }
 
-# Quarto reads each -P value as YAML, where a plain scalar can arrive as
-# something other than the text given: `~` or `null` as no value, which would
-# let the links fall back to the address the data is read from, and a quoted
-# or bracketed value as its content or as a sequence. As a single-quoted
-# scalar, its quotes doubled, a value that has passed the checks at the top of
-# this script reaches the report as the text given, and the report's own check
-# decides.
+# Quoted through Format-QmdParamValue because a plain value here could arrive as
+# something other than the address: a fallback would then send the report's links
+# to the address the data is read from instead of the instance the caller named,
+# and the report's own check decides what the text it gets accepts.
 $publicBaseUrlParam = if ($Dhis2PublicBaseUrl) {
-    "dhis2PublicBaseUrl:'$($Dhis2PublicBaseUrl.Replace("'", "''"))'"
+    "dhis2PublicBaseUrl:$(Format-QmdParamValue -Name dhis2PublicBaseUrl -Value $Dhis2PublicBaseUrl)"
 }
 
 $wd = Get-Location
@@ -384,7 +381,7 @@ try {
             $quartoArgs += @('-P', 'includeTestData:true')
         }
         if ($validationExceptionPath) {
-            $quartoArgs += @('-P', "validationExceptionFile:$validationExceptionPath")
+            $quartoArgs += @('-P', "validationExceptionFile:$(Format-QmdParamValue -Name validationExceptionFile -Value $validationExceptionPath)")
         }
         if ($IncludeUnusedValidationExceptions) {
             $quartoArgs += @('-P', 'includeUnusedValidationExceptions:true')
@@ -392,10 +389,10 @@ try {
         if ($rulesSpecified) {
             $quartoArgs += @('-P', "rules:[$($Rules -join ',')]")
         }
-        if ($Dhis2Scheme) { $quartoArgs += @('-P', "dhis2Scheme:$Dhis2Scheme") }
-        if ($Dhis2Hostname) { $quartoArgs += @('-P', "dhis2Hostname:$Dhis2Hostname") }
+        if ($Dhis2Scheme) { $quartoArgs += @('-P', "dhis2Scheme:$(Format-QmdParamValue -Name dhis2Scheme -Value $Dhis2Scheme)") }
+        if ($Dhis2Hostname) { $quartoArgs += @('-P', "dhis2Hostname:$(Format-QmdParamValue -Name dhis2Hostname -Value $Dhis2Hostname)") }
         if ($Dhis2Port) { $quartoArgs += @('-P', "dhis2Port:$Dhis2Port") }
-        if ($Dhis2Path) { $quartoArgs += @('-P', "dhis2Path:$Dhis2Path") }
+        if ($Dhis2Path) { $quartoArgs += @('-P', "dhis2Path:$(Format-QmdParamValue -Name dhis2Path -Value $Dhis2Path)") }
         if ($publicBaseUrlParam) { $quartoArgs += @('-P', $publicBaseUrlParam) }
         $quartoArgs += $quartoVerbosityArgs
 
@@ -423,13 +420,13 @@ try {
 
             $outFileName = "$([datetime]::Now.ToString('yyyy-MM-dd_HHmmss'))_NeoIPC-Surveillance-Validation-Report_${siteCode}.${OutputLocale}.pdf"
             $currentEntry = New-NeoIPCBuildStep -SiteCode $siteCode -OutputLocale $OutputLocale -OutputFormat 'pdf' -OutputFileName $outFileName -QmdFilePath $qmdFileName
-            $quartoArgs = @('render', $qmdFileName, '--profile', $language, '--to', 'pdf', '-P', "departmentFilter:$($siteCode)", '-o', $outFileName)
+            $quartoArgs = @('render', $qmdFileName, '--profile', $language, '--to', 'pdf', '-P', "departmentFilter:$(Format-QmdParamValue -Name departmentFilter -Value $siteCode)", '-o', $outFileName)
             if ($outputDirExplicit) { $quartoArgs += @('--output-dir', $outputDirPath) }
             if ($IncludeTestData) {
                 $quartoArgs += @('-P', 'includeTestData:true')
             }
             if ($validationExceptionPath) {
-                $quartoArgs += @('-P', "validationExceptionFile:$validationExceptionPath")
+                $quartoArgs += @('-P', "validationExceptionFile:$(Format-QmdParamValue -Name validationExceptionFile -Value $validationExceptionPath)")
             }
             if ($IncludeUnusedValidationExceptions) {
                 $quartoArgs += @('-P', 'includeUnusedValidationExceptions:true')
@@ -437,10 +434,10 @@ try {
             if ($rulesSpecified) {
                 $quartoArgs += @('-P', "rules:[$($Rules -join ',')]")
             }
-            if ($Dhis2Scheme) { $quartoArgs += @('-P', "dhis2Scheme:$Dhis2Scheme") }
-            if ($Dhis2Hostname) { $quartoArgs += @('-P', "dhis2Hostname:$Dhis2Hostname") }
+            if ($Dhis2Scheme) { $quartoArgs += @('-P', "dhis2Scheme:$(Format-QmdParamValue -Name dhis2Scheme -Value $Dhis2Scheme)") }
+            if ($Dhis2Hostname) { $quartoArgs += @('-P', "dhis2Hostname:$(Format-QmdParamValue -Name dhis2Hostname -Value $Dhis2Hostname)") }
             if ($Dhis2Port) { $quartoArgs += @('-P', "dhis2Port:$Dhis2Port") }
-            if ($Dhis2Path) { $quartoArgs += @('-P', "dhis2Path:$Dhis2Path") }
+            if ($Dhis2Path) { $quartoArgs += @('-P', "dhis2Path:$(Format-QmdParamValue -Name dhis2Path -Value $Dhis2Path)") }
             if ($publicBaseUrlParam) { $quartoArgs += @('-P', $publicBaseUrlParam) }
             $quartoArgs += $quartoVerbosityArgs
 
