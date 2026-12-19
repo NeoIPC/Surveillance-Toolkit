@@ -17,21 +17,25 @@ include_localised("_fig-intro-birth-weight.Rmd")
 
 ```{r}
 #| label: fig-bw
-#| fig-alt: !expr 'if("ref" %in% benchmark_data$dataset_names) sR$`fig-alt`$`fig-bw`$bnch else sR$`fig-alt`$`fig-bw`$`no-bnch`'
+#| fig-alt: !expr 'sR$`fig-alt`$`fig-bw`[[case_mix_figure_panels(benchmark_data$birth_weight_figure, benchmark_data$dataset_names)$panel]]'
 #| results: asis
-#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-bw`, interpolate_translation(sR$fig_sample_size, count = format_integer(if (is.null(benchmark_data$birth_weight_figure)) 0L else sum(dplyr::filter(benchmark_data$birth_weight_figure$frequency, dataset == "own")$n))), interpolate_translation(if("ref" %in% benchmark_data$dataset_names) sR$`fig-cap`$panels$bnch else sR$`fig-cap`$panels$`no-bnch`, step = sprintf("%i%s%s", 50L, sR$unit_separator, sR$gramm_abbreviation)), interpolate_translation(if("ref" %in% benchmark_data$dataset_names) sR$`fig-cap`$markers$bnch else sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
+#| fig-cap: !expr '{p <- case_mix_figure_panels(benchmark_data$birth_weight_figure, benchmark_data$dataset_names); paste(c(list(sR$`fig-cap`$`fig-bw`, interpolate_translation(sR$fig_sample_size, count = format_integer(figure_record_count(benchmark_data$birth_weight_figure, "own"))), interpolate_translation(if (p$panel == "bnch") sR$`fig-cap`$panels$bnch else if (p$panel == "bnch-no-curve") sR$`fig-cap`$panels$`bnch-no-curve` else if (p$panel == "no-bnch") sR$`fig-cap`$panels$`no-bnch` else if (p$panel == "bars-and-bnch") sR$`fig-cap`$panels$`bars-and-bnch` else if (p$panel == "bars-and-bnch-no-curve") sR$`fig-cap`$panels$`bars-and-bnch-no-curve` else sR$`fig-cap`$panels$`bars-only`, step = sprintf("%i%s%s", 50L, sR$unit_separator, sR$gramm_abbreviation))), if (is.null(p$markers)) list() else list(interpolate_translation(if (p$markers == "bnch") sR$`fig-cap`$markers$bnch else sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))), collapse = " ")}'
 
-has_bw <- FALSE
-if (!is.null(benchmark_data) && !is.null(benchmark_data$birth_weight_figure)) {
-  fr <- benchmark_data$birth_weight_figure$frequency |> dplyr::filter(dataset == "own")
-  de <- benchmark_data$birth_weight_figure$density |> dplyr::filter(dataset == "own")
-  lp <- benchmark_data$birth_weight_figure$location_parameters |> dplyr::filter(dataset == "own" & !is.na(q1))
-  has_bw <- !is.null(fr) && NROW(fr) > 0 && !is.null(de) && NROW(de) > 0 && !is.null(lp) && NROW(lp) > 0
-}
+marks <- case_mix_figure_marks(benchmark_data$birth_weight_figure,
+                               benchmark_data$dataset_names)
+check_figure_interpretation <- marks$own && marks$ref
 
-check_figure_interpretation <- has_bw && "ref" %in% benchmark_data$dataset_names
-
-if (has_bw) {
+if (!marks$bars) {
+  cat(
+    "",
+    "::: {#fig-bw}",
+    sR$fig_not_enough_data,
+    "",
+    sR$fig_no_records,
+    "",
+    ":::",
+    sep = "\n")
+} else {
   label_bw <- function(x) {
     paste(
       format(x),
@@ -46,7 +50,6 @@ if (has_bw) {
       )
   }
 
-  legend_position <- 'none'
   bw_scale_min <- benchmark_data$birth_weight_figure$scale$min |>
     min()
   bw_scale_max <- benchmark_data$birth_weight_figure$scale$max |>
@@ -58,9 +61,28 @@ if (has_bw) {
   density_data <- benchmark_data$birth_weight_figure$density |>
     dplyr::filter(dataset == "own")
 
-  density_factor <- sum(histogram_data$n) *
-    (nrow(density_data) / length(seq.int(from = min(density_data$birth_weight), to = max(density_data$birth_weight), by = 50L)))
+  density_data_ref <- if ("ref" %in% benchmark_data$dataset_names) {
+    benchmark_data$birth_weight_figure$density |>
+      dplyr::filter(dataset == "ref")
+  } else {
+    NULL
+  }
 
+  # A dataset's curve and marks print only from ten of its records with the
+  # measurement. The department's bars print wherever the figure prints and
+  # stand below ten records too. A reference curve can stay away whatever
+  # its record count: the engine trims it wherever a tail of its span is not
+  # spread over enough departments to publish, and stores nothing where no
+  # span survives.
+  own_n <- figure_record_count(benchmark_data$birth_weight_figure, "own")
+  draw_own_curve <- marks$own && NROW(density_data) > 1L
+  draw_ref_curve <- marks$ref && NROW(density_data_ref) > 1L
+  box_datasets <- c(if (marks$own) "own", if (marks$ref) "ref")
+  legend_position <- if (length(box_datasets) > 1L) "bottom" else "none"
+
+  # The bars take their bin's width: derived from the gap between the bars
+  # present, the width would draw a single or sparse bar wide over the
+  # empty bins beside it.
   A_plot <- ggplot() +
     geom_col(
       data = histogram_data,
@@ -68,21 +90,18 @@ if (has_bw) {
         x = birth_weight_cat,
         y = n,
         colour = "own"),
-      fill = "white")
+      fill = "white",
+      width = 50)
 
-  if ("ref" %in% benchmark_data$dataset_names) {
-    legend_position <- 'bottom'
-
-    density_data_ref <- benchmark_data$birth_weight_figure$density |>
-      dplyr::filter(dataset == "ref")
-
-    density_factor_ref <-  density_factor *
-      (
-        density_data$birth_weight |> max() -
-          density_data$birth_weight |> min()) /
-      (
-        density_data_ref$birth_weight |> max() -
-          density_data_ref$birth_weight |> min())
+  # A reference curve is stored only between its trim points, so it takes
+  # its height from the department's count per 50 g bin over the spacing of
+  # its own stored points — the same area as the department's bars, over
+  # whatever span it kept. Where no curve was stored, none is drawn.
+  if (draw_ref_curve) {
+    density_factor_ref <- own_n * 50 /
+      ((max(density_data_ref$birth_weight) -
+          min(density_data_ref$birth_weight)) /
+         (NROW(density_data_ref) - 1))
 
     A_plot <- A_plot +
       geom_line(
@@ -93,15 +112,23 @@ if (has_bw) {
           colour = "ref"))
   }
 
+  if (draw_own_curve) {
+    density_factor <- own_n * 50 /
+      ((max(density_data$birth_weight) - min(density_data$birth_weight)) /
+         (NROW(density_data) - 1))
+
+    A_plot <- A_plot +
+      geom_line(
+        data = density_data,
+        aes(
+          x = birth_weight,
+          y = density * density_factor,
+          colour = "own"))
+  }
+
   A_plot <- A_plot +
-    geom_line(
-      data = density_data,
-      aes(
-        x = birth_weight,
-        y = density * density_factor,
-        colour = "own")) +
     scale_x_continuous(breaks = breaks_bw) +
-    scale_colour_manual(values = rev(pal[2:3])) +
+    scale_colour_manual(values = c(own = pal[3], ref = pal[2])) +
     coord_cartesian(xlim = c(bw_scale_min, bw_scale_max)) +
     theme(
       legend.position = "none",
@@ -113,45 +140,44 @@ if (has_bw) {
       panel.grid.minor.y = element_blank()) +
     labs(tag = "A")
 
-  B_plot <- ggplot(
-    benchmark_data$birth_weight_figure$location_parameters |>
-      mutate(
-        dataset = dplyr::recode_values(
-          as.character(.data$dataset),
-          "own" ~ sR$own_unit,
-          "ref" ~ sR$reference_data)),
-    aes(dataset, colour = dataset)) +
-    geom_boxplot(
-      aes(ymin = q1, lower = q1, middle = q2, upper = q3, ymax = q3),
-      stat = "identity",
-      outlier.shape = NA,
-    ) +
-    geom_point(aes(y = mean), shape = 23, size = 3, fill = "white") +
-    scale_y_continuous(breaks = breaks_bw, labels = label_bw) +
-    scale_colour_manual(values = rev(pal[2:3])) +
-    coord_flip(ylim = c(bw_scale_min, bw_scale_max)) +
-    theme(
-      legend.title = element_blank(),
-      legend.position = legend_position,
-      plot.tag = element_text(size = 9),
-      axis.title = element_blank(),
-      axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
-      axis.text.y = element_blank(),
-      axis.ticks.y = element_blank(),
-      panel.grid.major.y = element_blank(),
-      panel.grid.minor.y = element_blank()) +
-    labs(tag = "B")
+  if (length(box_datasets) == 0L) {
+    A_plot
+  } else {
+    B_plot <- ggplot(
+      benchmark_data$birth_weight_figure$location_parameters |>
+        dplyr::filter(dataset %in% box_datasets) |>
+        mutate(
+          dataset = dplyr::recode_values(
+            as.character(.data$dataset),
+            "own" ~ sR$own_unit,
+            "ref" ~ sR$reference_data)),
+      aes(y = dataset, colour = dataset)) +
+      geom_boxplot(
+        aes(xmin = q1, xlower = q1, xmiddle = q2, xupper = q3, xmax = q3),
+        stat = "identity",
+        outlier.shape = NA,
+        orientation = "y",
+      ) +
+      geom_point(aes(x = mean), shape = 23, size = 3, fill = "white") +
+      scale_x_continuous(breaks = breaks_bw, labels = label_bw) +
+      scale_colour_manual(
+        values = stats::setNames(c(pal[3], pal[2]),
+                                c(sR$own_unit, sR$reference_data))) +
+      coord_cartesian(xlim = c(bw_scale_min, bw_scale_max)) +
+      theme(
+        legend.title = element_blank(),
+        legend.position = legend_position,
+        plot.tag = element_text(size = 9),
+        axis.title = element_blank(),
+        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        panel.grid.major.y = element_blank(),
+        panel.grid.minor.y = element_blank()) +
+      labs(tag = "B")
 
-  A_plot / B_plot
-} else {
-  cat(
-    "",
-    "::: {#fig-bw}",
-    "Not enough data.",
-    "",
-    "To display this figure, your filter settings must include at least two birthweight measurements.",
-    ":::",
-    sep = "\n")
+    A_plot / B_plot
+  }
 }
 ```
 

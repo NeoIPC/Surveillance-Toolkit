@@ -114,6 +114,36 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The case-mix distribution figures read the case-mix figures as the engine now returns them.
+  The reference dataset stores no counts, so the Reference Report draws a density curve over
+  its marks instead of a histogram and counts its records from the marks; its marks may stand
+  at the centres of the bins the engine rounds them to. A reference curve, which the engine
+  stores only across a span where each tail still holds records of at least
+  three departments, none of them holding more than half and those besides the two
+  largest together at least a tenth of the largest one's part, now takes its
+  height from the department's count per bin over the spacing of
+  the curve's own stored points, so it keeps the area of the department's bars whatever span
+  it kept; a reference dataset that admits no such span renders with no reference curve at
+  all, and the alternative text and the caption then name only what is drawn, while the box
+  plots still show both datasets. The Partner Report's gestational-age axis breaks follow
+  the department's bars: the middles of the completed weeks in a dataset the engine stores
+  now, whole weeks in one stored before neoipcr 0349e55. Its comparison of the median birth
+  weight and of the median gestational age now weighs the department's
+  median against the bin the reference median stands in, since a reference median may stand
+  at its bin's centre rather than at the exact quantile. The sentence comparing the spread of
+  the two distributions now speaks only where the interquartile ranges differ by more than
+  one bin and by more than a fifth of the reference's, the most that rounding can move the
+  reference's stored range, and two stored zero ranges no longer stop the render. A dataset's
+  marks and density curve print only where its figure counts at least ten patient records
+  with the measurement, and
+  the department's bars print wherever the figure prints; the caption and the alternative
+  text name the panels that stand, a Partner figure without a single department record and a
+  Reference figure below ten records print a note in place of the figure, and both reports
+  read the record count from the marks, falling back to an older stored figure's frequency
+  table wherever the marks carry no count — including in a figure that joins an older
+  dataset's rows beside a newer one's. The Methods section's text on the case-mix figures
+  now says what each report draws: the distribution as a density curve, with the Partner
+  Report's department counts per bin as bars beneath it.
 - Every report now halts its render when a chunk fails, rather than typeset the R error into the body and let the
   chunks after it run on without what that chunk bound. The shared `common/error-halt-guard.R` replaces knitr's
   `error` output hook, so a failing chunk stops the render wherever it runs and the halt names the chunk that
@@ -126,7 +156,7 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   `pkgload::load_all(attach = FALSE, attach_testthat = FALSE)` in place of `devtools::load_all`, and the installed
   branch with `loadNamespace("neoipcr")` in place of `library(neoipcr)`; neither leaves neoipcr on the search path,
   and `attach_testthat = FALSE` keeps testthat off it too. Since the reports qualify every call `neoipcr::`, a bare
-  call now finds no function and halts the render rather than silently running the package.
+   call now finds no function and halts the render rather than silently running the package.
 - The report headers state the reporting period the build passed, its two
   dates joined by an en dash, beside the instant the import finished; a build
   that passed no period states none.
@@ -349,6 +379,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Fixed
 
+- The Partner Report's note standing in a case-mix figure without records no longer asks for
+  "at least two birthweight measurements" in the birth-weight figure or "at least two gestational
+  age measurements" in the gestational-age one: it states the condition that holds, that the
+  filter settings include at least one patient with the measurement, since one record already
+  lets the department's bars print. The note leads with its finding and carries the condition as
+  the figure's caption, as it did before. The reports' case-mix figures now take this note,
+  like everything else they say, from the string resource, so it reaches the translations.
 - The Validation Report leaves the Solutions section out when nothing stands under it:
   some problem details cite no solution, and a report raised on nothing but those ended
   with the Solutions heading and its lead-in over an empty section.
