@@ -17,10 +17,10 @@ antibiotic_fixture_path <- function(name) {
 }
 
 # The serialized stored dataset a report reads, in the shape it holds after
-# unserializeJSON. rename_legacy_antibiotic_table() is defined in the Partner
-# Report's _setup.qmd, the only report setup that needs it, applied there on the
-# report's own read, and not sourced by the render harness; the fixtures already
-# carry the renamed slot, so a test that drives a report needs no extra step.
+# unserializeJSON. rename_legacy_antibiotic_table() stands in
+# common/legacy-dataset.R, which both reports' setups source and the render
+# harness mirrors, so a test that drives a stored dataset needs no extra
+# step; the fixtures already carry the renamed slot.
 antibiotic_fixture <- function(name) {
   path <- antibiotic_fixture_path(name)
   jsonlite::unserializeJSON(readChar(path, file.info(path)$size, useBytes = TRUE))

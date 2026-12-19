@@ -88,10 +88,14 @@ write_json_lf <- function(obj, path) {
   path
 }
 
-# The report's compatibility shim (reports/Partner-Report/_setup.qmd,
-# rename_legacy_antibiotic_table): the stored field is antibiotic_utilisation_-
-# table (British), the reports read antibiotic_utilization_table (z). Inlined here
-# because _setup.qmd is a Quarto document, not a sourceable file.
+# The reports' stored-dataset rename (common/legacy-dataset.R,
+# rename_legacy_antibiotic_table): the stored field is
+# antibiotic_utilisation_table (British), the reports read
+# antibiotic_utilization_table (z). Copied with two differences for this
+# tool's plain-R context: no logInfo call, which the shared function makes
+# and this context does not stand, and no drop of the old slot —
+# get_benchmark_data() rebuilds the benchmark object from the current
+# class, so the committed fixtures carry only the new name either way.
 rename_legacy_antibiotic_table <- function(ds) {
   if (is.null(ds) || is.null(ds$antibiotic_utilisation_table)) return(ds)
   if (is.null(ds$antibiotic_utilization_table))

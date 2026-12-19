@@ -42,6 +42,7 @@ install_render_setup <- function(report, ci) {
   source("../common/infectious-agent-rows.R")
   source("../common/interval-flags.R")
   source("../common/antibiotic-table-shape.R")
+  source("../common/legacy-dataset.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci
@@ -96,6 +97,38 @@ setup_definition <- function(report, name, src = NULL) {
       i = "_setup.qmd must assign the name read once, for the harness to read it."))
   }
   eval(e[[1]], envir = globalenv())
+}
+
+# One labelled chunk of a report's _setup.qmd, whole, evaluated in the global
+# environment as the render evaluates it: purl turns each chunk's label into
+# the `## ----` separator heading that opens its region, and one labelled
+# chunk fills the region up to the next separator — which this refuses when
+# the label turns up other than exactly once, or opens a region without code.
+# The label is matched literally, and a chunk option moved into the fence
+# header reaches the separator and fails the refusal loudly rather than
+# matching wrongly. The stored-path tests read the reports' own stored reads
+# this way, because those reads are a branch, not a name: `setup_definition`
+# reads assignments assigned exactly once at the top level, and a stored path
+# assigns its name on two branches.
+setup_chunk <- function(report, label) {
+  src <- knitr::purl(report_path(report, "_setup.qmd"), quiet = TRUE,
+                     output = tempfile(fileext = ".R"))
+  lines <- readLines(src, warn = FALSE)
+  seps <- which(startsWith(lines, "## ----"))
+  starts <- which(startsWith(lines, paste0("## ----", label, "----")))
+  if (length(starts) != 1L) {
+    rlang::abort(c(
+      paste0("`", label, "` does not open exactly one region of the purled file"),
+      i = "_setup.qmd must hold the labelled chunk once, for the harness to read it."))
+  }
+  end <- min(c(seps[seps > starts], length(lines) + 1L)) - 1L
+  body <- parse(text = paste(lines[(starts + 1L):end], collapse = "\n"))
+  if (length(body) == 0L) {
+    rlang::abort(c(
+      paste0("the region of `", label, "` holds no code"),
+      i = "an emptied chunk would leave its names unassigned; the test would fail on 'object not found'."))
+  }
+  eval(body, envir = globalenv())
 }
 
 # The English table headers, read the way a render reads them: the shared

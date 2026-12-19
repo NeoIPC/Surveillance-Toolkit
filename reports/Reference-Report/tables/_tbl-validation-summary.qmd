@@ -5,7 +5,7 @@
 #| tbl-cap-location: top
 
 # NEOIPC-PERMANENT(dataset-format): see rename_legacy_antibiotic_table() in
-# the Partner Report's _setup.qmd. A dataset serialized before neoipcr
+# common/legacy-dataset.R. A dataset serialized before neoipcr
 # 0.0.0.9002 carries no validation summary at all, and one built with the
 # validation pass switched off carries an empty one; the section says which
 # instead of failing the render.

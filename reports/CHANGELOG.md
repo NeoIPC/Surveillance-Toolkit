@@ -336,6 +336,14 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Fixed
 
+- The Reference Report now prints the antibiotic utilization table of a dataset
+  serialized before neoipcr renamed that field to the -ize spelling: its stored
+  mode read the dataset as saved, without the rename, so a table held under the
+  old name was silently absent and the report printed its "no data" text over a
+  dataset that holds one. Both reports and the Partner Report's data generator
+  now read their stored datasets through the rename in
+  `common/legacy-dataset.R`, where the permanent-compatibility reasoning
+  stands for all three.
 - The Validation Report leaves the Solutions section out when nothing stands under it:
   some problem details cite no solution, and a report raised on nothing but those ended
   with the Solutions heading and its lead-in over an empty section.

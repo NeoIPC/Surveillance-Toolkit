@@ -5,7 +5,7 @@
 #| tbl-cap-location: top
 
 # NEOIPC-PERMANENT(dataset-format): see rename_legacy_antibiotic_table() in
-# the Partner Report's _setup.qmd. A dataset serialized before neoipcr
+# common/legacy-dataset.R. A dataset serialized before neoipcr
 # 0.0.0.9007, or calculated from a raw dataset written before it, carries no
 # reconciliation summary, and one imported with the reconciliations switched
 # off carries an empty one; the section says which. Without the first branch

@@ -20,6 +20,7 @@ source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
 source("../common/interval-flags.R")
 source("../common/antibiotic-table-shape.R")
+source("../common/legacy-dataset.R")
 configure_logging(report = "reference-report")
 
 labels_bw <- function(x) {
@@ -226,10 +227,10 @@ if(!exists("params")) params <- list()
 if (!is.null(params$referenceDataFile)) {
   if (!file.exists(params$referenceDataFile))
     rlang::abort(sprintf("The file '%s' does not exist.", params$referenceDataFile))
-  reference_data <- jsonlite::unserializeJSON(
+  reference_data <- rename_legacy_antibiotic_table(jsonlite::unserializeJSON(
     readChar(
         params$referenceDataFile,
-        file.info(params$referenceDataFile)$size))
+        file.info(params$referenceDataFile)$size)))
 } else {
   reference_data <- with_error_trace(
     import_dhis2(

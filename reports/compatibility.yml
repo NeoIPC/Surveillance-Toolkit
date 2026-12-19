@@ -49,8 +49,10 @@ neoipcr:
   # (`validation_rule_ids()`, `read_validation_exceptions()`, v0.0.0.9002) and the Reference
   # Report's `get_antibiotic_utilization_table()` (v0.0.0.9001). A renamed field is
   # NOT part of the floor: a serialized dataset written under the old name is accepted
-  # permanently, by the shim marked NEOIPC-PERMANENT(dataset-format) in the Partner
-  # Report's setup. Nor is a dataset written before the reconciliation summary existed: the
+  # permanently, by the rename marked NEOIPC-PERMANENT(dataset-format) in
+  # common/legacy-dataset.R, which both reports' setups and the Partner
+  # Report's data generator source. Nor is a dataset
+  # written before the reconciliation summary existed: the
   # reconciliation table of either report says that none was recorded for it, in the branch
   # marked NEOIPC-PERMANENT(dataset-format). The release gate checks only that a declared tag
   # exists, and only `tested`, so nothing here would catch a floor set too low.
