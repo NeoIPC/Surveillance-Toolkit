@@ -447,6 +447,8 @@ if (!is.null(tbl_data) &&
           threshold = sparse_threshold))
   }
 
+  tbl <- add_infectious_agents_source_note(tbl)
+
   # Resistance category overlap source note
   tbl <- tbl |>
     gt::tab_source_note(

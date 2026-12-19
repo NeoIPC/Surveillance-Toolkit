@@ -62,11 +62,19 @@ install_render_setup <- function(report, ci) {
     reference_data <<- NULL
   setup_src <- knitr::purl("_setup.qmd", quiet = TRUE,
                            output = tempfile(fileext = ".R"))
-  setup_def <- function(name) setup_definition(report, name, src = setup_src)
+  setup_def <- function(name, optional = FALSE) {
+    setup_definition(report, name, src = setup_src, optional = optional)
+  }
   setup_def("compute_col_widths")
   setup_def("wrap_ci_default")
   setup_def("ci_pattern_wrap")
   setup_def("ci_pattern_default")
+  # The Reference header's licence imprint reads the copyright holder and the
+  # citation its _setup.qmd defines; the Partner setup defines neither, so
+  # these two reads install where the report's file has them and pass over
+  # where it has none.
+  setup_def("copyright_holder", optional = TRUE)
+  setup_def("citation_text", optional = TRUE)
   setup_def("ci_pattern_text_wrap")
   setup_def("ci_pattern_text_default")
   setup_def("ci_pattern_text")
@@ -79,9 +87,11 @@ install_render_setup <- function(report, ci) {
 # table chunk needs, offered to the tests that pin the shape flags and the
 # introductory sentences _setup.qmd computes for the prose files. The name
 # must be assigned exactly once at the file's top level, or the read refuses.
+# Where `optional` is set and the file assigns the name not at all, the read
+# returns nothing instead; more than one top-level assignment still refuses.
 # `src` is an already-purled _setup.qmd; without one the function purls the
 # report's own, resolved from the test working directory.
-setup_definition <- function(report, name, src = NULL) {
+setup_definition <- function(report, name, src = NULL, optional = FALSE) {
   if (is.null(src)) {
     src <- knitr::purl(report_path(report, "_setup.qmd"), quiet = TRUE,
                        output = tempfile(fileext = ".R"))
@@ -90,6 +100,9 @@ setup_definition <- function(report, name, src = NULL) {
     is.call(x) && identical(as.character(x[[1]]), "<-") &&
       identical(as.character(x[[2]]), name)
   }, as.list(parse(src)))
+  if (length(e) == 0L && optional) {
+    return(invisible(NULL))
+  }
   if (length(e) != 1L) {
     rlang::abort(c(
       paste0("`", name, "` is not assigned exactly once at the top level"),

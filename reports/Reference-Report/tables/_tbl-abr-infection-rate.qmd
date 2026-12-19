@@ -407,6 +407,8 @@ if (ia_engine) {
   }
 }
 
+gt_tbl <- add_infectious_agents_source_note(gt_tbl)
+
 # Resistance category overlap source note
 gt_tbl <- gt_tbl |>
   gt::tab_source_note(

@@ -79,6 +79,13 @@ BeforeAll {
             if ($lines[$i] -eq '-P') { $lines[$i + 1] }
         }
     }
+
+    # The citation title the builder forwards, read from the English Quarto profile the default
+    # locale renders with: the same source the builder reads, so the tests check the forwarding
+    # itself, not a hard-coded title a profile edit would move.
+    Import-Module powershell-yaml
+    $profilePath = Join-Path $PSScriptRoot '..' '..' '..' '..' 'reports/Reference-Report/_quarto-en.yml'
+    $script:QuartoProfileTitle = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Yaml)['title']
 }
 
 # Decided during discovery, so that it can gate -Skip: every build below runs the floor
@@ -301,6 +308,50 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
             $Result.Exit | Should -Be 0
             Test-Path -LiteralPath $QuartoLog | Should -BeTrue
             (& $ReadBuildReport $Out).status | Should -BeExactly 'success'
+        }
+    }
+
+    Context 'The citation title and DOI reach the render' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-citation'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out, '-CitationDoi', '10.5281/neoipc.1234567'
+            )
+        }
+
+        It 'forwards the DOI the edition reserved for its release render' {
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'citationDoi:*' }) |
+                Should -BeExactly 'citationDoi:10.5281/neoipc.1234567'
+        }
+
+        It 'forwards the title the render''s own Quarto profile carries' {
+            # The citation names the report by the title of the profile this render uses; no
+            # documented route reaches a profile's merged front matter from an R chunk, so the
+            # build reads it and hands it down.
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'citationTitle:*' }) |
+                Should -BeExactly "citationTitle:$QuartoProfileTitle"
+        }
+    }
+
+    Context 'A render without a DOI omits only the DOI' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-nodoi'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out
+            )
+        }
+
+        It 'forwards the title it was given and omits only the DOI' {
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'citationTitle:*' }) |
+                Should -BeExactly "citationTitle:$QuartoProfileTitle"
+            @($params | Where-Object { $_ -like 'citationDoi:*' }).Count | Should -Be 0 -Because (
+                'a test render has no reserved DOI, so the citation must print without the DOI ' +
+                'clause rather than with an empty one')
         }
     }
 

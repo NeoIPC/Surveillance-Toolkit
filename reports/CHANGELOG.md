@@ -15,6 +15,18 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Added
 
+- The Partner Report and the Reference Report now carry their licence. The
+  Reference Report's first page names the copyright holder and states that the
+  report's own text stands under CC BY 4.0 while the report as a whole, which
+  reproduces third-party content licensed for non-commercial use, may be used
+  only for non-commercial purposes, beside the edition's citation and its DOI
+  where the render was given one. A closing section, "Sources and Attributions",
+  lists every source the infectious-agent list names, each with the terms it
+  gives — the AWaRe classification and the ATC/DDD index among them — and a
+  translated edition notes there that its infectious-agent names come from the
+  list's translation catalogue. The three infectious-agent tables of both
+  reports say where the names they print come from. The licence also reaches
+  the PDF's own metadata, as a rights statement and without a licence URL.
 - A note beneath each table of the Partner and Reference Reports that pools
   departments says what its pooled column pools: how many departments the
   pooled figures come from and how many patients stand behind them, and,

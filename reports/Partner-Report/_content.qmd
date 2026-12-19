@@ -472,3 +472,10 @@ include_localised("_surgery.Rmd")
 #| output: asis
 .end()
 ```
+
+## `{r} sR$headings$sources_and_attributions`
+
+```{r}
+#| output: asis
+include_shared("_sources_attributions.Rmd")
+```

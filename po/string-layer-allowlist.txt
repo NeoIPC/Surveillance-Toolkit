@@ -48,3 +48,11 @@ common:tbl-abr-infection-rate.rate_name_engine
 # read the same text, po4a gives the two keys the one catalogue entry.
 common:tbl-infectious-agent-detection-rate.sparse_units
 common:tbl-secondary-bsi-rates.followup_share_units
+
+# The Reference Report header's licence row and the sources list's licence
+# label are both "Licence" in English but stand in different constructs:
+# the header's definition list composes its label through term_label, the
+# Sources and Attributions bullet pastes a colon of its own. Each keeps its
+# own key so a wording change in one cannot silently move the other.
+common:headerList.licenceLabel
+common:sourceLabels.licence

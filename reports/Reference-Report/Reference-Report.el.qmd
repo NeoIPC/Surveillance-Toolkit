@@ -2,6 +2,8 @@
 lang: el
 params:
   referenceDataFile: NULL
+  citationTitle: NULL
+  citationDoi: NULL
   reportingPeriodFrom: NULL
   reportingPeriodTo: NULL
   birthWeightFrom: NULL
