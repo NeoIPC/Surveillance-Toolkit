@@ -689,8 +689,8 @@ test_that("the prepared counts are the marked dataset's, blank or standing", {
   # so this derives over a reference without that section — the shape the
   # chunk's own `NULL` guard keeps open.
   local((function() {
-    leaked <- c("ref_counts", "ia_agent_table", "reference_data", "sR",
-                "params")
+    leaked <- c("ref_counts", "overview_range_edition", "ia_agent_table",
+                "reference_data", "sR", "params")
     on.exit(rm(list = intersect(leaked, ls(globalenv())),
                envir = globalenv()))
     install_render_setup("Reference-Report", "none")
@@ -706,6 +706,7 @@ test_that("the prepared counts are the marked dataset's, blank or standing", {
     marked$surgery_rate_table <- NULL
     reference_data <<- marked
     setup_definition("Reference-Report", "ia_agent_table")
+    setup_definition("Reference-Report", "overview_range_edition")
     setup_definition("Reference-Report", "ref_counts")
     expect_identical(ref_counts$n_patients, NA_integer_)
     expect_identical(ref_counts$n_enrollments, NA_integer_)
@@ -724,6 +725,7 @@ test_that("the prepared counts are the marked dataset's, blank or standing", {
     unmarked$surgery_rate_table <- NULL
     reference_data <<- unmarked
     setup_definition("Reference-Report", "ia_agent_table")
+    setup_definition("Reference-Report", "overview_range_edition")
     setup_definition("Reference-Report", "ref_counts")
     expect_identical(ref_counts$n_patients, base$ref$n_patients$total)
     expect_identical(ref_counts$n_enrollments, base$ref$n_enrollments$total)
