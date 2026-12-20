@@ -7,9 +7,8 @@
 
 .DESCRIPTION
     Covers Resolve-NeoIPCDhis2Hostname, Split-NeoIPCList, Get-NeoIPCCodeLikeValue, Get-NeoIPCDhis2ErrorDetail,
-    New-NeoIPCDhis2HttpError, Invoke-NeoIPCDhis2Get, Invoke-NeoIPCDhis2Delete, and the question every request helper
-    asks under -Confirm (Private/DHIS2Http.ps1),
-    Get-NeoIPCDhis2VersionText (Private/Dhis2Version.ps1), and Resolve-NeoIPCReportHostname (Public/ReportHelpers.ps1);
+    New-NeoIPCDhis2HttpError, Invoke-NeoIPCDhis2Get, Invoke-NeoIPCDhis2Delete, Invoke-NeoIPCDhis2Patch's request,
+    and the question every request helper asks under -Confirm (Private/DHIS2Http.ps1), Get-NeoIPCDhis2VersionText (Private/Dhis2Version.ps1), and Resolve-NeoIPCReportHostname (Public/ReportHelpers.ps1);
     and, across the module, how the writers require a host, refuse one of white space, and name it when they ask, and
     how the help of the functions without a built-in host describes it.
     Self-contained: every HTTP call is mocked, and Invoke-WebRequest and Invoke-RestMethod throw unless a test makes them
@@ -526,6 +525,20 @@ $Command -Json '$($Payload.Replace("'", "''"))' -Auth @{ AuthType = 'Token'; Tok
                 $script:PatchRequest.ContentType | Should -BeExactly 'application/json-patch+json'
                 $script:PatchRequest.Body | Should -BeExactly $body
                 $r.Body.status | Should -BeExactly 'OK'
+            }
+            It 'sends the query parameters URL-encoded in the address' {
+                Mock Invoke-RestMethod {
+                    $script:PatchRequest = @{ Uri = [string]$Uri; Body = $Body }
+                    [pscustomobject]@{ httpStatusCode = 200; status = 'OK' }
+                }
+                $body = '[{"op":"replace","path":"/userRoles","value":[{"id":"IeOFqOq8C64"}]}]'
+
+                Invoke-NeoIPCDhis2Patch -Auth @{ AuthType = 'Token'; Token = 'not-a-real-token' } -Hostname 'given.example.org' -Path 'api/users/UserData001' -Body $body -QueryParameters @{ importMode = 'VALIDATE' } -Confirm:$false | Out-Null
+                $script:PatchRequest.Uri | Should -BeExactly 'https://given.example.org/api/users/UserData001?importMode=VALIDATE'
+                $script:PatchRequest.Body | Should -BeExactly $body
+
+                Invoke-NeoIPCDhis2Patch -Auth @{ AuthType = 'Token'; Token = 'not-a-real-token' } -Hostname 'given.example.org' -Path 'api/users/UserData001' -Body $body -QueryParameters @{ note = 'a b&c' } -Confirm:$false | Out-Null
+                $script:PatchRequest.Uri | Should -BeExactly 'https://given.example.org/api/users/UserData001?note=a+b%26c'
             }
         }
 

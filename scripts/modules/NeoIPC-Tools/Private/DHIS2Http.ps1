@@ -460,6 +460,8 @@ function Invoke-NeoIPCDhis2Patch {
         API path including the api/ segment.
     .PARAMETER Body
         The request body string: an already-serialized JSON Patch array.
+    .PARAMETER QueryParameters
+        Optional query string parameters (each value URL-encoded), such as the metadata import's importMode.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
     [OutputType([pscustomobject])]
@@ -475,10 +477,17 @@ function Invoke-NeoIPCDhis2Patch {
         [Nullable[int]]$Port = $null,
 
         [Parameter(Mandatory)][string]$Body,
-        [string]$ContentType = 'application/json-patch+json'
+        [string]$ContentType = 'application/json-patch+json',
+        [hashtable]$QueryParameters
     )
     $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname
-    $uri = New-NeoIPCDhis2Uri -Scheme $Scheme -Hostname $Hostname -Port $Port -Path $Path
+    $queryParts = [System.Collections.Generic.List[string]]::new()
+    if ($QueryParameters) {
+        foreach ($key in $QueryParameters.Keys) {
+            $queryParts.Add("${key}=$([System.Net.WebUtility]::UrlEncode([string]$QueryParameters[$key]))")
+        }
+    }
+    $uri = New-NeoIPCDhis2Uri -Scheme $Scheme -Hostname $Hostname -Port $Port -Path $Path -QueryPart $queryParts
     $invokeParams = @{
         Method             = 'Patch'
         Uri                = $uri

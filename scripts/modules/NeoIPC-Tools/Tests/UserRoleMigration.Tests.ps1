@@ -11,8 +11,11 @@
     JSON Patch of a user and the deletion of a role or a group with HTTP 200 and a web message whose status is OK
     (AbstractCrudController.patchObject and deleteObject), disabling a user and clearing the self-registration role
     with HTTP 204 and no body (UserController.disableUser, ConfigurationController.removeSelfRegistrationRole), so that
-    a second run reads what the first one left. Each case checks what the call writes, in which order, and what it
-    refuses before writing anything.
+    a second run reads what the first one left. A role change's validation (the same JSON Patch with
+    importMode=VALIDATE) is recorded apart from the writes and answers as DHIS2 does: HTTP 200 and a web message whose
+    status is OK, or, for a user whose stored record DHIS2 refuses, HTTP 409 and a web message whose status is ERROR
+    with the error reports.
+    Each case checks what the call writes, in which order, and what it refuses before writing anything.
 
     NEOIPC-COMPAT(retired-user-roles): see Private/MetadataTypeMaps.ps1; the whole file goes with the retired lists.
 
@@ -52,6 +55,16 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
             FailPath      = $null
             # An answer that replaces DHIS2's to the write on this path: @{ Path; Response }.
             Answer        = $null
+            # The validations of role changes (importMode=VALIDATE), apart from the writes, with their bodies; every
+            # request in the order sent, validations marked; DHIS2's error reports for a user whose record it refuses,
+            # by path; an answer that replaces DHIS2's to the validation on this path: @{ Path; Response }; and the path
+            # whose validation gets no answer, as when the connection fails.
+            Validations   = [System.Collections.Generic.List[string]]::new()
+            Validated     = @{}
+            Sequence      = [System.Collections.Generic.List[string]]::new()
+            Refuse        = @{}
+            ValidationAnswer = $null
+            ValidationUnanswered = $null
         }
         $script:state = $s
         $script:params = @{ Auth = @{ AuthType = 'Token'; Token = 'x' }; Hostname = 'dhis2.example.org'; Confirm = $false }
@@ -71,9 +84,28 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
                     default { throw "unexpected read of $Path" }
                 }
             }
+            # A validation answers as DHIS2 does: HTTP 200 and a web message whose status is OK, or, for a user whose
+            # record it refuses, HTTP 409 and a web message whose status is ERROR and whose response holds the error
+            # reports (AbstractCrudController.patchObject, WebMessageUtils.objectReport).
             Mock Invoke-NeoIPCDhis2Patch {
                 $s = $script:MigrationTestScenario
+                if ($QueryParameters) {
+                    if ($QueryParameters.Count -ne 1 -or $QueryParameters['importMode'] -cne 'VALIDATE') { throw "unexpected query parameters $($QueryParameters | ConvertTo-Json -Depth 100 -Compress)" }
+                    $s.Validations.Add("PATCH $Path")
+                    $s.Sequence.Add("VALIDATE $Path")
+                    $s.Validated[$Path] = $Body
+                    if ($s.ValidationUnanswered -ceq $Path) { throw [System.Net.Http.HttpRequestException]::new('No such host is known.') }
+                    if ($s.ValidationAnswer -and $s.ValidationAnswer.Path -ceq $Path) { return $s.ValidationAnswer.Response }
+                    if ($s.Refuse.ContainsKey($Path)) {
+                        return [pscustomobject]@{ StatusCode = 409; Body = [pscustomobject]@{
+                                httpStatus = 'Conflict'; httpStatusCode = 409; status = 'ERROR'
+                                message = 'One or more errors occurred, please see full details in import report.'
+                                response = [pscustomobject]@{ klass = 'org.hisp.dhis.user.User'; uid = ($Path -split '/')[-1]; errorReports = @($s.Refuse[$Path]) } } }
+                    }
+                    return [pscustomobject]@{ StatusCode = 200; Body = $script:MigrationTestOk }
+                }
                 $s.Writes.Add("PATCH $Path")
+                $s.Sequence.Add("PATCH $Path")
                 $s.Patches[$Path] = $Body
                 if ($s.FailPath -ceq $Path) { return [pscustomobject]@{ StatusCode = 409; Body = [pscustomobject]@{ httpStatus = 'Conflict'; httpStatusCode = 409; status = 'ERROR'; message = 'refused' } } }
                 if ($s.Answer -and $s.Answer.Path -ceq $Path) { return $s.Answer.Response }
@@ -87,6 +119,7 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
             Mock Invoke-NeoIPCDhis2Post {
                 $s = $script:MigrationTestScenario
                 $s.Writes.Add("POST $Path")
+                $s.Sequence.Add("POST $Path")
                 if ($s.FailPath -ceq $Path) { return [pscustomobject]@{ StatusCode = 409; Body = [pscustomobject]@{ httpStatus = 'Conflict'; httpStatusCode = 409; status = 'ERROR'; message = 'refused' } } }
                 if ($s.Answer -and $s.Answer.Path -ceq $Path) { return $s.Answer.Response }
                 if ($Path -cnotmatch '^api/users/(\w+)/disabled$') { throw "unexpected POST $Path" }
@@ -97,6 +130,7 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
             Mock Invoke-NeoIPCDhis2Delete {
                 $s = $script:MigrationTestScenario
                 $s.Writes.Add("DELETE $Path")
+                $s.Sequence.Add("DELETE $Path")
                 if (-not $AsResponse) { throw "DELETE $Path without -AsResponse" }
                 if ($s.FailPath -ceq $Path) { throw 'DHIS2 refused the delete' }
                 if ($s.Answer -and $s.Answer.Path -ceq $Path) { return $s.Answer.Response }
@@ -355,6 +389,115 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
         @(Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders).Count | Should -Be 0
         $script:state.Writes.Count | Should -Be 0
     }
+
+    It 'stops without writing when the reopen role carries its code in other case only' {
+        ($script:state.Roles | Where-Object { $_.id -ceq 'WZ1uB3z5qjb' }).code = 'neoipc_reopen'
+
+        { Update-NeoIPCUserRoleAssignment @script:params } | Should -Throw '*no role with the code NEOIPC_REOPEN*'
+        $script:state.Writes.Count | Should -Be 0
+    }
+
+    It 'leaves a role whose UID differs from a retired role''s only in case with its holder, and plans nothing for it' {
+        $script:state.Roles.Add(@{ id = 'hhpyparp7ll'; name = 'Lookalike' })
+        $script:state.Users.Add(@{ id = 'UserLook001'; username = 'look.alike'; disabled = $false; userRoles = @(@{ id = 'IeOFqOq8C64' }, @{ id = 'hhpyparp7ll' }) })
+
+        $out = @(Update-NeoIPCUserRoleAssignment @script:params)
+
+        & $script:rolesOf 'UserLook001' | Should -Be @('IeOFqOq8C64', 'hhpyparp7ll')
+        @($script:state.Writes | Where-Object { $_ -clike '*UserLook001*' -or $_ -clike '*hhpyparp7ll*' }).Count | Should -Be 0
+        @($out | Where-Object { $_.Target -cin 'look.alike', 'Lookalike' }).Count | Should -Be 0
+        @($script:state.Roles | Where-Object { $_.id -ceq 'hhpyparp7ll' }).Count | Should -Be 1
+    }
+
+    It 'has DHIS2 validate every role change, with the body it then writes, before the first write' {
+        $script:state.Users.Add(@{ id = 'UserData003'; username = 'data.three'; disabled = $false; userRoles = @(@{ id = 'qttHu2VI51O' }, @{ id = 'R2ut3UfHqDZ' }) })
+        $script:state.Users.Add(@{ id = 'UserSvc0001'; username = 'service.one'; disabled = $false; userRoles = @(@{ id = 'Ec4B4EEQg2b' }) })
+
+        Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders -WarningAction SilentlyContinue | Out-Null
+
+        @($script:state.Validations) | Should -Be @('PATCH api/users/UserData001', 'PATCH api/users/UserData003')
+        $script:state.Validated['api/users/UserData001'] | Should -BeExactly (& $script:rolesPatch 'IeOFqOq8C64', 'R2ut3UfHqDZ', 'WZ1uB3z5qjb')
+        $script:state.Validated['api/users/UserData003'] | Should -BeExactly (& $script:rolesPatch 'R2ut3UfHqDZ', 'WZ1uB3z5qjb')
+        foreach ($p in $script:state.Validated.Keys) { $script:state.Patches[$p] | Should -BeExactly $script:state.Validated[$p] }
+        @($script:state.Sequence)[0..1] | Should -Be @('VALIDATE api/users/UserData001', 'VALIDATE api/users/UserData003')
+        @($script:state.Sequence | Select-Object -Skip 2 | Where-Object { $_ -clike 'VALIDATE *' }).Count | Should -Be 0
+        @($script:state.Writes) | Should -Contain 'POST api/users/UserSvc0001/disabled'
+    }
+
+    It 'has DHIS2 validate the role changes under -WhatIf, and writes nothing' {
+        $out = @(Update-NeoIPCUserRoleAssignment @script:params -WhatIf)
+
+        @($script:state.Validations) | Should -Be @('PATCH api/users/UserData001')
+        $script:state.Writes.Count | Should -Be 0
+        @($out | Where-Object { $_.Done }).Count | Should -Be 0
+    }
+
+    It 'sends no validation when the plan changes no user''s roles' {
+        $script:state.Users = [System.Collections.Generic.List[object]]@(@{ id = 'UserSvc0001'; username = 'service.one'; disabled = $false; userRoles = @(@{ id = 'Ec4B4EEQg2b' }) })
+
+        $out = @(Update-NeoIPCUserRoleAssignment @script:params -WarningAction SilentlyContinue)
+
+        $script:state.Validations.Count | Should -Be 0
+        @($out | Where-Object { $_.Action -ceq 'DisableUser' -and $_.Done }).Count | Should -Be 1
+    }
+
+    It 'validates every role change, then stops before asking and writes nothing, naming each user DHIS2 refuses with its reasons' {
+        $script:state.Users.Add(@{ id = 'UserData003'; username = 'data.three'; disabled = $false; userRoles = @(@{ id = 'qttHu2VI51O' }, @{ id = 'IeOFqOq8C64' }) })
+        $script:state.Users.Add(@{ id = 'UserData004'; username = 'data.four'; disabled = $false; userRoles = @(@{ id = 'Ec4B4EEQg2b' }, @{ id = 'IeOFqOq8C64' }) })
+        $script:state.Users.Add(@{ id = 'UserSvc0001'; username = 'service.one'; disabled = $false; userRoles = @(@{ id = 'Ec4B4EEQg2b' }) })
+        $script:state.Refuse['api/users/UserData001'] = @([pscustomobject]@{ message = 'Property `email` requires a valid email address, was given `data.one@`'; errorCode = 'E4003'; mainKlass = 'org.hisp.dhis.user.User'; errorProperty = 'email' })
+        $script:state.Refuse['api/users/UserData004'] = @(
+            [pscustomobject]@{ message = 'Value `+00` is not a valid for property `whatsApp`'; errorCode = 'E4027'; mainKlass = 'org.hisp.dhis.user.User'; errorProperty = 'whatsApp' }
+            [pscustomobject]@{ message = 'Property `OIDC mapping value` already exists, was given `data.four`.'; errorCode = 'E4054'; mainKlass = 'org.hisp.dhis.user.User'; errorProperty = 'username' })
+
+        $err = $null
+        try { Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders -WarningAction SilentlyContinue | Out-Null } catch { $err = $_ }
+
+        $err | Should -Not -BeNullOrEmpty
+        $message = $err.Exception.Message
+        $message | Should -BeLike '*would refuse to change the roles of 2 users*nothing was written*'
+        # DHIS2's messages hold backticks, which a wildcard pattern takes as escapes, so they are matched as plain text.
+        $message | Should -Match ([regex]::Escape("`n  data.one: Property ``email`` requires a valid email address, was given ``data.one@`` (E4003)`n"))
+        $message | Should -Match ([regex]::Escape("`n  data.four: Value ``+00`` is not a valid for property ``whatsApp`` (E4027); Property ``OIDC mapping value`` already exists, was given ``data.four``. (E4054)`n"))
+        $message | Should -BeLike '*Correct each of these users by hand*Users app*run the call again*'
+        $message | Should -Not -BeLike '*data.three:*'
+        @($script:state.Validations) | Should -Be @('PATCH api/users/UserData001', 'PATCH api/users/UserData003', 'PATCH api/users/UserData004')
+        $script:state.Writes.Count | Should -Be 0
+    }
+
+    It 'stops without writing when the answer to a validation is <Case>' -ForEach @(
+        @{ Case = 'a proxy''s page with HTTP 200'; Response = [pscustomobject]@{ StatusCode = 200; Body = '<html>Sign in</html>' }; Status = 200 }
+        @{ Case = 'a gateway''s HTTP 502'; Response = [pscustomobject]@{ StatusCode = 502; Body = '<html>Bad gateway</html>' }; Status = 502 }
+        @{ Case = 'a web message with HTTP 200 whose status is not OK'; Response = [pscustomobject]@{ StatusCode = 200; Body = [pscustomobject]@{ httpStatus = 'OK'; httpStatusCode = 200; status = 'WARNING' } }; Status = 200 }
+        @{ Case = 'HTTP 409 and ERROR without error reports'; Response = [pscustomobject]@{ StatusCode = 409; Body = [pscustomobject]@{ httpStatus = 'Conflict'; httpStatusCode = 409; status = 'ERROR'; message = 'refused' } }; Status = 409 }
+    ) {
+        $script:state.Users.Add(@{ id = 'UserData003'; username = 'data.three'; disabled = $false; userRoles = @(@{ id = 'qttHu2VI51O' }, @{ id = 'IeOFqOq8C64' }) })
+        $script:state.ValidationAnswer = @{ Path = 'api/users/UserData001'; Response = $Response }
+
+        { Update-NeoIPCUserRoleAssignment @script:params -WarningAction SilentlyContinue } |
+            Should -Throw "*validation of 'ChangeRoles data.one' failed before any write, so nothing was written*PATCH 'api/users/UserData001?importMode=VALIDATE' failed with HTTP $Status*"
+        $script:state.Writes.Count | Should -Be 0
+    }
+
+    It 'stops under -WhatIf too, listing no plan, and names the user DHIS2 refuses' {
+        $script:state.Refuse['api/users/UserData001'] = @([pscustomobject]@{ message = 'Value `+00` is not a valid for property `whatsApp`'; errorCode = 'E4027'; mainKlass = 'org.hisp.dhis.user.User'; errorProperty = 'whatsApp' })
+
+        { Update-NeoIPCUserRoleAssignment @script:params -WhatIf } |
+            Should -Throw '*would refuse to change the roles of 1 user,*nothing was written*data.one: Value*(E4027)*'
+        @($script:state.Validations) | Should -Be @('PATCH api/users/UserData001')
+        $script:state.Writes.Count | Should -Be 0
+    }
+
+    It 'stops without writing when a validation gets no answer, naming the refusals DHIS2 gave before it' {
+        $script:state.Users.Add(@{ id = 'UserData003'; username = 'data.three'; disabled = $false; userRoles = @(@{ id = 'qttHu2VI51O' }, @{ id = 'IeOFqOq8C64' }) })
+        $script:state.Refuse['api/users/UserData001'] = @([pscustomobject]@{ message = 'Property `email` requires a valid email address, was given `data.one@`'; errorCode = 'E4003'; mainKlass = 'org.hisp.dhis.user.User'; errorProperty = 'email' })
+        $script:state.ValidationUnanswered = 'api/users/UserData003'
+
+        { Update-NeoIPCUserRoleAssignment @script:params -WarningAction SilentlyContinue } |
+            Should -Throw "*validation of 'ChangeRoles data.three' failed before any write, so nothing was written: No such host is known.*validated before:*data.one: Property*(E4003)*"
+        @($script:state.Validations) | Should -Be @('PATCH api/users/UserData001', 'PATCH api/users/UserData003')
+        $script:state.Writes.Count | Should -Be 0
+    }
 }
 
 Describe 'Update-NeoIPCUserRoleAssignment when PowerShell cannot ask' {
@@ -362,7 +505,7 @@ Describe 'Update-NeoIPCUserRoleAssignment when PowerShell cannot ask' {
         # A runspace of the scripted host, whose UI fails a question that has no answer left, as a PowerShell started with
         # -NonInteractive fails it. Pester's mocks reach no other runspace, so the module's DHIS2 helpers are replaced in
         # its scope by hand: an instance where one user holds a retired role beside a current one, which plans a role
-        # change and the retired role's deletion, and writes that are only recorded.
+        # change and the retired role's deletion, and writes and validations that are only recorded.
         . (Join-Path $PSScriptRoot 'ScriptedHost.ps1')
         $script:UrmHost = [NeoIPCTests.ScriptedHost]::new()
         $script:UrmRunspace = [runspacefactory]::CreateRunspace($script:UrmHost)
@@ -375,6 +518,8 @@ Describe 'Update-NeoIPCUserRoleAssignment when PowerShell cannot ask' {
 function global:Invoke-RestMethod { throw 'A test reached the network.' }
 function global:Invoke-WebRequest { throw 'A test reached the network.' }
 $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
+$global:UrmValidations = [System.Collections.Generic.List[string]]::new()
+$global:UrmRefuse = $false
 & (Get-Module NeoIPC-Tools) {
     function script:Invoke-NeoIPCDhis2Get {
         [CmdletBinding(SupportsShouldProcess)]
@@ -396,10 +541,21 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
             default { throw "unexpected read of $Path" }
         }
     }
+    # Sends nothing where ShouldProcess says no, as the module's helper does, so that a -WhatIf the call passes on
+    # reaches it; with $UrmRefuse set, DHIS2 refuses the role change in its validation.
     function script:Invoke-NeoIPCDhis2Patch {
         [CmdletBinding(SupportsShouldProcess)]
-        param($Auth, $Scheme, $Hostname, $Port, $Path, $Body)
-        $global:UrmWrites.Add("PATCH $Path")
+        param($Auth, $Scheme, $Hostname, $Port, $Path, $Body, [hashtable]$QueryParameters)
+        if (-not $PSCmdlet.ShouldProcess("PATCH $Path")) { return }
+        if ($QueryParameters) {
+            $global:UrmValidations.Add("PATCH ${Path}?importMode=$($QueryParameters['importMode'])")
+            if ($global:UrmRefuse) {
+                return [pscustomobject]@{ StatusCode = 409; Body = [pscustomobject]@{ httpStatus = 'Conflict'; httpStatusCode = 409; status = 'ERROR'
+                        message = 'One or more errors occurred, please see full details in import report.'
+                        response = [pscustomobject]@{ errorReports = @([pscustomobject]@{ message = 'Value `+00` is not a valid for property `whatsApp`'; errorCode = 'E4027' }) } } }
+            }
+        }
+        else { $global:UrmWrites.Add("PATCH $Path") }
         [pscustomobject]@{ StatusCode = 200; Body = [pscustomobject]@{ httpStatus = 'OK'; httpStatusCode = 200; status = 'OK' } }
     }
     function script:Invoke-NeoIPCDhis2Post {
@@ -424,11 +580,13 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
         # Runs the migration in the scripted runspace with the answers and arguments given, as a console runs a line with
         # no try above it, and returns its records, the errors (written or thrown out), the prompts, and the writes made.
         $script:urmRun = {
-            param([string[]]$Answers = @(), [string]$Arguments = '')
+            param([string[]]$Answers = @(), [string]$Arguments = '', [switch]$Refuse)
             $ui = $script:UrmHost.ScriptedUI
             $ui.Answers.Clear(); $ui.Prompts.Clear(); $ui.Inputs.Clear()
             foreach ($a in $Answers) { $ui.Answers.Enqueue($a) }
             $script:UrmRunspace.SessionStateProxy.GetVariable('UrmWrites').Clear()
+            $script:UrmRunspace.SessionStateProxy.GetVariable('UrmValidations').Clear()
+            $script:UrmRunspace.SessionStateProxy.SetVariable('UrmRefuse', [bool]$Refuse)
             $ps = [powershell]::Create()
             try {
                 $ps.Runspace = $script:UrmRunspace
@@ -443,6 +601,7 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
                     Ids     = @($errorRecords | ForEach-Object { $_.FullyQualifiedErrorId } | Where-Object { $_ } | Select-Object -Unique)
                     Prompts = @($ui.Prompts)
                     Writes  = @($script:UrmRunspace.SessionStateProxy.GetVariable('UrmWrites'))
+                    Validations = @($script:UrmRunspace.SessionStateProxy.GetVariable('UrmValidations'))
                 }
             }
             finally { $ps.Dispose() }
@@ -455,6 +614,7 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
     It 'writes nothing and ends at one clean error where nobody can answer the question' {
         $run = & $script:urmRun
 
+        $run.Validations | Should -Be @('PATCH api/users/UserData001?importMode=VALIDATE')
         $run.Writes.Count | Should -Be 0
         $run.Records.Count | Should -Be 0
         # The question reached the host once, so the failure is the missing answer, not a prompt that was never raised.
@@ -480,14 +640,37 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
     It 'asks its one question and makes the writes when the answer is Yes' {
         $run = & $script:urmRun -Answers 'Yes'
 
+        $run.Validations | Should -Be @('PATCH api/users/UserData001?importMode=VALIDATE')
         $run.Writes | Should -Be @('PATCH api/users/UserData001', 'DELETE api/userRoles/HhPyparp7LL')
         @($run.Records | Where-Object { $_.Done }).Count | Should -Be 2
         $run.Prompts.Count | Should -Be 1
     }
 
-    It 'returns the plan and writes nothing when the answer is No' {
+    It 'has DHIS2 validate the role change under -WhatIf, which the helpers obey, and asks nothing and writes nothing' {
+        $run = & $script:urmRun -Arguments '-WhatIf'
+
+        $run.Validations | Should -Be @('PATCH api/users/UserData001?importMode=VALIDATE')
+        $run.Writes.Count | Should -Be 0
+        $run.Prompts.Count | Should -Be 0
+        @($run.Records | ForEach-Object { $_.Action }) | Should -Be @('ChangeRoles', 'DeleteRole')
+        $run.Errors.Count | Should -Be 0
+    }
+
+    It 'stops at DHIS2''s refusal before raising the question, so a host that cannot answer is asked nothing, and writes nothing' {
+        $run = & $script:urmRun -Refuse
+
+        $run.Validations | Should -Be @('PATCH api/users/UserData001?importMode=VALIDATE')
+        $run.Writes.Count | Should -Be 0
+        $run.Records.Count | Should -Be 0
+        $run.Prompts.Count | Should -Be 0
+        $run.Errors.Count | Should -Be 1
+        $run.Errors[0] | Should -BeLike '*would refuse to change the roles of 1 user,*nothing was written*data.one: Value*(E4027)*'
+    }
+
+    It 'returns the plan and writes nothing when the answer is No, after DHIS2 validated the role change' {
         $run = & $script:urmRun -Answers 'No'
 
+        $run.Validations | Should -Be @('PATCH api/users/UserData001?importMode=VALIDATE')
         $run.Writes.Count | Should -Be 0
         @($run.Records | ForEach-Object { $_.Action }) | Should -Be @('ChangeRoles', 'DeleteRole')
         @($run.Records | Where-Object { $_.Done }).Count | Should -Be 0

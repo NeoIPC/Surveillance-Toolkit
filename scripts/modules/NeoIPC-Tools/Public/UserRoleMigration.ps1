@@ -36,6 +36,13 @@ the package's roles NEOIPC_DELETE and NEOIPC_REOPEN are missing, or when the sys
 the roles it holds itself (keyCanGrantOwnUserAuthorityGroups) is on or cannot be read, since the user manager's role
 relies on it being off.
 
+Then, before it asks and under -WhatIf too, it has DHIS2 validate each role change without writing it. DHIS2 changes
+a user's roles by importing the whole user again, so it refuses the change for a user whose stored record fails its
+checks, such as an e-mail address or a WhatsApp number it rejects, or an OIDC mapping that another user holds. When
+DHIS2 would refuse any change, the call stops without writing anything and names each such user with DHIS2's reasons,
+listing no plan: correct each of them by hand, for example in the Users app, and run the call again, with -WhatIf
+first to read the plan.
+
 It asks once, listing every write, its impact being High. A later run reads the instance afresh and makes only what
 is left to make, so a run stopped by a failure is completed by running it again with the same switches.
 
@@ -61,7 +68,9 @@ a holder from before the migration from one given the role later, so a run with 
 both.
 
 .PARAMETER WhatIf
-Reads the instance and lists every write without making any; the returned records then show Done as false.
+Reads the instance, has DHIS2 validate each role change without writing it, and lists every write without making
+any; the returned records then show Done as false. When DHIS2 would refuse a role change, it stops as the call does,
+naming the users to correct, and lists no writes.
 
 .PARAMETER Confirm
 Asks once, listing all the writes together; -Confirm:$false writes without asking.
@@ -171,7 +180,8 @@ function Update-NeoIPCUserRoleAssignment {
             if ($added.Count -gt 0) { 'adds NEOIPC_REOPEN, as the holder of NEOIPC_DELETE' }
             if ($managerReason -and $removed -ccontains $managerRole) { $managerReason }
         ) -join '; '
-        $changes.Add((& $newStep 'ChangeRoles' $name $detail @{ User = [string]$u['id']; Roles = @($kept + $added) }))
+        $patch = ConvertTo-Json -Depth 100 -Compress -InputObject @([ordered]@{ op = 'replace'; path = '/userRoles'; value = @(@($kept + $added) | ForEach-Object { [ordered]@{ id = $_ } }) })
+        $changes.Add((& $newStep 'ChangeRoles' $name $detail @{ User = [string]$u['id']; Patch = $patch }))
     }
     $steps = [System.Collections.Generic.List[object]]::new()
     $steps.AddRange($changes)
@@ -192,6 +202,49 @@ function Update-NeoIPCUserRoleAssignment {
 
     $output = { foreach ($s in $steps) { $s.PSObject.Properties.Remove('Data'); $s } }
     if ($steps.Count -eq 0) { return }
+
+    # ---- DHIS2's validation of the role changes, before the question -----------------------------------------------
+    # DHIS2 applies a user's JSON Patch by importing the whole patched user through the metadata import, which checks
+    # every property the user holds, not only its roles, so a user whose stored record fails that check refuses the
+    # change: an e-mail address the schema rejects (E4003), a WhatsApp number it rejects (E4027), an OIDC mapping that
+    # another user holds while linked accounts are off (E4054). The same patch with importMode=VALIDATE runs the same
+    # checks and writes nothing: AbstractCrudController.patchObject takes the import parameters from the request's query
+    # parameters, and DefaultObjectBundleService.commit returns before any write in that mode, the user hooks that mark
+    # sessions as expired included. A validation that passes still reaches UserController.postPatchEntity, which for a
+    # patch of the roles only ends the sessions of a user who is disabled already. So every role change is validated
+    # first, under -WhatIf and before a No too, and one refusal stops the call before any write; DHIS2 refuses with HTTP
+    # 409 and a web message whose status is ERROR and whose response holds the error reports. No other write re-imports
+    # a user: disabling one (UserController.disableUser) and clearing the self-registration role
+    # (ConfigurationController.removeSelfRegistrationRole) write without the metadata import, and the deletion of a role
+    # or a group imports that role or group with the strategy DELETE, whose validation runs only the security and
+    # deletion checks (ServiceConfig). All of this holds in 2.40.12 and 2.41.11.
+    $refusals = [System.Collections.Generic.List[string]]::new()
+    foreach ($s in $changes) {
+        $path = "api/users/$($s.Data.User)"
+        # Any failure of a validation, a request that gets no answer included, ends the call with the refusals found
+        # before it, so that one run names every user it has reached.
+        try {
+            $validation = Invoke-NeoIPCDhis2Patch @endpoint -Path $path -Body $s.Data.Patch -QueryParameters @{ importMode = 'VALIDATE' } -WhatIf:$false -Confirm:$false
+            $body = $validation.Body
+            $parsed = if ($body -is [string]) { try { $body | ConvertFrom-Json -AsHashtable -ErrorAction Stop } catch { $null } }
+            elseif ($null -ne $body) { ConvertTo-Json -InputObject $body -Depth 100 -Compress | ConvertFrom-Json -AsHashtable }
+            $reports = @(if ($validation.StatusCode -eq 409 -and $parsed -is [System.Collections.IDictionary] -and $parsed['status'] -ceq 'ERROR' -and $parsed['response'] -is [System.Collections.IDictionary]) {
+                    $parsed['response']['errorReports'] | Where-Object { $_ -is [System.Collections.IDictionary] -and $_['message'] }
+                })
+            if ($reports.Count -eq 0) { Assert-NeoIPCDhis2WriteOk -Response $validation -Path "${path}?importMode=VALIDATE" -Auth $Auth -Method 'PATCH' }
+        }
+        catch {
+            $earlier = if ($refusals.Count -gt 0) { "`nDHIS2 would refuse to change the roles of these users, validated before:`n$($refusals -join "`n")" } else { '' }
+            throw [System.InvalidOperationException]::new("On ${target}, the validation of 'ChangeRoles $($s.Target)' failed before any write, so nothing was written: $($_.Exception.Message)$earlier", $_.Exception)
+        }
+        if ($reports.Count -gt 0) {
+            $refusals.Add("  $($s.Target): $(@($reports | ForEach-Object { "$($_['message'])$(if ($_['errorCode']) { " ($($_['errorCode']))" })" }) -join '; ')")
+        }
+    }
+    if ($refusals.Count -gt 0) {
+        throw [System.InvalidOperationException]::new("DHIS2 on ${target} would refuse to change the roles of $($refusals.Count) $(if ($refusals.Count -eq 1) { 'user' } else { 'users' }), since it checks each user's whole stored record when it changes the user's roles, so nothing was written:`n$($refusals -join "`n")`nCorrect each of these users by hand, for example in the Users app, and run the call again.")
+    }
+
     $counts = $steps | Group-Object Action | ForEach-Object { "$($_.Count) $($_.Name)" }
     $listing = @($steps | ForEach-Object { "  $($_.Action) $($_.Target): $($_.Detail)" }) -join "`n"
     # A host that cannot present the question (one run with -NonInteractive or with its input closed) raises an
@@ -227,8 +280,7 @@ function Update-NeoIPCUserRoleAssignment {
                     # as expired when its roles change (UserObjectBundleHook.preUpdate and postUpdate); the
                     # role-membership endpoints change the roles without marking them.
                     $path = "api/users/$($d.User)"
-                    $patch = ConvertTo-Json -Depth 100 -Compress -InputObject @([ordered]@{ op = 'replace'; path = '/userRoles'; value = @($d.Roles | ForEach-Object { [ordered]@{ id = $_ } }) })
-                    Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Patch @endpoint -Path $path -Body $patch -Confirm:$false) -Path $path -Auth $Auth -Method 'PATCH'
+                    Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Patch @endpoint -Path $path -Body $d.Patch -Confirm:$false) -Path $path -Auth $Auth -Method 'PATCH'
                 }
                 'DisableUser' {
                     $path = "api/users/$($d.User)/disabled"

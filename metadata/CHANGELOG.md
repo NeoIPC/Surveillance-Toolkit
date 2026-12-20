@@ -28,8 +28,9 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   and a curator, each scoped to the NeoIPC root.
 - No role carries an authority DHIS2 2.41 no longer keeps. Tracker Capture still reads `F_PROGRAM_DASHBOARD_CONFIG_ADMIN`
   from a user's authorities, so no regular user saves or locks the program's dashboard layout, nor removes a widget
-  under a locked one; superusers keep these through `ALL`. A deployment that changes a role's authorities ends its
-  members' sessions.
+  under a locked one; superusers keep these through `ALL`. When a deployment changes a role's authorities, DHIS2 marks
+  its members' sessions as expired, which takes effect at a member's next page request; an app already open goes on
+  with the old authorities until then, and restarting DHIS2 ends every session.
 - The package no longer defines DHIS2's own Superuser role, which DHIS2 creates on a database's first start; the play
   administrator refers to it by its identifier.
 - The user groups follow the WHO package exporter's convention: `NEOIPC_ACCESS` (the former `NEOIPC`, data read),
