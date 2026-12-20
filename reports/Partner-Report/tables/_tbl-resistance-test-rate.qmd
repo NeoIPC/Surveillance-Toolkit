@@ -460,8 +460,8 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
             benchmark_data$withheld, "resistance_test_rate_table",
             part, list(cond = as.character(tbl_data$cond),
                        abr = as.character(tbl_data$abr)),
-             dataset_name = "ref")
-         }))
+            dataset_name = "ref")
+        }))
       ref_measure_rows <- ref_measure_rows & !ref_withheld_rows
       if (any(ref_measure_rows)) {
         tbl <- tbl |>

@@ -1,3 +1,14 @@
+# NeoIPC Reference Report — String Resources
+#
+# Layer 3 in the string resource cascade (after glossary.yaml, common.yaml).
+# Report-specific strings: section headings, table captions,
+# footnotes, and labels.
+#
+# Translated via po4a (po/reports.po4a.cfg) and Weblate.
+# Do not edit generated files (content.<lang>/_sR.yaml) — edit .po files instead.
+#
+# Language: en
+
 aware_combination_therapy_footnote: >-
   Days with any antibiotic represents the number of patient-days during which
   at least one antibiotic was administered, expressed per 100 patient-days.
@@ -10,17 +21,6 @@ benchmarking_guidance: >-
   differences in unit size. The pooled rate reflects overall patient-level
   burden across the network.
 device_associated_infections_reference: Device-associated infections can be found in {reference}.
-# NeoIPC Reference Report — String Resources
-#
-# Layer 3 in the string resource cascade (after glossary.yaml, common.yaml).
-# Report-specific strings: section headings, table captions,
-# footnotes, and labels.
-#
-# Translated via po4a (po/reports.po4a.cfg) and Weblate.
-# Do not edit generated files (content.<lang>/_sR.yaml) — edit .po files instead.
-#
-# Language: en
-
 headerList:
   datasetCompositionHeader: Dataset composition
   effectiveAnalysisPeriodFootnote: "The effective analysis period is the time span between the surveillance end date of the earliest included patient and the surveillance end date of the latest included patient in the dataset."
@@ -54,17 +54,18 @@ nosocomial_severe_infections_withheld_clause: >-
 nosocomial_severe_infections_withheld_clause_one: >-
   {patient_count} patient was included, but this report withholds its
   severe-infection figures
-# The joins of that enumeration: the pair join stands between two names, and
-# from three names on the join stands between the others while the final
-# join closes the list; the report's English closes with the serial comma.
+# The join that closes an enumeration of three or more names in the note
+# below: the names before it stand apart by the list separator, and it
+# stands before the last one; the report's English closes with the serial
+# comma. Two names join by the header list's own conjunction instead.
 overview_withheld_last_join: ", and "
 # The one sentence under the overview list, printed where any of its counts
 # is withheld; {names} stands for exactly the counts that left the list,
 # each named by the name the list gives it, so that the reader learns what
 # left the list and why.
 # Translators: the placeholder names is replaced by the list of withheld
-# counts, composed with the join strings below; keep the sentence's own
-# enumeration out of it.
+# counts, composed with the header list's list separator and the join
+# string above; keep the sentence's own enumeration out of it.
 overview_withheld_lead: >-
   This report withholds {names}, so that no department's figures can be
   worked out from them.

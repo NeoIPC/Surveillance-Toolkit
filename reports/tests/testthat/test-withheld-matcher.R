@@ -76,3 +76,35 @@ test_that("a malformed query key is refused, as the engine refuses it", {
   expect_true(withheld_is_withheld(index, "n_patients", part = "total",
                                    keys = c(inf = "si")))
 })
+
+# Which printed rows the reference quartiles are withheld from, as the
+# Partner setup reads it (`reports/Partner-Report/_setup.qmd`, state
+# `reference_withheld`): the reading answers each printed row through the
+# matcher at the quartile parts alone, so a row taken on one of its
+# quartiles is covered and its neighbours are not. The marks name two
+# rows of the incidence table's engine grid, one on its third quartile
+# and one on its first.
+test_that("the quartile reading covers a printed row withheld on one of its
+           quartiles alone", {
+  slot <- "incidence_density_rate_table"
+  base <- withheld_base()
+  ds <- withheld_dataset_with_marks(
+    stats::setNames(list(withheld_reference_slot(base, slot)), slot),
+    list(list(table = slot, part = "q3", keys = c(inf = "nec")),
+         list(table = slot, part = "q1", keys = c(inf = "si"))))
+  table_data <- data.frame(inf = c("si", "bsi", "nec"),
+                           stringsAsFactors = FALSE)
+  covered <- withheld_reference_quartile_rows(ds$withheld, slot, table_data)
+  expect_equal(covered, c(TRUE, FALSE, TRUE))
+})
+
+# The reports' mirror of the engine's key columns: the reading above locates
+# marks by these columns, and the engine keys each slot's marks by
+# `.withheld_key_columns` (R/calc-api.R:3177-3194 at the pin). The mirror
+# and the engine must agree slot for slot, or a mark locates rows the
+# reading never finds. The engine's internal list answers through the
+# installed pin, which the CI reports-test step installs.
+test_that("the reports' slot key columns mirror the engine's at the pin", {
+  expect_identical(withheld_slot_key_columns,
+                   neoipcr:::.withheld_key_columns)
+})

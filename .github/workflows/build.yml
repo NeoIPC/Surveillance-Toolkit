@@ -1010,9 +1010,9 @@ jobs:
               # render tests, whose Reference Report chunk drives
               # neoipcr::get_antibiotic_utilization_table() over the stored
               # datasets; and the reports' data steps, which pass the reference's
-               # sparse threshold to the engine. They read the engine as the pinned
-               # commit builds it, which the release that reports/compatibility.yml
-               # pins does not carry, so the step installs the
+              # sparse threshold to the engine. They read the engine as the pinned
+              # commit builds it, which the release that reports/compatibility.yml
+              # pins does not carry, so the step installs the
               # commit the pointer at reports/tests/fixtures/neoipcr-commit
               # names, read there alone, so the pointer and every regeneration
               # move CI together. Each fixture family states the commit its
@@ -1117,8 +1117,7 @@ jobs:
                 # each is taken from CRAN only where nothing already loaded
                 # satisfies it.
                 for (pkg in c("ggplot2", "patchwork")) {
-                  if (inherits(tryCatch(packageVersion(pkg),
-                                        error = function(e) TRUE), "try-error")) {
+                  if (!requireNamespace(pkg, quietly = TRUE)) {
                     message("installing from CRAN for the figure tests: ", pkg)
                     install.packages(pkg, repos = "https://cloud.r-project.org",
                                      lib = lib, Ncpus = 4)

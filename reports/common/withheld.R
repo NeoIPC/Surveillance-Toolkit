@@ -268,7 +268,7 @@ withheld_reference_columns <- function(dataset, table, parts,
 # report does not print withholds a figure no cell shows, so it stands
 # unnoted — the coordinate the readings must not answer. An interval part (a
 # name carrying `ci_lower` or `ci_upper` as a token: `ci_lower`,
-# `q1_share_ci_lower`) prints only where its bounds print: under a display
+# `q1_ci_lower_share`) prints only where its bounds print: under a display
 # that keeps the interval of the figure it belongs to, and where the joined
 # table carries the column the reading would name. The display flags are the
 # Partner Report's own (`include_pooled_ci`, `include_quartile_ci`, from

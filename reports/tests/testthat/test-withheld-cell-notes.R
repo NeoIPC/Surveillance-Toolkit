@@ -219,6 +219,53 @@ test_that("the Partner rate tables footnote the cell of a withheld reference
   }
 })
 
+# The surgery table splices the reference pooled interval over a rows mask
+# that names the figure beside its two bounds: a keyed mark of one row's
+# pooled share blanks that row's figure, and the row must print the bare
+# dash — an interval merged over the missing figure would stand for a
+# number the report never shows. The stored row carries no interval (the
+# slot gives a zero share no bounds), so the case stands closed bounds on
+# every row itself: the state the mask answers for. Without the figure
+# clause in the mask the marked row prints the dash and the standing
+# interval beside it.
+test_that("the Partner surgical-procedure-rates table prints no pooled
+           interval on the row whose reference pooled figure is withheld", {
+  note <- "The reference dataset withholds this figure."
+  slot <- "surgery_rate_table"
+  base <- withheld_base()
+  ds <- withheld_dataset_with_marks(
+    stats::setNames(list(withheld_reference_slot(base, slot)), slot),
+    list(list(table = slot, part = "pooled_share",
+              keys = c(pro_cat = "abdominal_surgery"))))
+  withheld_table <- withheld_reference_join(ds, slot)
+  expect_true(is.na(withheld_table$pooled_share_ref[5]))
+  # Bounds stand on every row, the marked one included: they are the state
+  # the mask answers for.
+  withheld_table$ci_lower_share_ref <- 1.0
+  withheld_table$ci_upper_share_ref <- 2.0
+  tbl <- render_case("Partner-Report", "pooled", "benchmark_data", list(
+    surgery_rate_table = withheld_table,
+    dataset_names = c("own", "ref"),
+    withheld = list(ref = ds$withheld)),
+    label = "tbl-surgical-procedure-rates")
+
+  fn <- cell_footnotes(tbl, "pooled_ref")
+  expect_equal(names(fn)[fn == note], "5")
+  expect_equal(
+    length(grep("withholds", cell_footnotes(tbl, "pooled_ref_operations"),
+                fixed = TRUE)), 0L)
+  # The second column under the Pooled header is the reference's share: the
+  # marked row prints the bare dash, and every row that keeps its figure
+  # prints the merged interval the standing bounds give.
+  cells <- body_cells(tbl, header_en$pooled, 2L)
+  expect_equal(cells[[5]], "\u2014", info = cells[[5]])
+  standing <- which(!is.na(withheld_table$pooled_share_ref))
+  standing <- standing[standing != 5L]
+  expect_true(length(standing) > 0L)
+  expect_true(all(grepl("(", cells[standing], fixed = TRUE)),
+              info = paste(cells[standing], collapse = " | "))
+})
+
 test_that("the Partner secondary-BSI table footnotes the cell of a withheld
            reference measure on one row", {
   slot <- "secondary_bsi_rate_table"
@@ -741,6 +788,54 @@ test_that("the Partner patients-exposed table footnotes a withheld Pooled
   # factor, print unnoted: the mark names one factor and one measure.
   for (column in c("pooled_days", "q1_exp", "q2_exp", "q3_exp",
                    "q1_days", "q2_days", "q3_days")) {
+    expect_equal(
+      length(grep("withholds", cell_footnotes(tbl, column), fixed = TRUE)),
+      0L, info = column)
+  }
+})
+
+# The mean days print merged quartile intervals as the exposed share does:
+# a mark of one of their bounds keyed to a factor and the mean days removes
+# that cell's interval — the text needs the standing bound where the store
+# does not mark the side open — and the cell of the figure that keeps
+# printing stands noted. The stored fixture stands the CVC row's first
+# mean-days quartile with its figure, so the mark's blank of the upper
+# bound is the only change the case reads.
+test_that("the Partner patients-exposed table footnotes the mean-days
+           quartile of a factor whose reference interval bound is withheld", {
+  note <- "The reference dataset withholds this figure."
+  slot <- "patients_exposed_table"
+  base <- withheld_base()
+  ds <- withheld_dataset_with_marks(
+    stats::setNames(list(withheld_reference_slot(base, slot)), slot),
+    list(list(table = slot, part = "q1_ci_upper",
+              keys = c(factor = "cvc", measure = "mean_days"))))
+  withheld_table <- withheld_reference_join(ds, slot)
+  marked <- which(withheld_table$factor == "cvc" &
+                  withheld_table$measure == "mean_days")
+  expect_true(is.na(withheld_table$q1_ci_upper_ref[marked]))
+  tbl <- render_case("Partner-Report", "quartiles", "benchmark_data", list(
+    patients_exposed_table = withheld_table,
+    dataset_names = c("own", "ref"),
+    withheld = list(ref = ds$withheld)),
+    label = "tbl-patients-exposed")
+
+  fn <- cell_footnotes(tbl, "q1_days")
+  expect_equal(names(fn)[fn == note], "1")
+  # The marked cell prints its figure without the interval the blanked
+  # upper bound left without text; the exposed share's first quartile of
+  # the same row is a different measure and prints untouched.
+  days_cells <- body_cells(tbl, header_en$q1, 2L)
+  expect_false(grepl("(", days_cells[[1]], fixed = TRUE),
+               info = days_cells[[1]])
+  # The cell is the figure alone, not a blank: an em dash here would mean
+  # the figure itself stopped printing, and the assertion above would pass
+  # on the blank without reading the case the comment describes.
+  expect_false(days_cells[[1]] == "\u2014", info = days_cells[[1]])
+  # The bound names the mean days alone: neither the exposed share's
+  # columns nor the other mean-days columns stand noted.
+  for (column in c("pooled_exp", "q1_exp", "q2_exp", "q3_exp",
+                   "pooled_days", "q2_days", "q3_days")) {
     expect_equal(
       length(grep("withholds", cell_footnotes(tbl, column), fixed = TRUE)),
       0L, info = column)
@@ -1285,4 +1380,63 @@ test_that("the Partner antibiotic-utilization table withholds the share
   expect_false(grepl("(", cells[[2]], fixed = TRUE))
   fn <- cell_footnotes(tbl, "share_pooled")
   expect_equal(names(fn), "2")
+})
+
+# The share quartiles print merged intervals in the printed columns: a
+# keyed mark of one of their bounds removes the merged interval of that
+# cell, a part of the interval that column prints, and the cell stands
+# noted just as the rate's cells do under a bound mark.
+# The stored fixture holds these quartiles open on every side, where the
+# open limit pre-empts the bound column, so the case stands closed bounds
+# with the helper and puts the mark's blank back on the marked cell.
+share_quartile_bound_cases <- list(
+  list(part = "q1_ci_lower_share", column = "share_q1", bound = 1L),
+  list(part = "q3_ci_upper_share", column = "share_q3", bound = 3L))
+
+test_that("the Partner antibiotic-utilization table footnotes the share
+           quartile of a row whose reference interval bound is withheld", {
+  note <- "The reference dataset withholds this figure."
+  slot <- "antibiotic_utilization_table"
+  base <- withheld_base()
+  for (case in share_quartile_bound_cases) {
+    ds <- withheld_dataset_with_marks(
+      stats::setNames(list(withheld_reference_slot(base, slot)), slot),
+      list(list(table = slot, part = case$part,
+                keys = c(row_id = "J01CF04", atc5_group = "J01CF"))))
+    withheld_table <- withheld_reference_join(ds, slot)
+    expect_true(is.na(withheld_table[[paste0(case$part, "_ref")]][2]),
+                info = case$part)
+    # The stored fixture holds the share quartiles open on every side,
+    # where an open limit pre-empts the bound column beside it; the helper
+    # stands closed bounds, and the marked bound of the marked row is put
+    # back blank as the mark left it, so that only that cell loses the
+    # merged interval the standing bounds give the others.
+    withheld_table <- withheld_stand_quartiles(withheld_table, "_share_ref")
+    withheld_table[[paste0(case$part, "_ref")]][2] <- NA_real_
+    tbl <- render_case("Partner-Report", "quartiles", "benchmark_data", list(
+      antibiotic_utilization_table = withheld_table,
+      dataset_names = c("own", "ref"),
+      withheld = list(ref = ds$withheld)),
+      label = "tbl-antibiotic-utilization")
+    fn <- cell_footnotes(tbl, case$column)
+    expect_equal(names(fn), "2", info = case$part)
+    expect_equal(unname(fn[[1]]), note, info = case$part)
+    # The marked cell prints its figure without the interval the blanked
+    # bound left without text; the standing rows print theirs.
+    cells <- body_cells(tbl, header_en[[paste0("q", case$bound)]], 2L)
+    expect_false(grepl("(", cells[[2]], fixed = TRUE),
+                 info = paste(case$part, cells[[2]]))
+    expect_true(all(grepl("(", cells[-2], fixed = TRUE)),
+                info = paste(case$part, paste(cells[-2], collapse = " | ")))
+    # The mark names the share alone: neither the rate set nor the other
+    # share columns stand noted.
+    for (column in c(header_en$pooled, header_en$q1, header_en$q2,
+                     header_en$q3,
+                     "share_pooled", "share_q1", "share_q2", "share_q3")) {
+      if (column == case$column) next
+      expect_equal(
+        length(grep("withholds", cell_footnotes(tbl, column), fixed = TRUE)),
+        0L, info = paste(case$part, column))
+    }
+  }
 })

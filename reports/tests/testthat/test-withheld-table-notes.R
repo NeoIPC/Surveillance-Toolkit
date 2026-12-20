@@ -1384,42 +1384,112 @@ test_that("the Partner antibiotic-utilization table leaves a keyless mark of
 
 # The engine names the antibiotic slot's share quartile interval columns
 # with the family token last — `q1_ci_lower_share` up to
-# `q3_ci_upper_share` — which is what the layout's display list carries, so
-# the merged interval of the printed share quartiles reads these columns:
-# the bounds stand no separate printed column, and no internal name of
-# theirs is printed. A mark of one therefore withholds a bound of a merged
-# interval, not a figure: the share quartile keeps printing, with its
-# interval, and stands no withheld note.
-test_that("the Partner antibiotic-utilization table prints the share
-           quartiles' merged interval and leaves a withheld bound unnoted", {
+# `q3_ci_upper_share`. The share quartiles print merged intervals in the
+# printed columns, so a keyless mark of one of their bounds takes the
+# interval from every row of that quartile and notes its column, the way a
+# keyless mark of the measure does, while the other share quartiles keep
+# printed theirs. The stored fixture holds these quartiles open on every
+# side, where the open limit pre-empts the bound column, so the case stands
+# closed bounds with the helper and leaves the marked column blank as the
+# keyless mark does.
+test_that("the Partner antibiotic-utilization table notes the share quartile
+           column of a keyless mark of its merged interval bound", {
   slot <- "antibiotic_utilization_table"
   base <- withheld_base()
-  ds <- withheld_dataset_with_marks(
-    stats::setNames(list(withheld_reference_slot(base, slot)), slot),
-    list(list(table = slot, part = "q1_ci_lower_share")))
-  withheld_table <- withheld_reference_join(ds, slot)
-  expect_true(is.na(withheld_table$q1_ci_lower_share_ref[2]))
-  # The helper stands the rate quartiles' bounds; the share's bounds are the
-  # join's own columns, standing wherever the engine left them, and the
-  # helper leaves a standing column alone.
-  withheld_table <- withheld_stand_quartiles(withheld_table, "_ref")
-  for (part in c("q1", "q2", "q3"))
-    withheld_table[[paste0(part, "_share_ref")]] <- 4.0
-  tbl <- render_case("Partner-Report", "quartiles", "benchmark_data", list(
-    antibiotic_utilization_table = withheld_table,
-    dataset_names = c("own", "ref"),
-    withheld = list(ref = ds$withheld)),
-    label = "tbl-antibiotic-utilization")
-  bh <- tbl$`_boxhead`
-  printed <- as.character(bh$var[
-    !bh$type %in% c("hidden", "row_group", "stub")])
-  expect_equal(length(grep("share_ci", printed)), 0L)
-  # The first column under the quartile header is the rate's, the second the
-  # share's: both print a merged interval.
-  expect_true(any(grepl("(", body_cells(tbl, header_en$q1, 1L),
-                        fixed = TRUE)))
-  expect_true(any(grepl("(", body_cells(tbl, header_en$q1, 2L),
-                        fixed = TRUE)))
-  expect_equal(length(grep("withholds", unlist(tbl$`_footnotes`$footnotes),
-                           fixed = TRUE)), 0L)
+  for (part in c("q1_ci_lower_share", "q3_ci_upper_share")) {
+    ds <- withheld_dataset_with_marks(
+      stats::setNames(list(withheld_reference_slot(base, slot)), slot),
+      list(list(table = slot, part = part)))
+    withheld_table <- withheld_reference_join(ds, slot)
+    q <- substr(part, 2, 2)
+    # The stored fixture holds the share quartiles open on every side,
+    # where an open limit pre-empts the bound column beside it; standing
+    # closed bounds are what the mark of one bound can take the interval
+    # with, the marked column then blank as the keyless mark leaves it.
+    withheld_table <- withheld_stand_quartiles(withheld_table, "_share_ref")
+    withheld_table[[paste0(part, "_ref")]] <- NA_real_
+    tbl <- render_case("Partner-Report", "quartiles", "benchmark_data", list(
+      antibiotic_utilization_table = withheld_table,
+      dataset_names = c("own", "ref"),
+      withheld = list(ref = ds$withheld)),
+      label = "tbl-antibiotic-utilization")
+    fn <- column_footnotes(tbl)
+    marked_column <- paste0("share_q", q)
+    expect_true(column_note %in% fn[names(fn) == marked_column],
+                info = part)
+    # The mark names the share alone: no other share column and none of
+    # the reference rate columns the leaf headers are shared with stand noted.
+    # This chunk renames the rate columns to their header text, so the rate
+    # columns are read under that text, the share columns under their names.
+    for (column in c("share_pooled", "share_q1", "share_q2", "share_q3",
+                     header_en$pooled, header_en$q1,
+                     header_en$q2, header_en$q3)) {
+      if (column == marked_column) next
+      expect_equal(length(grep("withholds", fn[names(fn) == column],
+                               fixed = TRUE)), 0L,
+                   info = paste(part, column))
+    }
+    # The marked quartile prints its figures without the interval the
+    # blanked bound column took from every row; the standing quartile
+    # prints its merged interval in every row.
+    marked_cells <- body_cells(tbl, header_en[[paste0("q", q)]], 2L)
+    expect_equal(sum(grepl("(", marked_cells, fixed = TRUE)), 0L,
+                 info = paste(part, paste(marked_cells, collapse = " | ")))
+    standing <- if (q == "1") "2" else "1"
+    standing_cells <- body_cells(tbl, header_en[[paste0("q", standing)]], 2L)
+    expect_true(all(grepl("(", standing_cells, fixed = TRUE)),
+                info = paste(standing_cells, collapse = " | "))
+  }
+})
+
+# The slot's quartile bounds are one part each over both printed measures,
+# so a keyless mark of one takes the interval from every row of that
+# quartile in both blocks at once, and each block's column stands noted by
+# the same mark — the exposed share's column and the mean days'.
+test_that("the Partner patients-exposed table notes both blocks' column for
+           a keyless mark of a shared quartile bound", {
+  slot <- "patients_exposed_table"
+  base <- withheld_base()
+  for (part in c("q1_ci_upper", "q3_ci_lower")) {
+    ds <- withheld_dataset_with_marks(
+      stats::setNames(list(withheld_reference_slot(base, slot)), slot),
+      list(list(table = slot, part = part)))
+    withheld_table <- withheld_reference_join(ds, slot)
+    q <- substr(part, 2, 2)
+    tbl <- render_case("Partner-Report", "quartiles", "benchmark_data", list(
+      patients_exposed_table = withheld_table,
+      dataset_names = c("own", "ref"),
+      withheld = list(ref = ds$withheld)),
+      label = "tbl-patients-exposed")
+    fn <- column_footnotes(tbl)
+    for (column in c(paste0("q", q, "_exp"), paste0("q", q, "_days")))
+      expect_true(column_note %in% fn[names(fn) == column],
+                  info = paste(part, column))
+    for (column in c("pooled_exp", "pooled_days", "q1_exp", "q1_days",
+                     "q2_exp", "q2_days", "q3_exp", "q3_days")) {
+      if (column %in% c(paste0("q", q, "_exp"), paste0("q", q, "_days")))
+        next
+      expect_equal(length(grep("withholds", fn[names(fn) == column],
+                               fixed = TRUE)), 0L,
+                   info = paste(part, column))
+    }
+    # Both blocks lose the marked quartile's intervals in every row; the
+    # other quartiles of both blocks keep whatever the store holds.
+    for (block in 1:2)
+      expect_equal(
+        sum(grepl("(", body_cells(tbl, header_en[[paste0("q", q)]], block),
+                  fixed = TRUE)), 0L,
+        info = paste(part, block))
+    # The standing quartiles keep their merged interval text in both
+    # blocks — closed bounds where the store holds them, the measure's
+    # open limits where it does not — so the zero count above reads the
+    # mark's blank and not a table that merged none anywhere.
+    standing_parts <- setdiff(c("q1", "q2", "q3"), paste0("q", q))
+    for (sq in standing_parts)
+      for (block in 1:2)
+        expect_true(
+          any(grepl("(", body_cells(tbl, header_en[[sq]], block),
+                    fixed = TRUE)),
+          info = paste(part, sq, block))
+  }
 })

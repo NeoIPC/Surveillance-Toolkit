@@ -144,15 +144,15 @@ if (all(pe_own_columns %in% names(pe_data))) {
     stats::setNames(rep(FALSE, length(pe_ref_parts)), pe_ref_parts)
   }
   # Which parts print in which block: the shared slot's `ci_lower` prints
-  # only under the exposed share's Pooled column; of the mean days the
-  # reference's Pooled mean has no interval, and the block maps only the
-  # measures — no interval part stands under the mean days in any
-  # configuration, and their quartiles' intervals print by the merge into
-  # those columns, which a mark of a bound does not reach through this
-  # block. A mark of a part no block
-  # prints, or one the current configuration drops, withholds a figure no
-  # cell shows, so it stands unnoted; each block's reading answers only the
-  # parts whose column the table now carries.
+  # only under the exposed share's Pooled column, and of the mean days the
+  # reference's Pooled mean carries no interval at all. The quartiles'
+  # intervals print merged into their columns in both blocks, so each
+  # block maps a bound part to the bound column of its own block: a mark
+  # of one blanks the bound, removes its cell's merged interval, and
+  # stands noted under its quartile. A mark of a part no block prints, or
+  # one the current configuration drops, withholds a figure no cell shows,
+  # so it stands unnoted; each block's reading answers only the parts
+  # whose column the table now carries.
   pe_block_columns <- list(
     `_exp` = c(
       pooled = "pooled_exp", ci_lower = "ci_lower_pooled_exp",
@@ -163,8 +163,14 @@ if (all(pe_own_columns %in% names(pe_data))) {
       q2_ci_upper = "q2_ci_upper_exp",
       q3 = "q3_exp", q3_ci_lower = "q3_ci_lower_exp",
       q3_ci_upper = "q3_ci_upper_exp"),
-    `_days` = c(pooled = "pooled_days", q1 = "q1_days", q2 = "q2_days",
-                q3 = "q3_days"))
+    `_days` = c(
+      pooled = "pooled_days",
+      q1 = "q1_days", q1_ci_lower = "q1_ci_lower_days",
+      q1_ci_upper = "q1_ci_upper_days",
+      q2 = "q2_days", q2_ci_lower = "q2_ci_lower_days",
+      q2_ci_upper = "q2_ci_upper_days",
+      q3 = "q3_days", q3_ci_lower = "q3_ci_lower_days",
+      q3_ci_upper = "q3_ci_upper_days"))
   pe_block_keep <- lapply(pe_block_columns, function(block_columns) {
     withheld_printed_parts(
       pe_ref_parts, tbl_data,

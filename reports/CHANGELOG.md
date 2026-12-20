@@ -117,7 +117,7 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   interpretation callout speak of the figure that prints. The Partner Report's opening says the same
   of its nosocomial comparison when the reference withholds the patient or the severe-infection
   figures. The Reference Report's opening and the
-   note under its overview list name the counts its dataset withholds.
+  note under its overview list name the counts its dataset withholds.
 - The Partner and Reference Report headers state the selected surveillance end dates, the range of
   surveillance-end dates the build bounded its dataset to, both ends included. The Partner Report
   shows what its caller selects and "All surveillance end dates" where its caller selects none; a

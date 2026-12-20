@@ -72,18 +72,20 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
   # stands blank as a whole. The parts are the measures of the dataset's
   # slot table, named as the joined columns carry them; the interval of a
   # rate belongs to the column it is printed under.
-  # The share set's measures print beside the rate's; the layout names the
-  # share quartiles' interval columns as the surgery slot spells them, not as
-  # this slot's join emits them, so the intersect select of the display order
-  # keeps none of them: a mark of `q1_share_ci_lower` up to
-  # `q3_share_ci_upper` withholds a figure no cell shows and stands unnoted,
-  # as any part the table does not print does.
+  # The share set's measures print beside the rate's, and its quartiles'
+  # intervals merge into the quartile columns the layout prints, as the
+  # rate's do. The engine names this slot's share measures with the family
+  # token last, so the bound parts read as `q1_ci_lower_share` up to
+  # `q3_ci_upper_share`: a mark of one blanks the bound and removes that
+  # cell's merged interval, and stands noted under its quartile column.
   ref_parts <- c("pooled", "ci_lower", "ci_upper",
                  "q1", "q1_ci_lower", "q1_ci_upper",
                  "q2", "q2_ci_lower", "q2_ci_upper",
                  "q3", "q3_ci_lower", "q3_ci_upper",
                  "pooled_share", "ci_lower_share", "ci_upper_share",
-                 "q1_share", "q2_share", "q3_share")
+                 "q1_share", "q1_ci_lower_share", "q1_ci_upper_share",
+                 "q2_share", "q2_ci_lower_share", "q2_ci_upper_share",
+                 "q3_share", "q3_ci_lower_share", "q3_ci_upper_share")
   ref_withheld_columns <- if (has_reference) {
     withheld_reference_columns(benchmark_data$withheld,
                                "antibiotic_utilization_table", ref_parts,
@@ -626,19 +628,28 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
     if (any(ref_withheld_columns[c("q3", "q3_ci_lower", "q3_ci_upper")] &
             ref_parts_keep[c("q3", "q3_ci_lower", "q3_ci_upper")]))
       sR$table_headers$q3,
-    # The share set's columns carry internal names through the build, and
-    # the interval parts of its quartiles have no column in the layout;
-    # only the printed measures are read.
+    # The share quartiles print their merged intervals beside the measures,
+    # so a mark of a bound notes the column just as the rate's bound marks
+    # note their quartile columns.
     if (any(ref_withheld_columns[c("pooled_share", "ci_lower_share",
                                    "ci_upper_share")] &
             ref_parts_keep[c("pooled_share", "ci_lower_share",
                              "ci_upper_share")]))
       "share_pooled",
-    if (any(ref_withheld_columns["q1_share"] & ref_parts_keep["q1_share"]))
+    if (any(ref_withheld_columns[c("q1_share", "q1_ci_lower_share",
+                                   "q1_ci_upper_share")] &
+            ref_parts_keep[c("q1_share", "q1_ci_lower_share",
+                             "q1_ci_upper_share")]))
       "share_q1",
-    if (any(ref_withheld_columns["q2_share"] & ref_parts_keep["q2_share"]))
+    if (any(ref_withheld_columns[c("q2_share", "q2_ci_lower_share",
+                                   "q2_ci_upper_share")] &
+            ref_parts_keep[c("q2_share", "q2_ci_lower_share",
+                             "q2_ci_upper_share")]))
       "share_q2",
-    if (any(ref_withheld_columns["q3_share"] & ref_parts_keep["q3_share"]))
+    if (any(ref_withheld_columns[c("q3_share", "q3_ci_lower_share",
+                                   "q3_ci_upper_share")] &
+            ref_parts_keep[c("q3_share", "q3_ci_lower_share",
+                             "q3_ci_upper_share")]))
       "share_q3")
   ref_withheld_labels <-
     ref_withheld_labels[ref_withheld_labels %in% names(gt_tbl$`_data`)]
@@ -654,19 +665,20 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
   # neither the row nor the column reading answers: its cell stands noted,
   # except where the standing row or column note already speaks for it.
   # Each part a column prints is read per row, one engine query per part
-  # and row. A rate's merged interval is withheld as parts of its own,
-  # named after the rate: `ci_lower` and `ci_upper` under the pooled
-  # column, `q1_ci_lower` to `q3_ci_upper` under their quartile.
+  # and row. A merged interval is withheld as parts of its own measure:
+  # `ci_lower` and `ci_upper` under the pooled column,
+  # `q1_ci_lower` to `q3_ci_upper` under their quartile, each share part
+  # with the family token last.
   if (has_reference) {
     ref_measure_groups <- stats::setNames(list(
       c("pooled", "ci_lower", "ci_upper"),
       c("q1", "q1_ci_lower", "q1_ci_upper"),
       c("q2", "q2_ci_lower", "q2_ci_upper"),
       c("q3", "q3_ci_lower", "q3_ci_upper"),
-      # The share quartiles' interval parts have no column in the layout,
-      # so only the printed measures are read beside them.
       c("pooled_share", "ci_lower_share", "ci_upper_share"),
-      c("q1_share"), c("q2_share"), c("q3_share")),
+      c("q1_share", "q1_ci_lower_share", "q1_ci_upper_share"),
+      c("q2_share", "q2_ci_lower_share", "q2_ci_upper_share"),
+      c("q3_share", "q3_ci_lower_share", "q3_ci_upper_share")),
       c(sR$table_headers$pooled, sR$table_headers$q1,
         sR$table_headers$q2, sR$table_headers$q3,
         "share_pooled", "share_q1", "share_q2", "share_q3"))
