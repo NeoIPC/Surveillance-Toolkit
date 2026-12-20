@@ -152,7 +152,19 @@ function Update-NeoIPCUserRoleAssignment {
     if ($steps.Count -eq 0) { return }
     $counts = $steps | Group-Object Action | ForEach-Object { "$($_.Count) $($_.Name)" }
     $listing = @($steps | ForEach-Object { "  $($_.Action) $($_.Target): $($_.Detail)" }) -join "`n"
-    if (-not $PSCmdlet.ShouldProcess("On ${target} ($($counts -join ', ')):`n$listing", "Write this on ${target}?`n$listing", 'Moving users to the current NeoIPC roles')) {
+    # A host that cannot present the question (one run with -NonInteractive or with its input closed) raises an
+    # exception, which the catch carries to one terminating error here, before any write, saying how to write without
+    # asking. -WhatIf and a No answer return $false and write nothing; -Confirm:$false answers Yes.
+    $confirmed = $true
+    try {
+        $confirmed = $PSCmdlet.ShouldProcess("On ${target} ($($counts -join ', ')):`n$listing", "Write this on ${target}?`n$listing", 'Moving users to the current NeoIPC roles')
+    }
+    catch {
+        $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            [System.InvalidOperationException]::new("PowerShell could not ask to confirm the writes on ${target}, so nothing was written: give -Confirm:`$false to write without asking.", $_.Exception),
+            'NeoIPCConfirmationUnavailable', 'InvalidOperation', $target))
+    }
+    if (-not $confirmed) {
         & $output
         return
     }

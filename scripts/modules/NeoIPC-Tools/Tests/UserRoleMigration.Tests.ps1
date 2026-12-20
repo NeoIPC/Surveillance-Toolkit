@@ -234,3 +234,134 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
         $script:state.Writes.Count | Should -Be 0
     }
 }
+
+Describe 'Update-NeoIPCUserRoleAssignment when PowerShell cannot ask' {
+    BeforeAll {
+        # A runspace of the scripted host, whose UI fails a question that has no answer left, as a PowerShell started with
+        # -NonInteractive fails it. Pester's mocks reach no other runspace, so the module's DHIS2 helpers are replaced in
+        # its scope by hand: an instance where one user holds a retired role beside a current one, which plans a role
+        # removal and the retired role's deletion, and writes that are only recorded.
+        . (Join-Path $PSScriptRoot 'ScriptedHost.ps1')
+        $script:UrmHost = [NeoIPCTests.ScriptedHost]::new()
+        $script:UrmRunspace = [runspacefactory]::CreateRunspace($script:UrmHost)
+        $script:UrmRunspace.Open()
+        $setup = [powershell]::Create()
+        try {
+            $setup.Runspace = $script:UrmRunspace
+            $manifest = Join-Path (Get-Module NeoIPC-Tools).ModuleBase 'NeoIPC-Tools.psd1'
+            [void]$setup.AddScript("Import-Module '$($manifest.Replace("'", "''"))' -Force`n" + @'
+function global:Invoke-RestMethod { throw 'A test reached the network.' }
+function global:Invoke-WebRequest { throw 'A test reached the network.' }
+$global:UrmWrites = [System.Collections.Generic.List[string]]::new()
+& (Get-Module NeoIPC-Tools) {
+    function script:Invoke-NeoIPCDhis2Get {
+        [CmdletBinding(SupportsShouldProcess)]
+        param($Auth, $Scheme, $Hostname, $Port, $Path, $Fields, $QueryParameters, [switch]$AsHashtable)
+        switch -CaseSensitive ($Path) {
+            'api/system/info' { @{ version = '2.41.11' } }
+            'api/me' { @{ authorities = @('ALL') } }
+            'api/systemSettings' { @{} }
+            'api/configuration' { @{ selfRegistrationRole = $null } }
+            'api/userRoles' {
+                @{ userRoles = @(
+                        @{ id = 'R2ut3UfHqDZ'; code = 'NEOIPC_DELETE' }
+                        @{ id = 'WZ1uB3z5qjb'; code = 'NEOIPC_REOPEN' }
+                        @{ id = 'IeOFqOq8C64'; code = 'NEOIPC_DATA_ENTRY' }
+                        @{ id = 'HhPyparp7LL'; name = 'Base' }) }
+            }
+            'api/userGroups' { @{ userGroups = @(@{ id = 'EksssaYw4el'; code = 'NEOIPC_ACCESS' }) } }
+            'api/users' { @{ users = @(@{ id = 'UserData001'; username = 'data.one'; disabled = $false; userRoles = @(@{ id = 'HhPyparp7LL' }, @{ id = 'IeOFqOq8C64' }) }) } }
+            default { throw "unexpected read of $Path" }
+        }
+    }
+    function script:Invoke-NeoIPCDhis2Post {
+        [CmdletBinding(SupportsShouldProcess)]
+        param($Auth, $Scheme, $Hostname, $Port, $Path, $Body, $QueryParameters)
+        $global:UrmWrites.Add("POST $Path")
+        [pscustomobject]@{ StatusCode = 204; Body = $null }
+    }
+    function script:Invoke-NeoIPCDhis2Delete {
+        [CmdletBinding(SupportsShouldProcess)]
+        param($Auth, $Scheme, $Hostname, $Port, $Path, [switch]$AllowUnencrypted)
+        $global:UrmWrites.Add("DELETE $Path")
+    }
+}
+'@)
+            [void]$setup.Invoke()
+            if ($setup.Streams.Error.Count -gt 0) { throw "Preparing the scripted runspace failed: $($setup.Streams.Error[0])" }
+        }
+        finally { $setup.Dispose() }
+
+        # Runs the migration in the scripted runspace with the answers and arguments given, as a console runs a line with
+        # no try above it, and returns its records, the errors (written or thrown out), the prompts, and the writes made.
+        $script:urmRun = {
+            param([string[]]$Answers = @(), [string]$Arguments = '')
+            $ui = $script:UrmHost.ScriptedUI
+            $ui.Answers.Clear(); $ui.Prompts.Clear(); $ui.Inputs.Clear()
+            foreach ($a in $Answers) { $ui.Answers.Enqueue($a) }
+            $script:UrmRunspace.SessionStateProxy.GetVariable('UrmWrites').Clear()
+            $ps = [powershell]::Create()
+            try {
+                $ps.Runspace = $script:UrmRunspace
+                [void]$ps.AddScript("Update-NeoIPCUserRoleAssignment -Auth @{ AuthType = 'Token'; Token = 'd2pat_TESTtoken' } -Hostname 'dhis2.example.org' $Arguments")
+                $thrown = $null
+                $records = try { @($ps.Invoke()) } catch { $thrown = $_; @() }
+                $errorRecords = @($ps.Streams.Error)
+                if ($thrown) { $errorRecords += $thrown }
+                [pscustomobject]@{
+                    Records = @($records)
+                    Errors  = @($errorRecords | ForEach-Object { $_.Exception.Message } | Select-Object -Unique)
+                    Ids     = @($errorRecords | ForEach-Object { $_.FullyQualifiedErrorId } | Where-Object { $_ } | Select-Object -Unique)
+                    Prompts = @($ui.Prompts)
+                    Writes  = @($script:UrmRunspace.SessionStateProxy.GetVariable('UrmWrites'))
+                }
+            }
+            finally { $ps.Dispose() }
+        }
+    }
+    AfterAll {
+        if ($script:UrmRunspace) { $script:UrmRunspace.Dispose() }
+    }
+
+    It 'writes nothing and ends at one clean error where nobody can answer the question' {
+        $run = & $script:urmRun
+
+        $run.Writes.Count | Should -Be 0
+        $run.Records.Count | Should -Be 0
+        # The question reached the host once, so the failure is the missing answer, not a prompt that was never raised.
+        $run.Prompts.Count | Should -Be 1
+        @($run.Ids | Where-Object { $_ -like 'NeoIPCConfirmationUnavailable*' }).Count | Should -Be 1
+        @($run.Errors | Where-Object { $_ -like '*could not ask to confirm*give -Confirm:$false*' }).Count | Should -Be 1
+        # One error, so the host's own failure does not reach the caller beside it.
+        $run.Errors.Count | Should -Be 1
+        @($run.Errors | Where-Object { $_ -like '*Asked with no answer left*' }).Count | Should -Be 0
+    }
+
+    It 'writes nothing and ends at one clean error, although the caller passes -ErrorAction SilentlyContinue' {
+        $run = & $script:urmRun -Arguments '-ErrorAction SilentlyContinue'
+
+        $run.Writes.Count | Should -Be 0
+        $run.Records.Count | Should -Be 0
+        $run.Prompts.Count | Should -Be 1
+        @($run.Ids | Where-Object { $_ -like 'NeoIPCConfirmationUnavailable*' }).Count | Should -Be 1
+        @($run.Errors | Where-Object { $_ -like '*could not ask to confirm*give -Confirm:$false*' }).Count | Should -Be 1
+        $run.Errors.Count | Should -Be 1
+    }
+
+    It 'asks its one question and makes the writes when the answer is Yes' {
+        $run = & $script:urmRun -Answers 'Yes'
+
+        $run.Writes | Should -Be @('DELETE api/userRoles/HhPyparp7LL/users/UserData001', 'DELETE api/userRoles/HhPyparp7LL')
+        @($run.Records | Where-Object { $_.Done }).Count | Should -Be 2
+        $run.Prompts.Count | Should -Be 1
+    }
+
+    It 'returns the plan and writes nothing when the answer is No' {
+        $run = & $script:urmRun -Answers 'No'
+
+        $run.Writes.Count | Should -Be 0
+        @($run.Records | ForEach-Object { $_.Action }) | Should -Be @('RemoveRole', 'DeleteRole')
+        @($run.Records | Where-Object { $_.Done }).Count | Should -Be 0
+        $run.Errors.Count | Should -Be 0
+    }
+}
