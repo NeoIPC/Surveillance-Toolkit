@@ -14,9 +14,12 @@ library(gt, warn.conflicts = FALSE, quietly = TRUE)
 ```{r Set up functions}
 #| include: false
 
+source("../common/parse-args.R")
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/interval-flags.R")
+source("../common/antibiotic-table-shape.R")
 configure_logging(report = "reference-report")
 
 labels_bw <- function(x) {
@@ -156,6 +159,18 @@ wrap_ci_default    <- include_quartile_ci && include_pooled_ci
 # back must opt in explicitly via `ci_pattern <- ci_pattern_default`.
 ci_pattern_default <- if (wrap_ci_default) ci_pattern_wrap else ci_pattern_inline
 ci_pattern         <- ci_pattern_default
+# A merged cell that stands one preformatted interval text in its own column
+# — the text of an open-sided interval carries the measure's minimum and the
+# word for open, which the three-column pattern cannot print — takes the
+# `_text` pattern; the text already holds the dash and both limits.
+ci_pattern_text_inline <- "{1} ({2})"
+ci_pattern_text_wrap   <- if (knitr::is_latex_output()) {
+  "{1} \\newline({2})"
+} else {
+  "{1}<br>({2})"
+}
+ci_pattern_text_default <- if (wrap_ci_default) ci_pattern_text_wrap else ci_pattern_text_inline
+ci_pattern_text         <- ci_pattern_text_default
 
 # ── Adaptive column widths ─────────────────────────────────────────
 # Reference Report layout: stub | N | Pooled(CI) | Q1(CI) | Q2(CI) | Q3(CI)
@@ -196,11 +211,6 @@ compute_col_widths <- function(tbl_data, stub_min = 25,
 # a table without one.
 summary_table_font_size <- compute_col_widths(tibble::tibble(), stub_min = 0)$font_size
 
-# Sparse data threshold: rows with fewer than this many events are flagged.
-# Default: 16 (relative standard error ≥ 25%, aligned with WA DOH criterion).
-# Relative standard error = 1/√n: n=10 → 31.6%, n=16 → 25.0%, n=20 → 22.4%.
-sparse_threshold <- as.integer(params$sparseDataThreshold %||% 16L)
-
 # The rows the infectious-agent tables render: the reporting groups of the
 # released classification, or the full ontology when the parameter asks for
 # it. Any other value gives the groups, which both reports show by default.
@@ -222,7 +232,7 @@ if (!is.null(params$referenceDataFile)) {
         file.info(params$referenceDataFile)$size))
 } else {
   reference_data <- with_error_trace(
-    import_dhis2(
+    neoipcr::import_dhis2(
       connection_options = get_connection_options(
         scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
         port = params$dhis2Port, path = params$dhis2Path),
@@ -240,6 +250,12 @@ if (!is.null(params$referenceDataFile)) {
         validationExceptionFile = params$validationExceptionFile)) |>
       neoipcr::calculate_reference_data())
 }
+
+# The threshold the sparse footnotes name is the one the calculation stored
+# in the dataset (API-DESIGN.md §13.1.2)
+# (NEOIPC-PERMANENT(sparse-threshold-from-metadata): see the marker at
+# `sparse_threshold_from()` in reports/common/interval-flags.R).
+sparse_threshold <- sparse_threshold_from(reference_data)
 
 ```
 
@@ -278,6 +294,27 @@ agent_per_infection_engine <- ia_engine_table(
   c(if (identical(infectious_agent_rows, "ontology"))
       "infectious_agent_detection_rate_per_agent_ontology_table",
     "infectious_agent_detection_rate_per_agent_table"))
+
+# The antibiotic utilization table's methods text states the use rate's scale, so
+# it follows the table's shape: the days-of-therapy shape counts days of therapy per
+# 1000 patient-days, a stored earlier dataset counts substance-days per 100. The
+# Reference reads its own getter's reference-only table, whose share column is
+# the bare `pooled_share`. The chunk at `_tbl-antibiotic-utilization.qmd` only
+# prints the value chosen here.
+# NEOIPC-PERMANENT(dataset-format): never drop the earlier-wording branch: a
+# stored dataset outlives every release and keeps the substance-days scale forever.
+antibiotic_rate_engine <- !is.null(reference_data$antibiotic_utilization_table) &&
+  antibiotic_share_bare_column %in% names(reference_data$antibiotic_utilization_table)
+# The stored text names the table of risk and protective factors; its variant
+# without that name prints when the report leaves that table out, so a reference
+# never names a table the reader does not get. The days-of-therapy text names no
+# table and needs no such choice.
+antibiotic_methods <- if (antibiotic_rate_engine)
+  interpolate_translation(sR$methods$antibiotic_utilization,
+    scale = format(abx_rate_scale(reference_data$antibiotic_utilization_table))) else
+  if (isTRUE(params$includeRiskDensityRateTable))
+    sR$methods$antibiotic_utilization_stored else
+    sR$methods$antibiotic_utilization_stored_no_risk_factors_table
 ```
 
 ```{r Department minimum check}
@@ -304,11 +341,42 @@ if (reference_data$n_departments < 5L) {
 # table whose rows the section's own table needs guards its use there, in
 # `_tbl-agent-per-infection-rate.qmd`.
 ia_agent_table <- reference_data$infectious_agent_detection_rate_per_agent_table
+# The engine computes the departments' quartiles for every reference
+# dataset, whatever its division: a class or range edition prints no
+# quartile line, so the edition decides and the dataset's stored
+# quartiles stand unused. The edition is the dataset's own, read from the
+# birth-weight and gestation bounds it was built with in its stored
+# dataset options, so it answers the data, not the render invocation: a
+# stored reference dataset prints no quartiles however it is passed in,
+# whether the caller's bounds stand beside it or not. The bounds sit in a
+# list so each keeps its own length, and a bound counts only as a single
+# non-empty value: a multi-element or empty bound answers unset, as the
+# period guards elsewhere read it.
+overview_range_edition <- any(vapply(
+  list(reference_data$metadata$dataset_options$birth_weight_from,
+       reference_data$metadata$dataset_options$birth_weight_to,
+       reference_data$metadata$dataset_options$gestational_age_from,
+       reference_data$metadata$dataset_options$gestational_age_to),
+  function(bound) length(bound) == 1L && !is.na(bound) &&
+    nzchar(as.character(bound)), logical(1L)))
 ref_counts <- list(
   n_departments = reference_data$n_departments,
   n_patients = reference_data$n_patients$total,
   n_enrollments = reference_data$n_enrollments$total,
   n_patient_days = reference_data$n_patient_days$total,
+  # The departments' quartiles of patient records and of patient-days,
+  # handed to the introduction list only where the display rule prints
+  # them: in an overall edition, from 5 departments, and where the
+  # dataset stores them — a stored dataset predating the engine's
+  # quartiles does not.
+  # NEOIPC-PERMANENT(dataset-format): see the overview-quartiles marker in
+  # common/helpers.R; never drop the NULL read.
+  n_patients_quartiles = overview_quartiles(
+    reference_data$n_patients, reference_data$n_departments,
+    overview_range_edition),
+  n_patient_days_quartiles = overview_quartiles(
+    reference_data$n_patient_days, reference_data$n_departments,
+    overview_range_edition),
   n_patients_with_severe_infection = reference_data$n_patients_with_severe_infection,
   n_severe_infections = reference_data$incidence_density_rate_table |>
     dplyr::filter(inf == "si") |> dplyr::pull("n"),
@@ -349,20 +417,29 @@ ref_counts <- list(
     },
   n_surgical_departments = reference_data$n_surgical_departments,
   n_surgical_patients = reference_data$n_surgical_patients |> dplyr::pull("total"),
-  # Use the table's Overall row to match the displayed N (excludes "not_surgery")
-  n_surgical_procedures = if (!is.null(reference_data$surgery_rate_table))
-    reference_data$surgery_rate_table |>
-      dplyr::filter(.data$pro_cat == "overall") |> dplyr::pull("n")
-    else 0L,
-  n_surgical_site_infections = reference_data$n_infections |>
-    dplyr::filter(inf_type == "ssi") |> dplyr::pull("total")
+  n_surgical_procedures = reference_data$n_surgical_procedures |> dplyr::pull("total")
 )
 
 dR <- c(
-  list(creationTimestamp = format(
-    lubridate::now("UTC"), format = "%x %X", tz = "UTC", usetz = TRUE)),
+  list(creationTimestamp = format_timestamp_named(
+    lubridate::now("UTC"), sR)),
   format_dataset_resources(reference_data$metadata, ref_counts, sR)
 )
+
+# The reporting period the build passed, stated beside the instant the import
+# finished; a build that passed none has no period to state. The dates arrive
+# as the caller's text and state none by standing absent, empty, zero-length
+# or missing; only a single value that says something is a date.
+dR$reportingPeriod <- format_reporting_period(
+  if (length(params$reportingPeriodFrom) == 1L &&
+      !is.na(params$reportingPeriodFrom) &&
+      nzchar(params$reportingPeriodFrom))
+    lubridate::as_date(params$reportingPeriodFrom) else NULL,
+  if (length(params$reportingPeriodTo) == 1L &&
+      !is.na(params$reportingPeriodTo) &&
+      nzchar(params$reportingPeriodTo))
+    lubridate::as_date(params$reportingPeriodTo) else NULL,
+  sR)
 
 # ── Conditional cross-references ──────────────────────────────────
 # The clauses quote the per-infection-type shares, which the per-agent

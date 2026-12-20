@@ -17,6 +17,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   needs a login and has no page of its own, in place of an address that answers 503, and links ICTV's taxonomy page at
   the address its former link redirected to.
 
+### Deprecated
+
+- `NeoIPC-Pathogen-Concepts.csv` and `NeoIPC-Pathogen-Synonyms.csv` are frozen: kept byte for byte for the one
+  reader outside this repository that still downloads them, a legacy reporting service (neoipcr reads the pinned
+  infectious-agents release instead), and to be removed once it stops and the Core Protocol's list of infectious
+  agents is built from the ontology.
+
 ## [0.2.0-alpha] - 2026-11-09
 
 ### Added

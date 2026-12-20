@@ -54,9 +54,11 @@ test_that("the Partner secondary-BSI table prints the followed-up share
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_match(notes,
     "Followed up: the share of the type", fixed = TRUE)
-  # The NEC row's 14 infections stand below the threshold, and the note
-  # names that denominator — the type's infections, not the follow-up count.
-  expect_match(notes, "Fewer than 16 infections of this type", fixed = TRUE)
+  # The NEC row's 14 infections of the type stand below the threshold, none
+  # of them followed up: the note names the denominator the share counts —
+  # all infections of the type, which is what the flag tests.
+  expect_match(notes, "16 independent infections of this type",
+               fixed = TRUE)
 
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
 })
@@ -80,11 +82,15 @@ test_that("the Reference secondary-BSI table prints the followed-up share
   expect_match(cells[3], "66.7")
   expect_equal(grep("(", cells, fixed = TRUE), integer(0))
 
-  # The SSI row's 12 infections stand below the threshold: the note names
-  # that denominator — the type's infections — and nothing else, as on the
-  # Partner side.
+  # The SSI row's 12 infections of the type stand below the threshold (8 of
+  # them followed up): the follow-up note names the denominator the share
+  # counts, as on the Partner side, and the rate's own note names the
+  # followed-up infections its denominator counts.
   notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(notes, "Fewer than 16 infections of this type", fixed = TRUE)
+  expect_match(notes, "16 independent infections of this type",
+               fixed = TRUE)
+  expect_match(notes, "16 independent infections with follow-up for secondary BSI",
+               fixed = TRUE)
 
   expect_equal(sum(declared_widths(gt_tbl)), 100, tolerance = 1e-6)
 })

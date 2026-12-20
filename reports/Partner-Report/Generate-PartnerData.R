@@ -13,6 +13,7 @@ suppressPackageStartupMessages({
   source(file.path(script_dir, "../common/parse-args.R"))
   source(file.path(script_dir, "../common/logging.R"))
   source(file.path(script_dir, "../common/helpers.R"))
+  source(file.path(script_dir, "../common/interval-flags.R"))
   library(jsonlite)
 })
 
@@ -100,18 +101,22 @@ Sys.setenv(NEOIPC_LOG_LEVEL = verbosity)
 
 configure_logging(report = "partner-report", verbosity = verbosity)
 
-outputFile <- as_null(args$file)
-unitCodes <- as_vector_or_null(args$unitCodes)
-referenceDataFile <- as_null(args$referenceDataFile)
-reportingPeriodFrom <- as_date_or_null(args$reportingPeriodFrom)
-reportingPeriodTo <- as_date_or_null(args$reportingPeriodTo)
-birthWeightFrom <- as_number_or_null(args$birthWeightFrom)
-birthWeightTo <- as_number_or_null(args$birthWeightTo)
-gestationWeeksFrom <- as_number_or_null(args$gestationWeeksFrom)
-gestationWeeksTo <- as_number_or_null(args$gestationWeeksTo)
-includeNonCorePatients <- as_bool(args$includeNonCorePatients, default = FALSE)
-includeTestData <- as_bool(args$includeTestData, default = FALSE)
-validationExceptionFile <- as_null(args$validationExceptionFile)
+outputFile <- as_null(args$file, "file")
+unitCodes <- as_vector_or_null(args$unitCodes, "unitCodes")
+referenceDataFile <- as_null(args$referenceDataFile, "referenceDataFile")
+reportingPeriodFrom <- as_date_or_null(args$reportingPeriodFrom, "reportingPeriodFrom")
+reportingPeriodTo <- as_date_or_null(args$reportingPeriodTo, "reportingPeriodTo")
+refuse_reversed_dates(reportingPeriodFrom, reportingPeriodTo,
+                      "reportingPeriodFrom", "reportingPeriodTo")
+birthWeightFrom <- as_number_or_null(args$birthWeightFrom, "birthWeightFrom")
+birthWeightTo <- as_number_or_null(args$birthWeightTo, "birthWeightTo")
+gestationWeeksFrom <- as_number_or_null(args$gestationWeeksFrom, "gestationWeeksFrom")
+gestationWeeksTo <- as_number_or_null(args$gestationWeeksTo, "gestationWeeksTo")
+includeNonCorePatients <- as_bool(args$includeNonCorePatients,
+                                  default = FALSE, param = "includeNonCorePatients")
+includeTestData <- as_bool(args$includeTestData,
+                           default = FALSE, param = "includeTestData")
+validationExceptionFile <- as_null(args$validationExceptionFile, "validationExceptionFile")
 
 if (is.null(unitCodes)) {
   logError("--unitCodes is required.")
@@ -142,18 +147,17 @@ datasetOptions <- neoipcr::dhis2_dataset_options(
   include_hospital = "full",
   include_department = "full",
   include_patient = "full",
-  patient_columns = c("id", "sex", "birth_weight", "gestational_age",
-                       "delivery_mode", "siblings"),
+  patient_columns = c("birth_weight", "gestational_age", "siblings"),
   include_enrollment = "full",
   include_event = "full",
   include_test_data = includeTestData
 )
 
 logVerbose("Importing DHIS2 data...")
-unit_data <- neoipcr::import_dhis2(
+imported_data <- neoipcr::import_dhis2(
   connection_options = connectionOptions,
   dataset_options = datasetOptions
-) |> neoipcr::calculate_department_data()
+)
 
 # Load reference data if provided
 reference_data <- NULL
@@ -165,6 +169,8 @@ if (!is.null(referenceDataFile)) {
   reference_data <- jsonlite::unserializeJSON(
     readChar(referenceDataFile, file.info(referenceDataFile)$size))
 }
+
+unit_data <- calculate_partner_department_data(imported_data, reference_data)
 
 # If reference data is provided, produce a neoipcr_bnch_ds (benchmark).
 # Otherwise, output the neoipcr_rep_ds (department data) directly.

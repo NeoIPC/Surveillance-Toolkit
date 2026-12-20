@@ -1,0 +1,23 @@
+# The neoipcr commit the reports-test step of .github/workflows/build.yml
+# installs and that the antibiotic and days-of-therapy fixture generators
+# under reports/tests/tools/ require the checkout at. A fixture family's own
+# header names the neoipcr version its stored bytes were built at — the
+# earlier-shape families a tag, the days-of-therapy families this file's
+# commit, and the surgery family the commit named in
+# reports/tests/tools/generate-surgery-fixtures.R, now the same commit this
+# file names — and regenerates at that version; updating this file moves CI's
+# install and every regeneration through this pointer together. The surgery
+# render tests read their fixture as data and look at no installed neoipcr, so
+# that family exercises the engine only through its stored bytes. The
+# commit named here stores the sparse-threshold member and the share note
+# columns beside the reference quartiles and the two-measure surgery table —
+# what the import-exposure-patients fixtures hold, what the surgery fixtures
+# hold, and what the reports' data steps pass to the engine — and neoipcr pull
+# request 67's branch alone carries it, which is why the reports-test step
+# fetches pull/67/head before checking this commit out.
+# NEOIPC-COMPAT(neoipcr-pin-on-pull-request-head): remove this mark, the
+# fetch named above and the same-named mark in the reports-test step of
+# .github/workflows/build.yml once the pointer below names a commit of
+# neoipcr's default branch; a NeoIPC pull request squash-merges, so the
+# merged engine reaches the pointer as a new commit, not this one.
+8194d94ef07b9d5b372a445b1664a363899f0fff

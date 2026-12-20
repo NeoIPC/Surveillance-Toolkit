@@ -759,8 +759,25 @@ function Import-NeoIPCMetadata {
     try { $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname }
     catch { $PSCmdlet.ThrowTerminatingError($_) }
     if ($PSCmdlet.ParameterSetName -eq 'Path') {
-        if (-not (Test-Path -LiteralPath $Path)) { throw "Metadata package not found: '$Path'." }
-        $payload = [System.IO.File]::ReadAllText($Path)
+        # A terminating error, not a throw: a caller that runs this under -ErrorAction SilentlyContinue with no try above
+        # drops a plain throw and reads on. Resolve-Path over Test-Path because the read needs an absolute path, since .NET
+        # resolves a relative path against the process working directory, not PowerShell's location; a path naming no item
+        # resolves to nothing and fails at the guard below, before the read.
+        $packagePath = (Resolve-Path -LiteralPath $Path -ErrorAction SilentlyContinue).ProviderPath
+        if (-not $packagePath) {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.IO.FileNotFoundException]::new("Metadata package not found: '$Path'."),
+                'NeoIPCMetadataPackageNotFound', 'ObjectNotFound', $Path))
+        }
+        try { $payload = [System.IO.File]::ReadAllText($packagePath) }
+        catch {
+            # ReadAllText on a directory or an unreadable file raises a statement-terminating error that, uncaught under
+            # SilentlyContinue, ends only this assignment and lets an empty body reach the POST. The catch makes it one
+            # terminating error here, so the call ends before it sends anything.
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.IO.FileLoadException]::new("Metadata package could not be read: '$Path'."),
+                'NeoIPCMetadataPackageUnreadable', 'ReadError', $Path))
+        }
     }
     else { $payload = $Json }
 
@@ -787,7 +804,21 @@ function Import-NeoIPCMetadata {
     # (ConfirmImpact=High). A -DryRun only validates (importMode=VALIDATE) and changes nothing server-side, so it
     # shouldn't nag — drop its confirmation unless the caller asked for one explicitly. -WhatIf still applies.
     if ($DryRun -and -not $PSBoundParameters.ContainsKey('Confirm')) { $ConfirmPreference = 'None' }
-    if (-not $PSCmdlet.ShouldProcess($target, $action)) { return }
+    # Ask for confirmation. A host that cannot present the question — one run with -NonInteractive or with its input
+    # closed, as CI or a scheduled task often is — raises a statement-terminating MethodInvocationException; uncaught it
+    # ends only this ShouldProcess statement and the call falls through to the POST below, but the catch carries it to one
+    # clean terminating error here, whether or not the caller set -ErrorAction Stop. -WhatIf and a No answer return $false
+    # and write nothing; -Confirm:$false answers Yes and writes.
+    $confirmed = $true
+    try {
+        $confirmed = $PSCmdlet.ShouldProcess($target, $action)
+    }
+    catch {
+        $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            [System.InvalidOperationException]::new("PowerShell could not ask to confirm `"$action`" on $target, so nothing was written: give -Confirm:`$false to write without asking.", $_.Exception),
+            'NeoIPCConfirmationUnavailable', 'InvalidOperation', $target))
+    }
+    if (-not $confirmed) { return }
 
     # Own confirmation done above; suppress the inner helper's ShouldProcess.
     $response = Invoke-NeoIPCDhis2Post @postArgs -Confirm:$false

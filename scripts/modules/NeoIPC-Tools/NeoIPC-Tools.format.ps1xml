@@ -27,5 +27,42 @@
         </TableRowEntries>
       </TableControl>
     </View>
+    <!--
+        Default view for a NeoIPC.ReportCallSurfaceFinding, the object Get-ReportNeoipcrCallSurface
+        returns. Findings are listed many at a time, so a table is their view: one row per finding,
+        carried in one wrapped column of a configured width. Two properties of PowerShell 7's
+        default output path make that width necessary (observed on pwsh 7.7.1). A table of four
+        configured columns loses its last column on any host narrower than their sum: rendered at
+        width 60, File, Line, and Called print, Called wrapping mid-word, and the Reason that says
+        what is wrong is gone — and a CI log or a pipe is such a host. An auto-sized column, by
+        contrast, holds the whole table back until the end of the stream, which the script's exit
+        discards, leaving the findings in no log at all; a configured width streams the table line
+        by line, before the exit. Wrapping keeps the row's end in sight wherever the host is
+        narrower than the column.
+      -->
+    <View>
+      <Name>NeoIPC.ReportCallSurfaceFinding</Name>
+      <ViewSelectedBy>
+        <TypeName>NeoIPC.ReportCallSurfaceFinding</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Finding</Label>
+            <Width>76</Width>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>$_.File + ' ' + $_.Line + ' ' + $_.Called + ' ' + $_.Reason</ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
   </ViewDefinitions>
 </Configuration>

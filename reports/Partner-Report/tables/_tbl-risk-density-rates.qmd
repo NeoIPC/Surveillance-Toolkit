@@ -42,17 +42,39 @@ check_outlier_interpretation <- FALSE
 if (!is.null(benchmark_data$usage_density_rate_table) &&
     sum(benchmark_data$usage_density_rate_table$days_own, na.rm = TRUE) > 0) {
 
-  # Check if reference data columns exist
-  has_reference <- "pooled_ref" %in% names(benchmark_data$usage_density_rate_table)
+  # A department earlier than the network is not comparable with it:
+  # get_benchmark_data() leaves the reference's columns of this table empty and
+  # records it in `not_comparable`, so the bare presence of `pooled_ref` is not
+  # enough — the reference set stands under a reference that holds values. The
+  # same `any(!is.na(...))` the infectious-agent tables use for it.
+  has_reference <- "pooled_ref" %in% names(benchmark_data$usage_density_rate_table) &&
+    any(!is.na(benchmark_data$usage_density_rate_table$pooled_ref))
   check_outlier_interpretation <- has_reference
 
+  # The days-of-therapy shape carries the raw `access_share` factor code, which the
+  # earlier shape never has; its presence is the table's own shape. A stored
+  # earlier-shape dataset keeps the grouping it rendered before the days-of-therapy
+  # shape. NEOIPC-PERMANENT(dataset-format): a stored dataset holds the earlier
+  # shape forever.
+  rd_new_shape <- risk_density_access_share %in%
+    as.character(benchmark_data$usage_density_rate_table$factor)
+
   tbl_data <- benchmark_data$usage_density_rate_table
+  # A department earlier than the network keeps its own figures alone: the
+  # reference's columns — the pooled figure and the quartile band named for the
+  # reference — stand empty then, so they come out. The reference side of the
+  # join is dropped by its `_ref` suffix, so it is derived by the join, not by
+  # one column word.
+  if (!has_reference) {
+    tbl_data <- tbl_data |> dplyr::select(-tidyselect::ends_with("_ref"))
+  }
   cw <- compute_col_widths(tbl_data, stub_min = 18, has_reference = has_reference, n_w = 10)
 
-  ci_pattern <- ci_pattern_inline
+  ci_pattern_text <- ci_pattern_text_inline
+
+  fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
 
   tbl <- tbl_data |>
-    dplyr::select(-tidyselect::any_of("n_ref")) |>
     dplyr::rename(
         !!sR$table_headers$count := "days_own",
         !!sR$table_headers$rate := "rate_own",
@@ -61,6 +83,21 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
         !!sR$table_headers$q2 := tidyselect::any_of("q2_ref"),
         !!sR$table_headers$q3 := tidyselect::any_of("q3_ref")
       )
+  # Keep exactly the columns laid out below. Dropping internals by name would
+  # sweep every other column into the visible table, so a column the wired
+  # interval engine leaves beside its figures — the effective count, degrees of
+  # freedom, and flags, the quartiles' open sides and notes — prints under its
+  # internal name, outside both spanners. Selecting only the laid-out columns
+  # keeps such a column out of the reader's view.
+  rd_display_order <- c(
+    "factor",
+    sR$table_headers$count,
+    sR$table_headers$rate, "ci_lower_own", "ci_upper_own",
+    sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref",
+    sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref",
+    sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref",
+    sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref")
+  tbl <- tbl |> dplyr::select(tidyselect::all_of(intersect(rd_display_order, names(tbl))))
 
   ci_cols_to_drop <- character(0)
   if (!include_rate_ci)
@@ -74,6 +111,39 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
       "q3_ci_lower_ref", "q3_ci_upper_ref")
   if (length(ci_cols_to_drop) > 0)
     tbl <- tbl |> dplyr::select(-tidyselect::any_of(ci_cols_to_drop))
+
+  # The interval texts the merged cells print, named like the figures they
+  # belong to: the department's own interval never opens a side, the
+  # reference's quartiles print an open lower limit as the minimum of this
+  # measure, 0, and an open upper as open. A limit a row lacks without an
+  # open flag — the older shape — leaves no text, and that cell stands with
+  # the bare figure. They are added behind the layout selection: workings
+  # `cols_merge()` consumes, never shown columns.
+  if ("ci_lower_own" %in% names(tbl_data))
+    tbl$rate_own_ci_text <- interval_display(
+      tbl_data$ci_lower_own, tbl_data$ci_upper_own, FALSE, FALSE,
+      minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
+  if ("ci_lower_ref" %in% names(tbl_data))
+    tbl$pooled_ref_ci_text <- interval_display(
+      tbl_data$ci_lower_ref, tbl_data$ci_upper_ref, FALSE, FALSE,
+      0, sR$interval_open, fmt_ci)
+  if ("q1_ci_lower_ref" %in% names(tbl_data)) {
+    tbl$q1_ci_text_ref <- interval_display(
+      tbl_data$q1_ci_lower_ref, tbl_data$q1_ci_upper_ref,
+      stored_flag(tbl_data, "q1_ci_lower_open_ref"),
+      stored_flag(tbl_data, "q1_ci_upper_open_ref"),
+      0, sR$interval_open, fmt_ci)
+    tbl$q2_ci_text_ref <- interval_display(
+      tbl_data$q2_ci_lower_ref, tbl_data$q2_ci_upper_ref,
+      stored_flag(tbl_data, "q2_ci_lower_open_ref"),
+      stored_flag(tbl_data, "q2_ci_upper_open_ref"),
+      0, sR$interval_open, fmt_ci)
+    tbl$q3_ci_text_ref <- interval_display(
+      tbl_data$q3_ci_lower_ref, tbl_data$q3_ci_upper_ref,
+      stored_flag(tbl_data, "q3_ci_lower_open_ref"),
+      stored_flag(tbl_data, "q3_ci_upper_open_ref"),
+      0, sR$interval_open, fmt_ci)
+  }
 
   tbl <- tbl |>
     dplyr::mutate(
@@ -90,7 +160,9 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
       "ab" ~ sR$`tbl-risk-density-rates`$any_antibiotic,
       "a" ~ sR$access,
       "w" ~ sR$watch,
-      "r" ~ sR$reserve)) |>
+      "r" ~ sR$reserve,
+      risk_density_not_classified ~ sR$not_classified,
+      risk_density_access_share ~ sR$`tbl-risk-density-rates`$access_share)) |>
     gt(rowname_col = "factor") |>
     sub_missing() |>
     gt::tab_options(
@@ -100,7 +172,10 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
     footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^factor$")),
+      columns = tidyselect::any_of(c(
+        sR$table_headers$rate, sR$table_headers$pooled,
+        sR$table_headers$q1, sR$table_headers$q2,
+        sR$table_headers$q3)),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -128,16 +203,44 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
         sR$human_milk_sc,
         sR$probiotics_sc,
         sR$kangaroo_care_sc)),
-      id = "grp_othr") |>
-    tab_row_group(
-      label = sR$antibiotics_sc,
-      rows = tidyselect::any_of(c(
-        sR$`tbl-risk-density-rates`$any_antibiotic,
-        sR$access,
-        sR$watch,
-        sR$reserve)),
-      id = "grp_ab") |>
-    row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_othr")) |>
+      id = "grp_othr")
+
+  # A stored earlier-shape dataset has no `access_share` code and no `nc`
+  # category: its Access, Watch, and Reserve rows stay in the single "Antibiotics"
+  # group as they rendered before the days-of-therapy shape. The days-of-therapy shape splits
+  # the AWaRe rows under "Days of therapy" and adds the Not-classified and
+  # Access-share rows.
+  if (rd_new_shape) {
+    tbl <- tbl |>
+      tab_row_group(
+        label = sR$antibiotics_sc,
+        rows = tidyselect::any_of(c(
+          sR$`tbl-risk-density-rates`$any_antibiotic)),
+        id = "grp_ab") |>
+      tab_row_group(
+        label = sR$`tbl-risk-density-rates`$days_of_therapy,
+        rows = tidyselect::any_of(c(
+          sR$access,
+          sR$watch,
+          sR$reserve,
+          sR$not_classified,
+          sR$`tbl-risk-density-rates`$access_share)),
+        id = "grp_dot") |>
+      row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_dot", "grp_othr"))
+  } else {
+    tbl <- tbl |>
+      tab_row_group(
+        label = sR$antibiotics_sc,
+        rows = tidyselect::any_of(c(
+          sR$`tbl-risk-density-rates`$any_antibiotic,
+          sR$access,
+          sR$watch,
+          sR$reserve)),
+        id = "grp_ab") |>
+      row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_othr"))
+  }
+
+  tbl <- tbl |>
     tab_spanner(
     label = sR$`tbl-risk-density-rates`$exposure_density_rate,
     columns = tidyselect::any_of(
@@ -184,19 +287,60 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
         sR$`tbl-risk-density-rates`$rate_footnote,
         column = sR$table_headers$rate),
       locations = cells_column_labels(columns = sR$table_headers$rate),
-      placement = "right") |>
-    tab_footnote(
-      footnote = md(
-        interpolate_translation(
-          sR$`tbl-risk-density-rates`$aware_footnote,
-          link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
-      locations = gt::cells_stub(
-        rows = tidyselect::any_of(c(
-          sR$access,
-          sR$watch,
-          sR$reserve))),
-      placement = "right"
-    ) |>
+      placement = "right")
+
+  # The aware footnote names the AWaRe grouping on the Access, Watch, and Reserve
+  # rows; the days-of-therapy shape replaces it with the days-of-therapy footnote over
+  # the four category rows and gives the Access share its own footnote.
+  if (rd_new_shape) {
+    # The footnote's scale sentence names the table of antibiotic use; the
+    # variant without it prints when the report leaves that table out, so a
+    # reference never names a table the reader does not get. Each call fills
+    # exactly the placeholders of the variant it names, so the interpolation
+    # gate can check both against their own templates.
+    dot_footnote <- if (isTRUE(params$includeAntibioticUtilisationTable))
+      interpolate_translation(
+        sR$`tbl-risk-density-rates`$days_of_therapy_footnote,
+        rows = paste(sR$access, sR$watch, sR$reserve, sR$not_classified, sep = ", "),
+        scale = format(abx_rate_scale(benchmark_data$antibiotic_utilization_table)),
+        link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)") else
+      interpolate_translation(
+        sR$`tbl-risk-density-rates`$days_of_therapy_footnote_no_utilization_table,
+        rows = paste(sR$access, sR$watch, sR$reserve, sR$not_classified, sep = ", "),
+        link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")
+    tbl <- tbl |>
+      tab_footnote(
+        footnote = md(dot_footnote),
+        locations = gt::cells_stub(
+          rows = tidyselect::any_of(c(
+            sR$access,
+            sR$watch,
+            sR$reserve,
+            sR$not_classified))),
+        placement = "right"
+      ) |>
+      tab_footnote(
+        footnote = sR$`tbl-risk-density-rates`$access_share_footnote,
+        locations = gt::cells_stub(
+          rows = tidyselect::any_of(sR$`tbl-risk-density-rates`$access_share)),
+        placement = "right"
+      )
+  } else {
+    tbl <- tbl |>
+      tab_footnote(
+        footnote = md(
+          interpolate_translation(
+            sR$`tbl-risk-density-rates`$aware_footnote,
+            link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
+        locations = gt::cells_stub(
+          rows = tidyselect::any_of(c(
+            sR$access,
+            sR$watch,
+            sR$reserve))),
+        placement = "right")
+  }
+
+  tbl <- tbl |>
     tab_footnote(
       footnote = sR$`tbl-risk-density-rates`$kmc_day_footnote,
       locations = gt::cells_stub(
@@ -204,50 +348,69 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
       placement = "right"
     )
 
-  if (include_rate_ci && "ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$rate_own)
-      )
+  # The department's own interval, then the reference's pooled interval and
+  # order-statistic quartile intervals; a row whose figure carries no
+  # interval — no bounds, or none the engine lets it show, as where the design
+  # effect cannot be estimated — keeps its cell bare rather than merged onto
+  # the dashes `sub_missing()` puts in, because a missing bound leaves no
+  # interval text.
+  if ("ci_lower_own" %in% colnames(tbl$`_data`)) {
+    if (include_rate_ci) {
+      tbl <- tbl |>
+        gt::cols_merge(
+          columns = c(sR$table_headers$rate, "rate_own_ci_text"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$rate_own) &
+            !is.na(tbl$`_data`$rate_own_ci_text))
+    }
+    tbl <- tbl |> gt::cols_hide(
+      columns = tidyselect::any_of(c("ci_lower_own", "ci_upper_own")))
   }
-  if (include_pooled_ci && "ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref)
-      )
+  if ("ci_lower_ref" %in% colnames(tbl$`_data`)) {
+    if (include_pooled_ci) {
+      tbl <- tbl |>
+        gt::cols_merge(
+          columns = c(sR$table_headers$pooled, "pooled_ref_ci_text"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$pooled_ref) &
+            !is.na(tbl$`_data`$pooled_ref_ci_text))
+    }
+    tbl <- tbl |> gt::cols_hide(
+      columns = tidyselect::any_of(c("ci_lower_ref", "ci_upper_ref")))
   }
   if ("q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
     if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_ref"]])
       tbl <- tbl |>
         gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
+          columns = c(sR$table_headers$q1, "q1_ci_text_ref"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q1_ref) &
+            !is.na(tbl$`_data`$q1_ci_text_ref)) |>
         gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
+          columns = c(sR$table_headers$q2, "q2_ci_text_ref"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q2_ref) &
+            !is.na(tbl$`_data`$q2_ci_text_ref)) |>
         gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        )
-    } else {
-      tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
+          columns = c(sR$table_headers$q3, "q3_ci_text_ref"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q3_ref) &
+            !is.na(tbl$`_data`$q3_ci_text_ref))
     }
+    tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
+      "q1_ci_lower_ref", "q1_ci_upper_ref",
+      "q2_ci_lower_ref", "q2_ci_upper_ref",
+      "q3_ci_lower_ref", "q3_ci_upper_ref")))
   }
+  tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
+    "rate_own_ci_text", "pooled_ref_ci_text",
+    "q1_ci_text_ref", "q2_ci_text_ref", "q3_ci_text_ref")))
 
-  if ("ref" %in% benchmark_data$dataset_names) {
+  # The reference block stands under its spanners and footnotes only where the
+  # reference holds values, not wherever a reference dataset was named: a
+  # refused join names the dataset and leaves this table's reference columns
+  # empty, and the department's own rows then stand alone.
+  if (has_reference) {
     tbl <- tbl |>
     cols_width(
       stub() ~ pct(cw$stub),
@@ -287,20 +450,139 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
     )
   }
 
-  if (any(!is.na(tbl_data$rate_own) & tbl_data$days_own < sparse_threshold, na.rm = TRUE)) {
-    sparse_note <- interpolate_translation(if (include_rate_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci, threshold = sparse_threshold)
+  # The stored flags choose the footnotes, not the raw counts, named by the
+  # dataset whose figure they belong to: the department's own flags sit on
+  # its rate, the reference's pooled flags on the pooled cell, and the
+  # department edition adds the note on few infants carrying the figure. A
+  # dataset stored before the interval engine carries no flags, and its
+  # notes stand where the raw counts fall below the threshold, as they
+  # always did
+  # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
+  # reports/common/interval-flags.R).
+  # The small-count rule never reaches the Access share row, on the flag path
+  # or the stored one: that row's own count is the share's numerator, the
+  # Access days, and its denominator — all days of therapy — stands on no row
+  # of this table, so testing the numerator would flag the wrong figure.
+  use_flags <- "sparse_data_own" %in% names(tbl_data)
+  own_figure <- !is.na(tbl_data$rate_own)
+  own_not_share <- !(tbl_data$factor %in% risk_density_access_share)
+  own_sparse <- if (use_flags) {
+    stored_flag(tbl_data, "sparse_data_own") & own_figure & own_not_share
+  } else {
+    own_figure & tbl_data$days_own < sparse_threshold & own_not_share
+  }
+  own_no_interval <- if (use_flags &&
+                         "no_interval_own" %in% names(tbl_data)) {
+    stored_flag(tbl_data, "no_interval_own") & own_figure
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  own_df_low <- if (use_flags && "df_low_own" %in% names(tbl_data)) {
+    stored_flag(tbl_data, "df_low_own") & own_figure & !own_no_interval
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  own_few_patients <- if (use_flags &&
+                          "few_patients_own" %in% names(tbl_data)) {
+    # The note speaks of the width of the interval, so a row the engine
+    # stored without one carries the no-interval note alone.
+    stored_flag(tbl_data, "few_patients_own") & own_figure & !own_no_interval
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  if (any(own_sparse & !own_no_interval, na.rm = TRUE)) {
     tbl <- tbl |>
       gt::tab_footnote(
-        footnote = sparse_note,
+        footnote = interpolate_translation(
+          if (include_rate_ci) sR$sparse_data_footnote
+          else sR$sparse_data_footnote_no_ci,
+          threshold = sparse_threshold),
         locations = cells_body(
           columns = sR$table_headers$count,
-          rows = !is.na(tbl_data$rate_own) & tbl_data$days_own < sparse_threshold),
+          rows = own_sparse & !own_no_interval),
         placement = "right")
   }
+  if (any(own_no_interval)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = if (include_rate_ci) sR$no_interval_note
+                   else sR$no_interval_note_short,
+        locations = cells_body(
+          columns = sR$table_headers$rate, rows = own_no_interval),
+        placement = "right")
+  }
+  if (include_rate_ci && any(own_df_low)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$df_low_footnote,
+        locations = cells_body(
+          columns = sR$table_headers$rate, rows = own_df_low),
+        placement = "right")
+  }
+  if (include_rate_ci && any(own_few_patients)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$few_patients_footnote,
+        locations = cells_body(
+          columns = sR$table_headers$rate, rows = own_few_patients),
+        placement = "right")
+  }
+  tbl <- partner_ref_notes(
+    tbl, tbl_data, sR, sparse_threshold, include_pooled_ci, has_reference)
+
+  # The zero note explains why the reference's Q1 interval can only start at
+  # zero; its counts are the row's own, so each row carries its own note.
+  tbl <- tbl |>
+    q1_zero_notes(
+      tbl_data, sR,
+      include_quartile_ci = include_quartile_ci,
+      has_reference = has_reference)
+
+  # The engine's workings — effective values, degrees of freedom, and flags,
+  # each dataset's under its suffix — stand beside the figures and are never
+  # printed.
+  tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref"))
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement is the joined
+  # reference's, so its rows are the benchmark's own, named as the stub
+  # prints them; its clauses follow the two rules, the exposure rows'
+  # patient-days and the Access share's days of therapy.
+  usd_slot <- benchmark_data$usage_density_rate_table
+  us_days <- as.character(usd_slot$factor) != "access_share"
+  contrib <- contributors_note(
+    benchmark_data, "usage_density_rate_table", sR,
+    measures = list(
+      list(rule = "days", units = sR$contributors$unitsPatientDays,
+           labels = as.character(tbl$`_data`$factor)[us_days],
+            counts = usd_slot$quartile_departments_ref[us_days]),
+       list(measure = sR$contributors$measureAccessShare,
+            rule = "days", units = sR$contributors$unitsDaysOfTherapy,
+            counts = usd_slot$quartile_departments_ref[!us_days])))
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
 
   tbl
 } else {
   no_data_table()
+}
+```
+
+```{r}
+#| output: asis
+#| label: not_comparable_risk_density
+# A department earlier than the network cannot be compared with the reference
+# under a different rate definition, so get_benchmark_data() refused the join:
+# the table above stands own-only. The same callout the infectious-agent tables
+# print, on this table's slot. NEOIPC-PERMANENT(dataset-format): a stored
+# dataset outlives every release and cannot be compared with the department's,
+# however the reports evolve.
+if (not_comparable_here("usage_density_rate_table", not_comparable_tables)) {
+  cat("\n\n::: {.callout-warning}\n")
+  cat(sR$not_comparable_note, "\n")
+  cat(":::\n")
 }
 ```
 

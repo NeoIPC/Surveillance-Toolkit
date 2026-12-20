@@ -15,6 +15,23 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Added
 
+- A note beneath each table of the Partner and Reference Reports that pools
+  departments says what its pooled column pools: how many departments the
+  pooled figures come from and how many patients stand behind them, and,
+  where the table prints quartiles, how many enter the quartiles and which
+  rule they meet. Where the rows a table shows differ in the departments
+  entering their quartiles, the note gives the rule once and the count for
+  each row, naming the rows as the table displays them; a stored row the table
+  does not print enters no clause, and where the printed rows agree the note
+  gives the one count they share. The note names
+  the denominator it speaks of, patient-days in the period or a device's
+  days among them, so the pooled figures and their bases stay legible on a
+  printed page.
+- The Reference Report's introductory list prints the distribution across the
+  departments of its patient records and of its patient-days as quartiles,
+  beside the patients, admissions and patient-days already there. A line
+  stands only where the display rule prints the quartiles; the list otherwise
+  ends where it does now.
 - A new table, "Patients Exposed to Risk and Protective Factors and Their
   Days of Exposure", stands beside the risk-factor table in the Partner and
   Reference Reports: for each of the eight factors, the share of infants with
@@ -88,9 +105,102 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   procedures of one date hold together (rule 71), and an infection that a surgical procedure form's
   window holds although no counted procedure takes it (rule 72). A new problem detail explains the
   attribution by date once and then says what each warning asks the team to look at.
+- The Partner and Reference Report headers state the selected surveillance end dates, the range of
+  surveillance-end dates the build bounded its dataset to, both ends included. The Partner Report
+  shows what its caller selects and "All surveillance end dates" where its caller selects none; a
+  Reference Report bounds its dataset at both ends by its own defaults and shows the range that
+  holds. The date bounds reach data acquisition and the report as ISO `yyyy-MM-dd`, and a build
+  refuses a reversed range rather than quietly selecting no record.
 
 ### Changed
 
+- Every report now halts its render when a chunk fails, rather than typeset the R error into the body and let the
+  chunks after it run on without what that chunk bound. The shared `common/error-halt-guard.R` replaces knitr's
+  `error` output hook, so a failing chunk stops the render wherever it runs and the halt names the chunk that
+  failed; the guard catches even a numeric `error` (evaluate's `stop_on_error`) that a chunk option sets and hides.
+  No chunk carries `#| error: true` or calls `knitr::opts_chunk$set(error = TRUE)`. Halting is Quarto's own
+  default (`execute.error: false`); the Partner Report and the Reference Report, which had set it to `true` in
+  their `_quarto.yml` and so typeset the failing chunk's error, set it to `false` explicitly now, so a failing
+  chunk there halts the render while its error is still evaluate's, before any hook formats it.
+- `common/load-neoipcr.R` no longer attaches neoipcr. The source branch loads it with
+  `pkgload::load_all(attach = FALSE, attach_testthat = FALSE)` in place of `devtools::load_all`, and the installed
+  branch with `loadNamespace("neoipcr")` in place of `library(neoipcr)`; neither leaves neoipcr on the search path,
+  and `attach_testthat = FALSE` keeps testthat off it too. Since the reports qualify every call `neoipcr::`, a bare
+  call now finds no function and halts the render rather than silently running the package.
+- The report headers state the reporting period the build passed, its two
+  dates joined by an en dash, beside the instant the import finished; a build
+  that passed no period states none.
+- The reports print a date as the day, the month's name and the year from
+  each report language's own strings, no longer leaving the layout to the
+  rendering machine's locale, and timestamps as the time of day in UTC; the
+  report headers, the validation problems, the partner certificate and the
+  patient data report all follow this. One German validation problem text
+  that names a date in its own sentence, and the two edited paragraphs of the
+  Reference Report's patient population and risk and protective factor
+  sections stand in English in the German, Spanish, and Italian reports, the
+  three that carry a translation of them.
+- The captions, notes and headings of the tables of both the Partner Report
+  and the Reference Report, and the string layers the reports read for them,
+  now speak of infectious agents where they spoke of pathogens, and the
+  resistance table's name, heading, introductions and contrast against the
+  detection table where they spoke of organisms; the defined term
+  "recognized pathogen" stands, as it marks the contrast with the common
+  commensals. The remaining notes of that table and the methods sections'
+  texts still carry the older words.
+- The introductory list's mean surveillance time divides the patient-days by
+  the admissions instead of the patient records: the figure answers how long
+  an admission stood under surveillance, which is what its name says.
+- Table captions are set in title case and lose their trailing period, and two
+  captions now read the section heading's own string instead of a near-duplicate
+  of their own in the string layer.
+- Labels read "Number of" where they read "No of", patient-days is hyphenated
+  where a label names the unit while "Sum of patient days" stands unchanged, a
+  numeric range and a joined period take the en dash ("1500–2500 g"), weeks
+  print "wk" in tables and figures while running text spells the word out, and
+  the introductory list's "Average surveillance period" is now
+  "Mean surveillance time per admission".
+- The two antibiotic-use tables no longer carry the source note describing the
+  "Days with any antibiotic" measure, which is not the measure they print.
+- The Partner and Reference Reports now print the confidence intervals and the flags their
+  calculation engine stores, instead of deciding sparseness from raw counts again at render
+  time. Every merged interval reads its bounds and its open sides from the data: an open upper
+  limit prints as `open`, an open lower limit as the measure's minimum, and a figure the engine
+  could not draw an interval for stays bare with a note that its uncertainty cannot be
+  estimated from the data. The footnotes on the interval columns follow the stored flags —
+  sparse data, degrees of freedom, few patients, no interval — the department's own figures and
+  the benchmark reference's independently of one another. Where a department's quartile
+  position is not shown, the Partner Report calls a rate an extreme deviation only where the
+  two intervals do not overlap, the point estimates differ more than tenfold, and the pooled
+  figure carries none of the engine's flags; a set or unreadable flag suppresses that verdict.
+  The old relative-width test stands only for datasets stored before the engine, which keep
+  their rendering, their raw-count rule and that test.
+- A stored department dataset calculated at another sparse-data threshold than the chosen
+  reference no longer stops the render. The report shows the department's own figures, without
+  the comparison, under a note that names both thresholds.
+- Both reports print the sparse-data threshold of the data they render, which the calculation
+  stores with the figures — in the dataset, or in the comparison join it builds over two
+  datasets: the footnotes on rows flagged as resting on too few events now name the threshold
+  those rows were tested against. Where the Partner Report calculates its department data
+  beside a reference, it calculates it at the reference's stored threshold, which is the one
+    the benchmark's merged figures are flagged against.
+- The surgery tables of both reports are rebuilt on neoipcr's two-measure
+  surgery table: each procedure group's row, replacing the old categories,
+  gives the share of patients with at least one surgical procedure of that
+  group and the operations per patient operated on, the reference quartiles
+  beside the department's own figures in the Partner Report and the
+  reference's own in the Reference Report. "No." replaces "N", standing for
+  each measure's Counted, and every interval merges into the cell it
+  qualifies; a department that departs from the reference is called out per
+  measure, against that measure's reference. The Reference Report's surgery
+  paragraph now quotes the figures the engine records beside the table; the
+  average it gave is reworded, not removed, and stands as the operations per
+  patient operated on, while the sentence that surgical site infection rates
+  are not calculated has gone.
+  Both reports read the engine's table; a dataset without surgical
+  procedure data prints the table's no-data note. A dataset storing its
+  surgical procedure data in an older release's form prints a sentence in
+  the Partner Report saying this report cannot show it, and the table's
+  no-data note in the Reference Report.
 - The Validation Report's summary of rule 54 now names both rules that report a repeated
   substance's entries instead of that rule, one for each bound the entries' sum exceeds.
 - The Validation Report's problem detail on the missing birth weight now asks for the infant's
@@ -122,6 +232,19 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   texts that introduce the table say the substances are grouped by their ATC
   4th level, which the WHO classification describes as a chemical,
   pharmacological, or therapeutic subgroup.
+- The antibiotic-utilization and risk-density tables of both reports render
+  the days-of-therapy shape of the calculated datasets: the substance use rate
+  stands
+  as days of therapy per 1000 patient-days, a second common-header column set
+  gives the share of the patients given any antibiotic who received each
+  substance or group (its own "N" counting patients, and, in the Partner Report
+  alone, an outlier callout), the AWaRe column prints "Not classified" on a
+  substance its metadata give no category, and the table of risk and protective
+  factors adds the days-of-therapy rows for those substances and the Access
+  share among all days of therapy under a footnote that cites the WHO and UN
+  General Assembly targets. A stored dataset of the earlier shape renders the
+  earlier table, with its per-100 rate, its substance-days wording, and its
+  rows.
 - The nosocomial infections section of both reports opens with the counts the
   methods define, the severe infections recorded and the infants among all
   infants with at least one among them; each count's sentence agrees with it,
@@ -205,13 +328,51 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - The German Validation Report shows problem detail 19 in English until the rewritten source is
   translated: po4a's keep threshold dropped the stale German file, and the report says so with a
   warning where it falls back.
+- `Build-PartnerReport.ps1` and `Build-ReferenceReport.ps1` format the reporting-period bounds they
+  forward to data generation and the render, and the timestamps in the file names they write, with
+  the invariant culture: under a culture of the Buddhist calendar, such as th-TH, a bound reached
+  the report 543 years off and a file name was written with that calendar's year. The Reference
+  Report wrapper now takes the bounds as dates, as its Partner counterpart already does, and
+  accepts them as ISO dates whatever the session's culture.
+- Of a patient's attributes, the Partner and Reference Reports now import only birth weight,
+  gestational age, and siblings: their render and data generation steps named the patient's id,
+  sex, and delivery mode as well, which nothing in either report reads — the engine joins the
+  patients on a key of its own. Under a validation-exception file, the import keeps the patient
+  id too, so the exception list can be matched against it.
+
+### Removed
+
+- The `sparseDataThreshold` parameter of both reports, their language wrappers, and both build
+  scripts: a threshold is set where the figures are calculated (neoipcr's
+  `calculate_reference_data()`, `calculate_department_data()`, and `get_benchmark_data()`), not
+  on the page that prints them.
 
 ### Fixed
 
+- The Validation Report leaves the Solutions section out when nothing stands under it:
+  some problem details cite no solution, and a report raised on nothing but those ended
+  with the Solutions heading and its lead-in over an empty section.
+- The Partner Report now groups a resistance-test outlier for every category its rate
+  table shows. Through `reports-v0.3.0-alpha` it left a colistin outlier of the
+  `cor:if_3gcr&car` category ungrouped, so that row drew the generic outlier sentence
+  beside its own: the report's outlier registry named two resistance rows neoipcr's
+  table never writes and omitted that category's row.
 - The reports' titles, headings, and other sans-serif text are now set in Noto Sans, so that they
   render in Greek and Cyrillic: the reports configured no sans-serif font of their own, where the
   default Latin Modern Sans printed neither script in the reports' PDFs, and the missing glyph
   failed the PDF/A-4 conformance the reports declare.
+- The share of departments that operate in the Reference Report's surgery section could print
+  `Inf%` or `NaN%` where the total department count was zero or missing, and a length-0 count slot
+  on either side of the division aborted the render at the glue call. The share now follows the
+  three-branch guard its sibling ratios use: a length-0 slot stands as absent, a printable pair
+  with a positive denominator prints the worded share, and every other shape prints as NA.
+- A standing count behind a report's ratio or share that is not a number — a date, a factor, a
+  list, or a text count — no longer stops the render or prints a stray figure. Such a count in a
+  division or a zero comparison aborted the render, or turned the figure into `NA`, wherever it
+  reached one. The arithmetic guards now read the raw count for one number before dividing, so a
+  count that is not one leaves that figure out as a missing count does; the introduction lists,
+  which compare the printed figures as text rather than divide them, keep reading a formatted
+  figure.
 
 ## [0.3.0-alpha] - 2026-10-09
 

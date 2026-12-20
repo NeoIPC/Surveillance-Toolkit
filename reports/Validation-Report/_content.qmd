@@ -6,7 +6,7 @@
 
 `{r} term_label(sR$headerList$created, sR)`
 
-:   `{r} format(Sys.time(), format = "%x %X", tz = "UTC", usetz = TRUE)`
+:   `{r} format_timestamp_named(Sys.time(), sR)`
 
 `{r} term_label(if (nrow(departments) > 1) sR$header$departments else sR$header$department, sR)`
 
@@ -124,6 +124,18 @@ for (problem_detail_file in problem_detail_files) {
   cat(sep = "\n", knitr::knit_child(quiet = TRUE, text = readr::read_file(problem_detail_file)), "")
 }
 
+# Solutions: the ones the included details draw on, closed over the solutions
+# those cite in turn, in the catalogue's order. A solution po4a withheld for
+# want of translation falls back to English, as a detail does; resolving the
+# paths by glob dropped it silently and left every reference to it dangling.
+solution_ids <- close_solutions(unlist(sortedDetails$usedSolutions))
+
+# Some problem details cite no solution; without the guard, a run that
+# includes nothing but those ends with the Solutions heading over an empty
+# section. The page break, the lead-in, and the texts print together or not
+# at all.
+if (length(solution_ids) > 0L) {
+
 cat("::: {.content-visible unless-format=\"html\"}", "\\newpage", ":::", "", sep = "\n")
 
 # Solutions intro
@@ -133,11 +145,6 @@ cat(
   ""
 )
 
-# Solutions: the ones the included details draw on, closed over the solutions
-# those cite in turn, in the catalogue's order. A solution po4a withheld for
-# want of translation falls back to English, as a detail does; resolving the
-# paths by glob dropped it silently and left every reference to it dangling.
-solution_ids <- close_solutions(unlist(sortedDetails$usedSolutions))
 localized_solutions <- solution_info |>
   dplyr::filter(id %in% solution_ids) |>
   dplyr::arrange(sortOrder) |>
@@ -154,6 +161,8 @@ solution_files <- ifelse(untranslated_solutions, english_solutions, localized_so
 
 for (solution_file in solution_files) {
   cat(sep = "\n", knitr::knit_child(quiet = TRUE, text = readr::read_file(solution_file)), "")
+}
+
 }
 
 }

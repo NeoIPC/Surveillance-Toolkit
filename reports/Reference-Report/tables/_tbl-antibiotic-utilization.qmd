@@ -7,7 +7,7 @@
 
 ```{r}
 #| output: asis
-cat(sR$methods$antibiotic_utilization, "", sep = "\n")
+cat(antibiotic_methods, "", sep = "\n")
 ```
 
 ```{r}
@@ -25,34 +25,26 @@ tbl_data <- reference_data |>
 
 if (nrow(tbl_data) > 0 && sum(tbl_data$n, na.rm = TRUE) > 0) {
 
-  # Map AWaRe factor to inline badge (HTML) or letter (PDF)
-  aware_colors <- c(A = "#6eb43d", W = "#fddf01", R = "#ee2d24")
-  aware_text_colors <- c(A = "white", W = "black", R = "white")
+  # Map the AWaRe code to its badge (HTML) or bare letter (PDF), the days-of-therapy
+  # "nc" to the plain "Not classified" text, and NA / an unmapped code to "".
+  # The shared helper holds the letters, the badge colours, and the circle
+  # markup. The WHO AWaRe classification gives some substances no category; the
+  # report shows the plain text "Not classified" for those.
   tbl_data <- tbl_data |>
-    dplyr::mutate(
-      aware = dplyr::recode_values(
-        as.character(.data$aware),
-        "WHO_AWARE_ACCESS" ~ "A",
-        "WHO_AWARE_WATCH" ~ "W",
-        "WHO_AWARE_RESERVE" ~ "R",
-        default = ""))
-
-  if (knitr::is_html_output()) {
-    tbl_data <- tbl_data |>
-      dplyr::mutate(
-        aware = dplyr::if_else(
-          .data$aware != "",
-          paste0(
-            '<span style="display:inline-block;width:18px;height:18px;',
-            'border-radius:50%;background:', aware_colors[.data$aware],
-            ';color:', aware_text_colors[.data$aware],
-            ';text-align:center;line-height:18px;font-weight:bold;',
-            'font-size:11px">', .data$aware, '</span>'),
-          ""))
-  }
+    dplyr::mutate(aware = abx_aware_badge(
+      .data$aware,
+      html = knitr::is_html_output(),
+      not_classified = sR$not_classified))
 
   cw <- compute_col_widths(tbl_data, stub_min = 30)
-  ci_pattern <- ci_pattern_inline
+  ci_pattern_text <- ci_pattern_text_inline
+  # The days-of-therapy reference table carries, beside the use rate, the share of the
+  # patients given any antibiotic who received each substance, rendered as a
+  # second column set under its own measure spanner, using the same column
+  # headers as the rate's, with its own "No.". The getter names its share
+  # columns bare; an earlier reference keeps the single rate set alone.
+  new_shape <- abx_new_shape(tbl_data)
+  half <- if (new_shape) 0.5 else 1
 
   tbl <- tbl_data |>
     dplyr::rename(
@@ -61,12 +53,99 @@ if (nrow(tbl_data) > 0 && sum(tbl_data$n, na.rm = TRUE) > 0) {
       !!sR$table_headers$q1 := tidyselect::any_of("q1"),
       !!sR$table_headers$q2 := tidyselect::any_of("q2"),
       !!sR$table_headers$q3 := tidyselect::any_of("q3"))
+  if (new_shape) {
+    # The reference's share set. Its own receiving count `n_receiving` always
+    # stands beside the days-of-therapy shares (no neoipcr writes a days-of-therapy table
+    # without it), so this rename stays strict (no `any_of`): a table without it
+    # is malformed, and the render fails on the defect rather than printing a
+    # share with no denominator. The reference value and quartiles are named
+    # with `any_of` because an earlier-shape reference carries none of them.
+    tbl <- tbl |> dplyr::rename(
+      "share_count" = "n_receiving",
+      "share_pooled" = tidyselect::any_of("pooled_share"),
+      "share_q1" = tidyselect::any_of("q1_share"),
+      "share_q2" = tidyselect::any_of("q2_share"),
+      "share_q3" = tidyselect::any_of("q3_share"))
+  }
+
+  # Read the two measure sets left to right, each interval beside the column it
+  # merges into.
+  display_order <- c(
+    "display_name", "aware",
+    sR$table_headers$count,
+    sR$table_headers$pooled, "ci_lower", "ci_upper",
+    sR$table_headers$q1, "q1_ci_lower", "q1_ci_upper",
+    sR$table_headers$q2, "q2_ci_lower", "q2_ci_upper",
+    sR$table_headers$q3, "q3_ci_lower", "q3_ci_upper",
+    if (new_shape) "share_count",
+    if (new_shape) c("share_pooled", "ci_lower_share", "ci_upper_share",
+      "share_q1", "q1_ci_lower_share", "q1_ci_upper_share",
+      "share_q2", "q2_ci_lower_share", "q2_ci_upper_share",
+      "share_q3", "q3_ci_lower_share", "q3_ci_upper_share"))
+  # Keep exactly the columns laid out above. A trailing `everything()` would sweep
+  # every column the layout does not name into the visible table, so a column
+  # neoipcr names differently than the chunk lists — a share interval under a
+  # spelling the chunk does not carry — prints under its internal name, outside
+  # both spanners. Selecting only the laid-out columns keeps such a column out of
+  # the reader's view until the chunk learns its name.
+  tbl <- tbl |> dplyr::select(tidyselect::all_of(intersect(display_order, names(tbl))))
+
+  # The interval texts the merged cells print, one column per figure, read as
+  # the engine stores it: an open lower limit as the minimum of this measure,
+  # 0, and an open upper limit as open. A limit a row lacks without an open
+  # flag — the older shape — leaves no text, and that cell stands with the
+  # bare figure.
+  # The marks come from gt's own formatter: `fmt_number()` puts the locale's
+  # marks on the figures these texts stand beside and follows the locale
+  # behind any explicit sep_mark, so the resource's group mark would not be
+  # the mark the reader sees between the limits.
+  fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
+  tbl$pooled_ci_text <- interval_display(
+    tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
+    minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
+  if ("q1_ci_lower" %in% names(tbl_data)) {
+    tbl$q1_ci_text <- interval_display(
+      tbl_data$q1_ci_lower, tbl_data$q1_ci_upper,
+      stored_flag(tbl_data, "q1_ci_lower_open"),
+      stored_flag(tbl_data, "q1_ci_upper_open"),
+      0, sR$interval_open, fmt_ci)
+    tbl$q2_ci_text <- interval_display(
+      tbl_data$q2_ci_lower, tbl_data$q2_ci_upper,
+      stored_flag(tbl_data, "q2_ci_lower_open"),
+      stored_flag(tbl_data, "q2_ci_upper_open"),
+      0, sR$interval_open, fmt_ci)
+    tbl$q3_ci_text <- interval_display(
+      tbl_data$q3_ci_lower, tbl_data$q3_ci_upper,
+      stored_flag(tbl_data, "q3_ci_lower_open"),
+      stored_flag(tbl_data, "q3_ci_upper_open"),
+      0, sR$interval_open, fmt_ci)
+  }
+  if (new_shape && "ci_lower_share" %in% names(tbl_data)) {
+    # The share set's interval texts, same rule as the rate's: the design-effect
+    # interval never opens a side, the order-statistic quartiles print an open
+    # limit as the minimum of the share, 0, or open.
+    tbl$pooled_share_ci_text <- interval_display(
+      tbl_data$ci_lower_share, tbl_data$ci_upper_share, FALSE, FALSE,
+      minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
+    if ("q1_ci_lower_share" %in% names(tbl_data)) {
+      for (q in 1:3) {
+        tbl[[paste0("q", q, "_share_ci_text")]] <- interval_display(
+          tbl_data[[paste0("q", q, "_ci_lower_share")]],
+          tbl_data[[paste0("q", q, "_ci_upper_share")]],
+          stored_flag(tbl_data, paste0("q", q, "_ci_lower_open_share")),
+          stored_flag(tbl_data, paste0("q", q, "_ci_upper_open_share")),
+          0, sR$interval_open, fmt_ci)
+      }
+    }
+  }
 
   gt_tbl <- tbl |>
     gt(rowname_col = "display_name") |>
     sub_missing() |>
-    gt::cols_hide(columns = tidyselect::any_of(
-      c("row_id", "atc5_group", "row_type"))) |>
+    gt::cols_hide(columns = tidyselect::any_of(c(
+      "row_id", "atc5_group", "row_type",
+      "n_any_antibiotic", "quartile_departments",
+      "quartile_departments_share"))) |>
     gt::tab_options(
       latex.use_longtable = TRUE,
       table.width = pct(100),
@@ -74,33 +153,57 @@ if (nrow(tbl_data) > 0 && sum(tbl_data$n, na.rm = TRUE) > 0) {
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !c(sR$table_headers$count, "aware"),
+      columns = !c(sR$table_headers$count, tidyselect::any_of("share_count"), "aware",
+                   tidyselect::any_of(c("pooled_ci_text", "q1_ci_text",
+                                        "q2_ci_text", "q3_ci_text",
+                                        "pooled_share_ci_text",
+                                        "q1_share_ci_text", "q2_share_ci_text",
+                                        "q3_share_ci_text"))),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
       locale = locale_gt) |>
     fmt_integer(
-      columns = sR$table_headers$count,
+      columns = tidyselect::any_of(c(sR$table_headers$count, "share_count")),
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2) |>
     gt::fmt_markdown(columns = "aware")
 
-  # Move AWaRe column right after stub and set column widths. The column
-  # holds only a narrow badge/letter, so 3% suits the PDF; the "AWaRe" header
-  # needs more room in HTML or it clips, so widen it there — taken from the
-  # stub, keeping the row total unchanged. PDF layout is untouched.
+  # The AWaRe column holds only a narrow badge/letter, so 3% suits the PDF; the
+  # "AWaRe" header needs more room in HTML or it clips, so widen it there — taken
+  # from the stub, keeping the row total unchanged. PDF layout is untouched.
   aware_w <- if (knitr::is_html_output()) 5 else 3
+  w_n <- (cw$n %||% 0) * half
+  w_pooled <- (cw$pooled %||% 0) * half
+  w_q <- (cw$q %||% 0) * half
   gt_tbl <- gt_tbl |>
-    gt::cols_move(columns = "aware", after = 1) |>
     gt::cols_label(aware = sR$aware) |>
     cols_width(
       stub() ~ pct(cw$stub - aware_w),
       "aware" ~ pct(aware_w),
-      sR$table_headers$count ~ pct(cw$n),
-      sR$table_headers$pooled ~ pct(cw$pooled),
-      sR$table_headers$q1 ~ pct(cw$q),
-      sR$table_headers$q2 ~ pct(cw$q),
-      sR$table_headers$q3 ~ pct(cw$q))
+      sR$table_headers$count ~ pct(w_n),
+      sR$table_headers$pooled ~ pct(w_pooled),
+      sR$table_headers$q1 ~ pct(w_q),
+      sR$table_headers$q2 ~ pct(w_q),
+      sR$table_headers$q3 ~ pct(w_q))
+  if (new_shape) {
+    # The share set's leaf headers are the report's common column words,
+    # identical to the rate set's; the measure spanner above each set reads a
+    # "Q₁" apart.
+    gt_tbl <- gt_tbl |>
+      gt::cols_label(
+        share_count = sR$table_headers$count,
+        share_pooled = sR$table_headers$pooled,
+        share_q1 = sR$table_headers$q1,
+        share_q2 = sR$table_headers$q2,
+        share_q3 = sR$table_headers$q3) |>
+      cols_width(
+        "share_count" ~ pct(w_n),
+        "share_pooled" ~ pct(w_pooled),
+        tidyselect::any_of("share_q1") ~ pct(w_q),
+        tidyselect::any_of("share_q2") ~ pct(w_q),
+        tidyselect::any_of("share_q3") ~ pct(w_q))
+  }
 
   # Bold ATC5 rows, indent substance rows
   gt_tbl <- gt_tbl |>
@@ -114,52 +217,141 @@ if (nrow(tbl_data) > 0 && sum(tbl_data$n, na.rm = TRUE) > 0) {
       rows = tbl_data$row_type == "substance",
       indent = 5)
 
-  # Pooled rate CI merge
-  if (include_pooled_ci && "ci_lower" %in% colnames(gt_tbl$`_data`)) {
-    gt_tbl <- gt_tbl |>
-      cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower", "ci_upper"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled))
-  } else if ("ci_lower" %in% colnames(gt_tbl$`_data`)) {
+  # Pooled rate interval merge, one cell per row where the row carries the
+  # figure with an interval; a row without one stands bare — a reference
+  # figure whose bounds are missing, where the design effect cannot be
+  # estimated or the rate reaches its scale's top, prints alone rather than
+  # merged onto the dashes `sub_missing()` puts in, because a missing bound
+  # leaves no interval text.
+  if ("ci_lower" %in% colnames(gt_tbl$`_data`)) {
+    if (include_pooled_ci) {
+      gt_tbl <- gt_tbl |>
+        cols_merge(
+          columns = c(sR$table_headers$pooled, "pooled_ci_text"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$pooled) & !is.na(tbl$pooled_ci_text))
+    }
     gt_tbl <- gt_tbl |> gt::cols_hide(columns = c("ci_lower", "ci_upper"))
   }
 
-  # Quartile bootstrap CI merge
+  # Order-statistic quartile interval merge, each quartile on its own rows so
+  # that an open side or a hidden quartile takes one cell down and not three.
   if ("q1_ci_lower" %in% colnames(gt_tbl$`_data`)) {
     if (include_quartile_ci) {
-      has_boot <- !is.na(gt_tbl$`_data`[["q1_ci_lower"]])
       gt_tbl <- gt_tbl |>
         gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower", "q1_ci_upper"),
-          pattern = ci_pattern,
-          rows = has_boot) |>
+          columns = c(sR$table_headers$q1, "q1_ci_text"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q1) & !is.na(tbl$q1_ci_text)) |>
         gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower", "q2_ci_upper"),
-          pattern = ci_pattern,
-          rows = has_boot) |>
+          columns = c(sR$table_headers$q2, "q2_ci_text"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q2) & !is.na(tbl$q2_ci_text)) |>
         gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower", "q3_ci_upper"),
-          pattern = ci_pattern,
-          rows = has_boot)
-    } else {
-      gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower", "q1_ci_upper",
-        "q2_ci_lower", "q2_ci_upper",
-        "q3_ci_lower", "q3_ci_upper")))
+          columns = c(sR$table_headers$q3, "q3_ci_text"),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q3) & !is.na(tbl$q3_ci_text))
     }
+    gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
+      "q1_ci_lower", "q1_ci_upper",
+      "q2_ci_lower", "q2_ci_upper",
+      "q3_ci_lower", "q3_ci_upper",
+      "pooled_ci_text", "q1_ci_text", "q2_ci_text", "q3_ci_text")))
+  }
+
+  # The share set's intervals, mirroring the rate's on the share set's columns:
+  # the interval texts carry an open limit as the minimum or as open, and a row
+  # whose figure carries no usable interval — a share of 0 or 100 has no
+  # interval at the reference, and a missing bound leaves no interval text —
+  # prints the figure alone.
+  if (new_shape && "ci_lower_share" %in% colnames(gt_tbl$`_data`)) {
+    if (include_pooled_ci) {
+      gt_tbl <- gt_tbl |>
+        cols_merge(
+          columns = tidyselect::all_of(c("share_pooled", "pooled_share_ci_text")),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$pooled_share) &
+            !is.na(tbl$pooled_share_ci_text))
+    }
+    gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
+      "ci_lower_share", "ci_upper_share", "pooled_share_ci_text")))
+  }
+  if (new_shape && "q1_ci_lower_share" %in% colnames(gt_tbl$`_data`)) {
+    if (include_quartile_ci) {
+      gt_tbl <- gt_tbl |>
+        gt::cols_merge(
+          columns = tidyselect::all_of(c("share_q1", "q1_share_ci_text")),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q1_share) & !is.na(tbl$q1_share_ci_text)) |>
+        gt::cols_merge(
+          columns = tidyselect::all_of(c("share_q2", "q2_share_ci_text")),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q2_share) & !is.na(tbl$q2_share_ci_text)) |>
+        gt::cols_merge(
+          columns = tidyselect::all_of(c("share_q3", "q3_share_ci_text")),
+          pattern = ci_pattern_text,
+          rows = !is.na(tbl_data$q3_share) & !is.na(tbl$q3_share_ci_text))
+    }
+    gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
+      paste0("q", rep(1:3, each = 2), "_ci_", rep(c("lower", "upper"), 3),
+             "_share"),
+      paste0("q", 1:3, "_share_ci_text"))))
+  }
+
+  # NEOIPC-PERMANENT(dataset-format): a stored dataset holds the earlier shape
+  # forever, so its rate spanner keeps the earlier name "Antibiotic Exposure
+  # Density Rate" and its per-100-patient-days formula, while the days-of-therapy shape
+  # states days of therapy per 1000 patient-days. The label follows the table.
+  ed_tbl <- sR$`tbl-antibiotic-utilization`
+  # The days-of-therapy scale strings name the scale through {scale}, filled from the
+  # one function that knows it; the earlier strings carry their wording fixed
+  # and the formula below takes the number from the same call.
+  ed_scale <- format(abx_rate_scale(tbl_data))
+  # The two strings naming the table of risk and protective factors — the spanner
+  # footnote and the combination-therapy note — print in their no-reference
+  # variants where the report leaves that table out, so a reference never names a
+  # table the reader does not get.
+  risk_table_in_report <- isTRUE(params$includeRiskDensityRateTable)
+  ed_spanner_label <- if (new_shape) {
+    interpolate_translation(ed_tbl$exposure_density_rate, scale = ed_scale)
+  } else {
+    ed_tbl$exposure_density_rate_stored
+  }
+  ed_spanner_footnote <- if (new_shape) {
+    interpolate_translation(
+      if (risk_table_in_report) ed_tbl$days_of_therapy_footnote
+      else ed_tbl$days_of_therapy_footnote_no_risk_factors_table,
+      scale = ed_scale)
+  } else {
+    md(paste0(
+      "$$\\text{", ed_tbl$exposure_density_rate_stored,
+      "} = \\frac{\\text{", ed_tbl$substance_days,
+      "}}{\\text{", sR$patient_days,
+      "}} \\times ", ed_scale, "$$"))
   }
 
   gt_tbl <- gt_tbl |>
     tab_spanner(
-      label = sR$`tbl-antibiotic-utilization`$exposure_density_rate,
+      label = ed_spanner_label,
       columns = tidyselect::any_of(
-        c(sR$table_headers$pooled,
+        c(if (new_shape) sR$table_headers$count,
+          sR$table_headers$pooled,
           sR$table_headers$q1,
           sR$table_headers$q2,
           sR$table_headers$q3)),
       id = "exposure_density_rate"
-    ) |>
+    )
+  if (new_shape) {
+    gt_tbl <- gt_tbl |>
+      tab_spanner(
+        label = sR$`tbl-antibiotic-utilization`$patients_receiving_it,
+        columns = tidyselect::any_of(
+          c("share_count", "share_pooled",
+            "share_q1", "share_q2", "share_q3")),
+        id = "patients_receiving_it"
+      )
+  }
+  gt_tbl <- gt_tbl |>
     tab_style(
       style = cell_text(weight = "bold"),
       locations = list(
@@ -168,24 +360,13 @@ if (nrow(tbl_data) > 0 && sum(tbl_data$n, na.rm = TRUE) > 0) {
       )
     ) |>
     tab_footnote(
-      footnote = md(
-        paste0(
-          "$$\\text{",
-          sR$`tbl-antibiotic-utilization`$exposure_density_rate,
-          "} = \\frac{\\text{",
-          sR$`tbl-antibiotic-utilization`$substance_days,
-          "}}{\\text{",
-          sR$patient_days,
-          "}} \\times ",
-          format(100L),
-          "$$"
-        )),
+      footnote = ed_spanner_footnote,
       locations = cells_column_spanners(spanners = "exposure_density_rate"),
       placement = "right"
     ) |>
     tab_footnote(
       footnote = interpolate_translation(
-        sR$`tbl-antibiotic-utilization`$n_footnote,
+        if (new_shape) ed_tbl$n_footnote else ed_tbl$n_footnote_stored,
         column = sR$table_headers$count),
       locations = cells_column_labels(columns = sR$table_headers$count),
       placement = "right") |>
@@ -203,20 +384,137 @@ if (nrow(tbl_data) > 0 && sum(tbl_data$n, na.rm = TRUE) > 0) {
           link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
       locations = cells_column_labels(columns = "aware"),
       placement = "right") |>
-    tab_source_note(source_note = sR$aware_combination_therapy_footnote)
+    tab_source_note(source_note = sR$`tbl-antibiotic-utilization`$abbreviations) |>
+    tab_source_note(source_note =
+      if (new_shape && risk_table_in_report) ed_tbl$combination_therapy_note
+      else if (new_shape) ed_tbl$combination_therapy_note_no_risk_factors_table
+      else if (risk_table_in_report) ed_tbl$combination_therapy_note_stored
+      else ed_tbl$combination_therapy_note_stored_no_risk_factors_table)
 
-  # Sparse-data footnote for N < sparse_threshold
-  if (any(!is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold, na.rm = TRUE)) {
-    fn_text <- if (include_pooled_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci
-    fn_text <- interpolate_translation(fn_text, threshold = sparse_threshold)
+  if (new_shape) {
     gt_tbl <- gt_tbl |>
-      gt::tab_footnote(
-        footnote = fn_text,
-        locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = !is.na(tbl_data$pooled) & tbl_data$n < sparse_threshold),
+      tab_footnote(
+        footnote = sR$`tbl-antibiotic-utilization`$patients_receiving_footnote,
+        locations = cells_column_spanners(spanners = "patients_receiving_it"),
         placement = "right")
   }
+
+  # The stored flags choose the footnotes, not the raw counts: the sparse-data
+  # flag on a row with an interval explains the interval, one without says only
+  # that the figure carries no interval, and the degrees-of-freedom flag points
+  # at the interval's width. A table stored before the interval engine carries
+  # no flags, and its notes stand where the raw counts fall below the
+  # threshold, as they always did
+  # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
+  # reports/common/interval-flags.R).
+  use_flags <- "sparse_data" %in% names(tbl_data)
+  with_figure <- !is.na(tbl_data$pooled)
+  sparse_rows <- if (use_flags) {
+    stored_flag(tbl_data, "sparse_data") & with_figure
+  } else {
+    with_figure & tbl_data$n < sparse_threshold
+  }
+  no_interval_rows <- if (use_flags && "no_interval" %in% names(tbl_data)) {
+    stored_flag(tbl_data, "no_interval") & with_figure
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  df_low_rows <- if (use_flags && "df_low" %in% names(tbl_data)) {
+    stored_flag(tbl_data, "df_low") & with_figure & !no_interval_rows
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  if (include_pooled_ci) {
+    if (any(sparse_rows & !no_interval_rows)) {
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = interpolate_translation(
+            sR$sparse_data_footnote, threshold = sparse_threshold),
+          locations = cells_body(
+            columns = sR$table_headers$count,
+            rows = sparse_rows & !no_interval_rows),
+          placement = "right")
+    }
+    if (any(no_interval_rows)) {
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = sR$no_interval_note,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = no_interval_rows),
+          placement = "right")
+    }
+    if (any(df_low_rows)) {
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = sR$df_low_footnote,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = df_low_rows),
+          placement = "right")
+    }
+  } else {
+    if (any(sparse_rows & !no_interval_rows)) {
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = interpolate_translation(
+            sR$sparse_data_footnote_no_ci, threshold = sparse_threshold),
+          locations = cells_body(
+            columns = sR$table_headers$count,
+            rows = sparse_rows & !no_interval_rows),
+          placement = "right")
+    }
+    if (any(no_interval_rows)) {
+      gt_tbl <- gt_tbl |>
+        gt::tab_footnote(
+          footnote = sR$no_interval_note_short,
+          locations = cells_body(
+            columns = sR$table_headers$pooled,
+            rows = no_interval_rows),
+          placement = "right")
+    }
+  }
+
+  # The zero note explains why this Q1 interval can only start at zero; its
+  # counts are the row's own, so each row carries its own note. The share set
+  # carries its own note under its own Q1, from the share's counts.
+  gt_tbl <- gt_tbl |>
+    q1_zero_notes(
+      tbl_data, sR,
+      include_quartile_ci = include_quartile_ci,
+      suffix = "")
+  if (new_shape) {
+    gt_tbl <- gt_tbl |>
+      q1_zero_notes(
+        tbl_data, sR,
+        include_quartile_ci = include_quartile_ci,
+        suffix = "_share",
+        column = "share_q1")
+  }
+
+  # The engine's workings — effective values, degrees of freedom, and flags —
+  # stand beside the figures it stores and are never printed.
+  gt_tbl <- hide_engine_columns(gt_tbl, suffixes = c("", "_share"))
+
+  # The reference's contributors beneath the table, as the dataset carries
+  # them for this slot: the days of therapy divide by patient-days and the
+  # patients receiving a substance by the patients given an antibiotic, so
+  # its statement gives one clause per measure, naming the rows as the stub
+  # prints them where they differ in the departments that enter their
+  # quartiles.
+  contrib <- contributors_note(
+    reference_data, "antibiotic_utilization_table", sR,
+    measures = list(
+      list(rule = "days", units = sR$contributors$unitsPatientDays,
+           labels = tbl$display_name,
+           counts = tbl_data$quartile_departments),
+      list(measure = sR$contributors$measureReceiving, rule = "count",
+           units = sR$contributors$unitsPatientsGivenAntibiotic,
+           labels = tbl$display_name,
+           counts = tbl_data$share_quartile_departments)))
+  if (length(contrib))
+    gt_tbl <- gt_tbl |>
+      gt::tab_source_note(source_note = contrib)
 
   gt_tbl
 } else {

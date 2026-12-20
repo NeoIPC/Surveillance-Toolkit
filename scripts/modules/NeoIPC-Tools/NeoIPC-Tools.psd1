@@ -124,10 +124,9 @@
         'Export-NeoIPCAntibioticTranslation'
         # Data dictionary
         'Export-NeoIPCDataDictionary'
+        # Report call surface
+        'Get-ReportNeoipcrCallSurface'
     )
-
-    # Views of the typed records the module returns
-    FormatsToProcess = @('NeoIPC-Tools.format.ps1xml')
 
     # Cmdlets to export from this module
     CmdletsToExport = @()
@@ -141,6 +140,9 @@
         'Remove-PAT'
         'Clear-PATs'
     )
+
+    # Format files that set how the module's own objects render, applied when the module is imported.
+    FormatsToProcess = @('NeoIPC-Tools.format.ps1xml')
 
     # Private data to pass to the module specified in RootModule/ModuleToProcess.
     PrivateData = @{

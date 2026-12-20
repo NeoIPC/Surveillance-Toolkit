@@ -75,6 +75,17 @@ headerList:
     country. While this provides a more relevant benchmark due to the relative
     homogeneity of the healthcare system, your department's country differs from the
     reference country, which may affect comparability.
+  # Translators: shown when the department's stored data and the chosen
+  # reference were calculated at different sparse-data thresholds, so the
+  # report carries no comparison with the reference. {own_threshold} and
+  # {reference_threshold} are the two thresholds, each a count of events
+  # below which a figure counts as sparse.
+  thresholdMismatch: >-
+    The department's data were calculated at a sparse-data threshold of
+    {own_threshold}, the chosen reference at {reference_threshold}. This
+    report therefore carries no comparison with the reference and shows the
+    department's figures on their own.
+  thresholdMismatchTitle: Benchmark comparison omitted
   wbClassMismatchAddendum: >-
     Additionally, the World Bank income classifications differ between your data
     ({own_classes}) and the reference data ({reference_classes}), which may
@@ -130,6 +141,28 @@ outlier:
     Lower positive shares may reflect differences in microbiological sampling
     practices or laboratory capacity for these infection types.
 
+  # ── Surgery interpretation (per measure) ───────────────────────────
+  # The surgery table gives two measures, so a department can depart from the
+  # reference on each independently; the callout prints one note per departing
+  # measure, each naming that measure's departing procedure groups.
+  # Translators: the placeholder {groups} lists the departing procedure
+  # groups joined into a sentence by the listJoin, listSeparator, and
+  # conjunction strings of the headerList section, so the joining follows
+  # the report's own language; keep the reading that follows.
+  surgery_share_above: >-
+    The share of patients operated on is above the reference range in {groups}.
+    This may reflect a higher-acuity case mix or a surgical referral centre
+    profile.
+  surgery_share_below: >-
+    The share of patients operated on is below the reference range in {groups}.
+    This may reflect patients transferred elsewhere for surgery.
+  surgery_operations_above: >-
+    Operations per patient operated on are above the reference range in
+    {groups}. This may reflect complex cases or staged and repeated procedures.
+  surgery_operations_below: >-
+    Operations per patient operated on are below the reference range in
+    {groups}. This may reflect fewer staged or repeated procedures.
+
   # ── Zero early-exit strings (only for hierarchical total metrics) ─
   antibiotic_rate_ab_zero: >-
     No antibiotic exposure was recorded during the surveillance period
@@ -142,7 +175,7 @@ outlier:
   antibiotic_rate_interpretation_all_above: >-
     All AWaRe components are above the reference range, suggesting
     broad prescribing intensity rather than a single-category signal.
-    This may be considered together with resistance and pathogen
+    This may be considered together with resistance and infectious-agent
     detection results.
   antibiotic_rate_interpretation_all_below: >-
     All AWaRe components are below the reference range. This may
@@ -160,12 +193,12 @@ outlier:
     AWaRe Reserve-group exposure is elevated while other components
     are not, suggesting selective use of last-resort agents. This
     pattern is typically associated with documented resistant
-    pathogens rather than empirical prescribing.
+    infectious agents rather than empirical prescribing.
   antibiotic_rate_interpretation_review_resistance: >-
-    This may be considered together with resistance and pathogen
+    This may be considered together with resistance and infectious-agent
     detection results, as Watch- and Reserve-group use may be expected
-    to increase where resistant or multidrug-resistant pathogens are
-    common.
+    to increase where resistant or multidrug-resistant infectious agents
+    are common.
   antibiotic_rate_interpretation_watch_high: >-
     Elevated Watch-group exposure may reflect broader-spectrum
     empirical prescribing. De-escalation practices and indication
@@ -289,6 +322,20 @@ outlier:
   framing_below_q1: >-
     The following metrics are below the 25th percentile of the
     reference population:
+  # ── Antibiotic share framing ────────────────────────────────────────
+  # The share of the patients given any antibiotic who received each group is its
+  # own metric beside the days-of-therapy rate (the days-of-therapy shape's use
+  # rate, the
+  # only shape that carries a share), so its outlier texts name the measure rather
+  # than saying "the following metrics".
+  share_framing_above_q3: >-
+    The shares of the patients given any antibiotic who were given each of the
+    following groups are above the 75th percentile of the reference
+    population:
+  share_framing_below_q1: >-
+    The shares of the patients given any antibiotic who were given each of the
+    following groups are below the 25th percentile of the reference
+    population:
   generic_summary: >-
     The values for {metric_names} are notably different from the
     reference population and should be reviewed in the context of
@@ -367,12 +414,12 @@ outlier:
       infections. Blood culture practices and clinical sepsis
       diagnostic criteria may warrant review.
     action_low: >-
-      Pathogen detection rates{ref_detection_table} may help confirm
+      Infectious-agent detection rates{ref_detection_table} may help confirm
       this reflects effective prevention rather than differences in
       diagnostic practices.
     action_low_narrowed: >-
       This pattern may reflect low non-device-associated BSI.
-      Pathogen detection rates{ref_detection_table} may help
+      Infectious-agent detection rates{ref_detection_table} may help
       confirm adequate diagnostic workup.
     metric_label: "primary sepsis/BSI rate"
     paired_label: "device-associated BSI rates"
@@ -387,7 +434,7 @@ outlier:
       A focused review of central line insertion and maintenance
       practices may be warranted rather than utilization patterns.
     action_low: >-
-      Pathogen detection rates{ref_detection_table} may help confirm
+      Infectious-agent detection rates{ref_detection_table} may help confirm
       this reflects effective central line care rather than
       differences in diagnostic practices.
     action_low_narrowed: >-
@@ -404,7 +451,7 @@ outlier:
       A focused review of invasive ventilation care practices may be
       warranted rather than utilization patterns.
     action_low: >-
-      Pathogen detection for pneumonia{ref_detection_table} may help
+      Infectious-agent detection for pneumonia{ref_detection_table} may help
       confirm this reflects effective invasive ventilation care
       rather than differences in diagnostic practices.
     action_low_narrowed: >-
@@ -456,7 +503,7 @@ outlier:
       prevention measures may be warranted rather than utilization
       patterns.
     action_low: >-
-      Pathogen detection rates{ref_detection_table} may help confirm
+      Infectious-agent detection rates{ref_detection_table} may help confirm
       this reflects effective ventilatory care rather than differences
       in diagnostic practices.
     action_low_narrowed: >-
@@ -473,11 +520,11 @@ outlier:
       and weaning protocols, may be relevant areas for assessment.
     action_elevated_narrowed: >-
       The elevation may be concentrated in non-ventilator-associated
-      pneumonia. Pneumonia diagnostic criteria and pathogen
+      pneumonia. Pneumonia diagnostic criteria and infectious-agent
       detection{ref_detection_table} may warrant review.
     action_low: >-
-      Pathogen detection for pneumonia{ref_detection_table} may help
-      confirm this reflects effective respiratory care rather than
+      Infectious-agent detection for pneumonia{ref_detection_table} may
+      help confirm this reflects effective respiratory care rather than
       differences in diagnostic practices.
     action_low_narrowed: >-
       Pneumonia diagnostic criteria and case ascertainment practices
@@ -582,14 +629,6 @@ outlier:
     indicate incomplete data capture, a very small population, or
     generation of the report very early after starting surveillance.
 
-  # ── Surgery interpretation ─────────────────────────────────────────
-  surgery_rate_interpretation_multiple_above: >-
-    Multiple surgery categories are above the reference range. This
-    may reflect a higher-acuity case mix or a surgical referral
-    centre profile.
-  surgery_rate_overall_zero: >-
-    No surgical procedures were recorded during the surveillance
-    period despite available patient data.
   vascular_catheter_interpretation_both_above: >-
     Both CVC and PVC utilization are above the reference range,
     suggesting higher overall vascular access burden. This may
@@ -702,28 +741,29 @@ own_unit: Own department
 reference_data: Reference data
 
 tbl-abr-infection-rate:
-  n_footnote: "{column}: The aggregated number of infections with resistant pathogens in your department's infants."
+  n_footnote: "{column}: The aggregated number of infections with resistant infectious agents in your department's infants."
   n_footnote_engine: >-
     {column}: The infections in your department in which an infectious agent
     at or beneath the row was recorded resistant in this category.
   no_resistant_pathogens_note: >
-    No resistant pathogens were detected in your department's infections during this period.
+    No resistant infectious agents were detected in your department's infections during this period.
   no_resistant_pathogens_note_ast_ref: >
     If antimicrobial susceptibility testing rates in @tbl-resistance-test-rate are low,
-    under-detection of resistant organisms cannot be excluded.
-  rate_footnote: "{column}: The Antibiotic-Resistant Infection Rate for your department (percentage of infections with resistant pathogens)."
+    under-detection of resistant infectious agents cannot be excluded.
+  rate_footnote: "{column}: The Antibiotic-Resistant Infection Rate for your department (percentage of infections with resistant infectious agents)."
   rate_footnote_engine: >-
     {column}: The infections in your department per 1000 patient-days with at
     least one infectious agent recorded resistant in this category.
   ast_table_note: >-
     {reference} reports how completely susceptibility testing was performed;
-    the detected resistant pathogens and the completeness of testing are both
-    needed to interpret resistance burden.
+    the detected resistant infectious agents and the completeness of testing
+    are both needed to interpret resistance burden.
 
 tbl-organism-resistance-rate:
   abr_table_contrast: >-
     While {reference} reports the rate of infections involving resistant
-    pathogens, this table uses organism-level detections as the denominator.
+    infectious agents, this table uses the detections of each infectious
+    agent as the denominator.
   abr_table_contrast_engine: >-
     While {reference} reports the infections per 1000 patient-days with a
     resistant infectious agent, this table counts the infections with a
@@ -733,16 +773,16 @@ tbl-organism-resistance-rate:
   # replaces with the table's number; keep it untranslated and exactly where
   # its sentence places it, as moving or altering it breaks the reference.
   intro: >-
-    @tbl-organism-resistance-rate presents organism-specific resistance
-    rates, showing, for each detected pathogen species, the proportion of
+    @tbl-organism-resistance-rate presents resistance rates by infectious
+    agent, showing, for each detected infectious agent, the proportion of
     detections that fall into a given resistance category.
   # Translators: the engine's introduction sentence; keep the anchor
   # "@tbl-organism-resistance-rate" untranslated and exactly where it stands.
   intro_engine: >-
-    @tbl-organism-resistance-rate presents infectious-agent-specific
-    resistance rates, showing, for each infectious agent, the percentage of
-    the infections with a result for it in which it was recorded resistant in
-    a given resistance category.
+    @tbl-organism-resistance-rate presents resistance rates by infectious
+    agent, showing, for each infectious agent, the percentage of the
+    infections with a result for it in which it was recorded resistant in a
+    given resistance category.
   closing: >-
     This distinction is clinically important: a high organism-specific
     resistance rate for a particular species may indicate local selective
@@ -791,14 +831,14 @@ tbl-infectious-agent-detection-rate:
   # replaces with the table's number; keep it untranslated and exactly where
   # its sentence places it, as moving or altering it breaks the reference.
   intro: >-
-    The pattern of pathogen detection across different infection types
+    The pattern of infectious-agent detection across different infection types
     provides valuable insights into your department's microbial ecology.
     @tbl-infectious-agent-detection-rate shows how frequently specific
     infectious agents are identified in various types of healthcare-associated
     infections. Understanding these detection patterns helps in developing
     targeted surveillance strategies, appropriate empirical therapy
     guidelines, and infection prevention protocols tailored to your
-    department's specific pathogen profile.
+    department's specific infectious-agent profile.
   # Translators: the engine's introduction sentence; the table it introduces
   # gives how completely each infection type was tested and, of the tested
   # infections, how many recorded an infectious agent — no agent-specific
@@ -818,15 +858,24 @@ tbl-infectious-agent-detection-rate:
   rate_footnote_engine: "{column}: The share of your department's tested infections of the type whose test recorded an infectious agent, as a percentage."
 
 tbl-resistance-test-rate:
-  abr_table_note: "{reference} reports the detected resistant pathogens themselves."
-  n_footnote: "{column}: The number of pathogens in your department's infants for which the relevant resistance test result was recorded (tested positive or negative)."
-  rate_footnote: "{column}: The proportion of pathogens eligible for this resistance test for which a result was recorded. Eligibility is determined by the infectious agent: only pathogens where the resistance mechanism is clinically relevant are included in the denominator."
+  abr_table_note: "{reference} reports the detected resistant infectious agents themselves."
+  n_footnote: "{column}: The number of infectious agents in your department's infants for which the relevant resistance test result was recorded (tested positive or negative)."
+  rate_footnote: "{column}: The proportion of infectious agents eligible for this resistance test for which a result was recorded. Eligibility is determined by the infectious agent: only agents where the resistance mechanism is clinically relevant are included in the denominator."
 
 tbl-antibiotic-utilization:
   n_footnote: >-
+    {column}: The aggregated number of days of therapy recorded in your department's
+    infants.
+  n_footnote_stored: >-
     {column}: The aggregated number of substance-days recorded in your department's
     infants.
+  # Translators: the placeholder {column} is the column's header and {scale}
+  # the rate's scale, the whole number the use rate is taken per (1000 for the
+  # table this string stands on). Keep both placeholders as written.
   rate_footnote: >-
+    {column}: The days of therapy per {scale} patient-days calculated for your
+    department's infants.
+  rate_footnote_stored: >-
     {column}: The Antibiotic Exposure Density Rate calculated for your department's
     infants.
 tbl-risk-density-rates:
@@ -841,5 +890,11 @@ tbl-secondary-bsi-rates:
   rate_footnote: "{column}: The Secondary Bloodstream Infection Rate for your department (percentage of infections with secondary BSI)."
 
 tbl-surgical-procedure-rates:
-  n_footnote: "{column}: The aggregated number of surgical procedures performed in your department's infants."
-  rate_footnote: "{column}: The Surgical Procedure Rate for your department (procedures per 100 patients)."
+  # The department's own figures for the two measures; the "No." counts use the
+  # shared per-measure footnotes in `common.yaml`.
+  share_rate_footnote: >-
+    {column}: The share of your department's patients with at least 1 surgical
+    procedure of the row's group, of any group in the overall row.
+  operations_rate_footnote: >-
+    {column}: The operations per patient your department operated on in the
+    row's group.

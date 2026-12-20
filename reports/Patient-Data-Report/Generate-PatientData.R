@@ -77,8 +77,8 @@ Sys.setenv(NEOIPC_LOG_LEVEL = verbosity)
 
 configure_logging(report = "patient-data-report", verbosity = verbosity)
 
-patient_id <- as_null(args$patientId)
-department_code <- as_null(args$department)
+patient_id <- as_null(args$patientId, "patientId")
+department_code <- as_null(args$department, "department")
 
 if (is.null(patient_id)) {
   logError("--patient-id is required.")
@@ -176,7 +176,7 @@ result <- list(
 out <- jsonlite::toJSON(result, pretty = TRUE, auto_unbox = TRUE,
   Date = "ISO8601", POSIXt = "ISO8601", null = "null", na = "null")
 
-output_path <- as_null(args$output)
+output_path <- as_null(args$output, "output")
 if (is.null(output_path)) {
   cat(out)
 } else {

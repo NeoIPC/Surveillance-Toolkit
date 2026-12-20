@@ -6083,6 +6083,126 @@ Hierarchies:
         }
     }
 
+    Describe 'Import-NeoIPCMetadata when PowerShell cannot ask' {
+        BeforeAll {
+            # A runspace of the scripted host, whose UI fails a question that has no answer left, as a PowerShell started
+            # with -NonInteractive fails it. Pester's mocks reach no other runspace, so the POST is recorded in the module's
+            # scope by hand; a call made without -Confirm:$false asks, and the failed question must not reach that POST.
+            . (Join-Path $PSScriptRoot 'ScriptedHost.ps1')
+            $script:MDHost = [NeoIPCTests.ScriptedHost]::new()
+            $script:MDRunspace = [runspacefactory]::CreateRunspace($script:MDHost)
+            $script:MDRunspace.Open()
+            $setup = [powershell]::Create()
+            try {
+                $setup.Runspace = $script:MDRunspace
+                $manifest = Join-Path (Get-Module NeoIPC-Tools).ModuleBase 'NeoIPC-Tools.psd1'
+                [void]$setup.AddScript(@"
+Import-Module '$($manifest.Replace("'", "''"))' -Force
+function global:Invoke-RestMethod { throw 'A test reached the network.' }
+function global:Invoke-WebRequest { throw 'A test reached the network.' }
+`$global:MdPosts = [System.Collections.Generic.List[string]]::new()
+& (Get-Module NeoIPC-Tools) {
+    function script:Invoke-NeoIPCDhis2Post {
+        [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
+        param(`$Auth, `$Scheme, `$Hostname, `$Port, `$Path, `$Body, `$QueryParameters)
+        if (-not `$PSCmdlet.ShouldProcess("POST `$Path", 'Send data to DHIS2')) { return }
+        `$global:MdPosts.Add(`$Path)
+        [pscustomobject]@{ StatusCode = 200; Body = ('{"httpStatus":"OK","httpStatusCode":200,"status":"OK","response":{"responseType":"ImportReport","status":"OK","stats":{"created":0,"updated":0,"deleted":0,"ignored":0,"total":0}}}' | ConvertFrom-Json) }
+    }
+}
+"@)
+                [void]$setup.Invoke()
+                if ($setup.Streams.Error.Count -gt 0) { throw "Preparing the scripted runspace failed: $($setup.Streams.Error[0])" }
+            }
+            finally { $setup.Dispose() }
+
+            # Runs the import in the scripted runspace with the answers and arguments given, as a console runs a line with
+            # no try above it, and returns its records, the errors (written or thrown out), the prompts, and the POSTs sent.
+            $script:mdImport = {
+                param([string[]]$Answers = @(), [string]$Arguments = '', [string]$Target = "-Json '{}'")
+                $ui = $script:MDHost.ScriptedUI
+                $ui.Answers.Clear(); $ui.Prompts.Clear(); $ui.Inputs.Clear()
+                foreach ($a in $Answers) { $ui.Answers.Enqueue($a) }
+                $script:MDRunspace.SessionStateProxy.GetVariable('MdPosts').Clear()
+                $ps = [powershell]::Create()
+                try {
+                    $ps.Runspace = $script:MDRunspace
+                    [void]$ps.AddScript("Import-NeoIPCMetadata -Auth @{ AuthType = 'Token'; Token = 'd2pat_TESTtoken' } -Hostname 'dhis2.example.org' $Target $Arguments")
+                    $thrown = $null
+                    $output = try { @($ps.Invoke()) } catch { $thrown = $_; @() }
+                    $errorRecords = @($ps.Streams.Error)
+                    if ($thrown) { $errorRecords += $thrown }
+                    [pscustomobject]@{
+                        Records = @($output)
+                        Errors  = @($errorRecords | ForEach-Object { $_.Exception.Message } | Select-Object -Unique)
+                        Ids     = @($errorRecords | ForEach-Object { $_.FullyQualifiedErrorId } | Where-Object { $_ } | Select-Object -Unique)
+                        Prompts = @($ui.Prompts)
+                        Posts   = @($script:MDRunspace.SessionStateProxy.GetVariable('MdPosts'))
+                    }
+                }
+                finally { $ps.Dispose() }
+            }
+        }
+        AfterAll {
+            if ($script:MDRunspace) { $script:MDRunspace.Dispose() }
+        }
+
+        It 'sends nothing and ends at one clean error where nobody can answer the question' {
+            $run = & $script:mdImport
+
+            $run.Posts.Count | Should -Be 0
+            $run.Records.Count | Should -Be 0
+            # The question reached the host once, so the failure is the missing answer, not a prompt that was never raised.
+            $run.Prompts.Count | Should -Be 1
+            @($run.Ids | Where-Object { $_ -like 'NeoIPCConfirmationUnavailable*' }).Count | Should -Be 1
+            @($run.Errors | Where-Object { $_ -like '*could not ask to confirm*give -Confirm:$false*' }).Count | Should -Be 1
+            @($run.Errors | Where-Object { $_ -like '*Asked with no answer left*' }).Count | Should -Be 0
+        }
+
+        It 'sends nothing and ends at one clean error, although the caller passes -ErrorAction SilentlyContinue' {
+            $run = & $script:mdImport -Arguments '-ErrorAction SilentlyContinue'
+
+            $run.Posts.Count | Should -Be 0
+            $run.Records.Count | Should -Be 0
+            $run.Prompts.Count | Should -Be 1
+            @($run.Ids | Where-Object { $_ -like 'NeoIPCConfirmationUnavailable*' }).Count | Should -Be 1
+            @($run.Errors | Where-Object { $_ -like '*could not ask to confirm*give -Confirm:$false*' }).Count | Should -Be 1
+        }
+
+        It 'asks its one question and posts when the answer is Yes' {
+            $run = & $script:mdImport -Answers 'Yes'
+
+            $run.Posts | Should -Be @('api/metadata')
+            $run.Records.Count | Should -Be 1
+            $run.Prompts.Count | Should -Be 1
+        }
+
+        It 'sends nothing at a missing package file, although the caller passes -ErrorAction SilentlyContinue' {
+            # The runspace runs the line with no try above it, so a plain throw under SilentlyContinue is dropped and the
+            # next statement runs: a missing package file must end the cmdlet with its error before the POST, whatever the
+            # error preference.
+            $missing = Join-Path $TestDrive 'no-such-metadata-package.json'
+            $run = & $script:mdImport -Target "-Path '$($missing.Replace("'", "''"))'" -Arguments '-Confirm:$false -ErrorAction SilentlyContinue'
+
+            $run.Posts.Count | Should -Be 0
+            $run.Records.Count | Should -Be 0
+            @($run.Ids | Where-Object { $_ -like 'NeoIPCMetadataPackageNotFound*' }).Count | Should -Be 1
+            @($run.Errors | Where-Object { $_ -like '*not found*' }).Count | Should -Be 1
+        }
+
+        It 'sends nothing at an unreadable package file, although the caller passes -ErrorAction SilentlyContinue' {
+            # A path Test-Path accepts but ReadAllText cannot read — here a directory — must end the call before the POST,
+            # not drop the read under SilentlyContinue and post an empty body.
+            $dir = Join-Path $TestDrive 'a-directory-as-package'
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            $run = & $script:mdImport -Target "-Path '$($dir.Replace("'", "''"))'" -Arguments '-Confirm:$false -ErrorAction SilentlyContinue'
+
+            $run.Posts.Count | Should -Be 0
+            $run.Records.Count | Should -Be 0
+            @($run.Ids | Where-Object { $_ -like 'NeoIPCMetadataPackageUnreadable*' }).Count | Should -Be 1
+        }
+    }
+
     Describe 'Invoke-NeoIPCDhis2Post' {
         It 'builds the URI with scheme/host/port/path, encodes the query, and returns the parsed body' {
             Mock Invoke-RestMethod { [pscustomobject]@{ ok = $true } }

@@ -965,9 +965,14 @@ jobs:
               # the missing package, so it belongs in this list.
               shell: bash
               run: |
+                # libssl-dev is the build requirement of openssl, which httr2 and ids
+                # import; the CRAN closure of neoipcr builds it in the step below.
+                # libsodium-dev and libicu-dev are not among the requirements: they
+                # belong to sodium and jose, which that closure only suggests, and to
+                # stringi, which apt supplies prebuilt with r-cran-stringr.
                 sudo apt-get update -qq
                 sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
-                  libuv1-dev libcurl4-openssl-dev \
+                  libuv1-dev libcurl4-openssl-dev libssl-dev \
                   r-cran-glue r-cran-yaml r-cran-stringr \
                   r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
                   r-cran-testthat r-cran-rlang
@@ -992,6 +997,115 @@ jobs:
                 EOF
                 Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "tidyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
 
+            - name: Install neoipcr for the render tests
+              # The Reference Report's antibiotic table chunk calls
+              # neoipcr::get_antibiotic_utilization_table() itself, and the
+              # reports' data steps pass the reference's sparse threshold to
+              # the engine, so the render tests need the package loaded and
+              # fail rather than skip without it
+              # (a skipped case is green). They read the engine as the pinned commit
+              # builds it, which the release that compatibility.yml pins does not
+              # carry, so the step installs the
+              # commit the pointer at reports/tests/fixtures/neoipcr-commit
+              # names, read there alone, so the pointer and every regeneration
+              # move CI together. Each fixture family states the commit its
+              # stored bytes were built at in its own header. A test step that checks
+              # the reports against the shape their fixtures read claims nothing for
+              # a release; the tag-only step above still refuses a reports release
+              # that names an unreleased neoipcr. The checkout's own DESCRIPTION
+              # names its hard dependencies with the version constraints it tests
+              # at, and only those missing or failing one of their constraints
+              # build from cloud.r-project.org into the user library: the apt step
+              # above carries several of them, and installing a dependency from
+              # CRAN regardless puts a newer CRAN build in front of the apt one
+              # the job was provisioned with, which the version line then hides
+              # until the step reprints the loaded versions.
+              # options(warn = 2) is the gt step's rule, since install.packages
+              # reports a failed build as a warning and the step would otherwise pass
+              # on the apt copy of the package whose build failed. neoipcr itself then
+              # installs from the checkout with R CMD INSTALL, since install.packages
+              # reads a directory as a CRAN package name and finds none unless repos
+              # is NULL, and R CMD INSTALL needs the Imports already present.
+              shell: bash
+              run: |
+                set -euo pipefail
+                # The pointer file is read by the guard the fixture generators
+                # share, not by a second copy of the rule: a file not naming
+                # exactly one commit is refused before it is used, with a
+                # message naming the file, and CI cannot drift from the rule
+                # the generators enforce because CI runs that rule's code.
+                neoipcr_commit="$(Rscript -e 'source("reports/tests/tools/fixture-commit-check.R"); cat(.named_fixture_commit("reports/tests/fixtures/neoipcr-commit", "reports/tests/fixtures"))')"
+                git clone --filter=blob:none https://github.com/NeoIPC/neoipcr /tmp/neoipcr-src
+                # NEOIPC-COMPAT(neoipcr-pin-on-pull-request-head): remove this
+                # fetch once the pointer names a commit of neoipcr's default
+                # branch. The commit it names now stands on neoipcr pull
+                # request 67's head alone, and a clone of the default branch
+                # cannot check it out without fetching that head.
+                git -C /tmp/neoipcr-src fetch -q origin pull/67/head
+                git -C /tmp/neoipcr-src checkout -q "$neoipcr_commit"
+                Rscript - <<'EOF'
+                options(warn = 2)
+                lib <- path.expand(Sys.getenv("R_LIBS_USER"))
+                dcf <- read.dcf("/tmp/neoipcr-src/DESCRIPTION")
+                fields <- intersect(c("Depends", "Imports"), colnames(dcf))
+                # tools:::.split_dependencies() is R's own reader of a
+                # DESCRIPTION dependency field, unexported; no exported base R
+                # function reads the field's version constraints. It errors on
+                # an invalid version specification such as "(*)," and the step
+                # then stops; it does not error on a comma inside a parenthesized
+                # constraint group but mis-splits it, and the names it produces
+                # then fail the install, which options(warn = 2) turns into an
+                # error. R's own DESCRIPTION check refuses both forms, so
+                # neoipcr's fields never hold either.
+                entries <- list()
+                for (f in fields) {
+                  # rlang::abort with the caught condition as parent, so R's own
+                  # message — which names the version specification it refused,
+                  # for example "invalid version specification '*'" — survives
+                  # in the log.
+                  parsed <- tryCatch(
+                    tools:::.split_dependencies(dcf[1, f]),
+                    error = function(e) rlang::abort(
+                      paste0("reading the ", f, " field of neoipcr's DESCRIPTION with R's own dependency reader stopped; this step cannot evaluate that field's version constraints"),
+                      parent = e))
+                  entries <- c(entries, parsed)
+                }
+                deps <- unique(vapply(entries, function(e) e$name, character(1)))
+                deps <- setdiff(deps, "R")
+                need <- character(0)
+                for (pkg in deps) {
+                  ent <- entries[vapply(entries, function(e) identical(e$name, pkg), logical(1))]
+                  have <- tryCatch(packageVersion(pkg), error = function(e) NULL)
+                  # Every constraint the package carries is evaluated, all
+                  # entries of its name together; an entry whose version R's
+                  # reader left as text is one this step will not evaluate,
+                  # and sends the package to CRAN.
+                  ok <- !is.null(have) && all(vapply(ent, function(e) {
+                    if (is.null(e$op)) return(TRUE)
+                    if (!inherits(e$version, "package_version")) return(FALSE)
+                    ver <- e$version
+                    switch(e$op,
+                           "<"  = have < ver,
+                           "<=" = have <= ver,
+                           ">"  = have > ver,
+                           ">=" = have >= ver,
+                           "==" = have == ver,
+                           "="  = have == ver,
+                           "!=" = have != ver,
+                           FALSE)
+                  }, logical(1)))
+                  if (!ok) need <- c(need, pkg)
+                }
+                if (length(need)) {
+                  message("installing from CRAN: ", paste(need, collapse = ", "))
+                  install.packages(need, repos = "https://cloud.r-project.org", lib = lib, Ncpus = 4)
+                }
+                for (pkg in sort(deps)) cat(pkg, as.character(packageVersion(pkg)), "\n")
+                EOF
+                lib="$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
+                R CMD INSTALL -l "$lib" /tmp/neoipcr-src
+                Rscript -e 'stopifnot(requireNamespace("neoipcr", quietly = TRUE)); cat("neoipcr", as.character(packageVersion("neoipcr")), "\n")'
+
             - name: Run the reports' R helper tests
               # The suite in reports/tests/ exercises the outlier framework and the
               # row-identity helpers the infectious-agent tables render with, against
@@ -999,8 +1113,10 @@ jobs:
               # Report's setup names and resolves them against those fixtures, so a
               # key that names no row — or two — fails here rather than silently
               # dropping a text from every report that renders afterwards. The
-              # resistance-table tests read the table gt builds, and fail rather than
-              # skip where gt is absent: a skipped file is green, and these tests
+              # resistance-table tests read the table gt builds, and the antibiotic
+              # render tests drive the Reference chunk over stored datasets with the
+              # neoipcr the step above installs; both fail rather than skip where
+              # their package is absent: a skipped file is green, and these tests
               # exist to turn red when neoipcr renames a column the reports read
               # behind guards.
               shell: bash

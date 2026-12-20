@@ -63,7 +63,10 @@ function Get-NeoIPCPlayDataCodeMap {
         'programs:filter' = 'code:eq:NEOIPC_CORE'
         'programs:fields' = 'id,trackedEntityType[id],programTrackedEntityAttributes[trackedEntityAttribute[id,code]],programStages[id,name,programStageDataElements[dataElement[id,code]]]'
     }
-    $metadata = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/metadata' -QueryParameters $metaQuery
+    # Both reads pass -Confirm:$false -WhatIf:$false: Invoke-NeoIPCDhis2Get asks ShouldProcess, so a -Confirm (or a host
+    # whose ConfirmPreference lets a read ask) or a -WhatIf on the calling command would otherwise make these metadata
+    # reads ask or report — a question about the fetch, not the write the caller is confirming. This read feeds that write.
+    $metadata = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/metadata' -QueryParameters $metaQuery -Confirm:$false -WhatIf:$false
     $programs = if ($metadata -and ($metadata.PSObject.Properties.Name -contains 'programs')) { @($metadata.programs) } else { @() }
     if ($programs.Count -eq 0) { throw "Program 'NEOIPC_CORE' not found on the target DHIS2 instance — is the NeoIPC metadata package imported?" }
     $program = $programs[0]
@@ -93,7 +96,7 @@ function Get-NeoIPCPlayDataCodeMap {
     if ($OrgUnitCode) { $ouFilters += "code:in:[$((@($OrgUnitCode | Where-Object { $_ } | Select-Object -Unique)) -join ',')]" }
     if ($OrgUnitId) { $ouFilters += "id:in:[$((@($OrgUnitId | Where-Object { $_ } | Select-Object -Unique)) -join ',')]" }
     foreach ($f in $ouFilters) {
-        $ouResp = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/organisationUnits' -Fields 'id', 'code' -Filter $f
+        $ouResp = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/organisationUnits' -Fields 'id', 'code' -Filter $f -Confirm:$false -WhatIf:$false
         foreach ($ou in @($ouResp.organisationUnits)) {
             if ($ou.code) { $ouCodeToId[[string]$ou.code] = [string]$ou.id; $ouIdToCode[[string]$ou.id] = [string]$ou.code }
         }

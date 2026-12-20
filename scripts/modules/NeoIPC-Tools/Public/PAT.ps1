@@ -275,8 +275,21 @@ function Remove-DHIS2PersonalAccessToken {
                 continue
             }
             $reason = [System.Management.Automation.ShouldProcessReason]::None
-            if (-not $PSCmdlet.ShouldProcess("Deleting the personal access token '$currentId' on $target.",
-                    "Delete the personal access token '$currentId' on ${target}?", 'Delete personal access token', [ref]$reason)) {
+            # A PowerShell that cannot present the question fails it with a statement-terminating MethodInvocationException;
+            # uncaught it ends only this ShouldProcess statement and the delete below runs, but the catch carries it to one
+            # terminating error that ends the cmdlet, including any token still queued after this one, whether or not the
+            # caller set -ErrorAction Stop.
+            $confirmed = $false
+            try {
+                $confirmed = $PSCmdlet.ShouldProcess("Deleting the personal access token '$currentId' on $target.",
+                    "Delete the personal access token '$currentId' on ${target}?", 'Delete personal access token', [ref]$reason)
+            }
+            catch {
+                $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new("PowerShell could not ask before deleting the personal access token '$currentId' on $target, so this token was not deleted and the run stopped: give -Confirm:`$false to delete without asking.", $_.Exception),
+                    'NeoIPCConfirmationUnavailable', [System.Management.Automation.ErrorCategory]::InvalidOperation, $currentId))
+            }
+            if (-not $confirmed) {
                 New-Outcome $currentId $(if ($reason -eq [System.Management.Automation.ShouldProcessReason]::WhatIf) { 'WouldDelete' } else { 'Declined' })
                 continue
             }

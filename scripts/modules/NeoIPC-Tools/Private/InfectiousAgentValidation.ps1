@@ -38,9 +38,9 @@ $script:NeoIPCInfectiousAgentRecordNumberKeys = [ordered]@{
 }
 
 # NEOIPC-COMPAT(legacy-infectious-agent-csv): remove once nothing downloads these two files from the
-# Surveillance-Toolkit's main branch any more: the legacy reporting service does at run time, and neoipcr's
-# data-preparation script does when it builds the package's tables. Until then they are frozen, since a change to
-# either would reach those readers unreviewed.
+# Surveillance-Toolkit's main branch any more: the legacy reporting service does at run time, and it is the only
+# reader — neoipcr holds neither file. Until then they are frozen, since a change to either would reach that reader
+# unreviewed.
 $script:NeoIPCFrozenInfectiousAgentCsvSha256 = [ordered]@{
     'NeoIPC-Pathogen-Concepts.csv' = 'd8b15b8dc9258341dcf2868c430edd2235c7c2fe5ddc5a929968cd95d90964ce'
     'NeoIPC-Pathogen-Synonyms.csv' = '15fddeb82f2dfc99c58a169958a2cda3b50baec4dde4c837375c06c53d2b6fcc'

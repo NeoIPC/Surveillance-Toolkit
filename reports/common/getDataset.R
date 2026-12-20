@@ -23,8 +23,8 @@ print_usage <- function() {
     "                                       S3 objects (default: TRUE)\n",
     "  --no-raw                             Write serialized S3 objects\n\n",
     "Filter settings:\n",
-    "  --date-from <date>                   Minimum surveillance end date\n",
-    "  --date-to <date>                     Maximum surveillance end date\n",
+    "  --date-from <date>                   Minimum surveillance end date (YYYY-MM-DD)\n",
+    "  --date-to <date>                     Maximum surveillance end date (YYYY-MM-DD)\n",
     "  --birth-weight-from <grams>          Minimum birth weight (grams)\n",
     "  --birth-weight-to <grams>            Maximum birth weight (grams)\n",
     "  --gestational-age-from <weeks>       Minimum gestational age (weeks)\n",
@@ -73,22 +73,24 @@ conn_opt <- get_connection_options(
   scheme = args$scheme, hostname = args$host,
   port = args$port, path = args$path)
 
-# Dataset options
-surveillance_end_from <- as_date_or_null(args$dateFrom)
-surveillance_end_to <- as_date_or_null(args$dateTo)
-birth_weight_from <- as_number_or_null(args$birthWeightFrom)
-birth_weight_to <- as_number_or_null(args$birthWeightTo)
-gestational_age_from <- as_number_or_null(args$gestationalAgeFrom)
-gestational_age_to <- as_number_or_null(args$gestationalAgeTo)
-country_filter <- as_vector_or_null(args$countries)
+# Dataset options — the refusals name the options as they are typed.
+surveillance_end_from <- as_date_or_null(args$dateFrom, "--date-from")
+surveillance_end_to <- as_date_or_null(args$dateTo, "--date-to")
+refuse_reversed_dates(surveillance_end_from, surveillance_end_to,
+                      "--date-from", "--date-to")
+birth_weight_from <- as_number_or_null(args$birthWeightFrom, "--birth-weight-from")
+birth_weight_to <- as_number_or_null(args$birthWeightTo, "--birth-weight-to")
+gestational_age_from <- as_number_or_null(args$gestationalAgeFrom, "--gestational-age-from")
+gestational_age_to <- as_number_or_null(args$gestationalAgeTo, "--gestational-age-to")
+country_filter <- as_vector_or_null(args$countries, "--countries")
 
-include_invalid_patients <- as_null(args$includeInvalidPatients)
-if (!is.null(include_invalid_patients)) {
-  bool_val <- as_bool(include_invalid_patients)
-  if (!is.null(bool_val)) {
-    include_invalid_patients <- bool_val
-  }
-  # else it's a file path — pass as-is
+# The value is a boolean word or a validation-exception file path; a
+# path stands as written and travels into the dataset options beside
+# the booleans.
+include_invalid_patients <- as_null(args$includeInvalidPatients, "--include-invalid-patients")
+if (is_bool_word(include_invalid_patients)) {
+  include_invalid_patients <- as_bool(include_invalid_patients,
+                                      param = "--include-invalid-patients")
 }
 
 ds_opt <- neoipcr::dhis2_dataset_options(
@@ -118,7 +120,7 @@ if (use_raw) {
   out <- jsonlite::toJSON(ds)
 }
 
-output_path <- as_null(args$output)
+output_path <- as_null(args$output, "output")
 if (is.null(output_path)) {
   cat(out)
 } else {

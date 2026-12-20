@@ -38,6 +38,9 @@ namespace NeoIPCTests
         public List<string> Prompts { get; } = new List<string>();
         public List<string> Inputs { get; } = new List<string>();
         public List<string> Warnings { get; } = new List<string>();
+        // A -WhatIf report is host output, not a data stream, so it reaches nowhere else in a runspace; recording the
+        // host lines lets a test assert the command's own "What if" naming its action.
+        public List<string> HostLines { get; } = new List<string>();
         // The file the next choice prompt writes, as UTF-8 without a byte order mark, before it is answered; cleared once
         // written.
         public string WriteOnPromptPath { get; set; }
@@ -74,7 +77,7 @@ namespace NeoIPCTests
         public override SecureString ReadLineAsSecureString() { Inputs.Add("a secure line"); throw new InvalidOperationException("Asked for a secure line."); }
         public override void Write(string value) { }
         public override void Write(ConsoleColor foregroundColor, ConsoleColor backgroundColor, string value) { }
-        public override void WriteLine(string value) { }
+        public override void WriteLine(string value) { HostLines.Add(value); }
         public override void WriteErrorLine(string value) { }
         public override void WriteDebugLine(string message) { }
         public override void WriteProgress(long sourceId, ProgressRecord record) { }

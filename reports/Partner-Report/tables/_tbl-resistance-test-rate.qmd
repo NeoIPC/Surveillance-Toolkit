@@ -57,7 +57,18 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
   # Opt back in to the default CI pattern: earlier sibling tables mutate the
   # shared `ci_pattern` to inline, which would otherwise overflow this table's
   # narrow rate columns when both pooled and quartile CIs are shown.
-  ci_pattern <- ci_pattern_default
+  ci_pattern_text <- ci_pattern_text_default
+
+  # The interval texts the merged cells print: the department's own interval
+  # never opens a side, the reference's quartiles print an open lower limit as
+  # the minimum of this measure, 0, and an open upper as open.
+  fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
+  tbl_data <- tbl_data |>
+    partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
+    partner_ref_ci_texts(sR, fmt_ci)
+
+  rtr_levels <- c("3gcr_routine", "car_routine", "car_if_3gcr", "cor_routine",
+                  "cor_if_3gcr&car", "mrsa_routine", "vre_routine")
 
   tbl <- tbl_data |>
     dplyr::select(-tidyselect::any_of("n_ref")) |>
@@ -66,8 +77,7 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
       i = dplyr::if_else(.data$cond == "routine", 0, 2),
       abr = ordered(
         paste0(c(.data$abr, .data$cond), collapse = "_"),
-        levels = c("3gcr_routine", "car_routine", "car_if_3gcr", "cor_routine",
-                   "cor_if_3gcr&car", "mrsa_routine", "vre_routine")),
+        levels = rtr_levels),
       .keep = "unused") |>
     dplyr::ungroup() |>
     dplyr::arrange(.data$abr) |>
@@ -109,6 +119,13 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
   if (length(ci_cols_to_drop) > 0)
     tbl <- tbl |> dplyr::select(-tidyselect::any_of(ci_cols_to_drop))
 
+  # The printed labels in the slot's own row order, keyed by the row's
+  # category and condition: the table prints them arranged, while the
+  # stored rows stand in the order the dataset was written.
+  rtr_key <- paste0(tbl_data$abr, "_", tbl_data$cond)
+  rtr_label_by_key <- setNames(as.character(tbl$abr),
+                               rtr_key[order(match(rtr_key, rtr_levels))])
+
   tbl <- tbl |>
     gt(rowname_col = "abr") |>
     sub_missing() |>
@@ -120,7 +137,10 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^(abr|i)$")),
+      columns = tidyselect::any_of(c(
+        sR$table_headers$rate, sR$table_headers$pooled,
+        sR$table_headers$q1, sR$table_headers$q2,
+        sR$table_headers$q3)),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -152,48 +172,19 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
       )
     )
 
-  if (include_rate_ci && "ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_own)
-      )
-  }
-  if (include_pooled_ci && "ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref)
-      )
-  }
-  if ("q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_ref"]])
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        )
-    } else {
-      tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
-    }
-  }
+  # The department's own interval, then the reference's pooled interval and
+  # order-statistic quartile intervals; a row whose figure carries no interval
+  # keeps its cell bare.
+  tbl <- tbl |>
+    partner_own_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      figure = !is.na(tbl_data$pooled_own),
+      value_column = sR$table_headers$rate,
+      text_column = "pooled_own_ci_text") |>
+    partner_ref_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      include_pooled_ci = include_pooled_ci,
+      include_quartile_ci = include_quartile_ci)
 
   # Add reference data spanner if exists
   if (has_reference) {
@@ -275,16 +266,57 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
         placement = "right")
   }
 
-  if (any(!is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold, na.rm = TRUE)) {
-    sparse_note <- interpolate_translation(if (include_rate_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci, threshold = sparse_threshold)
+  # The stored flags choose the footnotes, not the raw counts; a dataset
+  # stored before the interval engine carries none, and its note stands where
+  # the raw count falls below the threshold, as it always did.
+  # The test rate is a share: its denominator counts the infectious agents
+  # eligible for resistance test recording, so its sparse-data footnote takes
+  # the share form with those units.
+  rtr_share_note <- interpolate_translation(
+    if (include_rate_ci) sR$sparse_data_share_footnote
+    else sR$sparse_data_share_footnote_no_ci,
+    units = sR$`tbl-resistance-test-rate`$sparse_units,
+    threshold = sparse_threshold)
+  tbl <- tbl |>
+    partner_own_notes(
+      tbl_data, sR, sparse_threshold,
+      include_rate_ci = include_rate_ci,
+      figure = !is.na(tbl_data$pooled_own),
+      count_column = sR$table_headers$count,
+      value_column = sR$table_headers$rate,
+      raw = tbl_data$n_own,
+      sparse_text_flag = rtr_share_note,
+      sparse_text_fallback = rtr_share_note) |>
+    partner_ref_notes(
+      tbl_data, sR, sparse_threshold,
+      include_pooled_ci = include_pooled_ci,
+      has_reference = has_reference,
+      sparse_text = interpolate_translation(
+        if (include_pooled_ci) sR$sparse_data_share_footnote
+        else sR$sparse_data_share_footnote_no_ci,
+        units = sR$`tbl-resistance-test-rate`$sparse_units,
+        threshold = sparse_threshold)) |>
+    q1_zero_notes(
+      tbl_data, sR,
+      include_quartile_ci = include_quartile_ci,
+      has_reference = has_reference)
+
+  # The engine's workings stand beside the figures and are never printed.
+  tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref"))
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement reads the
+  # benchmark's own rows, named as the stub prints them.
+  contrib <- contributors_note(benchmark_data, "resistance_test_rate_table",
+                               sR, rule = "count",
+                               units = sR$contributors$unitsApplicableDetections,
+                               scope = "row",
+                               row_labels = rtr_label_by_key[paste0(
+                                 tbl_data$abr, "_", tbl_data$cond)])
+  if (length(contrib))
     tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = sparse_note,
-        locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = !is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold),
-        placement = "right")
-  }
+      gt::tab_source_note(source_note = contrib)
 
   tbl
 } else {

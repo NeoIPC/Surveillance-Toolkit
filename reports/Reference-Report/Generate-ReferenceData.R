@@ -86,29 +86,31 @@ getDatasetOptions <- function(
   includeNonCorePatients,
   validationExceptionFile
 ) {
+  # The defaults bound an open side, so the pair's order is checked once
+  # they stand: a reportingPeriodTo before the default start would else
+  # build an empty reference dataset in silence.
+  surveillance_end_from <- if (is.null(reportingPeriodFrom)) {
+    as.Date("2024-01-01")
+  } else {
+    as.Date(reportingPeriodFrom)
+  }
+  surveillance_end_to <- if (is.null(reportingPeriodTo)) {
+    Sys.Date()
+  } else {
+    as.Date(reportingPeriodTo)
+  }
+  refuse_reversed_dates(surveillance_end_from, surveillance_end_to,
+                        "reportingPeriodFrom", "reportingPeriodTo")
   neoipcr::dhis2_dataset_options(
     include_country = "full",
     include_department = "pseudo",
     include_world_bank_class = "full",
     include_patient = "full",
-    patient_columns = c("id", "sex", "birth_weight", "gestational_age",
-                         "delivery_mode", "siblings"),
+    patient_columns = c("birth_weight", "gestational_age", "siblings"),
     include_enrollment = "full",
     include_event = "full",
-    surveillance_end_from = as.Date(
-      if (is.null(reportingPeriodFrom)) {
-        "2024-01-01"
-      } else {
-        reportingPeriodFrom
-      }
-    ),
-    surveillance_end_to = as.Date(
-      if (is.null(reportingPeriodTo)) {
-        Sys.Date()
-      } else {
-        reportingPeriodTo
-      }
-    ),
+    surveillance_end_from = surveillance_end_from,
+    surveillance_end_to = surveillance_end_to,
     birth_weight_from = birthWeightFrom,
     birth_weight_to = birthWeightTo,
     gestational_age_from = gestationWeeksFrom,
@@ -251,22 +253,24 @@ Sys.setenv(NEOIPC_LOG_LEVEL = verbosity)
 
 configure_logging(report = "reference-report", verbosity = verbosity)
 
-referenceDataFile <- as_null(args$file)
-reportingPeriodFrom <- as_date_or_null(args$reportingPeriodFrom)
-reportingPeriodTo <- as_date_or_null(args$reportingPeriodTo)
-birthWeightFrom <- as_number_or_null(args$birthWeightFrom)
-birthWeightTo <- as_number_or_null(args$birthWeightTo)
-gestationWeeksFrom <- as_number_or_null(args$gestationWeeksFrom)
-gestationWeeksTo <- as_number_or_null(args$gestationWeeksTo)
-reportingCountries <- as_vector_or_null(args$reportingCountries)
-departmentFilter <- as_vector_or_null(args$departmentFilter)
-includeTestUnits <- as_bool(args$includeTestUnits, default = FALSE)
+referenceDataFile <- as_null(args$file, "file")
+reportingPeriodFrom <- as_date_or_null(args$reportingPeriodFrom, "reportingPeriodFrom")
+reportingPeriodTo <- as_date_or_null(args$reportingPeriodTo, "reportingPeriodTo")
+birthWeightFrom <- as_number_or_null(args$birthWeightFrom, "birthWeightFrom")
+birthWeightTo <- as_number_or_null(args$birthWeightTo, "birthWeightTo")
+gestationWeeksFrom <- as_number_or_null(args$gestationWeeksFrom, "gestationWeeksFrom")
+gestationWeeksTo <- as_number_or_null(args$gestationWeeksTo, "gestationWeeksTo")
+reportingCountries <- as_vector_or_null(args$reportingCountries, "reportingCountries")
+departmentFilter <- as_vector_or_null(args$departmentFilter, "departmentFilter")
+includeTestUnits <- as_bool(args$includeTestUnits, default = FALSE,
+                            param = "includeTestUnits")
 includeNonCorePatients <- as_bool(
   args$includeNonCorePatients,
-  default = FALSE
+  default = FALSE,
+  param = "includeNonCorePatients"
 )
-validationExceptionFile <- as_null(args$validationExceptionFile)
-backupDataset <- as_null(args$backupDataset)
+validationExceptionFile <- as_null(args$validationExceptionFile, "validationExceptionFile")
+backupDataset <- as_null(args$backupDataset, "backupDataset")
 
 # get_connection_options() supplies the production host default when --host is
 # omitted (neoipcr itself no longer defaults to any deployment).

@@ -151,8 +151,25 @@ function Import-NeoIPCPlayData {
     try { $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname }
     catch { $PSCmdlet.ThrowTerminatingError($_) }
     if ($PSCmdlet.ParameterSetName -eq 'Path') {
-        if (-not (Test-Path -LiteralPath $Path)) { throw "Play-data payload not found: '$Path'." }
-        $payload = [System.IO.File]::ReadAllText($Path)
+        # A terminating error, not a throw: a caller that runs this under -ErrorAction SilentlyContinue with no try above
+        # drops a plain throw and reads on into an empty OK import. Resolve-Path over Test-Path because the read needs an
+        # absolute path, since .NET resolves a relative path against the process working directory, not PowerShell's
+        # location; a path naming no item resolves to nothing and fails at the guard below, before the read.
+        $payloadPath = (Resolve-Path -LiteralPath $Path -ErrorAction SilentlyContinue).ProviderPath
+        if (-not $payloadPath) {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.IO.FileNotFoundException]::new("Play-data payload not found: '$Path'."),
+                'NeoIPCPlayDataPayloadNotFound', 'ObjectNotFound', $Path))
+        }
+        try { $payload = [System.IO.File]::ReadAllText($payloadPath) }
+        catch {
+            # ReadAllText on a directory or an unreadable file raises a statement-terminating error that, uncaught under
+            # SilentlyContinue, ends only this assignment and lets an empty body reach the tracker POST. The catch makes it
+            # one terminating error here, so the call ends before it sends anything.
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.IO.FileLoadException]::new("Play-data payload could not be read: '$Path'."),
+                'NeoIPCPlayDataPayloadUnreadable', 'ReadError', $Path))
+        }
     }
     else { $payload = $Json }
 
@@ -190,7 +207,21 @@ function Import-NeoIPCPlayData {
     $target = "${Scheme}://${Hostname}${portSuffix}/api/tracker"
     $action = if ($DryRun) { 'Validate play-data import (dry-run)' } else { "Import play data ($ImportStrategy)" }
     if ($DryRun -and -not $PSBoundParameters.ContainsKey('Confirm')) { $ConfirmPreference = 'None' }
-    if (-not $PSCmdlet.ShouldProcess($target, $action)) { return }
+    # Ask for confirmation. A host that cannot present the question — one run with -NonInteractive or with its input
+    # closed, as CI or a scheduled task often is — raises a statement-terminating MethodInvocationException; uncaught it
+    # ends only this ShouldProcess statement and the call falls through to the tracker POST below, but the catch carries it
+    # to one clean terminating error here, whether or not the caller set -ErrorAction Stop. -WhatIf and a No answer return
+    # $false and write nothing; -Confirm:$false answers Yes and writes.
+    $confirmed = $true
+    try {
+        $confirmed = $PSCmdlet.ShouldProcess($target, $action)
+    }
+    catch {
+        $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            [System.InvalidOperationException]::new("PowerShell could not ask to confirm `"$action`" on $target, so nothing was written: give -Confirm:`$false to write without asking.", $_.Exception),
+            'NeoIPCConfirmationUnavailable', 'InvalidOperation', $target))
+    }
+    if (-not $confirmed) { return }
 
     # Import each org unit's tracked entities in its OWN POST. DHIS2's WITHIN-PAYLOAD uniqueness check groups a
     # unique attribute's values by (attribute, value) IGNORING org-unit scope (verified at source against
@@ -370,10 +401,29 @@ function Export-NeoIPCPlayDataCsv {
         [Nullable[int]]$Port = $null
     )
     $payloads = if ($PSCmdlet.ParameterSetName -eq 'Path') {
-        @($InputPath | ForEach-Object {
-                if (-not (Test-Path -LiteralPath $_)) { throw "Generator payload not found: '$_'." }
-                [System.IO.File]::ReadAllText($_) | ConvertFrom-Json
-            })
+        # A terminating error per file, not a plain throw inside ForEach-Object: a missing file's throw and a ReadAllText
+        # failure (a directory or an unreadable file) surface as errors a -ErrorAction SilentlyContinue caller with no try
+        # above drops, writing CSVs from the payloads that did read. Resolve-Path gives the read an absolute path, since
+        # .NET resolves a relative one against the process working directory, not PowerShell's location; a path naming no
+        # item fails at the guard below before the read, and the catch turns an unreadable one into the same kind.
+        $collected = [System.Collections.Generic.List[object]]::new()
+        foreach ($item in $InputPath) {
+            $resolved = (Resolve-Path -LiteralPath $item -ErrorAction SilentlyContinue).ProviderPath
+            if (-not $resolved) {
+                $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.IO.FileNotFoundException]::new("Generator payload not found: '$item'."),
+                    'NeoIPCGeneratorPayloadNotFound', 'ObjectNotFound', $item))
+            }
+            try { $text = [System.IO.File]::ReadAllText($resolved) }
+            catch {
+                $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.IO.FileLoadException]::new("Generator payload could not be read: '$item'."),
+                    'NeoIPCGeneratorPayloadUnreadable', 'ReadError', $item))
+            }
+            $json = $text | ConvertFrom-Json
+            $collected.Add($json)
+        }
+        $collected.ToArray()
     }
     else { @($InputJson | ForEach-Object { $_ | ConvertFrom-Json }) }
 
@@ -401,8 +451,22 @@ function Export-NeoIPCPlayDataCsv {
 
     $rows = ConvertTo-NeoIPCPlayDataRow -Payload $payloads -Maps $maps
 
-    if (-not $PSCmdlet.ShouldProcess($OutputDirectory, "Write play-data CSVs ($($rows.TrackedEntities.Count) tracked entities)")) { return }
-    if (-not (Test-Path -LiteralPath $OutputDirectory)) { $null = New-Item -ItemType Directory -Path $OutputDirectory -Force }
+    $csvAction = "Write play-data CSVs ($($rows.TrackedEntities.Count) tracked entities)"
+    # Ask for confirmation. A host that cannot present the question raises a statement-terminating MethodInvocationException;
+    # uncaught it ends only this ShouldProcess statement and the call falls through to the directory and CSV writes below,
+    # but the catch carries it to one clean terminating error here, whether or not the caller set -ErrorAction Stop.
+    $confirmed = $true
+    try {
+        $confirmed = $PSCmdlet.ShouldProcess($OutputDirectory, $csvAction)
+    }
+    catch {
+        $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            [System.InvalidOperationException]::new("PowerShell could not ask to confirm `"$csvAction`" on $OutputDirectory, so nothing was written: give -Confirm:`$false to write without asking.", $_.Exception),
+            'NeoIPCConfirmationUnavailable', 'InvalidOperation', $OutputDirectory))
+    }
+    if (-not $confirmed) { return }
+    # Part of this command's own confirmed write, answered above; -Confirm:$false so the directory makes no second ask.
+    if (-not (Test-Path -LiteralPath $OutputDirectory)) { $null = New-Item -ItemType Directory -Path $OutputDirectory -Force -Confirm:$false }
 
     # Deterministic ORDINAL order so a re-freeze diffs byte-identically on any machine (README: by id, then
     # parent + id / DE code). Sort-Object is culture-sensitive + case-insensitive; DHIS2 UIDs are
