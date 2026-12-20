@@ -38,6 +38,32 @@ jobs:
               shell: pwsh
               run: ./scripts/Test-TextFileHygiene.ps1
 
+    string-layers:
+        # The YAML string-resource layers must not carry the same value under two keys that stand in different
+        # structural roles, where an inflected language may need a different form in each; each such pair is
+        # listed in the string-layer allowlist with its reason. Test-StringResourceLayers.ps1 is the check, and
+        # Invoke-Localization.ps1 runs it as the reporting image's first localization step — so a duplicate
+        # left in the layers stops that build, and the localization step reports it only when a build reaches
+        # it. This gate runs the same check at build time in seconds, naming the duplicate group, so a duplicate
+        # is caught in the pull request that introduces it rather than in a later image build.
+        #
+        # Its own job rather than a step inside build-docs, so a failure names the offending group in seconds
+        # instead of arriving after the toolchain setup.
+        runs-on: ubuntu-26.04
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                submodules: false
+
+            - name: Install the YAML reader the check needs
+              shell: pwsh
+              # The check parses the YAML layers with powershell-yaml; the pin matches the other pwsh jobs.
+              run: Install-Module -Name powershell-yaml -RequiredVersion 0.4.12 -Force -Scope CurrentUser -SkipPublisherCheck
+
+            - name: Check the string-resource layers for undeclared duplicates
+              shell: pwsh
+              run: ./scripts/Test-StringResourceLayers.ps1
+
     changelog-sections:
         # Every product's current VERSION must already be described in the changelog beside it. The
         # release build enforces the same thing, but only once a tag exists — and a tag here is immutable
