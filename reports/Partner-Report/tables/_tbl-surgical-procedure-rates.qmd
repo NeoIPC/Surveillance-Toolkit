@@ -72,9 +72,60 @@ older_stored <- !own_shape_present &&
 check_outlier_interpretation <- FALSE
 
 if (has_data) {
-  has_reference <- "pooled_share_ref" %in% names(surgery_data) &&
+  # The reference block stands wherever the join ran and was not refused.
+  # A refused join still contributes all-NA `_ref` columns for the table, so
+  # the record in `not_comparable` — not a column name — is what stands this
+  # table department-only under its callout below, as for every other
+  # benchmarked table.
+  ref_joined <- "pooled_share_ref" %in% names(surgery_data) &&
     "q1_share_ref" %in% names(surgery_data)
+  has_reference <- ref_joined &&
+    !not_comparable_here("surgery_rate_table", not_comparable_tables)
   check_outlier_interpretation <- has_reference
+
+  # Rows the reference dataset withholds as whole rows, told by the withheld
+  # index alone; the key column is the one the engine names for the slot
+  # (`.withheld_key_columns`, R/calc-api.R:3177-3194, at the pinned commit).
+  # The mask reads the stored rows in their order, which the table keeps.
+  ref_withheld_rows <- if (has_reference) {
+    withheld_reference_rows(
+      benchmark_data$withheld, "surgery_rate_table",
+      list(pro_cat = as.character(surgery_data$pro_cat)),
+      dataset_name = "ref")
+  } else {
+    rep(FALSE, nrow(surgery_data))
+  }
+  # Whole reference columns the same index withholds by marks over no row:
+  # such a mark blanks its measure in every row, so the printed column
+  # stands blank as a whole. The parts are the measures of the dataset's
+  # slot table, named as the joined columns carry them; the interval of a
+  # figure belongs to the column it is printed under, and each measure's
+  # parts carry its family token.
+  ref_parts <- c(
+    "pooled_share", "ci_lower_share", "ci_upper_share",
+    "q1_share", "q1_ci_lower_share", "q1_ci_upper_share",
+    "q2_share", "q2_ci_lower_share", "q2_ci_upper_share",
+    "q3_share", "q3_ci_lower_share", "q3_ci_upper_share",
+    "pooled_operations", "ci_lower_operations", "ci_upper_operations",
+    "q1_operations", "q1_ci_lower_operations", "q1_ci_upper_operations",
+    "q2_operations", "q2_ci_lower_operations", "q2_ci_upper_operations",
+    "q3_operations", "q3_ci_lower_operations", "q3_ci_upper_operations")
+  ref_withheld_columns <- if (has_reference) {
+    withheld_reference_columns(benchmark_data$withheld,
+                               "surgery_rate_table", ref_parts,
+                               dataset_name = "ref")
+  } else {
+    stats::setNames(rep(FALSE, length(ref_parts)), ref_parts)
+  }
+  # A mark of a part the table does not print withholds a figure no cell
+  # shows, so it stands unnoted; the readings answer only the parts whose
+  # columns the table now carries. The operations print bare in every
+  # configuration, so their interval parts never pass.
+  ref_parts_keep <- withheld_printed_parts(
+    ref_parts, surgery_data,
+    pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci)
+  ref_parts_keep[grepl("ci_(lower|upper)_operations$", names(ref_parts_keep))] <-
+    FALSE
 
   # Rename the benchmark's measure-suffixed columns to the internal names the
   # table layout uses: `count_share`/`pooled`/`q1`... for the share, and the
@@ -273,10 +324,13 @@ if (has_data) {
 
   # The intervals splice onto their cells; the operations print bare (no
   # operation interval columns reach the table). An interval splices only
-  # where both of its bounds stand: the engine leaves a bound it cannot take
-  # `NA` with its open flag set (the reference's zero-share rows carry a
-  # pooled figure of `0.0` with no interval at all), and a pattern merged over
-  # an open bound would print the substitution text inside the parentheses.
+  # where its figure and both of its bounds stand: the engine leaves a bound
+  # it cannot take `NA` with its open flag set (the reference's zero-share
+  # rows carry a pooled figure of `0.0` with no interval at all), and a
+  # pattern merged over an open bound would print the substitution text
+  # inside the parentheses. A withheld figure stands blank with the bound
+  # columns of its row still filled, so the figure belongs in the gate: a
+  # dash must not print an interval.
   if (include_rate_ci && "ci_lower_share" %in% colnames(tbl$`_data`))
     tbl <- tbl |> gt::cols_merge(
       columns = c(pooled, ci_lower_share, ci_upper_share),
@@ -293,19 +347,20 @@ if (has_data) {
         !is.na(tbl_data$ci_upper_pooled_ref))
   if (has_reference && include_quartile_ci &&
       "q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    has_ci <- function(lower, upper) {
-      !is.na(tbl$`_data`[[lower]]) & !is.na(tbl$`_data`[[upper]])
+    has_ci <- function(figure, lower, upper) {
+      !is.na(tbl$`_data`[[figure]]) &
+        !is.na(tbl$`_data`[[lower]]) & !is.na(tbl$`_data`[[upper]])
     }
     tbl <- tbl |>
       gt::cols_merge(columns = c(q1, q1_ci_lower_ref, q1_ci_upper_ref),
                      pattern = ci_pattern,
-                     rows = has_ci("q1_ci_lower_ref", "q1_ci_upper_ref")) |>
+                     rows = has_ci("q1", "q1_ci_lower_ref", "q1_ci_upper_ref")) |>
       gt::cols_merge(columns = c(q2, q2_ci_lower_ref, q2_ci_upper_ref),
                      pattern = ci_pattern,
-                     rows = has_ci("q2_ci_lower_ref", "q2_ci_upper_ref")) |>
+                     rows = has_ci("q2", "q2_ci_lower_ref", "q2_ci_upper_ref")) |>
       gt::cols_merge(columns = c(q3, q3_ci_lower_ref, q3_ci_upper_ref),
                      pattern = ci_pattern,
-                     rows = has_ci("q3_ci_lower_ref", "q3_ci_upper_ref"))
+                     rows = has_ci("q3", "q3_ci_lower_ref", "q3_ci_upper_ref"))
   }
 
   # Footnotes: the shared definition and counting footnotes, the two "No."
@@ -480,6 +535,96 @@ if (has_data) {
         sR$outlier$surgery_operations_below, .open = "{", .close = "}",
         groups = join_group_names(
           localize_procedure_groups(operations_below, sR), sR))))
+
+  # The reference's withheld rows stand noted on their blanked figures, at
+  # the reference columns of both measures under their spanners.
+  if (any(ref_withheld_rows)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$reference_row_withheld_note,
+        locations = cells_body(
+          columns = tidyselect::any_of(c(
+            "pooled_ref", "q1", "q2", "q3",
+            "pooled_ref_operations", "q1_ref_operations",
+            "q2_ref_operations", "q3_ref_operations")),
+          rows = ref_withheld_rows),
+        placement = "right")
+  }
+
+  if (has_reference) {
+    # The parts each printed column speaks for: the measure's figure and
+    # the bounds merged under it, under the internal name the table gave
+    # the joined reference column.
+    ref_column_parts <- stats::setNames(list(
+      c("pooled_share", "ci_lower_share", "ci_upper_share"),
+      c("q1_share", "q1_ci_lower_share", "q1_ci_upper_share"),
+      c("q2_share", "q2_ci_lower_share", "q2_ci_upper_share"),
+      c("q3_share", "q3_ci_lower_share", "q3_ci_upper_share"),
+      c("pooled_operations", "ci_lower_operations", "ci_upper_operations"),
+      c("q1_operations", "q1_ci_lower_operations", "q1_ci_upper_operations"),
+      c("q2_operations", "q2_ci_lower_operations", "q2_ci_upper_operations"),
+      c("q3_operations", "q3_ci_lower_operations", "q3_ci_upper_operations")),
+      c("pooled_ref", "q1", "q2", "q3",
+        "pooled_ref_operations", "q1_ref_operations",
+        "q2_ref_operations", "q3_ref_operations"))
+    # A whole withheld reference column stands noted at its header, the way
+    # the withheld row stands noted on its figures.
+    ref_withheld_labels <- names(ref_column_parts)[vapply(
+      ref_column_parts, function(parts) {
+        any(ref_withheld_columns[parts] & ref_parts_keep[parts])
+      }, logical(1))]
+    ref_withheld_labels <-
+      ref_withheld_labels[ref_withheld_labels %in% names(tbl$`_data`)]
+    if (length(ref_withheld_labels) > 0L)
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = sR$reference_column_withheld_note,
+          locations = cells_column_labels(
+            columns = tidyselect::all_of(ref_withheld_labels)),
+          placement = "right")
+
+    # A mark of one measure on one row blanks exactly that figure, which
+    # neither the row nor the column reading answers: its cell stands
+    # noted, except where the standing row or column note already speaks
+    # for it. Each part a column prints is read per row, one engine query
+    # per part and row.
+    for (ref_column in names(ref_column_parts)) {
+      ref_column_kept <- ref_column_parts[[ref_column]]
+      ref_column_kept <- ref_column_kept[ref_parts_keep[ref_column_kept]]
+      if (!ref_column %in% names(tbl$`_data`) ||
+          length(ref_column_kept) == 0L ||
+          any(ref_withheld_columns[ref_column_kept])) next
+      ref_measure_rows <- Reduce(`|`, lapply(
+        ref_column_kept, function(part) {
+          withheld_reference_measure(
+            benchmark_data$withheld, "surgery_rate_table",
+            part, list(pro_cat = as.character(surgery_data$pro_cat)),
+            dataset_name = "ref")
+        }))
+      ref_measure_rows <- ref_measure_rows & !ref_withheld_rows
+      if (any(ref_measure_rows)) {
+        tbl <- tbl |>
+          gt::tab_footnote(
+            footnote = sR$reference_cell_withheld_note,
+            locations = cells_body(
+              columns = tidyselect::all_of(ref_column),
+              rows = ref_measure_rows),
+            placement = "right")
+      }
+    }
+  }
+
+  # The reference dataset took part in the render but does not hold this
+  # table: the note gives the edition's reason where the dataset records a
+  # range in its stored options and names the absence alone otherwise. A
+  # refused join keeps its reference columns and speaks in its own callout
+  # below, so it stands unnoted here.
+  if (!ref_joined && "ref" %in% benchmark_data$dataset_names)
+    tbl <- tbl |>
+      gt::tab_source_note(source_note =
+        if (reference_records_range_bound(benchmark_data, "ref"))
+          sR$reference_lacking_table_note else
+          sR$reference_lacking_dataset_note)
 
   tbl
 } else if (older_stored) {

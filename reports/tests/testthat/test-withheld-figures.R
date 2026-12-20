@@ -148,13 +148,11 @@ test_that("the withheld reference figure chunk prints the department's own witho
     expect_true(any(B_plot$data$dataset == sR$own_unit))
     # The axis range is the department's own scale: the blanked reference
     # ends must not turn it into NA. The case pins the axis range the
-    # figure draws and compares it by value: at the pin both datasets'
-    # scale ends are integer, from the floor rule of the scale
-    # computation (neoipcr R/calc-tables.R:15-16), and the numeric type
-    # is the engine's own detail, which the report never reads and which
-    # engine code newer than the pin changes — at neoipcr commit
-    # 0349e55, ahead of this pin, a reference's ends come from its bin
-    # centres and are double while a department's stay integer.
+    # figure draws and compares it by value: how the scale ends are
+    # computed and their numeric type are the engine's own detail, which
+    # the report never reads — since neoipcr commit 0349e55 a reference's
+    # ends come from its bin centres and are double, while a department's
+    # follow the floor rule (neoipcr R/calc-tables.R:31-32).
     expect_equal(bw_scale_min, 500)
     expect_equal(bw_scale_max, 1500)
     # Nothing withheld: the same chunk keeps the reference curve and marks,
@@ -167,7 +165,7 @@ test_that("the withheld reference figure chunk prints the department's own witho
     expect_true(any(B_plot$data$dataset == sR$reference_data))
     # Compared by value, as the comment above the marked render says.
     expect_equal(bw_scale_min, 500)
-    expect_equal(bw_scale_max, 2000)
+    expect_equal(bw_scale_max, 1975)
   })())
 })
 
@@ -223,13 +221,11 @@ test_that("the withheld reference gestational-age figure loses its reference
     expect_true(any(B_plot$data$dataset == sR$own_unit))
     expect_false(ref_layer_present(A_plot))
     # The case pins the axis range the figure draws and compares it by
-    # value: at the pin both datasets' scale ends are integer, from the
-    # floor rule of the scale computation (neoipcr R/calc-tables.R:69-70),
-    # and the numeric type is the engine's own detail, which the report
-    # never reads and which engine code newer than the pin changes — at
-    # neoipcr commit 0349e55, ahead of this pin, a reference's ends come
-    # from its bin centres and are double while a department's stay
-    # integer.
+    # value: how the scale ends are computed and their numeric type are
+    # the engine's own detail, which the report never reads — since
+    # neoipcr commit 0349e55 a reference's ends come from its bin
+    # centres and are double, while a department's follow the floor rule
+    # (neoipcr R/calc-tables.R:156-157).
     expect_equal(ga_scale_min, 210)
     expect_equal(ga_scale_max, 301)
     benchmark_data <<- ga_figure_benchmark(FALSE)
@@ -240,8 +236,8 @@ test_that("the withheld reference gestational-age figure loses its reference
     expect_true(any(B_plot$data$dataset == sR$reference_data))
     expect_true(ref_layer_present(A_plot))
     # Compared by value, as the comment above the marked render says.
-    expect_equal(ga_scale_min, 203)
-    expect_equal(ga_scale_max, 322)
+    expect_equal(ga_scale_min, 210)
+    expect_equal(ga_scale_max, 315)
   })())
 })
 
@@ -385,7 +381,7 @@ test_that("the captions and alt texts of the case-mix figures describe the
 })
 
 # A reference dataset may withhold a single piece of a figure: the engine
-# records a mark naming that piece (R/calc-api.R:1588-1593 of the commit
+# records a mark naming that piece (R/calc-api.R:1842-1847 of the commit
 # named in reports/tests/fixtures/neoipcr-commit), and the figure then draws
 # a reference it cannot draw whole. Each drawn piece — the density curve,
 # the location-parameter box, and the shared scale ends — is one query of

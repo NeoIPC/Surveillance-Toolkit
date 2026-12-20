@@ -68,8 +68,8 @@ render_refusal_case <- function(slot, data, label, table_file) {
 
 # A joined table in which the reference's columns stand empty: the refusal
 # adds the refused dataset's columns beyond the join keys and leaves them
-# empty (`.benchmark_empty_columns()`, R/calc-api.R:2098-2104 at neoipcr
-# commit dce4e0b), keeping them.
+# empty (`.benchmark_empty_columns()`, R/calc-api.R:2482-2488 at the pinned
+# commit), keeping them.
 refused_join <- function(data)
   data |> dplyr::mutate(dplyr::across(dplyr::ends_with("_ref"), ~ NA_real_))
 
@@ -99,8 +99,16 @@ refused_join_cases <- list(
   list(label = "tbl-surgical-procedure-rates",
        file = "_tbl-surgical-procedure-rates.qmd",
        slot = "surgery_rate_table",
-       own_headers = c(header_en$count, header_en$rate),
-       own_vars = character(0), absent_vars = character(0)),
+       # The surgery table's two measures print their department's count and
+       # Pooled for both, under internal names; the reference columns print
+       # under internal names too, so they are named as absent variables
+       # rather than through the `_ref` suffix.
+       own_headers = c(header_en$count_no, header_en$pooled),
+       own_vars = c("count_share", "pooled", "count_operations",
+                    "pooled_operations"),
+       absent_vars = c("pooled_ref", "q1", "q2", "q3",
+                       "pooled_ref_operations", "q1_ref_operations",
+                       "q2_ref_operations", "q3_ref_operations")),
   list(label = "tbl-resistance-test-rate",
        file = "_tbl-resistance-test-rate.qmd",
        slot = "resistance_test_rate_table",
@@ -161,12 +169,15 @@ test_that("each Partner table with a refused join prints its department's rows
     expect_true(all(case$own_vars %in% vars), info = case$slot)
 
     # No reference column prints, nor stands in the built table under any
-    # name: the quartile headers are gone from the header, and no variable
-    # carries the `_ref` suffix the join gave it — the testing table's Tested
-    # share and the secondary-BSI follow-up share keep their engine names
-    # under the shared header, and the exposed table's pivot renames them.
-    expect_false(any(c(header_en$pooled, header_en$q1, header_en$q2,
-                       header_en$q3) %in% shown), info = case$slot)
+    # name: no header prints that the department's own block does not
+    # legitimately carry — the surgery table's own measures print Pooled
+    # themselves — and no variable carries the `_ref` suffix the join gave
+    # it; the testing table's Tested share and the secondary-BSI follow-up
+    # share keep their engine names under the shared header, and the exposed
+    # table's pivot renames them.
+    expect_false(any(setdiff(c(header_en$pooled, header_en$q1, header_en$q2,
+                               header_en$q3),
+                            case$own_headers) %in% shown), info = case$slot)
     expect_false(any(grepl("_ref", vars, fixed = TRUE)), info = case$slot)
     expect_false(any(case$absent_vars %in% vars), info = case$slot)
 

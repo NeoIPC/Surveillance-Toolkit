@@ -307,8 +307,8 @@ test_that("the blood-culture note marks the reference's Tested cell on the
   # lost its share tested on the SSI row, where the department never had a
   # share to lose, and the blood-culture explanation belongs to the BSI
   # row alone — the engine computes a Tested share only for the types
-  # beside it (R/calc-tables.R:1999-2005 and :2037, neoipcr commit
-  # dce4e0b), so on any other row a blank Tested cell has another cause to
+  # beside it (R/calc-tables.R:2773-2777 and :2816, at the pinned commit),
+  # so on any other row a blank Tested cell has another cause to
   # speak for it.
   ref_notes <- tbl$`_footnotes`
   ref_notes <- ref_notes[ref_notes$locname == "data" &

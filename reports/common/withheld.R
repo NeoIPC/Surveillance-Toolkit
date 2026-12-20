@@ -2,17 +2,17 @@
 # it withholds by its coordinate — slot, part, and row keys — in the index the
 # engine records as the dataset's `withheld` slot; a cell the dataset withholds
 # and a cell it lacks are told apart only by whether the index holds the
-# coordinate (the representation comment of R/calc-api.R:2498-2524 and the
-# matcher of R/calc-api.R:2588-2619, neoipcr commit dce4e0b). Those lines hold
+# coordinate (the representation comment of R/calc-api.R:2959-2985 and the
+# matcher of R/calc-api.R:3049-3080, at the pinned commit). Those lines hold
 # the rule this file applies, restated for the two reports alone because that
 # commit does not export the matcher, only the data it reads.
 
 # The signature of a cell's key pairs, as the engine computes it
-# (`.withheld_signature`, R/calc-api.R:2690-2698 at dce4e0b): every pair is
-# self-delimiting and an NA value is named apart from an empty one, so the pair
-# "inf=NA" — an unrecorded category, a real coordinate (R/calc-api.R:2661-2679
-# at dce4e0b) — never matches a pair whose value is the string "NA", nor either
-# a keyless coordinate.
+# (`.withheld_signature`, R/calc-api.R:3151-3159 at the pinned commit): every
+# pair is self-delimiting and an NA value is named apart from an empty one, so
+# the pair "inf=NA" — an unrecorded category, a real coordinate
+# (R/calc-api.R:3122-3140 at the pinned commit) — never matches a pair whose
+# value is the string "NA", nor either a keyless coordinate.
 withheld_key_signature <- function(key_column, key_value) {
   keep <- !is.na(key_column)
   kc <- key_column[keep]
@@ -23,12 +23,12 @@ withheld_key_signature <- function(key_column, key_value) {
 }
 
 # The withheld index of one render's worth of datasets: a dataset's own slot
-# `withheld`, as the engine initializes it (R/calc-api.R:244 and :477 at
-# dce4e0b); or, for the Partner Report, the entry of the named list
+# `withheld`, as the engine initializes it (R/calc-api.R:270 and :462 at the
+# pinned commit); or, for the Partner Report, the entry of the named list
 # `benchmark_data$withheld`, which `get_benchmark_data()` records per dataset
-# under the dataset's name (R/calc-api.R:715-725 at dce4e0b) — pass that name
-# as `dataset_name` to read one dataset's index out of the list. A slot or an
-# entry that is absent withholds nothing.
+# under the dataset's name (R/calc-api.R:743-753 at the pinned commit) — pass
+# that name as `dataset_name` to read one dataset's index out of the list. A
+# slot or an entry that is absent withholds nothing.
 withheld_dataset_index <- function(dataset, dataset_name = NULL) {
   if (!is.null(dataset_name)) return(dataset[[dataset_name]])
   dataset[["withheld"]]
@@ -39,10 +39,10 @@ withheld_dataset_index <- function(dataset, dataset_name = NULL) {
 # and the named character `keys`. A mark answers the query when it names no
 # part the query does not — an empty part answers every part of its row — and
 # constrains no key the query leaves open: its key pairs are a subset of the
-# query's key pairs, in any order (the coverage rule, R/calc-api.R:2571-2579
-# at dce4e0b). A FALSE answers "not withheld", never "the dataset has the
-# figure": a caller distinguishes withheld from lacking by the coordinate's
-# standing here against the figures' own presence.
+# query's key pairs, in any order (the coverage rule, R/calc-api.R:3032-3040
+# at the pinned commit). A FALSE answers "not withheld", never "the dataset has
+# the figure": a caller distinguishes withheld from lacking by the
+# coordinate's standing here against the figures' own presence.
 withheld_is_withheld <- function(dataset, table, part = "",
                                  keys = character(),
                                  dataset_name = NULL) {
@@ -56,8 +56,8 @@ withheld_is_withheld <- function(dataset, table, part = "",
     return(FALSE)
   }
   # The engine refuses a malformed query key before signing it (`.withheld_keys`,
-  # R/calc-api.R:2661-2679 at dce4e0b); an unnamed or repeated one is a caller
-  # bug, and answering it would read a whole-table mark as the caller's row.
+  # R/calc-api.R:3122-3140 at the pinned commit); an unnamed or repeated one is
+  # a caller bug, and answering it would read a whole-table mark as the row.
   if (length(keys) > 0L &&
       (is.null(names(keys)) || anyNA(names(keys)) ||
        any(names(keys) == "") || anyDuplicated(names(keys)) > 0L)) {
@@ -71,7 +71,8 @@ withheld_is_withheld <- function(dataset, table, part = "",
     held <- index$cell == cell
     mark_part <- index$part[held][1]
     # A restored index row with a missing part or table names no coordinate
-    # and answers no query (R/calc-api.R:2596 and :2600-2603 at dce4e0b).
+    # and answers no query (R/calc-api.R:3057 and :3061-3064 at the pinned
+    # commit).
     if (is.na(mark_part)) next
     if (identical(mark_part, "") || mark_part == part) {
       mark_keys <- withheld_key_signature(index$key_column[held],
@@ -89,13 +90,13 @@ withheld_is_withheld <- function(dataset, table, part = "",
 # whole-table mark, or a mark whose keys each name a key column of the row
 # with the row's value — the engine's coverage rule is that subset test, so
 # a mark keyed by a subset of the table's key columns answers every row that
-# carries its values (R/calc-api.R:2596-2615 and :2690-2698, neoipcr commit
-# dce4e0b). A mark of a part withholds no row: the table prints that row,
+# carries its values (R/calc-api.R:3057-3076 and :3151-3159, at the pinned
+# commit). A mark of a part withholds no row: the table prints that row,
 # only without the one figure. The row note therefore stands apart from a
 # blanked cell the dataset never had. The engine names each slot's key
 # columns in
 # `.withheld_key_columns` and blanks every non-key column of a whole-row
-# mark's row (R/calc-api.R:2716-2733 and :2781-2790, neoipcr commit dce4e0b).
+# mark's row (R/calc-api.R:3177-3194 and :3242-3251, at the pinned commit).
 withheld_reference_rows <- function(dataset, table, key_values,
                                     dataset_name = NULL) {
   if (length(key_values) == 0L) {
@@ -131,9 +132,9 @@ withheld_reference_rows <- function(dataset, table, key_values,
 # empty-part mark answers every part of its coordinate, and a mark reaches
 # the row whose keys carry its own, so a keyed part mark, a whole-row
 # mark, a keyless part mark over every row, and a whole-table mark all
-# answer their part here (the coverage rule, R/calc-api.R:2596-2615, and
-# the slot key columns of `.withheld_key_columns`, R/calc-api.R:2716-2733,
-# neoipcr commit dce4e0b). The chunks note a cell by this reading only
+# answer their part here (the coverage rule, R/calc-api.R:3057-3076, and
+# the slot key columns of `.withheld_key_columns`, R/calc-api.R:3177-3194,
+# at the pinned commit). The chunks note a cell by this reading only
 # where the standing row or column note does not already cover it.
 withheld_reference_measure <- function(dataset, table, part, key_values,
                                        dataset_name = NULL) {
@@ -162,7 +163,7 @@ withheld_reference_measure <- function(dataset, table, part, key_values,
 }
 
 # The engine's key columns of each table slot, named for the slot at
-# `.withheld_key_columns` (R/calc-api.R:2716-2733, neoipcr commit dce4e0b):
+# `.withheld_key_columns` (R/calc-api.R:3177-3194, at the pinned commit):
 # the columns whose values locate a mark's rows. A slot absent here has no
 # row key, and only marks over no row can cover its figures.
 withheld_slot_key_columns <- list(
@@ -223,8 +224,8 @@ withheld_reference_quartile_rows <- function(dataset, table, table_data,
 # `parts` names the measures, by the column names of the dataset's own slot
 # table; the answer is a named logical over them, TRUE where the index holds
 # a mark of that part with no row keys — the mark that blanks the measure of
-# every row at once (`.withheld_blank_cell`, R/calc-api.R:2832-2839, neoipcr
-# commit dce4e0b). A whole-table mark, which names no part and no row,
+# every row at once (`.withheld_blank_cell`, R/calc-api.R:3293-3300, at the
+# pinned commit). A whole-table mark, which names no part and no row,
 # answers every part; a mark with row keys withholds single rows and no
 # whole column, and a whole-row mark — no part, but row keys — likewise. The
 # readings stand apart from `withheld_reference_rows()`: a keyless part mark
@@ -323,9 +324,9 @@ withheld_overview_counts <- function(dataset, dataset_name = NULL) {
 # Whether a dataset in a joined benchmark records a birth-weight or
 # gestational-age range of its own: the class or range edition's import stores
 # its range bounds in `metadata$dataset_options` (the options
-# `calculate_reference_data()` serializes, R/calc-api.R:137-139 and :179 at the
+# `calculate_reference_data()` serializes, R/calc-api.R:162-164 and :204 at the
 # pinned commit), which `get_benchmark_data()` copies under the dataset's name
-# (R/calc-api.R:700-702). A whole-range import leaves the bounds empty and a
+# (R/calc-api.R:729-731). A whole-range import leaves the bounds empty and a
 # dataset stored without metadata or dataset options carries none at all; both
 # record no range. Any of the four bounds, set to a value that is neither
 # missing nor empty, is a recorded range. The Partner Report's table chunks

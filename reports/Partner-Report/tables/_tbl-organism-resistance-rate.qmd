@@ -77,7 +77,7 @@ if (!is.null(tbl_data) &&
 
   # Rows the reference dataset withholds as whole rows, told by the withheld
   # index alone; the key columns are the ones the engine names for the slot
-  # (`.withheld_key_columns`, R/calc-api.R:2716-2733, neoipcr commit dce4e0b).
+  # (`.withheld_key_columns`, R/calc-api.R:3177-3194, at the pinned commit).
   # Rows from before the classification engine carry no node id, so the
   # reading names only the key columns the printed table actually has; a
   # mark naming a column the table lacks cannot single out a printed row.

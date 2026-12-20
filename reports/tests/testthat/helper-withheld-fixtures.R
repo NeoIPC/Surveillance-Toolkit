@@ -18,7 +18,7 @@
 
 # The index-row builder of the shared rule table of
 # `helper-withheld-rule.R`, in the shape neoipcr's `withheld_mark()` records
-# (R/calc-api.R:2552-2569 of the commit named in
+# (R/calc-api.R:3013-3030 of the commit named in
 # reports/tests/fixtures/neoipcr-commit): one row per key column of each
 # withheld cell, cells numbered in mark order, a cell with no row key one row
 # carrying an `NA` `key_column`, and a key with a missing value keeping its
@@ -364,7 +364,10 @@ withheld_reference_join <- function(ds, table) {
 # while its row's bounds stand, the state the per-quartile gate reads. Only
 # the reference side is filled, by `suffix` (`"_ref"`, or `"_share_ref"`
 # where the slot's measures name their family); a slot whose fixture stores
-# its own quartiles does not come through here.
+# its own quartiles does not come through here. Every column the suffix
+# names must already stand in the joined table: the helper overwrites, and
+# a name the engine never emits for the slot's family aborts rather than
+# stands a column no report ever sees.
 withheld_stand_quartiles <- function(joined, suffix, skip_part = NULL,
                                      skip_row = NULL) {
   for (part in c("q1", "q2", "q3")) {
@@ -372,9 +375,25 @@ withheld_stand_quartiles <- function(joined, suffix, skip_part = NULL,
     if (identical(part, skip_part) && !is.null(skip_row)) {
       values[[skip_row]] <- NA_real_
     }
+    stood <- paste0(c(part, paste0(part, "_ci_lower"),
+                      paste0(part, "_ci_upper")), suffix)
+    if (!all(stood %in% names(joined)))
+      stop("the joined table carries no ",
+           paste(setdiff(stood, names(joined)), collapse = ", "),
+           " — this suffix does not name the slot's measure family",
+           call. = FALSE)
     joined[[paste0(part, suffix)]] <- values
     joined[[paste0(part, "_ci_lower", suffix)]] <- rep(1.5, nrow(joined))
     joined[[paste0(part, "_ci_upper", suffix)]] <- rep(8.5, nrow(joined))
+    # The engine's order-statistic bounds arrive with open-side flags, and
+    # the display pre-empts a bound the flag marks open; the synthetic
+    # standing bounds are closed, so the flags go with the base's bounds.
+    for (bound in c("lower", "upper")) {
+      flag <- paste0(part, "_ci_", bound, "_open", suffix)
+      if (flag %in% names(joined)) {
+        joined[[flag]] <- rep(FALSE, nrow(joined))
+      }
+    }
   }
   joined
 }
@@ -383,7 +402,7 @@ withheld_stand_quartiles <- function(joined, suffix, skip_part = NULL,
 # lacks that table, derived from the engine itself with the slot taken out of
 # the reference: `get_benchmark_data()` joins a side it finds without the
 # slot's stamp by emitting the own side suffixed `_own` alone
-# (R/calc-api.R:696-739 of the commit named in
+# (R/calc-api.R:724-767 of the commit named in
 # reports/tests/fixtures/neoipcr-commit) — never an unsuffixed dataset table.
 # The fixed engine grids hold every table in a complete reference, so no mark
 # coordinate can produce this shape; the derived join is the state a chunk

@@ -65,14 +65,18 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
   # both order their rows by it.
   rtr_levels <- c("3gcr_routine", "car_routine", "car_if_3gcr", "cor_routine",
                   "cor_if_3gcr&car", "mrsa_routine", "vre_routine")
-  # The composite stub key, computed once: the pipeline below arranges the
-  # rows by it, so the withheld mask follows the same arrangement.
+  # The composite stub key, computed once. The note and interval helpers
+  # below answer rows by position, so the table takes its printed order
+  # here: arranging `tbl_data` by the key first keeps every mask the chunk
+  # builds — withheld, flagged, and interval alike — on the row it marks.
   stub_key <- ordered(paste0(tbl_data$abr, "_", tbl_data$cond),
                       levels = rtr_levels)
-  tbl_data <- tbl_data |> dplyr::mutate(stub_key = stub_key)
+  tbl_data <- tbl_data |>
+    dplyr::mutate(stub_key = stub_key) |>
+    dplyr::arrange(.data$stub_key)
   # Rows the reference dataset withholds as whole rows, told by the withheld
   # index alone; the key columns are the ones the engine names for the slot
-  # (`.withheld_key_columns`, R/calc-api.R:2716-2733, neoipcr commit dce4e0b).
+  # (`.withheld_key_columns`, R/calc-api.R:3177-3194, at the pinned commit).
   ref_withheld_rows <- if (has_reference) {
     withheld_reference_rows(
       benchmark_data$withheld, "resistance_test_rate_table",
@@ -98,7 +102,6 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
   } else {
     stats::setNames(rep(FALSE, length(ref_parts)), ref_parts)
   }
-  ref_withheld_rows <- ref_withheld_rows[order(stub_key)]
   # A refused benchmark join still contributes all-NA `_ref` columns for the
   # table. Dropping them when there is no reference is what makes the table
   # show department rows only, as the not-comparable callout says it does.
@@ -132,7 +135,6 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
       stub_key = NULL,
       .keep = "unused") |>
     dplyr::ungroup() |>
-    dplyr::arrange(.data$abr) |>
     dplyr::mutate(
       abr = dplyr::recode_values(
         .data$abr,
@@ -177,12 +179,11 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
     ref_parts, tbl_data,
     pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci)
 
-  # The printed labels in the slot's own row order, keyed by the row's
-  # category and condition: the table prints them arranged, while the
-  # stored rows stand in the order the dataset was written.
+  # The printed labels, keyed by the row's category and condition: the key
+  # names a row whichever order it stands in, so the contributors' stored
+  # rows find their printed label through it.
   rtr_key <- paste0(tbl_data$abr, "_", tbl_data$cond)
-  rtr_label_by_key <- setNames(as.character(tbl$abr),
-                               rtr_key[order(match(rtr_key, rtr_levels))])
+  rtr_label_by_key <- setNames(as.character(tbl$abr), rtr_key)
 
   tbl <- tbl |>
     gt(rowname_col = "abr") |>
@@ -377,13 +378,17 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
   # The contributors of the reference the benchmark joined from stand
   # beneath the table, as the benchmark carries them for this slot; a
   # benchmark saved without them prints none. The statement reads the
-  # benchmark's own rows, named as the stub prints them.
+  # benchmark's own rows, named as the stub prints them: its counts are the
+  # stored rows' and the labels pair with them by position, so the stored
+  # slot — not the table's arranged frame — names the rows here.
   contrib <- contributors_note(benchmark_data, "resistance_test_rate_table",
                                sR, rule = "count",
                                units = sR$contributors$unitsApplicableDetections,
                                scope = "row",
                                row_labels = rtr_label_by_key[paste0(
-                                 tbl_data$abr, "_", tbl_data$cond)])
+                                 benchmark_data$resistance_test_rate_table$abr,
+                                 "_",
+                                 benchmark_data$resistance_test_rate_table$cond)])
   if (length(contrib))
     tbl <- tbl |>
       gt::tab_source_note(source_note = contrib)
@@ -434,8 +439,7 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
   # and row. A rate's merged interval is withheld as parts of its own,
   # named after the rate: `ci_lower` and `ci_upper` under the pooled
   # column, `q1_ci_lower` to `q3_ci_upper` under their quartile. The mask
-  # is read in the data's order and follows the arrangement the stub key
-  # gives, as the row mask above does.
+  # is read in the arranged data's order, as every mask above is.
   if (has_reference) {
     ref_measure_groups <- stats::setNames(list(
       c("pooled", "ci_lower", "ci_upper"),
@@ -456,9 +460,8 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
             benchmark_data$withheld, "resistance_test_rate_table",
             part, list(cond = as.character(tbl_data$cond),
                        abr = as.character(tbl_data$abr)),
-            dataset_name = "ref")
-        }))
-      ref_measure_rows <- ref_measure_rows[order(stub_key)]
+             dataset_name = "ref")
+         }))
       ref_measure_rows <- ref_measure_rows & !ref_withheld_rows
       if (any(ref_measure_rows)) {
         tbl <- tbl |>

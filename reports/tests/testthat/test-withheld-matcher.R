@@ -1,6 +1,6 @@
 # The reports' matcher answers the coverage rule of neoipcr's internal
-# `withheld_is_withheld()` (R/calc-api.R:2588-2619 of commit dce4e0b of the
-# neoipcr repository) over the cases the two sides share in
+# `withheld_is_withheld()` (R/calc-api.R:3049-3080 of the commit named in
+# reports/tests/fixtures/neoipcr-commit) over the cases the two sides share in
 # `helper-withheld-rule.R`; the engine itself answers the same table in
 # `test-withheld-engine-oracle.R`. `withheld.R` names the rule's lines.
 
@@ -42,8 +42,8 @@ test_that("the matcher reads a dataset's own slot and a benchmark's named entry"
   expect_true(withheld_is_withheld(benchmark, "n_patients", part = "total",
                                    dataset_name = "ref"))
   # A dataset named in no entry of the exported index withholds nothing
-  # (R/calc-api.R:715-725 at dce4e0b: the entry appears only for a dataset
-  # with rows in its index).
+  # (R/calc-api.R:743-753 at the pinned commit: the entry appears only for
+  # a dataset with rows in its index).
   expect_false(withheld_is_withheld(benchmark, "n_patients", part = "total",
                                     dataset_name = "own"))
 })
@@ -63,7 +63,7 @@ test_that("a malformed query key is refused, as the engine refuses it", {
     list(list(table = "n_patients", part = "total")))$withheld
   # An unnamed key would sign as no key at all and let a whole-table mark
   # answer for a row; the engine refuses the same query (`.withheld_keys`,
-  # R/calc-api.R:2661-2679 at dce4e0b).
+  # R/calc-api.R:3122-3140 at the pinned commit).
   expect_error(withheld_is_withheld(index, "n_patients", part = "total",
                                     keys = c("si")),
                class = "neoipc_withheld_unnamed_keys")

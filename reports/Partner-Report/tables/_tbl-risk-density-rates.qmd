@@ -68,7 +68,7 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
   tbl_data <- benchmark_data$usage_density_rate_table
   # Rows the reference dataset withholds as whole rows, told by the withheld
   # index alone; the key column is the one the engine names for the slot
-  # (`.withheld_key_columns`, R/calc-api.R:2716-2733, neoipcr commit dce4e0b).
+  # (`.withheld_key_columns`, R/calc-api.R:3177-3194, at the pinned commit).
   ref_withheld_rows <- if (has_reference) {
     withheld_reference_rows(
       benchmark_data$withheld, "usage_density_rate_table",

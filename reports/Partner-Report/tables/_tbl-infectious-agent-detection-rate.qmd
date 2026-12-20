@@ -90,7 +90,7 @@ if (!is.null(iad_table) &&
              rep(c("lower_ref", "upper_ref"), 3)))))
   # Rows the reference dataset withholds as whole rows, told by the withheld
   # index alone; the key column is the one the engine names for the slot
-  # (`.withheld_key_columns`, R/calc-api.R:2716-2733, neoipcr commit dce4e0b).
+  # (`.withheld_key_columns`, R/calc-api.R:3177-3194, at the pinned commit).
   ref_withheld_rows <- if (has_reference) {
     withheld_reference_rows(
       benchmark_data$withheld, "infectious_agent_detection_rate_per_inf_type_table",
@@ -513,7 +513,7 @@ if (!is.null(iad_table) &&
       # share of tested infections for the types other than the primary
       # sepsis alone, and holds the `"bsi"` row's share and all its
       # columns save `total` as `NA` whatever the data
-      # (R/calc-tables.R:1999-2005 and :2037, neoipcr commit dce4e0b). A
+      # (R/calc-tables.R:2773-2777 and :2816, at the pinned commit). A
       # reference cell withheld from another row is a withheld figure,
       # not a type without tested infections, and the cell note below
       # speaks for it; where the whole row is withheld the row's positive

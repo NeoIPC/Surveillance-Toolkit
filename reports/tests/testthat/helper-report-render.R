@@ -49,6 +49,12 @@ install_render_setup <- function(report, ci) {
   source("../common/interval-flags.R")
   source("../common/withheld.R")
   source("../common/antibiotic-table-shape.R")
+  # The Partner Report's setup sources its outlier framework whole at the top,
+  # so every table chunk can classify measures with `classify_metrics()`; the
+  # harness sources it the same way the render does, standing in the global
+  # environment like the files above. The Reference Report has no such file.
+  if (identical(report, "Partner-Report"))
+    source("metric-states.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci
@@ -90,6 +96,14 @@ install_render_setup <- function(report, ci) {
   setup_def("ci_pattern_text_wrap")
   setup_def("ci_pattern_text_default")
   setup_def("ci_pattern_text")
+  # The surgery chunk localizes its procedure groups through two top-level
+  # `_setup.qmd` definitions, as the surgery render tests pull them by name;
+  # every driven chunk runs in the report's full setup, so they stand here
+  # for every Partner case.
+  if (identical(report, "Partner-Report")) {
+    setup_def("localize_procedure_groups")
+    setup_def("join_group_names")
+  }
   sR <<- get_string_resources(localeObj)
   invisible(TRUE)
 }
@@ -180,6 +194,15 @@ build_labelled_chunk <- function(path, label, preceding = TRUE) {
 # set inside a table file does; `preceding = FALSE` leaves that fold off, for a
 # chunk that needs only the setup and not the preceding table chunk.
 build_table_chunk <- function(report, label, table = NULL, preceding = TRUE) {
+  # Every Partner table chunk reads the render's refusal list, which
+  # `_setup.qmd` derives in one top-level assignment before any table chunk
+  # runs; the harness evaluates that same assignment when the driven
+  # environment carries the join, so a driven chunk sees the value the
+  # report computes rather than a copy the harness keeps.
+  if (identical(report, "Partner-Report") &&
+      exists("benchmark_data", envir = globalenv(), inherits = FALSE)) {
+    setup_definition(report, "not_comparable_tables")
+  }
   stem <- if (is.null(table)) label else table
   build_labelled_chunk(
     report_path(report, "tables",
@@ -258,14 +281,6 @@ render_case <- function(report, ci, data_name, data_value, label,
   # environment; `data_name` is the name that assignment reads, which every
   # render case gives it.
   setup_definition(report, "sparse_threshold")
-  # `_setup.qmd` derives not_comparable_tables in one top-level assignment for
-  # every Partner render, before any table or callout chunk reads it; the harness
-  # evaluates that same assignment so a driven callout chunk sees the value the
-  # report computes rather than a copy the harness keeps. benchmark_data is bound
-  # just above, and a Partner case is the one that carries it and has the block.
-  if (exists("benchmark_data", envir = globalenv(), inherits = FALSE)) {
-    setup_definition(report, "not_comparable_tables")
-  }
   build_table_chunk(report, label, table = table, preceding = preceding)
 }
 

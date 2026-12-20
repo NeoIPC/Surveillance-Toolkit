@@ -113,7 +113,7 @@ if (all(pe_own_columns %in% names(pe_data))) {
 
   # The joined rows are factors with both measures as columns; the engine
   # withholds a row per factor and measure (`.withheld_key_columns`,
-  # R/calc-api.R:2716-2733, neoipcr commit dce4e0b), so a mark keyed by
+  # R/calc-api.R:3177-3194, at the pinned commit), so a mark keyed by
   # factor and measure blanks one measure of the printed row, which the
   # per-measure reading below notes on that measure's own cells. Only a
   # mark over the factor alone, or over the whole table, empties both
@@ -144,8 +144,12 @@ if (all(pe_own_columns %in% names(pe_data))) {
     stats::setNames(rep(FALSE, length(pe_ref_parts)), pe_ref_parts)
   }
   # Which parts print in which block: the shared slot's `ci_lower` prints
-  # only under the exposed share's Pooled column, and the mean days print
-  # no interval at all — under no configuration. A mark of a part no block
+  # only under the exposed share's Pooled column; of the mean days the
+  # reference's Pooled mean has no interval, and the block maps only the
+  # measures — no interval part stands under the mean days in any
+  # configuration, and their quartiles' intervals print by the merge into
+  # those columns, which a mark of a bound does not reach through this
+  # block. A mark of a part no block
   # prints, or one the current configuration drops, withholds a figure no
   # cell shows, so it stands unnoted; each block's reading answers only the
   # parts whose column the table now carries.

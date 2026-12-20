@@ -2,7 +2,8 @@
 # compare with, the comparison says so: the opening names what is left out
 # and why, and the withheld figures stay out. The distinction is the index's:
 # the engine blanks a withheld cell to `NA` as it records the coordinate
-# (R/calc-api.R:1514-1527 of commit dce4e0b of the neoipcr repository), so an
+# (R/calc-api.R:1768-1781 of the commit named in
+# reports/tests/fixtures/neoipcr-commit), so an
 # `NA` whose coordinate stands in the index says "the reference withholds
 # this", where one whose coordinate is absent says "its counts are incomplete
 # or inconsistent" — the existing note. The cases follow the comparison's own

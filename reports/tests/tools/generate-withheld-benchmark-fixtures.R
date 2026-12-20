@@ -88,7 +88,7 @@ source(file.path(neoipcr_src, "tests", "testthat", "helper-fixtures.R"))
 # five departments, which is what makes its quartiles real: a row's quartiles
 # stand where at least five departments enter it with at least the smallest
 # denominator the table asks of a department (`.department_quartiles()`,
-# R/calc-rates.R:1352-1396, neoipcr commit dce4e0b) and the tables count a
+# R/calc-rates.R:1413-1435, at the pinned commit) and the tables count a
 # detection once per infection, so the reference carries at least five
 # infections naming each species in every department and five stays with
 # device days on every end form. The own side holds the primary sepsis forms
@@ -99,16 +99,16 @@ source(file.path(neoipcr_src, "tests", "testthat", "helper-fixtures.R"))
 # Every patient of both sides carries a birth weight and a gestational age:
 # the case-mix figures read the patients' own values, and five patients per
 # department is also the least a department enters the patients-exposed
-# table's quartiles with (its own roxygen, R/calc-tables.R:412-419, at the
+# table's quartiles with (its own roxygen, R/calc-tables.R:780-795, at the
 # same commit). The weights and days spread so that the engine's own bin
-# rule gives the own side the scale ends 500 and 1500 grammes and 210 and
-# 301 days, and the reference 500 and 2000 grammes and 203 and 322 days:
-# the rule floors the least value to its bin minus one bin and the greatest
-# to its bin plus two (`get_birthweight_figure_data()` and
-# `get_gestational_age_figure_data()`, R/calc-tables.R:15-16 and :69-70, at
-# the commit) — 575 and 1425 grammes and 220 and 292 days stand on the own
-# side, and the reference's least and greatest enter their bins so that the
-# joint axis spans 500 to 2000 grammes and 203 to 322 days.
+# rule answers for the scale ends the figures plot: the own rule floors the
+# least value to its bin minus one bin and the greatest to its bin plus
+# two (`get_birthweight_figure_data()` and
+# `get_gestational_age_figure_data()`, R/calc-tables.R:31-32 and :156-157,
+# at the commit), the reference instead runs half a bin beyond its outermost
+# bin centres (R/calc-tables.R:27-28 and :152-153, at the commit). With the
+# vectors below the two sides together open the scale 500 to 1975 grammes
+# and 210 to 315 days, as the tests compare them.
 # ---------------------------------------------------------------------------
 
 # Birth weight and total gestation days per department's five patients, the
@@ -148,10 +148,10 @@ make_forms <- function(own, keep_bsi = FALSE) {
   }
   if (!keep_bsi) forms <- forms[!forms$event_type_key == "bsi", ]
   # The infectious-agent tables count a detection once per infection
-  # (`get_infectious_agent_detections()`, R/calc-rates.R:578-589 and :611-621
+  # (`get_infectious_agent_detections()`, R/calc-rates.R:592-603 and :627-637
   # at the pinned commit) and no NEC infection's own slot counts a primary
-  # detection at all (`.infectious_agent_recording()`, R/calc-rates.R:1061-
-  # 1068), so a department enters a species' quartiles only with five
+  # detection at all (`.infectious_agent_recording()`, R/calc-rates.R:1083-
+  # 1090), so a department enters a species' quartiles only with five
   # pneumonia or SSI infections naming it: ten forms per department beyond
   # the base forms, five pneumonia and five SSI. No sepsis stands among the
   # extra forms — a family's sepsis stands or falls with the base forms,
@@ -353,9 +353,9 @@ FAMILIES <- list(
 
 # The stored import stamp. `calculate_department_data()` and
 # `calculate_reference_data()` write `metadata$calculated` with
-# `lubridate::now("UTC")` (R/calc-api.R:174 and :442 of the pinned commit),
+# `lubridate::now("UTC")` (R/calc-api.R:199 and :426 of the pinned commit),
 # and `get_benchmark_data()` copies each dataset's metadata into the
-# benchmark (R/calc-api.R:703 there), so a regeneration that let the wall
+# benchmark (R/calc-api.R:731 there), so a regeneration that let the wall
 # clock through would rewrite every fixture with changed epoch values
 # beside the change that caused it — and the diff of a regeneration is what
 # the fixture guard's readers and a reviewer read. The stamp is overwritten

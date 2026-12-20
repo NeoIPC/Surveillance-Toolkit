@@ -166,6 +166,12 @@ hide_engine_columns <- function(gt_tbl, prefixes = "", suffixes = "") {
 # The reference half is identical across the rate tables, so it stands here
 # once; the own half differs only in the figure, the raw-count fallback, and
 # the two columns a note marks, which the table passes.
+#
+# These helpers answer rows by position, and gt resolves a `rows` mask
+# against the data the table object carries. The `tbl_data` and figure masks
+# a table hands in therefore stand in its PRINTED row order: a table that
+# arranges its rows for printing arranges its data before calling here, so
+# every mask marks the row it names.
 
 # The department's own interval text, an interval that never opens a side,
 # stored beside the figure under `out`. Absent bounds leave no column, and the

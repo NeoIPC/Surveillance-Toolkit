@@ -1878,8 +1878,8 @@ not_comparable_tables <- local({
 # withheld index naming its quartiles makes it `reference_withheld`, and the
 # refusal record naming its table makes every such row `reference_refused` —
 # the refusal keeps the reference columns of a joined slot blank
-# (`.benchmark_empty_columns()`, R/calc-api.R:2098-2104, neoipcr commit
-# dce4e0b), so the figures alone cannot tell the reasons. Both readings are
+# (`.benchmark_empty_columns()`, R/calc-api.R:2482-2488, at the pinned commit),
+# so the figures alone cannot tell the reasons. Both readings are
 # the ones the table's own notes take, and an interpretation that calls such
 # a quartile one the reference has not yet reached misnames the dataset's
 # decision as a gap in the data.
@@ -2207,7 +2207,7 @@ reference_comparison_printable <-
 # as the case-mix figures read it: the engine refuses the join before it
 # joins, so a refused table takes no reference rows whatever the index still
 # marks for it, and the record of the refusal is what a reader of the join
-# sees (R/calc-api.R:542-543 at the pinned commit).
+# sees (R/calc-api.R:527-528 at the pinned commit).
 # NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
 # stored reference dataset predating the patients slot gets the comparison
 # sentence without the patients clause.
@@ -2298,12 +2298,12 @@ wb_class_mismatch <- if (!is.null(dR$ref)) {
 # reference marks, and the reference mentions in its caption, and a sentence
 # under the figure says that the reference dataset withholds it. The engine
 # accepts and records a mark on a single piece of a figure, naming the piece
-# (R/calc-api.R:1588-1593, neoipcr commit dce4e0b), so each verdict is one
+# (R/calc-api.R:1842-1847, at the pinned commit), so each verdict is one
 # query per piece the figure draws of the reference — the density curve, the
 # location-parameter box, and the shared scale ends that bound both axes —
 # and stands TRUE when any drawn piece is withheld. A whole-figure mark
 # answers every one of these queries the way the coverage rule has an empty
-# part answer every part (R/calc-api.R:2571-2579 at the same commit). The
+# part answer every part (R/calc-api.R:3032-3040 at the same commit). The
 # reference's frequency piece is drawn nowhere: the histogram bars, the
 # caption's sample-size sentence, and the presence gate all read the
 # department's own frequency alone, so a mark on that piece withholds no
@@ -2339,15 +2339,15 @@ gestational_age_figure_ref_withheld <- "ref" %in% benchmark_data$dataset_names &
 # "withheld" where a mark withholds a drawn piece, "refused" where the engine
 # recorded the figure's slot among the tables it did not join for the
 # reference and took the reference none of the figure's rows
-# (R/calc-api.R:542-543, 753-767 at the pinned commit), "absent" where the
+# (R/calc-api.R:527-528, 781-795 at the pinned commit), "absent" where the
 # figure holds the department's rows but no reference rows because the
 # reference dataset holds no such figure, and "none" where no reference
 # dataset stands or the figure holds no rows at all. Refusal is checked
 # before the withheld verdict: the engine blanks a withheld figure's pieces
-# as it joins (R/calc-api.R:727-731), and a refused figure takes no rows at
+# as it joins (R/calc-api.R:755-759), and a refused figure takes no rows at
 # all, so the record of the refusal is what a reader of the join sees. The
 # readings ask the reference's density rows because the join adds a figure's
-# parts all together or not at all (R/calc-api.R:758-767), so the curve's
+# parts all together or not at all (R/calc-api.R:786-795), so the curve's
 # presence carries the box's. Each statement reads the data on its own but
 # for the withheld verdict, which the harness must therefore read before
 # each state.
