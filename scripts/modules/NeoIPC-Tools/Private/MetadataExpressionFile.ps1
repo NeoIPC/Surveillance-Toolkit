@@ -62,7 +62,9 @@ function Get-NeoIPCMetadataExpressionRuleSegmentMap {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param([AllowNull()]$RuleRows)
-    $byId = @{}
+    # Ordinal: keyed by program rule UID, case-exact in object identity (typedEquals,
+    # BaseIdentifiableObject.java:547-548).
+    $byId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($r in @($RuleRows)) {
         if ($null -eq $r) { continue }   # @($null) is a 1-element null array, so a missing programRules key lands here
         $rid = [string]$r['id']

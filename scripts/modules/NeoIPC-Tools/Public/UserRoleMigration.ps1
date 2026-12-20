@@ -116,7 +116,7 @@ function Update-NeoIPCUserRoleAssignment {
         throw [System.InvalidOperationException]::new("The system setting keyCanGrantOwnUserAuthorityGroups is on on ${target}, so a user manager could grant the roles it holds itself: switch it off first; nothing is written.")
     }
     $roles = @((Invoke-NeoIPCDhis2Get @endpoint @read -Path 'api/userRoles' -Fields 'id', 'code', 'name')['userRoles'])
-    $byCode = @{}
+    $byCode = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($r in $roles) { if ($r['code']) { $byCode[[string]$r['code']] = [string]$r['id'] } }
     foreach ($code in 'NEOIPC_DELETE', 'NEOIPC_REOPEN') {
         if (-not $byCode.ContainsKey($code)) {
@@ -134,7 +134,7 @@ function Update-NeoIPCUserRoleAssignment {
 
     # The roles taken from their holders, by UID, with the names the plan shows: the retired ones, and the user
     # manager's where DHIS2 is not known to check what it grants.
-    $taken = [ordered]@{}
+    $taken = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     foreach ($r in $retiredRoles.Keys) { $taken[$r] = $retiredRoles[$r] }
     $managerRole = $byCode['NEOIPC_USER_MANAGER']
     $managerReason = $null
@@ -149,7 +149,7 @@ function Update-NeoIPCUserRoleAssignment {
     $changes = [System.Collections.Generic.List[object]]::new()
     $disables = [System.Collections.Generic.List[object]]::new()
     # The taken roles that accounts keep, since they hold no other role, with the usernames of those accounts.
-    $stillHeld = [ordered]@{}
+    $stillHeld = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     foreach ($u in $users) {
         $held = @($u['userRoles'] | ForEach-Object { [string]$_['id'] })
         $name = [string]$u['username']

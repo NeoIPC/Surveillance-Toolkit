@@ -95,7 +95,9 @@ function Compare-NeoIPCGeneratedMetadata {
     $genOsIds   = New-NeoIPCDiffKeySet @($gen['optionSets'] | ForEach-Object { [string]$_['id'] })
     $genDeIds   = New-NeoIPCDiffKeySet @($gen['dataElements'] | ForEach-Object { [string]$_['id'] })
     $genRuleIds = New-NeoIPCDiffKeySet @($gen['programRules'] | ForEach-Object { [string]$_['id'] })
-    $depRuleNameById = @{}
+    # Ordinal: keyed by rule UID, case-exact in object identity (typedEquals,
+    # BaseIdentifiableObject.java:547-548), like the sets built above.
+    $depRuleNameById = [System.Collections.Hashtable]::new($ordinal)
     foreach ($r in @($ExistingPackage['programRules'])) { if ($r -is [System.Collections.IDictionary]) { $depRuleNameById[[string]$r['id']] = [string]$r['name'] } }
 
     function Test-NeoIPCDiffInFamily($type, $o) {
@@ -155,9 +157,12 @@ function Compare-NeoIPCGeneratedMetadata {
     }
 
     foreach ($type in 'optionSets', 'options', 'optionGroups', 'optionGroupSets', 'dataElements', 'programRuleVariables', 'programRules', 'programRuleActions') {
-        $depStripped = @{}; $depRaw = @{}
+        # Ordinal: all four are keyed by object UID, case-exact in object identity (typedEquals,
+        # BaseIdentifiableObject.java:547-548), and this is the same id-matched comparison the metadata
+        # comparator applies.
+        $depStripped = [System.Collections.Hashtable]::new($ordinal); $depRaw = [System.Collections.Hashtable]::new($ordinal)
         foreach ($o in @($ExistingPackage[$type])) { if (Test-NeoIPCDiffInFamily $type $o) { $id = [string]$o['id']; $depStripped[$id] = (Get-NeoIPCDiffStripped $o); $depRaw[$id] = $o } }
-        $genStripped = @{}; $genRaw = @{}
+        $genStripped = [System.Collections.Hashtable]::new($ordinal); $genRaw = [System.Collections.Hashtable]::new($ordinal)
         foreach ($o in @($gen[$type])) { if ($o -is [System.Collections.IDictionary]) { $id = [string]$o['id']; $genStripped[$id] = (Get-NeoIPCDiffStripped $o); $genRaw[$id] = $o } }
         $allowed = New-NeoIPCDiffKeySet $changeAllowed[$type]
 

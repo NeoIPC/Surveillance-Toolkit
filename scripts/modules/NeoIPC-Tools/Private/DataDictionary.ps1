@@ -99,15 +99,18 @@ function ConvertFrom-NeoIPCPackageIndex {
     [OutputType([hashtable])]
     param([Parameter(Mandatory)][System.Collections.IDictionary]$Package)
 
+    # Ordinal: every index here is keyed by a DHIS2 id or a reference id, which the object's own equality
+    # compares case-exactly (Objects.equals on uid and code, typedEquals, BaseIdentifiableObject.java:547-548);
+    # a case-folded index would resolve one object's id onto its case-twin.
     $byId = { param($type)
-        $h = @{}
+        $h = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
         foreach ($o in @($Package[$type])) {
             if ($o -is [System.Collections.IDictionary] -and $o.Contains('id')) { $h[[string]$o['id']] = $o }
         }
         $h
     }
 
-    $optionsBySet = @{}
+    $optionsBySet = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($opt in @($Package['options'])) {
         if ($opt -isnot [System.Collections.IDictionary]) { continue }
         $setId = Get-NeoIPCMetadataRefId $opt['optionSet']
@@ -116,7 +119,7 @@ function ConvertFrom-NeoIPCPackageIndex {
         $optionsBySet[$setId].Add($opt)
     }
 
-    $sectionsByStage = @{}
+    $sectionsByStage = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($sec in @($Package['programStageSections'])) {
         if ($sec -isnot [System.Collections.IDictionary]) { continue }
         $stageId = Get-NeoIPCMetadataRefId $sec['programStage']
