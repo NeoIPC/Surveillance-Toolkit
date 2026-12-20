@@ -7,10 +7,14 @@
 .DESCRIPTION
     The DHIS2 reads and writes are mocked at the module's HTTP helpers, with an instance of the tests' own: the current
     roles by code, the retired roles and groups by the UIDs the earlier packages gave them, and users holding them in
-    the combinations a migration meets. The writes change that instance and answer as DHIS2 2.40.12 and 2.41.11 do:
-    adding a user to a role and disabling a user with HTTP 204 and no body (UserRoleController.addUserToRole,
-    UserController.disableUser), so that a second run reads what the first one left. Each case checks what the call
-    writes, in which order, and what it refuses before writing anything.
+    the combinations a migration meets. The writes change that instance and answer as DHIS2 2.40.12 and 2.41.11 do: a
+    JSON Patch of a user and the deletion of a role or a group with HTTP 200 and a web message whose status is OK
+    (AbstractCrudController.patchObject and deleteObject), disabling a user and clearing the self-registration role
+    with HTTP 204 and no body (UserController.disableUser, ConfigurationController.removeSelfRegistrationRole), so that
+    a second run reads what the first one left. Each case checks what the call writes, in which order, and what it
+    refuses before writing anything.
+
+    NEOIPC-COMPAT(retired-user-roles): see Private/MetadataTypeMaps.ps1; the whole file goes with the retired lists.
 
 .EXAMPLE
     Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/UserRoleMigration.Tests.ps1
@@ -19,11 +23,17 @@
 Import-Module (Join-Path $PSScriptRoot '..') -Force
 
 Describe 'Update-NeoIPCUserRoleAssignment' {
+    BeforeAll {
+        $script:ok = [pscustomobject]@{ httpStatus = 'OK'; httpStatusCode = 200; status = 'OK' }
+        # The JSON Patch that sets a user's roles to the given UIDs, as the call sends it.
+        $script:rolesPatch = { param([string[]]$Roles) ConvertTo-Json -Depth 100 -Compress -InputObject @([ordered]@{ op = 'replace'; path = '/userRoles'; value = @($Roles | ForEach-Object { [ordered]@{ id = $_ } }) }) }
+        $script:rolesOf = { param([string]$User) @(($script:state.Users | Where-Object { $_.id -ceq $User }).userRoles | ForEach-Object { $_.id }) }
+    }
     BeforeEach {
         $s = @{
             Version       = '2.41.11'
             Me            = @('ALL')
-            Setting       = @{}
+            Setting       = @{ keyCanGrantOwnUserAuthorityGroups = $false }
             Configuration = @{ selfRegistrationRole = $null }
             Roles         = [System.Collections.Generic.List[object]]@(
                 @{ id = 'R2ut3UfHqDZ'; code = 'NEOIPC_DELETE'; name = 'NeoIPC delete' }
@@ -38,13 +48,16 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
                 @{ id = 'UserData001'; username = 'data.one'; disabled = $false; userRoles = @(@{ id = 'HhPyparp7LL' }, @{ id = 'IeOFqOq8C64' }, @{ id = 'R2ut3UfHqDZ' }) }
                 @{ id = 'UserData002'; username = 'data.two'; disabled = $false; userRoles = @(@{ id = 'IeOFqOq8C64' }) })
             Writes        = [System.Collections.Generic.List[string]]::new()
+            Patches       = @{}
             FailPath      = $null
+            # An answer that replaces DHIS2's to the write on this path: @{ Path; Response }.
             Answer        = $null
         }
         $script:state = $s
         $script:params = @{ Auth = @{ AuthType = 'Token'; Token = 'x' }; Hostname = 'dhis2.example.org'; Confirm = $false }
-        InModuleScope NeoIPC-Tools -Parameters @{ Scenario = $s } {
+        InModuleScope NeoIPC-Tools -Parameters @{ Scenario = $s; Ok = $script:ok } {
             $script:MigrationTestScenario = $Scenario
+            $script:MigrationTestOk = $Ok
             Mock Invoke-NeoIPCDhis2Get {
                 $s = $script:MigrationTestScenario
                 switch -CaseSensitive ($Path) {
@@ -58,80 +71,182 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
                     default { throw "unexpected read of $Path" }
                 }
             }
+            Mock Invoke-NeoIPCDhis2Patch {
+                $s = $script:MigrationTestScenario
+                $s.Writes.Add("PATCH $Path")
+                $s.Patches[$Path] = $Body
+                if ($s.FailPath -ceq $Path) { return [pscustomobject]@{ StatusCode = 409; Body = [pscustomobject]@{ httpStatus = 'Conflict'; httpStatusCode = 409; status = 'ERROR'; message = 'refused' } } }
+                if ($s.Answer -and $s.Answer.Path -ceq $Path) { return $s.Answer.Response }
+                if ($Path -cnotmatch '^api/users/(\w+)$') { throw "unexpected PATCH $Path" }
+                $user = $s.Users | Where-Object { $_.id -ceq $Matches[1] }
+                $patch = @($Body | ConvertFrom-Json -AsHashtable)
+                if ($patch.Count -ne 1 -or $patch[0]['op'] -cne 'replace' -or $patch[0]['path'] -cne '/userRoles') { throw "unexpected patch $Body" }
+                $user.userRoles = @($patch[0]['value'] | ForEach-Object { @{ id = $_['id'] } })
+                [pscustomobject]@{ StatusCode = 200; Body = $script:MigrationTestOk }
+            }
             Mock Invoke-NeoIPCDhis2Post {
                 $s = $script:MigrationTestScenario
                 $s.Writes.Add("POST $Path")
                 if ($s.FailPath -ceq $Path) { return [pscustomobject]@{ StatusCode = 409; Body = [pscustomobject]@{ httpStatus = 'Conflict'; httpStatusCode = 409; status = 'ERROR'; message = 'refused' } } }
-                if ($null -ne $s.Answer) { return $s.Answer }
-                if ($Path -cmatch '^api/userRoles/(\w+)/users/(\w+)$') {
-                    $role = $Matches[1]
-                    $user = $s.Users | Where-Object { $_.id -ceq $Matches[2] }
-                    $user.userRoles = @($user.userRoles) + @(@{ id = $role })
-                }
-                elseif ($Path -cmatch '^api/users/(\w+)/disabled$') { ($s.Users | Where-Object { $_.id -ceq $Matches[1] }).disabled = $true }
-                else { throw "unexpected POST $Path" }
+                if ($s.Answer -and $s.Answer.Path -ceq $Path) { return $s.Answer.Response }
+                if ($Path -cnotmatch '^api/users/(\w+)/disabled$') { throw "unexpected POST $Path" }
+                ($s.Users | Where-Object { $_.id -ceq $Matches[1] }).disabled = $true
                 [pscustomobject]@{ StatusCode = 204; Body = $null }
             }
+            # Invoke-NeoIPCDhis2Delete throws on a status outside 2xx; the mock does the same for a refused delete.
             Mock Invoke-NeoIPCDhis2Delete {
                 $s = $script:MigrationTestScenario
                 $s.Writes.Add("DELETE $Path")
+                if (-not $AsResponse) { throw "DELETE $Path without -AsResponse" }
                 if ($s.FailPath -ceq $Path) { throw 'DHIS2 refused the delete' }
-                if ($Path -cmatch '^api/userRoles/(\w+)/users/(\w+)$') {
-                    $role = $Matches[1]
-                    $user = $s.Users | Where-Object { $_.id -ceq $Matches[2] }
-                    $user.userRoles = @($user.userRoles | Where-Object { $_.id -cne $role })
+                if ($s.Answer -and $s.Answer.Path -ceq $Path) { return $s.Answer.Response }
+                if ($Path -ceq 'api/configuration/selfRegistrationRole') {
+                    $s.Configuration.selfRegistrationRole = $null
+                    return [pscustomobject]@{ StatusCode = 204; Body = $null }
                 }
-                elseif ($Path -cmatch '^api/userRoles/(\w+)$') { $id = $Matches[1]; [void]$s.Roles.RemoveAll([Predicate[object]] { param($r) $r.id -ceq $id }) }
+                if ($Path -cmatch '^api/userRoles/(\w+)$') { $id = $Matches[1]; [void]$s.Roles.RemoveAll([Predicate[object]] { param($r) $r.id -ceq $id }) }
                 elseif ($Path -cmatch '^api/userGroups/(\w+)$') { $id = $Matches[1]; [void]$s.Groups.RemoveAll([Predicate[object]] { param($g) $g.id -ceq $id }) }
-                elseif ($Path -ceq 'api/configuration/selfRegistrationRole') { $s.Configuration.selfRegistrationRole = $null }
                 else { throw "unexpected DELETE $Path" }
+                [pscustomobject]@{ StatusCode = 200; Body = $script:MigrationTestOk }
             }
         }
     }
 
-    It 'adds the reopen role to the delete role''s holders first, then removes the retired roles, then deletes the unheld ones and the retired groups' {
+    It 'takes the retired roles from each holder in one update of the user, then deletes the unheld roles and the retired groups' {
         $out = @(Update-NeoIPCUserRoleAssignment @script:params)
 
         @($script:state.Writes) | Should -Be @(
-            'POST api/userRoles/WZ1uB3z5qjb/users/UserData001'
-            'DELETE api/userRoles/HhPyparp7LL/users/UserData001'
+            'PATCH api/users/UserData001'
             'DELETE api/userRoles/HhPyparp7LL'
             'DELETE api/userRoles/Ec4B4EEQg2b'
             'DELETE api/userRoles/qttHu2VI51O'
             'DELETE api/userGroups/zMDKk4Hg20T')
-        @($out | ForEach-Object { $_.Action }) | Should -Be @('AddRole', 'RemoveRole', 'DeleteRole', 'DeleteRole', 'DeleteRole', 'DeleteGroup')
+        $script:state.Patches['api/users/UserData001'] | Should -BeExactly (& $script:rolesPatch 'IeOFqOq8C64', 'R2ut3UfHqDZ')
+        @($out | ForEach-Object { $_.Action }) | Should -Be @('ChangeRoles', 'DeleteRole', 'DeleteRole', 'DeleteRole', 'DeleteGroup')
+        $out[0].Target | Should -BeExactly 'data.one'
+        $out[0].Detail | Should -BeExactly 'takes Base'
         @($out | Where-Object { -not $_.Done }).Count | Should -Be 0
         $out[0].PSObject.TypeNames[0] | Should -BeExactly 'NeoIPC.UserRoleMigrationStep'
         $out[0].PSObject.Properties.Name | Should -Be @('Action', 'Target', 'Detail', 'Done')
     }
 
-    It 'takes DHIS2''s answer of HTTP 204 with an empty body to a role addition and a disabling as success' {
+    It 'changes no user''s roles through the role-membership endpoints, which leave the user''s sessions alive' {
+        $script:state.Users.Add(@{ id = 'UserMgr0001'; username = 'manager.one'; disabled = $false; userRoles = @(@{ id = 'IeOFqOq8C64' }, @{ id = 'Mzn3a0kje1N' }, @{ id = 'Ec4B4EEQg2b' }) })
+        $script:state.Version = '2.40.12'
+
+        Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders | Out-Null
+
+        @($script:state.Writes | Where-Object { $_ -cmatch '^\w+ api/userRoles/\w+/users/' }).Count | Should -Be 0
+        @($script:state.Writes | Where-Object { $_ -clike 'PATCH *' }) | Should -Be @('PATCH api/users/UserData001', 'PATCH api/users/UserMgr0001')
+        & $script:rolesOf 'UserMgr0001' | Should -Be @('IeOFqOq8C64')
+    }
+
+    It '<Outcome> NEOIPC_REOPEN to the holders of NEOIPC_DELETE when the switch is <Given>' -ForEach @(
+        @{ Given = 'given'; Switch = $true; Outcome = 'adds'
+            DataOne = @('IeOFqOq8C64', 'R2ut3UfHqDZ', 'WZ1uB3z5qjb'); DeleteOnly = @('IeOFqOq8C64', 'R2ut3UfHqDZ', 'WZ1uB3z5qjb') }
+        @{ Given = 'left out'; Switch = $false; Outcome = 'adds no'
+            DataOne = @('IeOFqOq8C64', 'R2ut3UfHqDZ'); DeleteOnly = @('IeOFqOq8C64', 'R2ut3UfHqDZ') }
+    ) {
+        $script:state.Users.Add(@{ id = 'UserDel0001'; username = 'delete.only'; disabled = $false; userRoles = @(@{ id = 'IeOFqOq8C64' }, @{ id = 'R2ut3UfHqDZ' }) })
+
+        $out = @(Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders:$Switch)
+
+        & $script:rolesOf 'UserData001' | Should -Be $DataOne
+        & $script:rolesOf 'UserDel0001' | Should -Be $DeleteOnly
+        (@($script:state.Writes) -ccontains 'PATCH api/users/UserDel0001') | Should -Be $Switch
+        & $script:rolesOf 'UserData002' | Should -Be @('IeOFqOq8C64')
+        if ($Switch) {
+            @($out | Where-Object { $_.Target -ceq 'data.one' }).Detail | Should -BeExactly 'takes Base; adds NEOIPC_REOPEN, as the holder of NEOIPC_DELETE'
+            @($out | Where-Object { $_.Target -ceq 'delete.only' }).Detail | Should -BeExactly 'adds NEOIPC_REOPEN, as the holder of NEOIPC_DELETE'
+        }
+    }
+
+    It 'leaves a holder of NEOIPC_DELETE who holds NEOIPC_REOPEN as it is under the switch' {
+        $script:state.Users.Add(@{ id = 'UserDel0002'; username = 'delete.reopen'; disabled = $false; userRoles = @(@{ id = 'R2ut3UfHqDZ' }, @{ id = 'WZ1uB3z5qjb' }) })
+
+        Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders | Out-Null
+
+        @($script:state.Writes | Where-Object { $_ -clike '*UserDel0002*' }).Count | Should -Be 0
+    }
+
+    It 'lists the role changes, the disablings, the self-registration role, the role deletions, and the group deletions in this order' {
+        $script:state.Roles.Add(@{ id = 'UPF7N5ryEUJ'; name = 'Self-registered' })
+        $script:state.Configuration = @{ selfRegistrationRole = @{ id = 'UPF7N5ryEUJ'; name = 'Self-registered' } }
+        $script:state.Users.Insert(0, @{ id = 'UserSvc0001'; username = 'service.one'; disabled = $false; userRoles = @(@{ id = 'qttHu2VI51O' }) })
+
+        $out = @(Update-NeoIPCUserRoleAssignment @script:params -WhatIf -WarningAction SilentlyContinue)
+
+        @($out | ForEach-Object { "$($_.Action) $($_.Target)" }) | Should -Be @(
+            'ChangeRoles data.one'
+            'DisableUser service.one'
+            'ClearSelfRegistrationRole Self-registered'
+            'DeleteRole Base'
+            'DeleteRole Nothing'
+            'DeleteRole Self-registered'
+            'DeleteGroup NEOIPC_SPAIN')
+    }
+
+    It 'takes DHIS2''s answer of HTTP 204 with an empty body to a disabling and to clearing the self-registration role as success' {
         $script:state.Users.Add(@{ id = 'UserSvc0001'; username = 'service.one'; disabled = $false; userRoles = @(@{ id = 'Ec4B4EEQg2b' }) })
-        $script:state.Answer = [pscustomobject]@{ StatusCode = 204; Body = '' }
+        $script:state.Roles.Add(@{ id = 'UPF7N5ryEUJ'; name = 'Self-registered' })
+        $script:state.Configuration = @{ selfRegistrationRole = @{ id = 'UPF7N5ryEUJ' } }
 
         $out = @(Update-NeoIPCUserRoleAssignment @script:params -WarningAction SilentlyContinue)
 
-        @($out | Where-Object { $_.Action -cin 'AddRole', 'DisableUser' -and $_.Done }).Count | Should -Be 2
+        @($out | Where-Object { $_.Action -cin 'DisableUser', 'ClearSelfRegistrationRole' -and $_.Done }).Count | Should -Be 2
     }
 
-    It 'refuses an answer to a role addition that is not DHIS2''s HTTP 204, such as a proxy''s page, and names the method' {
-        $script:state.Answer = [pscustomobject]@{ StatusCode = 200; Body = '<html>Gateway</html>' }
+    It 'refuses an answer to <Action> that is not DHIS2''s, such as a proxy''s or a sign-in page''s HTTP 200, and names the method' -ForEach @(
+        @{ Action = 'a role change'; Path = 'api/users/UserData001'; Method = 'PATCH'; Step = 'ChangeRoles data.one'; Before = 0 }
+        @{ Action = 'a disabling'; Path = 'api/users/UserSvc0001/disabled'; Method = 'POST'; Step = 'DisableUser service.one'; Before = 1 }
+        @{ Action = 'clearing the self-registration role'; Path = 'api/configuration/selfRegistrationRole'; Method = 'DELETE'; Step = 'ClearSelfRegistrationRole Self-registered'; Before = 2 }
+        @{ Action = 'a role deletion'; Path = 'api/userRoles/HhPyparp7LL'; Method = 'DELETE'; Step = 'DeleteRole Base'; Before = 3 }
+        @{ Action = 'a group deletion'; Path = 'api/userGroups/zMDKk4Hg20T'; Method = 'DELETE'; Step = 'DeleteGroup NEOIPC_SPAIN'; Before = 6 }
+    ) {
+        $script:state.Users.Add(@{ id = 'UserSvc0001'; username = 'service.one'; disabled = $false; userRoles = @(@{ id = 'qttHu2VI51O' }) })
+        $script:state.Roles.Add(@{ id = 'UPF7N5ryEUJ'; name = 'Self-registered' })
+        $script:state.Configuration = @{ selfRegistrationRole = @{ id = 'UPF7N5ryEUJ' } }
+        $script:state.Answer = @{ Path = $Path; Response = [pscustomobject]@{ StatusCode = 200; Body = '<html>Sign in</html>' } }
 
-        { Update-NeoIPCUserRoleAssignment @script:params } | Should -Throw "*0 of 6 writes were made before 'AddRole data.one' failed*POST 'api/userRoles/WZ1uB3z5qjb/users/UserData001' failed with HTTP 200*not DHIS2's*"
+        { Update-NeoIPCUserRoleAssignment @script:params -WarningAction SilentlyContinue } |
+            Should -Throw "*$Before of 7 writes were made before '$Step' failed*$Method '$Path' failed with HTTP 200*not DHIS2's*"
     }
 
-    It 'disables a user whom the removal would leave without a role, keeps its roles, and keeps those roles' {
+    It 'refuses a DHIS2 web message of success to a write DHIS2 answers with HTTP 204 and no body' {
+        $script:state.Users.Add(@{ id = 'UserSvc0001'; username = 'service.one'; disabled = $false; userRoles = @(@{ id = 'Ec4B4EEQg2b' }) })
+        $script:state.Answer = @{ Path = 'api/users/UserSvc0001/disabled'; Response = [pscustomobject]@{ StatusCode = 200; Body = $script:ok } }
+
+        { Update-NeoIPCUserRoleAssignment @script:params -WarningAction SilentlyContinue } | Should -Throw "*'DisableUser service.one' failed*POST 'api/users/UserSvc0001/disabled' failed with HTTP 200*"
+    }
+
+    It 'disables a user whom the removal would leave without a role, keeps its roles, and keeps those roles from deletion' {
         $script:state.Users.Add(@{ id = 'UserSvc0001'; username = 'service.one'; disabled = $false; userRoles = @(@{ id = 'Ec4B4EEQg2b' }, @{ id = 'qttHu2VI51O' }) })
 
         $out = @(Update-NeoIPCUserRoleAssignment @script:params -WarningVariable warned -WarningAction SilentlyContinue)
 
         @($script:state.Writes) | Should -Contain 'POST api/users/UserSvc0001/disabled'
-        @($script:state.Writes | Where-Object { $_ -like '*/users/UserSvc0001' }).Count | Should -Be 0
+        @($script:state.Writes) | Should -Not -Contain 'PATCH api/users/UserSvc0001'
+        & $script:rolesOf 'UserSvc0001' | Should -Be @('Ec4B4EEQg2b', 'qttHu2VI51O')
         @($script:state.Writes) | Should -Not -Contain 'DELETE api/userRoles/Ec4B4EEQg2b'
         @($script:state.Writes) | Should -Not -Contain 'DELETE api/userRoles/qttHu2VI51O'
         @($script:state.Writes) | Should -Contain 'DELETE api/userRoles/HhPyparp7LL'
-        @($warned | Where-Object { "$_" -like "The retired role 'Nothing' stays*" }).Count | Should -Be 1
-        @($out | Where-Object { $_.Action -ceq 'DisableUser' }).Target | Should -Be 'service.one'
+        $disable = @($out | Where-Object { $_.Action -ceq 'DisableUser' })
+        $disable.Target | Should -Be 'service.one'
+        $disable.Detail | Should -BeExactly 'holds no role but Nothing, UserReader; DHIS2 refuses to leave a user without a role'
+        @($warned | Where-Object { "$_" -like "The retired role 'Nothing' stays on *these accounts hold it and no role the migration keeps: service.one.*" }).Count | Should -Be 1
+        @($warned | Where-Object { "$_" -like '*delete those accounts*' }).Count | Should -Be 0
+    }
+
+    It 'on DHIS2 2.40.12, disables an account that holds a retired role beside NEOIPC_USER_MANAGER, and says why the retired role stays' {
+        # NEOIPC-COMPAT(dhis2-unchecked-role-grant): see Private/Dhis2Version.ps1.
+        $script:state.Version = '2.40.12'
+        $script:state.Users.Add(@{ id = 'UserMgr0003'; username = 'manager.retired'; disabled = $false; userRoles = @(@{ id = 'Mzn3a0kje1N' }, @{ id = 'Ec4B4EEQg2b' }) })
+
+        Update-NeoIPCUserRoleAssignment @script:params -WarningVariable warned -WarningAction SilentlyContinue | Out-Null
+
+        @($script:state.Writes) | Should -Contain 'POST api/users/UserMgr0003/disabled'
+        & $script:rolesOf 'UserMgr0003' | Should -Be @('Mzn3a0kje1N', 'Ec4B4EEQg2b')
+        @($warned | Where-Object { "$_" -like "The retired role 'Nothing' stays on *, since DHIS2 refuses both to leave a user without a role and to delete a role that a user holds, and these accounts hold it and no role the migration keeps: manager.retired.*" }).Count | Should -Be 1
     }
 
     It 'leaves a disabled user disabled without writing to it' {
@@ -145,6 +260,7 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
     It 'writes nothing and stops when <Case>' -ForEach @(
         @{ Case = 'the account is no superuser'; Set = { $script:state.Me = @('F_USER_ADD') }; Message = '*no superuser*' }
         @{ Case = 'the setting lets an account grant its own roles'; Set = { $script:state.Setting = @{ keyCanGrantOwnUserAuthorityGroups = $true } }; Message = '*keyCanGrantOwnUserAuthorityGroups is on*' }
+        @{ Case = 'the answer lacks the setting'; Set = { $script:state.Setting = @{} }; Message = '*answered without the system setting keyCanGrantOwnUserAuthorityGroups*' }
         @{ Case = 'the package''s reopen role is missing'; Set = { [void]$script:state.Roles.RemoveAll([Predicate[object]] { param($r) $r.code -ceq 'NEOIPC_REOPEN' }) }; Message = '*no role with the code NEOIPC_REOPEN*' }
     ) {
         & $Set
@@ -153,10 +269,10 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
     }
 
     It 'lists every write under -WhatIf without making one' {
-        $out = @(Update-NeoIPCUserRoleAssignment @script:params -WhatIf)
+        $out = @(Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders -WhatIf)
 
         $script:state.Writes.Count | Should -Be 0
-        $out.Count | Should -Be 6
+        $out.Count | Should -Be 5
         @($out | Where-Object { $_.Done }).Count | Should -Be 0
     }
 
@@ -172,18 +288,22 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
         @{ Version = '2.43.3'; Taken = $false; Outcome = 'leaves' }
         @{ Version = '2.44.0'; Taken = $true; Outcome = 'takes' }
     ) {
+        # NEOIPC-COMPAT(dhis2-unchecked-role-grant): see Private/Dhis2Version.ps1.
         $script:state.Version = $Version
         $script:state.Users.Add(@{ id = 'UserMgr0001'; username = 'manager.one'; disabled = $false; userRoles = @(@{ id = 'IeOFqOq8C64' }, @{ id = 'Mzn3a0kje1N' }) })
         $script:state.Users.Add(@{ id = 'UserMgr0002'; username = 'manager.only'; disabled = $false; userRoles = @(@{ id = 'Mzn3a0kje1N' }) })
 
-        Update-NeoIPCUserRoleAssignment @script:params -WarningAction SilentlyContinue | Out-Null
+        $out = @(Update-NeoIPCUserRoleAssignment @script:params -WarningAction SilentlyContinue)
 
-        (@($script:state.Writes) -ccontains 'DELETE api/userRoles/Mzn3a0kje1N/users/UserMgr0001') | Should -Be $Taken
+        ((& $script:rolesOf 'UserMgr0001') -ccontains 'Mzn3a0kje1N') | Should -Be (-not $Taken)
         (@($script:state.Writes) -ccontains 'POST api/users/UserMgr0002/disabled') | Should -Be $Taken
         @($script:state.Writes) | Should -Not -Contain 'DELETE api/userRoles/Mzn3a0kje1N'
+        if ($Taken) {
+            @($out | Where-Object { $_.Target -ceq 'manager.one' }).Detail | Should -BeExactly "takes NEOIPC_USER_MANAGER; DHIS2 $Version is not known to check the roles a user manager grants (GHSA-358v-xm7h-p6h3)"
+        }
     }
 
-    It 'clears the self-registration role before deleting the retired role it names, and only then' {
+    It 'clears the self-registration role before the role deletions, when it names a retired role' {
         $script:state.Roles.Add(@{ id = 'UPF7N5ryEUJ'; name = 'Self-registered' })
         $script:state.Configuration = @{ selfRegistrationRole = @{ id = 'UPF7N5ryEUJ'; name = 'Self-registered' } }
 
@@ -192,7 +312,8 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
         $writes = @($script:state.Writes)
         $clear = [array]::IndexOf($writes, 'DELETE api/configuration/selfRegistrationRole')
         $clear | Should -BeGreaterOrEqual 0
-        $writes[$clear + 1] | Should -BeExactly 'DELETE api/userRoles/UPF7N5ryEUJ'
+        $clear | Should -BeLessThan ([array]::IndexOf($writes, 'DELETE api/userRoles/UPF7N5ryEUJ'))
+        @($writes[0..($clear - 1)] | Where-Object { $_ -clike 'DELETE api/userRoles/*' }).Count | Should -Be 0
         @($out | Where-Object { $_.Action -ceq 'ClearSelfRegistrationRole' }).Target | Should -Be 'Self-registered'
     }
 
@@ -209,20 +330,21 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
         @($script:state.Writes) | Should -Not -Contain 'DELETE api/configuration/selfRegistrationRole'
     }
 
-    It 'stops at a failed <Kind>, naming how many writes were made, and a second run makes only what is left' -ForEach @(
-        @{ Kind = 'role deletion'; FailPath = 'api/userRoles/HhPyparp7LL'; Message = "*2 of 6 writes were made before 'DeleteRole Base' failed; run the call again*"
+    It 'stops at a failed <Kind>, naming how many writes were made, and a second run with the switch makes only what is left' -ForEach @(
+        @{ Kind = 'role deletion'; FailPath = 'api/userRoles/HhPyparp7LL'; Message = "*1 of 5 writes were made before 'DeleteRole Base' failed; run the call again*"
             Second = @('DELETE api/userRoles/HhPyparp7LL', 'DELETE api/userRoles/Ec4B4EEQg2b', 'DELETE api/userRoles/qttHu2VI51O', 'DELETE api/userGroups/zMDKk4Hg20T') }
-        @{ Kind = 'role addition'; FailPath = 'api/userRoles/WZ1uB3z5qjb/users/UserData001'; Message = "*0 of 6 writes were made before 'AddRole data.one' failed; run the call again*HTTP 409*"
-            Second = @('POST api/userRoles/WZ1uB3z5qjb/users/UserData001', 'DELETE api/userRoles/HhPyparp7LL/users/UserData001', 'DELETE api/userRoles/HhPyparp7LL', 'DELETE api/userRoles/Ec4B4EEQg2b', 'DELETE api/userRoles/qttHu2VI51O', 'DELETE api/userGroups/zMDKk4Hg20T') }
+        @{ Kind = 'role change'; FailPath = 'api/users/UserData001'; Message = "*0 of 5 writes were made before 'ChangeRoles data.one' failed; run the call again*PATCH 'api/users/UserData001' failed with HTTP 409*"
+            Second = @('PATCH api/users/UserData001', 'DELETE api/userRoles/HhPyparp7LL', 'DELETE api/userRoles/Ec4B4EEQg2b', 'DELETE api/userRoles/qttHu2VI51O', 'DELETE api/userGroups/zMDKk4Hg20T') }
     ) {
         $script:state.FailPath = $FailPath
-        { Update-NeoIPCUserRoleAssignment @script:params } | Should -Throw $Message
+        { Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders } | Should -Throw $Message
 
         $script:state.FailPath = $null
         $script:state.Writes.Clear()
-        Update-NeoIPCUserRoleAssignment @script:params | Out-Null
+        Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders | Out-Null
 
         @($script:state.Writes) | Should -Be $Second
+        & $script:rolesOf 'UserData001' | Should -Be @('IeOFqOq8C64', 'R2ut3UfHqDZ', 'WZ1uB3z5qjb')
     }
 
     It 'returns nothing and writes nothing when nothing is left to do' {
@@ -230,7 +352,7 @@ Describe 'Update-NeoIPCUserRoleAssignment' {
         $script:state.Groups = [System.Collections.Generic.List[object]]@(@{ id = 'EksssaYw4el'; code = 'NEOIPC_ACCESS' })
         $script:state.Users = [System.Collections.Generic.List[object]]@(@{ id = 'UserData002'; username = 'data.two'; disabled = $false; userRoles = @(@{ id = 'IeOFqOq8C64' }) })
 
-        @(Update-NeoIPCUserRoleAssignment @script:params).Count | Should -Be 0
+        @(Update-NeoIPCUserRoleAssignment @script:params -AddReopenToDeleteHolders).Count | Should -Be 0
         $script:state.Writes.Count | Should -Be 0
     }
 }
@@ -240,7 +362,7 @@ Describe 'Update-NeoIPCUserRoleAssignment when PowerShell cannot ask' {
         # A runspace of the scripted host, whose UI fails a question that has no answer left, as a PowerShell started with
         # -NonInteractive fails it. Pester's mocks reach no other runspace, so the module's DHIS2 helpers are replaced in
         # its scope by hand: an instance where one user holds a retired role beside a current one, which plans a role
-        # removal and the retired role's deletion, and writes that are only recorded.
+        # change and the retired role's deletion, and writes that are only recorded.
         . (Join-Path $PSScriptRoot 'ScriptedHost.ps1')
         $script:UrmHost = [NeoIPCTests.ScriptedHost]::new()
         $script:UrmRunspace = [runspacefactory]::CreateRunspace($script:UrmHost)
@@ -260,7 +382,7 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
         switch -CaseSensitive ($Path) {
             'api/system/info' { @{ version = '2.41.11' } }
             'api/me' { @{ authorities = @('ALL') } }
-            'api/systemSettings' { @{} }
+            'api/systemSettings' { @{ keyCanGrantOwnUserAuthorityGroups = $false } }
             'api/configuration' { @{ selfRegistrationRole = $null } }
             'api/userRoles' {
                 @{ userRoles = @(
@@ -274,6 +396,12 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
             default { throw "unexpected read of $Path" }
         }
     }
+    function script:Invoke-NeoIPCDhis2Patch {
+        [CmdletBinding(SupportsShouldProcess)]
+        param($Auth, $Scheme, $Hostname, $Port, $Path, $Body)
+        $global:UrmWrites.Add("PATCH $Path")
+        [pscustomobject]@{ StatusCode = 200; Body = [pscustomobject]@{ httpStatus = 'OK'; httpStatusCode = 200; status = 'OK' } }
+    }
     function script:Invoke-NeoIPCDhis2Post {
         [CmdletBinding(SupportsShouldProcess)]
         param($Auth, $Scheme, $Hostname, $Port, $Path, $Body, $QueryParameters)
@@ -282,8 +410,9 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
     }
     function script:Invoke-NeoIPCDhis2Delete {
         [CmdletBinding(SupportsShouldProcess)]
-        param($Auth, $Scheme, $Hostname, $Port, $Path, [switch]$AllowUnencrypted)
+        param($Auth, $Scheme, $Hostname, $Port, $Path, [switch]$AllowUnencrypted, [switch]$AsResponse)
         $global:UrmWrites.Add("DELETE $Path")
+        [pscustomobject]@{ StatusCode = 200; Body = [pscustomobject]@{ httpStatus = 'OK'; httpStatusCode = 200; status = 'OK' } }
     }
 }
 '@)
@@ -351,7 +480,7 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
     It 'asks its one question and makes the writes when the answer is Yes' {
         $run = & $script:urmRun -Answers 'Yes'
 
-        $run.Writes | Should -Be @('DELETE api/userRoles/HhPyparp7LL/users/UserData001', 'DELETE api/userRoles/HhPyparp7LL')
+        $run.Writes | Should -Be @('PATCH api/users/UserData001', 'DELETE api/userRoles/HhPyparp7LL')
         @($run.Records | Where-Object { $_.Done }).Count | Should -Be 2
         $run.Prompts.Count | Should -Be 1
     }
@@ -360,7 +489,7 @@ $global:UrmWrites = [System.Collections.Generic.List[string]]::new()
         $run = & $script:urmRun -Answers 'No'
 
         $run.Writes.Count | Should -Be 0
-        @($run.Records | ForEach-Object { $_.Action }) | Should -Be @('RemoveRole', 'DeleteRole')
+        @($run.Records | ForEach-Object { $_.Action }) | Should -Be @('ChangeRoles', 'DeleteRole')
         @($run.Records | Where-Object { $_.Done }).Count | Should -Be 0
         $run.Errors.Count | Should -Be 0
     }

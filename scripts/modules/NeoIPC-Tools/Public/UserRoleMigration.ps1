@@ -6,29 +6,38 @@ Move a DHIS2 instance's users from the retired NeoIPC user roles to the current 
 groups.
 
 .DESCRIPTION
-Run once, after a deployment of a metadata package that carries the roles and groups of metadata/common/README.md, on
-an instance whose users still hold the roles of earlier packages. Its writes, in this order:
+Run after a deployment of a metadata package that carries the roles and groups of metadata/common/README.md, on an
+instance whose users still hold the roles of earlier packages. Its writes, in this order:
 
-  1. adds the role NEOIPC_REOPEN to every user who holds NEOIPC_DELETE, since the role that NEOIPC_DELETE succeeds
-     (Update Delete User, whose UID it keeps) also carried F_UNCOMPLETE_EVENT, so that no user loses a right;
-  2. removes the retired roles from every user who holds one, and, on a DHIS2 release that lets a user manager grant
-     roles beyond its own authorities (advisory GHSA-358v-xm7h-p6h3: every 2.40 release, 2.41 before 2.41.10.1, 2.42
-     before 2.42.7.1, 2.43 before 2.43.2.1), the role NEOIPC_USER_MANAGER as well; a user whom that would leave without
-     any role is disabled instead and keeps the roles it holds;
+  1. changes the roles of every user who holds a role it takes, in one update of that user, which sets the roles the
+     user keeps. It takes the retired roles, and the role NEOIPC_USER_MANAGER as well on a DHIS2 release not known to
+     check the roles a user manager grants (advisory GHSA-358v-xm7h-p6h3: the check is in 2.41.10.1, 2.42.7.1, and
+     2.43.2.1 and the later patches of their lines, and in no 2.40 release up to 2.40.12). With
+     -AddReopenToDeleteHolders it also adds NEOIPC_REOPEN to every holder of NEOIPC_DELETE who lacks it. DHIS2 marks
+     the sessions of a user whose roles an update changes as expired, which takes effect at the user's next page
+     request; an app already open goes on with the old roles until then, so restart DHIS2 after the call to end
+     every session;
+  2. disables every account that holds no role but those it takes, since DHIS2 refuses to leave a user without a
+     role. Such an account keeps its roles, and DHIS2 marks its sessions as expired in the same way;
   3. clears the instance's self-registration role when it names a retired role about to be deleted, since DHIS2
      refuses to delete the role it names;
   4. deletes every retired role that no user holds any more, and the retired user groups.
+
+A role it takes has no successor, so an account loses the rights of the retired roles it holds: one that holds a
+current role as well keeps only the rights of its current roles, and one that holds none is disabled. The -WhatIf
+plan lists every such account, by the roles taken from it or as one to disable; give each the current roles it needs
+by hand before the run, and the run then takes only the retired ones.
 
 The retired roles have no code, so they are found by the UIDs the earlier packages gave them; the current roles by
 their codes.
 
 Before it writes anything, it reads the instance and stops when its account is no superuser (authority ALL), when
 the package's roles NEOIPC_DELETE and NEOIPC_REOPEN are missing, or when the system setting that lets an account grant
-the roles it holds itself (keyCanGrantOwnUserAuthorityGroups) is on, since the user manager's role relies on it being
-off.
+the roles it holds itself (keyCanGrantOwnUserAuthorityGroups) is on or cannot be read, since the user manager's role
+relies on it being off.
 
 It asks once, listing every write, its impact being High. A later run reads the instance afresh and makes only what
-is left to make, so a run stopped by a failure is completed by running it again.
+is left to make, so a run stopped by a failure is completed by running it again with the same switches.
 
 .PARAMETER Auth
 Credentials, as returned by Resolve-NeoIPCAuth, of a superuser.
@@ -42,6 +51,15 @@ The DHIS2 host. Mandatory, with no default, so that every call names the instanc
 .PARAMETER Port
 The DHIS2 port. Default: the scheme's.
 
+.PARAMETER AddReopenToDeleteHolders
+Also adds the role NEOIPC_REOPEN to every user who holds NEOIPC_DELETE and lacks it. The role that NEOIPC_DELETE
+succeeds, Update Delete User, whose UID it keeps, also carried F_UNCOMPLETE_EVENT, which NEOIPC_REOPEN now carries
+alone. Give the switch in the run that moves an instance's users off the roles of earlier packages, and in every run
+that completes that one after a stop, so that no holder of the earlier role loses the right to reopen a completed
+form. Leave it out afterwards: a site may give NEOIPC_DELETE without NEOIPC_REOPEN, and nothing on the instance tells
+a holder from before the migration from one given the role later, so a run with the switch gives the reopen role to
+both.
+
 .PARAMETER WhatIf
 Reads the instance and lists every write without making any; the returned records then show Done as false.
 
@@ -49,14 +67,14 @@ Reads the instance and lists every write without making any; the returned record
 Asks once, listing all the writes together; -Confirm:$false writes without asking.
 
 .OUTPUTS
-NeoIPC.UserRoleMigrationStep. One record per write: Action (AddRole, RemoveRole, DisableUser,
-ClearSelfRegistrationRole, DeleteRole, DeleteGroup), Target (a username, a role, or a group), Detail (the roles
-concerned, or why), and Done.
+NeoIPC.UserRoleMigrationStep. One record per write: Action (ChangeRoles, DisableUser, ClearSelfRegistrationRole,
+DeleteRole, DeleteGroup), Target (a username, a role, or a group), Detail (the roles taken and added, or why), and
+Done.
 
 .EXAMPLE
-Update-NeoIPCUserRoleAssignment -Auth $auth -Hostname dhis2.example.org -WhatIf
+Update-NeoIPCUserRoleAssignment -Auth $auth -Hostname dhis2.example.org -AddReopenToDeleteHolders -WhatIf
 
-Lists what the call would write on the instance, without writing.
+Lists what the migration's run would write on the instance, without writing.
 #>
 function Update-NeoIPCUserRoleAssignment {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
@@ -65,7 +83,8 @@ function Update-NeoIPCUserRoleAssignment {
         [Parameter(Mandatory)] [hashtable]$Auth,
         [Parameter()] [string]$Scheme = 'https',
         [Parameter(Mandatory)] [string]$Hostname,
-        [Parameter()] [Nullable[int]]$Port = $null
+        [Parameter()] [Nullable[int]]$Port = $null,
+        [Parameter()] [switch]$AddReopenToDeleteHolders
     )
 
     # Everything runs under Stop, so that a failure ends the call whatever the caller's preference.
@@ -86,9 +105,13 @@ function Update-NeoIPCUserRoleAssignment {
     if (@($me['authorities']) -cnotcontains 'ALL') {
         throw [System.InvalidOperationException]::new("The account is no superuser on ${target}: moving users between roles and deleting roles needs the authority ALL, so nothing is written.")
     }
-    # DHIS2 answers with the setting's value under its key, or without the key while the setting has its default, off.
+    # DHIS2 answers with the setting under its key, and with its default, false, while the instance stores none
+    # (DefaultSystemSettingManager.getSystemSettings), so an answer without the key is none of DHIS2's.
     $setting = Invoke-NeoIPCDhis2Get @endpoint @read -Path 'api/systemSettings' -QueryParameters @{ key = 'keyCanGrantOwnUserAuthorityGroups' }
-    $canGrantOwn = if ($setting -is [System.Collections.IDictionary] -and $setting.Contains('keyCanGrantOwnUserAuthorityGroups')) { $setting['keyCanGrantOwnUserAuthorityGroups'] } else { $false }
+    if (-not ($setting -is [System.Collections.IDictionary] -and $setting.Contains('keyCanGrantOwnUserAuthorityGroups'))) {
+        throw [System.InvalidOperationException]::new("${target} answered without the system setting keyCanGrantOwnUserAuthorityGroups, so whether a user manager could grant the roles it holds itself is unknown; nothing is written.")
+    }
+    $canGrantOwn = $setting['keyCanGrantOwnUserAuthorityGroups']
     if ($canGrantOwn -eq $true -or [string]$canGrantOwn -eq 'true') {
         throw [System.InvalidOperationException]::new("The system setting keyCanGrantOwnUserAuthorityGroups is on on ${target}, so a user manager could grant the roles it holds itself: switch it off first; nothing is written.")
     }
@@ -109,43 +132,62 @@ function Update-NeoIPCUserRoleAssignment {
     $configuration = Invoke-NeoIPCDhis2Get @endpoint @read -Path 'api/configuration'
     $selfRegistrationRole = if ($configuration -is [System.Collections.IDictionary] -and $configuration['selfRegistrationRole'] -is [System.Collections.IDictionary]) { [string]$configuration['selfRegistrationRole']['id'] } else { '' }
 
-    # The roles taken from their holders: the retired ones, and the user manager's where DHIS2 does not check what it
-    # grants.
+    # The roles taken from their holders, by UID, with the names the plan shows: the retired ones, and the user
+    # manager's where DHIS2 is not known to check what it grants.
     $taken = [ordered]@{}
     foreach ($r in $retiredRoles.Keys) { $taken[$r] = $retiredRoles[$r] }
     $managerRole = $byCode['NEOIPC_USER_MANAGER']
+    $managerReason = $null
+    # NEOIPC-COMPAT(dhis2-unchecked-role-grant): see Test-NeoIPCDhis2RoleGrantChecked in Private/Dhis2Version.ps1.
     if ($managerRole -and -not (Test-NeoIPCDhis2RoleGrantChecked -Version $version)) {
-        $taken[$managerRole] = "NEOIPC_USER_MANAGER, since DHIS2 $version lets a user manager grant roles beyond its own authorities (GHSA-358v-xm7h-p6h3)"
+        $taken[$managerRole] = 'NEOIPC_USER_MANAGER'
+        $managerReason = "DHIS2 $version is not known to check the roles a user manager grants (GHSA-358v-xm7h-p6h3)"
     }
 
     # ---- the plan --------------------------------------------------------------------------------------------------
-    $steps = [System.Collections.Generic.List[object]]::new()
     $newStep = { param($Action, $Target, $Detail, $Data) [pscustomobject]@{ PSTypeName = 'NeoIPC.UserRoleMigrationStep'; Action = $Action; Target = $Target; Detail = $Detail; Done = $false; Data = $Data } }
-    $stillHeld = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    $changes = [System.Collections.Generic.List[object]]::new()
+    $disables = [System.Collections.Generic.List[object]]::new()
+    # The taken roles that accounts keep, since they hold no other role, with the usernames of those accounts.
+    $stillHeld = [ordered]@{}
     foreach ($u in $users) {
         $held = @($u['userRoles'] | ForEach-Object { [string]$_['id'] })
         $name = [string]$u['username']
-        if ($held -ccontains $deleteRole -and $held -cnotcontains $reopenRole) {
-            $steps.Add((& $newStep 'AddRole' $name 'NEOIPC_REOPEN, as the holder of NEOIPC_DELETE' @{ User = [string]$u['id']; Role = $reopenRole }))
-            $held += $reopenRole
-        }
         $removed = @($held | Where-Object { $taken.Contains($_) })
-        if ($removed.Count -eq 0) { continue }
-        if (@($held | Where-Object { -not $taken.Contains($_) }).Count -eq 0) {
-            foreach ($r in $removed) { [void]$stillHeld.Add($r) }
-            $names = @($removed | ForEach-Object { $retiredRoles.Contains($_) ? $retiredRoles[$_] : 'NEOIPC_USER_MANAGER' }) -join ', '
-            if (-not $u['disabled']) { $steps.Add((& $newStep 'DisableUser' $name "keeps $names, the only roles it holds" @{ User = [string]$u['id'] })) }
+        $kept = @($held | Where-Object { -not $taken.Contains($_) })
+        $added = @(if ($AddReopenToDeleteHolders -and $held -ccontains $deleteRole -and $held -cnotcontains $reopenRole) { $reopenRole })
+        if ($removed.Count -eq 0 -and $added.Count -eq 0) { continue }
+        $names = @($removed | ForEach-Object { $taken[$_] }) -join ', '
+        if ($kept.Count -eq 0) {
+            foreach ($r in $removed) {
+                if (-not $stillHeld.Contains($r)) { $stillHeld[$r] = [System.Collections.Generic.List[string]]::new() }
+                $stillHeld[$r].Add($name)
+            }
+            if (-not $u['disabled']) { $disables.Add((& $newStep 'DisableUser' $name "holds no role but $names; DHIS2 refuses to leave a user without a role" @{ User = [string]$u['id'] })) }
             continue
         }
-        foreach ($r in $removed) { $steps.Add((& $newStep 'RemoveRole' $name $taken[$r] @{ User = [string]$u['id']; Role = $r })) }
+        $detail = @(
+            if ($removed.Count -gt 0) { "takes $names" }
+            if ($added.Count -gt 0) { 'adds NEOIPC_REOPEN, as the holder of NEOIPC_DELETE' }
+            if ($managerReason -and $removed -ccontains $managerRole) { $managerReason }
+        ) -join '; '
+        $changes.Add((& $newStep 'ChangeRoles' $name $detail @{ User = [string]$u['id']; Roles = @($kept + $added) }))
     }
+    $steps = [System.Collections.Generic.List[object]]::new()
+    $steps.AddRange($changes)
+    $steps.AddRange($disables)
+    $deletions = [System.Collections.Generic.List[object]]::new()
     foreach ($r in $presentRoles) {
-        if ($stillHeld.Contains($r)) { Write-Warning "The retired role '$($retiredRoles[$r])' stays on ${target}: disabled accounts hold it as their only role; delete those accounts, then run again."; continue }
+        if ($stillHeld.Contains($r)) {
+            Write-Warning "The retired role '$($retiredRoles[$r])' stays on ${target}, since DHIS2 refuses both to leave a user without a role and to delete a role that a user holds, and these accounts hold it and no role the migration keeps: $($stillHeld[$r] -join ', '). A later run takes it from such an account once the account holds a current role, and deletes it once no account holds it."
+            continue
+        }
         if ($r -ceq $selfRegistrationRole) {
             $steps.Add((& $newStep 'ClearSelfRegistrationRole' $retiredRoles[$r] 'the instance names it for self-registration, which DHIS2 keeps from being deleted' @{}))
         }
-        $steps.Add((& $newStep 'DeleteRole' $retiredRoles[$r] 'no user holds it' @{ Role = $r }))
+        $deletions.Add((& $newStep 'DeleteRole' $retiredRoles[$r] 'no user holds it' @{ Role = $r }))
     }
+    $steps.AddRange($deletions)
     foreach ($g in $presentGroups) { $steps.Add((& $newStep 'DeleteGroup' $retiredGroups[$g] 'retired with the roles of earlier packages' @{ Group = $g })) }
 
     $output = { foreach ($s in $steps) { $s.PSObject.Properties.Remove('Data'); $s } }
@@ -170,23 +212,40 @@ function Update-NeoIPCUserRoleAssignment {
     }
 
     # ---- the writes, in the order of the plan --------------------------------------------------------------------
+    # Each write accepts only DHIS2's own answer of success, so that a proxy's or a sign-in page's 200 does not mark a
+    # write Done that never reached DHIS2: a JSON Patch of a user and the deletion of a role or a group answer HTTP 200
+    # with a web message whose status is OK, disabling a user and clearing the self-registration role HTTP 204 with no
+    # body (AbstractCrudController.patchObject and deleteObject, UserController.disableUser,
+    # ConfigurationController.removeSelfRegistrationRole, 2.40.12 and 2.41.11).
     $done = 0
     foreach ($s in $steps) {
         $d = $s.Data
         try {
             switch ($s.Action) {
-                'AddRole' {
-                    $path = "api/userRoles/$($d.Role)/users/$($d.User)"
-                    Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Post @endpoint -Path $path -Confirm:$false) -Path $path -Auth $Auth -NoContent
+                'ChangeRoles' {
+                    # One update of the user through the metadata import, whose user hook marks the user's sessions
+                    # as expired when its roles change (UserObjectBundleHook.preUpdate and postUpdate); the
+                    # role-membership endpoints change the roles without marking them.
+                    $path = "api/users/$($d.User)"
+                    $patch = ConvertTo-Json -Depth 100 -Compress -InputObject @([ordered]@{ op = 'replace'; path = '/userRoles'; value = @($d.Roles | ForEach-Object { [ordered]@{ id = $_ } }) })
+                    Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Patch @endpoint -Path $path -Body $patch -Confirm:$false) -Path $path -Auth $Auth -Method 'PATCH'
                 }
-                'RemoveRole' { Invoke-NeoIPCDhis2Delete @endpoint -Path "api/userRoles/$($d.Role)/users/$($d.User)" -AllowUnencrypted -Confirm:$false | Out-Null }
                 'DisableUser' {
                     $path = "api/users/$($d.User)/disabled"
                     Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Post @endpoint -Path $path -Confirm:$false) -Path $path -Auth $Auth -NoContent
                 }
-                'ClearSelfRegistrationRole' { Invoke-NeoIPCDhis2Delete @endpoint -Path 'api/configuration/selfRegistrationRole' -AllowUnencrypted -Confirm:$false | Out-Null }
-                'DeleteRole' { Invoke-NeoIPCDhis2Delete @endpoint -Path "api/userRoles/$($d.Role)" -AllowUnencrypted -Confirm:$false | Out-Null }
-                'DeleteGroup' { Invoke-NeoIPCDhis2Delete @endpoint -Path "api/userGroups/$($d.Group)" -AllowUnencrypted -Confirm:$false | Out-Null }
+                'ClearSelfRegistrationRole' {
+                    $path = 'api/configuration/selfRegistrationRole'
+                    Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Delete @endpoint -Path $path -AllowUnencrypted -AsResponse -Confirm:$false) -Path $path -Auth $Auth -Method 'DELETE' -NoContent
+                }
+                'DeleteRole' {
+                    $path = "api/userRoles/$($d.Role)"
+                    Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Delete @endpoint -Path $path -AllowUnencrypted -AsResponse -Confirm:$false) -Path $path -Auth $Auth -Method 'DELETE'
+                }
+                'DeleteGroup' {
+                    $path = "api/userGroups/$($d.Group)"
+                    Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Delete @endpoint -Path $path -AllowUnencrypted -AsResponse -Confirm:$false) -Path $path -Auth $Auth -Method 'DELETE'
+                }
             }
         }
         catch {

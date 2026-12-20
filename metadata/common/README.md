@@ -129,9 +129,9 @@ authority added to one of them is added to the user manager's in the same change
 A user manager may give others only organisation units under its own capture units, so its capture unit is the NeoIPC
 root; with it, and with the right to add users to the two data groups, the role reaches every site's data, so it is for
 trusted central staff. DHIS2 checks a role's grant this way only from 2.41.10.1, 2.42.7.1, and 2.43.2.1 in their
-lines (advisory GHSA-358v-xm7h-p6h3), and in no 2.40 release; on any other release the role is given to no one, and
-`Update-NeoIPCUserRoleAssignment` takes it from its holders. A user manager disables users and never deletes them,
-which keeps a user's records attributed.
+lines (advisory GHSA-358v-xm7h-p6h3), and in no 2.40 release up to 2.40.12; on any other release the role is given to
+no one, and `Update-NeoIPCUserRoleAssignment` takes it from its holders. A user manager disables users and never
+deletes them, which keeps a user's records attributed.
 
 Superusers grant the reporting administrator's and the user manager's roles, manage the users who hold them, add
 curators to their group, and onboard sites with `Add-NeoIPCPartnerSite`, which creates a site's organisation units,

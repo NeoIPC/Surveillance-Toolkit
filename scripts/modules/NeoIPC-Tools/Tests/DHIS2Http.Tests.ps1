@@ -284,6 +284,20 @@ function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }
                 (Invoke-NeoIPCDhis2Delete -Auth $script:TestAuth -Hostname 'given.example.org' -Path 'api/apiToken/TokAAAAAA01' -Confirm:$false).status |
                     Should -BeExactly 'OK'
             }
+            It 'returns the status code with the answer under -AsResponse, which Assert-NeoIPCDhis2WriteOk then judges' -ForEach @(
+                @{ Case = 'DHIS2''s web message of success'; Status = 200; Content = '{"httpStatus":"OK","httpStatusCode":200,"status":"OK"}'; NoContent = $false; Accepted = $true }
+                @{ Case = 'a sign-in page'; Status = 200; Content = '<html><body>Sign in</body></html>'; NoContent = $false; Accepted = $false }
+                @{ Case = 'DHIS2''s empty answer'; Status = 204; Content = ''; NoContent = $true; Accepted = $true }
+                @{ Case = 'a proxy''s page where DHIS2 answers with no body'; Status = 200; Content = '<html>Gateway</html>'; NoContent = $true; Accepted = $false }
+            ) {
+                $script:DeleteAnswer = New-TestResponse $Status $Content
+                Mock Invoke-WebRequest { $script:DeleteAnswer }
+                $response = Invoke-NeoIPCDhis2Delete -Auth $script:TestAuth -Hostname 'given.example.org' -Path 'api/userRoles/RolAAAAAA01' -AsResponse -Confirm:$false
+                $response.StatusCode | Should -Be $Status
+                $failure = Get-TestError { Assert-NeoIPCDhis2WriteOk -Response $response -Path 'api/userRoles/RolAAAAAA01' -Auth $script:TestAuth -Method 'DELETE' -NoContent:$NoContent }
+                ($null -eq $failure) | Should -Be $Accepted
+                if (-not $Accepted) { $failure.Exception.Message | Should -BeLike "DELETE 'api/userRoles/RolAAAAAA01' failed with HTTP 200*" }
+            }
             It 'ends with the status the body reports when DHIS2 answers HTTP 200 with an error' {
                 Mock Invoke-WebRequest { New-TestResponse 200 '{"httpStatus":"Conflict","httpStatusCode":409,"status":"ERROR","message":"Object could not be deleted","errorCode":"E4030"}' }
                 $failure = Get-TestError { Invoke-NeoIPCDhis2Delete -Auth $script:TestAuth -Hostname 'given.example.org' -Path 'api/optionGroups/GrpAAAAAA01' -Confirm:$false }

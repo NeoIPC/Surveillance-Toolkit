@@ -13,7 +13,8 @@
 # file stays human-editable; the converter resolves the code to the group UID against userGroups, and an
 # unknown code/name fails loud. The group's display name is intentionally not stored (it is server-derived
 # from the id, and carrying it duplicates a name that drifts — the same reason the rest of the pipeline
-# strips the display* family). User grants (rare) would use a parallel `users:` map keyed by user id.
+# strips the display* family). The converter also reads a parallel `users:` map keyed by user id, but this
+# package grants to no single user, as the model in metadata/common/README.md has it, and its tests refuse one.
 #
 # The profiles follow the WHO package exporter's convention: public metadata read, and the groups whose codes
 # carry ACCESS, DATA, and ADMIN for the rest; metadata/common/README.md explains the model.

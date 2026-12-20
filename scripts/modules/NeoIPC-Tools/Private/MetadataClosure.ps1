@@ -336,6 +336,7 @@ function Get-NeoIPCMetadataScopedConfig {
     # DHIS2's own Superuser role, roles and groups of its own, and, until its users are moved, the retired ones of
     # earlier packages, some of which carry a NEOIPC_ code too: none of these is NeoIPC content, so they stay out of
     # scope.
+    # NEOIPC-COMPAT(retired-user-roles): see $script:NeoIPCRetiredUserRoles in Private/MetadataTypeMaps.ps1.
     $retired = @{ userRoles = $script:NeoIPCRetiredUserRoles; userGroups = $script:NeoIPCRetiredUserGroups }
     foreach ($t in 'userRoles', 'userGroups') {
         if (-not $config.Contains($t)) { continue }
@@ -345,6 +346,7 @@ function Get-NeoIPCMetadataScopedConfig {
         if ($left -gt 0) { Write-Verbose "Left $left $t without a NEOIPC_ code, or retired, out of the NeoIPC scope." }
     }
     # Every attribute is NeoIPC's (OWNERSHIP above), but for those the package has retired.
+    # NEOIPC-COMPAT(retired-org-unit-attributes): see $script:NeoIPCRetiredAttributes in Private/MetadataTypeMaps.ps1.
     if ($config.Contains('attributes')) {
         $all = @($config['attributes'])
         $config['attributes'] = @($all | Where-Object { -not ($_ -is [System.Collections.IDictionary] -and $script:NeoIPCRetiredAttributes.Contains([string]$_['id'])) })

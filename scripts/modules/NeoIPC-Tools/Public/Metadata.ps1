@@ -351,18 +351,19 @@ function Test-NeoIPCMetadataExpression {
             [void]$setsWithNegativeOne.Add([string]$set['id'])
         }
     }
-    $negativeOne = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    $negativeOneItem = [System.Collections.Generic.HashSet[string]]::new($ordinal)
     foreach ($itemType in 'dataElements', 'trackedEntityAttributes') {
         foreach ($item in @($pkg[$itemType])) {
             if ($item -is [System.Collections.IDictionary] -and $item['optionSet'] -is [System.Collections.IDictionary] -and $setsWithNegativeOne.Contains([string]$item['optionSet']['id'])) {
-                [void]$negativeOne.Add([string]$item['id'])
+                [void]$negativeOneItem.Add([string]$item['id'])
             }
         }
     }
+    $negativeOneVariable = [System.Collections.Generic.HashSet[string]]::new($ordinal)
     foreach ($v in @($pkg['programRuleVariables'])) {
         if ($v -isnot [System.Collections.IDictionary]) { continue }
         foreach ($ref in 'dataElement', 'trackedEntityAttribute') {
-            if ($v[$ref] -is [System.Collections.IDictionary] -and $negativeOne.Contains([string]$v[$ref]['id'])) { [void]$negativeOne.Add([string]$v['name']) }
+            if ($v[$ref] -is [System.Collections.IDictionary] -and $negativeOneItem.Contains([string]$v[$ref]['id'])) { [void]$negativeOneVariable.Add([string]$v['name']) }
         }
     }
 
@@ -375,7 +376,7 @@ function Test-NeoIPCMetadataExpression {
             $oid = [string]$o['id']
             $oname = [string]$o['name']
             foreach ($slot in (Get-NeoIPCMetadataExpressionSlot -Object $o -Type $type)) {
-                foreach ($f in (Get-NeoIPCMetadataExpressionFinding -Expression $slot.Value -ObjectType $type -ObjectId $oid -ObjectName $oname -Field $slot.Path -NegativeOneCode $negativeOne)) {
+                foreach ($f in (Get-NeoIPCMetadataExpressionFinding -Expression $slot.Value -ObjectType $type -ObjectId $oid -ObjectName $oname -Field $slot.Path -NegativeOneVariable $negativeOneVariable -NegativeOneItem $negativeOneItem)) {
                     if ($rank[$f.Severity] -ge $min) { $findings.Add($f) }
                 }
             }

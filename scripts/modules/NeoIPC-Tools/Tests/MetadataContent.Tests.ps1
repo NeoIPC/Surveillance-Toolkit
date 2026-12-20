@@ -187,12 +187,33 @@ Describe 'User roles, groups, and sharing (metadata/common)' {
         $script:rgProfiles = Get-Content -LiteralPath (Join-Path $script:rgCommon 'sharing.yaml') -Raw | ConvertFrom-Yaml -Ordered
         $script:rgAuthorities = @{}
         foreach ($r in $script:rgRoles) { $script:rgAuthorities[$r.code] = @(([string]$r.authorities) -split ' ' | Where-Object { $_ }) }
-        $script:rgGranted = 'NEOIPC_DATA_ENTRY', 'NEOIPC_REPORTS', 'NEOIPC_REOPEN', 'NEOIPC_DELETE', 'NEOIPC_INFECTIOUS_AGENT_CURATOR'
+        # Superusers grant the reporting administrator's role and the user manager's; the user manager grants every
+        # other role, a role added later among them.
+        $script:rgSuperuserGranted = 'NEOIPC_REPORTING_ADMIN', 'NEOIPC_USER_MANAGER'
+        $script:rgGranted = @($script:rgAuthorities.Keys | Where-Object { $script:rgSuperuserGranted -notcontains $_ } | Sort-Object)
         # The public reads metadata and nothing more, or nothing at all.
         $script:rgPublicAllowed = 'r-------', '--------'
         # DHIS2's authorities that manage users or act as another user (F_USER_*, F_USERROLE_*, F_USERGROUP_*,
         # F_REPLICATE_USER, F_IMPERSONATE_USER), and the Users app.
         $script:rgUserManagement = '^(F_[A-Z_]*USER[A-Z_]*|M_dhis-web-user)$'
+        # DHIS2's authorities that add, change, delete, or share metadata, as its schema descriptors name them at
+        # 2.40.12 and 2.41.11 (F_<TYPE>_PUBLIC_ADD, _PRIVATE_ADD, _ADD, _DELETE, _EXTERNAL, the org-unit tree's _MOVE,
+        # _MERGE, and _SPLIT, and the few named otherwise), the metadata import, and the Maintenance app. The cascade
+        # deletes of patient data and the user manager's F_USER_ADD, which the user-management check governs, are no
+        # metadata writes.
+        $script:rgMetadataWrite = '^(?!(F_ENROLLMENT_CASCADE_DELETE|F_TEI_CASCADE_DELETE|F_USER_ADD)$)(M_dhis-web-maintenance|F_METADATA_(IMPORT|MANAGE)|F_DATA_APPROVAL_(LEVEL|WORKFLOW)|F_ORGANISATIONUNITLEVEL_UPDATE|F_PROGRAM_RULE_MANAGEMENT|F_OAUTH2_CLIENT_MANAGE|F_SCHEDULING_ADMIN|F_[A-Z0-9_]+_(PUBLIC_ADD|PRIVATE_ADD|ADD|DELETE|EXTERNAL|MOVE|MERGE|SPLIT))$'
+        # The authorities DHIS2 2.41 no longer keeps: seven leave its catalogue, and its migration V2_41_1 deletes
+        # F_DATAVALUE_DELETE from every stored role.
+        $script:rgDropped = 'F_EXPORT_EVENTS', 'F_IMPORT_DATA', 'F_IMPORT_EVENTS', 'F_TRACKER_IMPORTER_EXPERIMENTAL',
+        'F_PROGRAM_DASHBOARD_CONFIG_ADMIN', 'F_USERGROUP_MANAGING_RELATIONSHIPS_ADD', 'F_USERGROUP_MANAGING_RELATIONSHIPS_VIEW',
+        'F_DATAVALUE_DELETE'
+        # The sharing profiles of metadata/common/README.md, grant by grant: the access each profile gives the public
+        # and each group, so that no profile gives a group more than the model does.
+        $script:rgProfileGrants = [ordered]@{
+            PUBLIC_READ     = [ordered]@{ public = 'r-------'; NEOIPC_ADMIN = 'rw------' }
+            PROGRAM_DATA    = [ordered]@{ public = 'r-------'; NEOIPC_ACCESS = 'r-r-----'; NEOIPC_DATA_CAPTURE = 'r-rw----'; NEOIPC_ADMIN = 'rw------' }
+            SUPERUSERS_ONLY = [ordered]@{ public = '--------' }
+        }
     }
 
     It 'gives every role and every group a NEOIPC_ code' {
@@ -200,14 +221,42 @@ Describe 'User roles, groups, and sharing (metadata/common)' {
         @($script:rgGroups | Where-Object { [string]$_.code -cnotmatch '^NEOIPC_[A-Z0-9_]+$' } | ForEach-Object { $_.name }) | Should -BeNullOrEmpty
     }
 
-    It 'has the roles the user manager grants and the user manager' {
-        foreach ($code in $script:rgGranted + 'NEOIPC_USER_MANAGER') { $script:rgAuthorities.ContainsKey($code) | Should -BeTrue -Because "the role $code is part of the model" }
+    It 'has the roles of the model' {
+        foreach ($code in 'NEOIPC_DATA_ENTRY', 'NEOIPC_REPORTS', 'NEOIPC_REOPEN', 'NEOIPC_DELETE', 'NEOIPC_REPORTING_ADMIN', 'NEOIPC_INFECTIOUS_AGENT_CURATOR', 'NEOIPC_USER_MANAGER') {
+            $script:rgAuthorities.ContainsKey($code) | Should -BeTrue -Because "the role $code is part of the model"
+        }
     }
 
-    It 'gives the user manager every authority of the roles it grants' {
+    It 'gives the user manager every authority of every role it grants, which is every role but the two superusers grant' {
+        $script:rgGranted | Should -Contain 'NEOIPC_DATA_ENTRY'
         $needed = @($script:rgGranted | ForEach-Object { $script:rgAuthorities[$_] }) | Sort-Object -Unique
         @($needed | Where-Object { $script:rgAuthorities['NEOIPC_USER_MANAGER'] -cnotcontains $_ }) | Should -BeNullOrEmpty `
             -Because 'DHIS2 lets an account grant a role only if it holds every authority of the role'
+    }
+
+    It 'gives no role an authority that writes metadata, nor the Maintenance app' {
+        foreach ($code in $script:rgAuthorities.Keys) {
+            @($script:rgAuthorities[$code] | Where-Object { $_ -cmatch $script:rgMetadataWrite }) | Should -BeNullOrEmpty -Because "$code writes no metadata"
+        }
+    }
+
+    It 'takes <Authority> for a metadata write: <Writes>' -ForEach @(
+        @{ Authority = 'F_DATAELEMENT_PUBLIC_ADD'; Writes = $true }, @{ Authority = 'F_PROGRAM_PRIVATE_ADD'; Writes = $true }
+        @{ Authority = 'F_OPTIONSET_DELETE'; Writes = $true }, @{ Authority = 'F_ORGANISATIONUNIT_MOVE'; Writes = $true }
+        @{ Authority = 'F_METADATA_IMPORT'; Writes = $true }, @{ Authority = 'F_METADATA_MANAGE'; Writes = $true }
+        @{ Authority = 'F_PROGRAM_RULE_MANAGEMENT'; Writes = $true }, @{ Authority = 'F_USERROLE_PUBLIC_ADD'; Writes = $true }
+        @{ Authority = 'M_dhis-web-maintenance'; Writes = $true }
+        @{ Authority = 'F_ENROLLMENT_CASCADE_DELETE'; Writes = $false }, @{ Authority = 'F_TEI_CASCADE_DELETE'; Writes = $false }
+        @{ Authority = 'F_USER_ADD'; Writes = $false }, @{ Authority = 'F_UNCOMPLETE_EVENT'; Writes = $false }
+        @{ Authority = 'F_USER_GROUPS_READ_ONLY_ADD_MEMBERS'; Writes = $false }
+    ) {
+        ($Authority -cmatch $script:rgMetadataWrite) | Should -Be $Writes
+    }
+
+    It 'gives no role an authority that DHIS2 2.41 no longer keeps' {
+        foreach ($code in $script:rgAuthorities.Keys) {
+            @($script:rgAuthorities[$code] | Where-Object { $script:rgDropped -ccontains $_ }) | Should -BeNullOrEmpty -Because "$code would hold a string the server ignores, written back with every deployment"
+        }
     }
 
     It 'gives no role ALL, and a user-management authority or the Users app to the user manager alone' {
@@ -237,12 +286,46 @@ Describe 'User roles, groups, and sharing (metadata/common)' {
         @($script:rgProfiles.Keys | Where-Object { -not $used.Contains([string]$_) }) | Should -BeNullOrEmpty
     }
 
-    It 'gives the public no more than metadata read in any profile, and grants only to groups of the package' {
+    It 'gives the public no more than metadata read in any profile, and grants only to groups of the package and to no single user' {
         $codes = @($script:rgGroups | ForEach-Object { $_.code })
         foreach ($key in $script:rgProfiles.Keys) {
             $spec = $script:rgProfiles[$key]
             [string]$spec['public'] | Should -BeIn $script:rgPublicAllowed -Because "$key keeps the public to metadata read"
             if ($spec.Contains('userGroups')) { @($spec['userGroups'].Keys | Where-Object { $codes -notcontains $_ }) | Should -BeNullOrEmpty }
+            if ($spec.Contains('users') -and $spec['users'] -is [System.Collections.IDictionary]) { @($spec['users'].Keys) | Should -BeNullOrEmpty -Because "$key grants to no single user" }
+        }
+    }
+
+    It 'gives the public, each group, and each user in <Profile> exactly the access of the model' -ForEach @(
+        @{ Profile = 'PUBLIC_READ' }, @{ Profile = 'PROGRAM_DATA' }, @{ Profile = 'SUPERUSERS_ONLY' }
+    ) {
+        $spec = $script:rgProfiles[$Profile]
+        $actual = [ordered]@{ public = [string]$spec['public'] }
+        if ($spec.Contains('userGroups')) { foreach ($g in $spec['userGroups'].Keys) { $actual[[string]$g] = [string]$spec['userGroups'][$g] } }
+        if ($spec.Contains('users') -and $spec['users'] -is [System.Collections.IDictionary]) { foreach ($u in $spec['users'].Keys) { $actual["user $u"] = [string]$spec['users'][$u] } }
+        @($actual.Keys | ForEach-Object { "$_=$($actual[$_])" } | Sort-Object) |
+            Should -Be @($script:rgProfileGrants[$Profile].Keys | ForEach-Object { "$_=$($script:rgProfileGrants[$Profile][$_])" } | Sort-Object)
+    }
+
+    It 'defines no sharing profile beyond those of the model' {
+        @($script:rgProfiles.Keys | Where-Object { -not $script:rgProfileGrants.Contains([string]$_) }) | Should -BeNullOrEmpty
+    }
+
+    It 'keeps the administrative groups to superusers, so that no account that may add members to groups it reads adds anyone to them' {
+        foreach ($code in 'NEOIPC_ADMIN', 'NEOIPC_INFECTIOUS_AGENT_CURATORS') {
+            @($script:rgGroups | Where-Object { $_.code -ceq $code }).sharing | Should -BeExactly 'SUPERUSERS_ONLY' -Because "a member of $code holds a privilege only a superuser hands out"
+        }
+    }
+
+    It 'gives data access only on the program, its stages, and the tracked entity type, each of which carries PROGRAM_DATA' {
+        $carriers = foreach ($csv in Get-ChildItem -LiteralPath $script:rgCommon -Filter '*.csv') {
+            foreach ($row in Import-Csv -LiteralPath $csv.FullName) {
+                if ($row.PSObject.Properties['sharing'] -and $row.sharing -ceq 'PROGRAM_DATA') { $csv.BaseName }
+            }
+        }
+        @($carriers | Sort-Object -Unique) | Should -Be @('programs', 'programStages', 'trackedEntityTypes')
+        foreach ($type in 'programs', 'programStages', 'trackedEntityTypes') {
+            @(Import-Csv -LiteralPath (Join-Path $script:rgCommon "$type.csv") | Where-Object { $_.sharing -cne 'PROGRAM_DATA' }).Count | Should -Be 0 -Because "every row of $type carries PROGRAM_DATA"
         }
     }
 

@@ -76,11 +76,14 @@ function Open-NeoIPCUrl {
 # missing required property). DHIS2 answers each of these writes with a web message of its own, whose status is OK when
 # the write succeeded: in 2.40 to 2.43, a creation's answer is WebMessageUtils.objectReport, to which
 # AbstractCrudController.postObject gives HTTP 201, and an addition to a collection's is typeReport, each ok() when the
-# write succeeded. A success code with any other answer, such as the page of a firewall or a proxy, says nothing of the
-# write, and fails too. Some endpoints answer a successful write with HTTP 204 and no body instead (adding a user to a
-# role, disabling a user: UserRoleController.addUserToRole and UserController.disableUser, 2.40.12 and 2.41.11), which
-# -NoContent accepts, and only that. The response is what Invoke-NeoIPCDhis2Post or Invoke-NeoIPCDhis2Patch returns,
-# and -Method names the request's method in the error.
+# write succeeded; a JSON Patch of an object and the deletion of one answer objectReport with HTTP 200
+# (AbstractCrudController.patchObject and deleteObject, 2.40.12 and 2.41.11). A success code with any other answer,
+# such as the page of a firewall or a proxy, says nothing of the write, and fails too. Some endpoints answer a
+# successful write with HTTP 204 and no body instead (disabling a user, clearing the self-registration role:
+# UserController.disableUser and ConfigurationController.removeSelfRegistrationRole, 2.40.12 and 2.41.11), which
+# -NoContent accepts, and only that.
+# The response is what Invoke-NeoIPCDhis2Post or Invoke-NeoIPCDhis2Patch returns, or Invoke-NeoIPCDhis2Delete with
+# -AsResponse, and -Method names the request's method in the error.
 function Assert-NeoIPCDhis2WriteOk {
     [CmdletBinding()]
     param(
@@ -93,7 +96,7 @@ function Assert-NeoIPCDhis2WriteOk {
         [Parameter(Mandatory)]
         [hashtable]$Auth,
 
-        [ValidateSet('POST', 'PATCH')]
+        [ValidateSet('POST', 'PATCH', 'DELETE')]
         [string]$Method = 'POST',
 
         [switch]$NoContent

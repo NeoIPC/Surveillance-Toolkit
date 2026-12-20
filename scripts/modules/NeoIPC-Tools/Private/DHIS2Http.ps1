@@ -336,6 +336,10 @@ function Invoke-NeoIPCDhis2Delete {
         the section, so a caller that must know the object is gone reads it back.
     .PARAMETER AllowUnencrypted
         Permit Basic auth over http (the local stack).
+    .PARAMETER AsResponse
+        Return the transport status code with the parsed body, as Invoke-NeoIPCDhis2Post does, instead of the body
+        alone, for a caller that accepts only DHIS2's own answer of success with Assert-NeoIPCDhis2WriteOk: the checks
+        above pass any other success code, such as a proxy's or a sign-in page's 200.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param(
@@ -349,7 +353,9 @@ function Invoke-NeoIPCDhis2Delete {
         [string]$Hostname,
         [Nullable[int]]$Port = $null,
 
-        [switch]$AllowUnencrypted
+        [switch]$AllowUnencrypted,
+
+        [switch]$AsResponse
     )
 
     $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname
@@ -388,6 +394,7 @@ function Invoke-NeoIPCDhis2Delete {
             $detail = Get-NeoIPCDhis2ErrorDetail -Content $content
             throw (New-NeoIPCDhis2HttpError -Method 'DELETE' -Path $Path -StatusCode $failedStatus -Message $detail.Message -ErrorCode $detail.ErrorCode -Auth $Auth)
         }
+        if ($AsResponse) { return [pscustomobject]@{ StatusCode = $statusCode; Body = $result } }
         $result
     }
 }

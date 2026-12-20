@@ -115,8 +115,10 @@ In the maintenance window, the dry run's plan, hazards and live-only objects dec
     beside the live export check of step 6.6; recorded `J01CR03` values reclassify to `Watch` in the antibiotic
     tables from the deployment on.
  7. **The roles, groups, and sharing** deploy by UID: each successor role and each renamed group is written in place,
-    its members kept, and the new ones are added. Every role whose authorities change ends its members' sessions, so
-    the users sign in again after the window. The package gives its objects public metadata read and no more, and
+    its members kept, and the new ones are added. DHIS2 marks the sessions of the members of every role whose
+    authorities change as expired, which takes effect at a member's next page request, while an app already open goes
+    on with the old authorities until then; the restart after the migration of users (step 6, item 3) ends every
+    session. The package gives its objects public metadata read and no more, and
     the rest to the groups `NEOIPC_ACCESS`, `NEOIPC_DATA_CAPTURE`, and `NEOIPC_ADMIN`; the deployment compares the
     sharing grant by grant, so every object that loses a permission is a `SharingGrantRemoval` hazard line. Against
     the earlier package's sharing, each line is one of four losses: (1) public write; (2) the read grant of
@@ -154,15 +156,26 @@ under-counting antibiotic exposure at every level. Finish with the anti-join of 
    ≥4 of 9 criteria, matching the protocol. That is the fix the open bug report on the pneumonia form asks for: close
    that report, and the other data-entry bug reports whose canonical fixes this package carries, each against its own
    deployed state.
-3. **Move the users to the current roles** with `Update-NeoIPCUserRoleAssignment`, as a superuser: run it with
-   `-WhatIf`, read the plan, then run it. It adds `NEOIPC_REOPEN` to every holder of `NEOIPC_DELETE`, takes the retired
-   roles from every user, and on DHIS2 2.40.12 takes `NEOIPC_USER_MANAGER` too (the successor of User Manager, whose
-   holders it inherits), since no 2.40 release checks the roles a user manager grants. It disables instead an account
-   these removals would leave without any role, which is how the service-like accounts that hold only retired roles
-   (Nothing, UserReader, Metadata export) are disabled. It clears the self-registration role where it names a retired
-   role, since DHIS2 keeps that role from being deleted and self-registration is off, and deletes the retired roles no
-   user holds any more and the retired groups. A retired role that a disabled account still holds stays until that
-   account is deleted. Its listing is the record of who now holds which role.
+3. **Move the users to the current roles** with `Update-NeoIPCUserRoleAssignment -AddReopenToDeleteHolders`, as a
+   superuser: run it with `-WhatIf`, read the plan, give the accounts it names the current roles they need, then run
+   it. The switch adds `NEOIPC_REOPEN` to every holder of `NEOIPC_DELETE`, since the role `NEOIPC_DELETE` succeeds
+   also carried the reopen right; pass it in this run and in every re-run after a stop in the window, and never
+   later, when a site may give `NEOIPC_DELETE` alone. The call takes the retired roles from every user, and on DHIS2
+   2.40.12 takes `NEOIPC_USER_MANAGER` too (the successor of User Manager, whose holders it inherits), since no 2.40
+   release up to 2.40.12 checks the roles a user manager grants. A retired role has no successor: an account that
+   holds one loses its rights, keeping only those of its current roles, and one that holds no current role is
+   disabled instead, keeping its roles, since DHIS2 refuses to leave a user without a role. The `-WhatIf` plan lists
+   each such account, by the roles taken from it or as one to disable; before the run, give each account that still
+   needs to work the current roles it needs by hand. Each user's roles change in one update of that user, so DHIS2
+   marks the sessions of every user whose roles change, and of every account it disables, as expired; that takes
+   effect at the user's next page request, and an app already open goes on with the old roles until then. So once
+   the call has finished, restart DHIS2 (`docker compose restart dhis2-backend`): DHIS2 keeps its sessions in
+   memory, so the restart ends every session, and every user signs in again with their current roles. The call
+   clears the self-registration role where it names a retired role, since DHIS2 keeps that role from being deleted
+   and self-registration is off, and deletes the retired roles no user holds any more and the retired groups. A
+   retired role that a disabled account still holds stays, and the call warns of it; a later run takes it from such
+   an account once the account holds a current role, and deletes it once no account holds it. Its listing is the
+   record of who now holds which role.
 4. **Retire the contact and NeoDeco attributes and the legacy apps.**
    1. Count the org units holding a value for one of the six attributes the package no longer carries: the contact
       details `OPERATIONAL_CONTACT` and `REPRESENTATIVE`, and the concluded NeoDeco trial's dates

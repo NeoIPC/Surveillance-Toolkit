@@ -363,7 +363,8 @@ Dead / dormant / failed-experiment leftovers (identified and dropped, never rege
 
 Cross-cutting issues the expression linter flags parse clean, so only a NeoIPC-specific linter catches them:
 a group that mixes `&&` and `||` without parentheses (`MixedBooleanPrecedence`), and an `==` or `!=` comparison
-against `-1` of an item whose option set has no code `-1` (`NegativeSentinelComparison`). The package raises
+against `-1` whose left operand is no single reference to an item whose option set holds the code `-1`
+(`NegativeSentinelComparison`). The package raises
 neither, which a content test checks. The SSI rule `sc6VLWeyY4U` compares against `-1` on purpose: its data
 element's option set, `NEOIPC_YES_NO_NOT_TESTED`, codes "Not tested" as `-1`, which the protocol's criterion of
 a deliberately opened incision whose tissue was not tested needs.

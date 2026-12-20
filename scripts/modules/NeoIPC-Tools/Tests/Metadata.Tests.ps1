@@ -1517,6 +1517,8 @@ InModuleScope 'NeoIPC-Tools' {
                 Should -Throw '*Closure seed not found*'
         }
         It 'keeps in the scoped config only the user roles and groups whose code begins with NEOIPC_, less the retired ones' {
+            # NEOIPC-COMPAT(retired-user-roles): see Private/MetadataTypeMaps.ps1; the retired role and group below go
+            # with the lists, and the rest of the case stays.
             # An instance also holds DHIS2's own Superuser role, roles and groups of its own (a local group), and, until
             # its users are moved, the retired ones of earlier packages, codeless roles and groups with a NEOIPC_ code
             # among them; reconciling any of them into the directory would write them back into the package.
@@ -1534,6 +1536,7 @@ InModuleScope 'NeoIPC-Tools' {
             @($s['userGroups'] | ForEach-Object { [string]$_['id'] }) | Should -Be @('ugNeo000001')
         }
         It 'keeps every attribute in the scoped config but those the package has retired' {
+            # NEOIPC-COMPAT(retired-org-unit-attributes): see Private/MetadataTypeMaps.ps1.
             $pkg = New-ClosureFixture
             $pkg['attributes'] = @(
                 [ordered]@{ id = 'vVnySvWz1jc'; code = 'IsTestunit'; name = 'IsTestunit'; valueType = 'TRUE_ONLY' }
@@ -1724,15 +1727,31 @@ InModuleScope 'NeoIPC-Tools' {
             @(Get-NeoIPCMetadataExpressionFinding -Expression '#{x} >= -1' -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' | Where-Object Rule -eq 'NegativeSentinelComparison').Count | Should -Be 0
         }
         It 'leaves out a comparison against -1 of an item whose option set has the code -1, and counts the others' {
-            $codes = [System.Collections.Generic.HashSet[string]]::new([string[]]@('Not tested var', 'deNotTest01'), [System.StringComparer]::Ordinal)
-            $find = { param($e) @(Get-NeoIPCMetadataExpressionFinding -Expression $e -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' -NegativeOneCode $codes | Where-Object Rule -eq 'NegativeSentinelComparison') }
+            $variables = [System.Collections.Generic.HashSet[string]]::new([string[]]@('Not tested var'), [System.StringComparer]::Ordinal)
+            $items = [System.Collections.Generic.HashSet[string]]::new([string[]]@('deNotTest01', 'teaNotTest1'), [System.StringComparer]::Ordinal)
+            $find = { param($e) @(Get-NeoIPCMetadataExpressionFinding -Expression $e -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' -NegativeOneVariable $variables -NegativeOneItem $items | Where-Object Rule -eq 'NegativeSentinelComparison') }
             (& $find '#{Not tested var} == -1').Count | Should -Be 0
             (& $find 'A{Not tested var}  != -1').Count | Should -Be 0
             (& $find '#{stageAAAA01.deNotTest01} == -1').Count | Should -Be 0
+            (& $find 'A{teaNotTest1} == -1').Count | Should -Be 0
+            (& $find 'd2:hasValue(''Not tested var'') && (#{Not tested var} == -1)').Count | Should -Be 0
             (& $find '#{Yes no var} == -1').Count | Should -Be 1
             $mixed = & $find '#{Not tested var} == -1 && #{Yes no var} != -1'
             $mixed.Count | Should -Be 1
             $mixed[0].Message | Should -BeLike '*(1 occurrence(s))*'
+        }
+        It 'counts a comparison against -1 whose left operand is <Case>' -ForEach @(
+            @{ Case = 'a longer operand that ends in a known reference'; Expression = '#{Other var} + #{Not tested var} == -1' }
+            @{ Case = 'a negated known reference'; Expression = '!#{Not tested var} == -1' }
+            @{ Case = 'a known variable''s name after a stage'; Expression = '#{stageAAAA01.Not tested var} == -1' }
+            @{ Case = 'a function call'; Expression = 'd2:count(''Not tested var'') == -1' }
+            @{ Case = 'a parenthesized operand'; Expression = '(#{Not tested var}) == -1' }
+        ) {
+            $variables = [System.Collections.Generic.HashSet[string]]::new([string[]]@('Not tested var'), [System.StringComparer]::Ordinal)
+            $items = [System.Collections.Generic.HashSet[string]]::new([string[]]@('deNotTest01'), [System.StringComparer]::Ordinal)
+            $found = @(Get-NeoIPCMetadataExpressionFinding -Expression $Expression -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' -NegativeOneVariable $variables -NegativeOneItem $items | Where-Object Rule -eq 'NegativeSentinelComparison')
+            $found.Count | Should -Be 1
+            $found[0].Message | Should -BeLike '*whose left operand is no single reference to an item known to hold the option code -1*'
         }
         It 'flags LegacyD2FunctionArgForm (Info) and clears once canonicalized' {
             @(Get-NeoIPCMetadataExpressionFinding -Expression 'd2:hasValue(#{x})' -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' | Where-Object Rule -eq 'LegacyD2FunctionArgForm').Count | Should -Be 1
@@ -5186,8 +5205,8 @@ Hierarchies:
         BeforeAll {
             $script:genSharingSaved = $script:NeoIPCSharingProfiles
             $genSharingYaml = Join-Path $TestDrive 'gen-sharing.yaml'
-            Set-Content -LiteralPath $genSharingYaml -Encoding utf8NoBOM -Value (@(
-                    'PUBLIC_READ:', '  public: "r-------"', '  userGroups:', '    NEOIPC_ADMIN: "rw------"') -join "`n")
+            @('PUBLIC_READ:', '  public: "r-------"', '  userGroups:', '    NEOIPC_ADMIN: "rw------"') |
+                Set-TestFileContent -LiteralPath $genSharingYaml -Encoding utf8
             Import-NeoIPCSharingProfile -Path $genSharingYaml -KeyToId @{ NEOIPC_ADMIN = 'ugAdmin0001' }
         }
         AfterAll { $script:NeoIPCSharingProfiles = $script:genSharingSaved }
