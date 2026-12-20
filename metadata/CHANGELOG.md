@@ -13,6 +13,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+## [0.4.0-alpha] - 2026-12-20
+
 ### Changed
 
 - The user roles are redesigned around the apps NeoIPC's users work in (Tracker Capture, Capture, the Dashboard, and
