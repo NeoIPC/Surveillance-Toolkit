@@ -163,7 +163,10 @@ under-counting antibiotic exposure at every level. Finish with the anti-join of 
    e-mail address or a WhatsApp number it rejects, or an OIDC mapping that another user holds), and the call then
    stops, writing nothing, and names each such user with DHIS2's reasons, listing no plan. Correct each of them by
    hand, in the Users app, and run it with `-WhatIf` again to read the plan; the run validates again before it asks,
-   and writes nothing while DHIS2 would refuse any change. The switch adds `NEOIPC_REOPEN` to every holder of `NEOIPC_DELETE`, since the role `NEOIPC_DELETE` succeeds
+   and writes nothing while DHIS2 would refuse any change. A validation that gets no answer, or an answer that is
+   not DHIS2's own, stops the call before any write as well, naming the refusals found before it. Validating a
+   disabled account's role change ends that account's sessions, as the change itself does, and stores nothing. The
+   switch adds `NEOIPC_REOPEN` to every holder of `NEOIPC_DELETE`, since the role `NEOIPC_DELETE` succeeds
    also carried the reopen right; pass it in this run and in every re-run after a stop in the window, and never
    later, when a site may give `NEOIPC_DELETE` alone. The call takes the retired roles from every user, and on DHIS2
    2.40.12 takes `NEOIPC_USER_MANAGER` too (the successor of User Manager, whose holders it inherits), since no 2.40

@@ -427,7 +427,10 @@ and under `-WhatIf` too, it has DHIS2 validate each role change without writing 
 importing the whole user again, so it refuses the change for a user whose stored record fails its checks (an e-mail
 address or a WhatsApp number it rejects, or an OIDC mapping that another user holds). When DHIS2 would refuse any
 change, the call writes nothing and names each such user with DHIS2's reasons, listing no plan; the operator corrects
-each by hand, for example in the Users app, and runs it again, with `-WhatIf` first to read the plan. It then:
+each by hand, for example in the Users app, and runs it again, with `-WhatIf` first to read the plan. A validation
+that gets no answer, or an answer that is not DHIS2's own, stops the call before any write as well, naming the refusals
+found before it. Validating a disabled account's role change ends that account's sessions, as the change itself does,
+and stores nothing. It then:
 
 1. changes the roles of every user who holds a role it takes, in one update of the user, which makes DHIS2 mark that
    user's sessions as expired, taking effect at the user's next page request (restart DHIS2 after the call to end

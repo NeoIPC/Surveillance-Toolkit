@@ -8,13 +8,14 @@
 .DESCRIPTION
     Covers Resolve-NeoIPCDhis2Hostname, Split-NeoIPCList, Get-NeoIPCCodeLikeValue, Get-NeoIPCDhis2ErrorDetail,
     New-NeoIPCDhis2HttpError, Invoke-NeoIPCDhis2Get, Invoke-NeoIPCDhis2Delete, Invoke-NeoIPCDhis2Patch's request,
-    and the question every request helper asks under -Confirm (Private/DHIS2Http.ps1), Get-NeoIPCDhis2VersionText (Private/Dhis2Version.ps1), and Resolve-NeoIPCReportHostname (Public/ReportHelpers.ps1);
-    and, across the module, how the writers require a host, refuse one of white space, and name it when they ask, and
-    how the help of the functions without a built-in host describes it.
-    Self-contained: every HTTP call is mocked, and Invoke-WebRequest and Invoke-RestMethod throw unless a test makes them
-    answer, so no instance is needed and no request leaves the process. NEOIPC_DHIS2_HOST is removed before each test,
-    set where a test needs it, and restored afterwards, removed again if it was absent. The tokens are made-up strings of
-    the two token shapes.
+    and the question every request helper asks under -Confirm (Private/DHIS2Http.ps1), Get-NeoIPCDhis2VersionText
+    (Private/Dhis2Version.ps1), and Resolve-NeoIPCReportHostname (Public/ReportHelpers.ps1); and, across the module,
+    how the writers require a host, refuse one of white space, and name it when they ask, and how the help of the
+    functions without a built-in host describes it.
+    Self-contained: every HTTP call is mocked, and Invoke-WebRequest and Invoke-RestMethod throw unless a test makes
+    them answer, so no instance is needed and no request leaves the process. NEOIPC_DHIS2_HOST is removed before each
+    test, set where a test needs it, and restored afterwards, removed again if it was absent. The tokens are made-up
+    strings of the two token shapes.
 
 .EXAMPLE
     Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/DHIS2Http.Tests.ps1

@@ -41,7 +41,9 @@ a user's roles by importing the whole user again, so it refuses the change for a
 checks, such as an e-mail address or a WhatsApp number it rejects, or an OIDC mapping that another user holds. When
 DHIS2 would refuse any change, the call stops without writing anything and names each such user with DHIS2's reasons,
 listing no plan: correct each of them by hand, for example in the Users app, and run the call again, with -WhatIf
-first to read the plan.
+first to read the plan. A validation that gets no answer, or an answer that is not DHIS2's own, stops the call before
+any write as well, naming the refusals found before it. Validating a disabled account's role change ends that
+account's sessions, as the change itself does, and stores nothing.
 
 It asks once, listing every write, its impact being High. A later run reads the instance afresh and makes only what
 is left to make, so a run stopped by a failure is completed by running it again with the same switches.
@@ -70,7 +72,8 @@ both.
 .PARAMETER WhatIf
 Reads the instance, has DHIS2 validate each role change without writing it, and lists every write without making
 any; the returned records then show Done as false. When DHIS2 would refuse a role change, it stops as the call does,
-naming the users to correct, and lists no writes.
+naming the users to correct, and lists no writes. Validating a disabled account's role change ends that account's
+sessions, as the change itself does.
 
 .PARAMETER Confirm
 Asks once, listing all the writes together; -Confirm:$false writes without asking.
