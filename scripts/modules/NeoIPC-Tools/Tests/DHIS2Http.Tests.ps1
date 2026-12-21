@@ -7,15 +7,15 @@
 
 .DESCRIPTION
     Covers Resolve-NeoIPCDhis2Hostname, Split-NeoIPCList, Get-NeoIPCCodeLikeValue, Get-NeoIPCDhis2ErrorDetail,
-    New-NeoIPCDhis2HttpError, Invoke-NeoIPCDhis2Get, Invoke-NeoIPCDhis2Delete, and the question every request helper
-    asks under -Confirm (Private/DHIS2Http.ps1),
-    Get-NeoIPCDhis2VersionText (Private/Dhis2Version.ps1), and Resolve-NeoIPCReportHostname (Public/ReportHelpers.ps1);
-    and, across the module, how the writers require a host, refuse one of white space, and name it when they ask, and
-    how the help of the functions without a built-in host describes it.
-    Self-contained: every HTTP call is mocked, and Invoke-WebRequest and Invoke-RestMethod throw unless a test makes them
-    answer, so no instance is needed and no request leaves the process. NEOIPC_DHIS2_HOST is removed before each test,
-    set where a test needs it, and restored afterwards, removed again if it was absent. The tokens are made-up strings of
-    the two token shapes.
+    New-NeoIPCDhis2HttpError, Invoke-NeoIPCDhis2Get, Invoke-NeoIPCDhis2Delete, Invoke-NeoIPCDhis2Patch's request,
+    and the question every request helper asks under -Confirm (Private/DHIS2Http.ps1), Get-NeoIPCDhis2VersionText
+    (Private/Dhis2Version.ps1), and Resolve-NeoIPCReportHostname (Public/ReportHelpers.ps1); and, across the module,
+    how the writers require a host, refuse one of white space, and name it when they ask, and how the help of the
+    functions without a built-in host describes it.
+    Self-contained: every HTTP call is mocked, and Invoke-WebRequest and Invoke-RestMethod throw unless a test makes
+    them answer, so no instance is needed and no request leaves the process. NEOIPC_DHIS2_HOST is removed before each
+    test, set where a test needs it, and restored afterwards, removed again if it was absent. The tokens are made-up
+    strings of the two token shapes.
 
 .EXAMPLE
     Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/DHIS2Http.Tests.ps1
@@ -284,6 +284,20 @@ function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }
                 (Invoke-NeoIPCDhis2Delete -Auth $script:TestAuth -Hostname 'given.example.org' -Path 'api/apiToken/TokAAAAAA01' -Confirm:$false).status |
                     Should -BeExactly 'OK'
             }
+            It 'returns the status code with the answer under -AsResponse, which Assert-NeoIPCDhis2WriteOk then judges' -ForEach @(
+                @{ Case = 'DHIS2''s web message of success'; Status = 200; Content = '{"httpStatus":"OK","httpStatusCode":200,"status":"OK"}'; NoContent = $false; Accepted = $true }
+                @{ Case = 'a sign-in page'; Status = 200; Content = '<html><body>Sign in</body></html>'; NoContent = $false; Accepted = $false }
+                @{ Case = 'DHIS2''s empty answer'; Status = 204; Content = ''; NoContent = $true; Accepted = $true }
+                @{ Case = 'a proxy''s page where DHIS2 answers with no body'; Status = 200; Content = '<html>Gateway</html>'; NoContent = $true; Accepted = $false }
+            ) {
+                $script:DeleteAnswer = New-TestResponse $Status $Content
+                Mock Invoke-WebRequest { $script:DeleteAnswer }
+                $response = Invoke-NeoIPCDhis2Delete -Auth $script:TestAuth -Hostname 'given.example.org' -Path 'api/userRoles/RolAAAAAA01' -AsResponse -Confirm:$false
+                $response.StatusCode | Should -Be $Status
+                $failure = Get-TestError { Assert-NeoIPCDhis2WriteOk -Response $response -Path 'api/userRoles/RolAAAAAA01' -Auth $script:TestAuth -Method 'DELETE' -NoContent:$NoContent }
+                ($null -eq $failure) | Should -Be $Accepted
+                if (-not $Accepted) { $failure.Exception.Message | Should -BeLike "DELETE 'api/userRoles/RolAAAAAA01' failed with HTTP 200*" }
+            }
             It 'ends with the status the body reports when DHIS2 answers HTTP 200 with an error' {
                 Mock Invoke-WebRequest { New-TestResponse 200 '{"httpStatus":"Conflict","httpStatusCode":409,"status":"ERROR","message":"Object could not be deleted","errorCode":"E4030"}' }
                 $failure = Get-TestError { Invoke-NeoIPCDhis2Delete -Auth $script:TestAuth -Hostname 'given.example.org' -Path 'api/optionGroups/GrpAAAAAA01' -Confirm:$false }
@@ -339,6 +353,8 @@ function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }
                    Question = 'Replace DHIS2 data via PUT https://given.example.org/api/organisationUnits/OrgAAAAAA01?' }
                 @{ Helper = 'Invoke-NeoIPCDhis2Post'; Arguments = "-Path 'api/metadata' -Body '{}'"
                    Question = 'Send data to DHIS2 via POST https://given.example.org/api/metadata?' }
+                @{ Helper = 'Invoke-NeoIPCDhis2Patch'; Arguments = "-Path 'api/programs/PrgAAAAAA01' -Body '[]'"
+                   Question = 'Change DHIS2 metadata via PATCH https://given.example.org/api/programs/PrgAAAAAA01?' }
             ) {
                 $ui = $script:ScriptedHost.ScriptedUI
                 $ui.Answers.Clear(); $ui.Prompts.Clear()
@@ -492,6 +508,38 @@ $Command -Json '$($Payload.Replace("'", "''"))' -Auth @{ AuthType = 'Token'; Tok
                 foreach ($p in @($help.parameters.parameter)) { $descriptions[[string]$p.name] = (($p.description | Out-String) -replace '\s+', ' ').Trim() }
                 foreach ($p in $Parameters) { $descriptions[$p] | Should -Not -BeNullOrEmpty -Because "-$p needs a description" }
                 $descriptions['Hostname'] | Should -BeLike '*NEOIPC_DHIS2_HOST*with neither*stops*'
+            }
+        }
+
+        Describe 'Invoke-NeoIPCDhis2Patch' {
+            It 'sends the JSON Patch body to the address as PATCH with the JSON Patch content type, and returns the answer' {
+                Mock Invoke-RestMethod {
+                    $script:PatchRequest = @{ Method = $Method; Uri = [string]$Uri; ContentType = $ContentType; Body = $Body }
+                    [pscustomobject]@{ httpStatusCode = 200; status = 'OK' }
+                }
+                $body = '[{"op":"replace","path":"/version","value":8}]'
+
+                $r = Invoke-NeoIPCDhis2Patch -Auth @{ AuthType = 'Token'; Token = 'not-a-real-token' } -Hostname 'given.example.org' -Path 'api/programs/PrgAAAAAA01' -Body $body -Confirm:$false
+
+                $script:PatchRequest.Method | Should -Be 'Patch'
+                $script:PatchRequest.Uri | Should -BeExactly 'https://given.example.org/api/programs/PrgAAAAAA01'
+                $script:PatchRequest.ContentType | Should -BeExactly 'application/json-patch+json'
+                $script:PatchRequest.Body | Should -BeExactly $body
+                $r.Body.status | Should -BeExactly 'OK'
+            }
+            It 'sends the query parameters URL-encoded in the address' {
+                Mock Invoke-RestMethod {
+                    $script:PatchRequest = @{ Uri = [string]$Uri; Body = $Body }
+                    [pscustomobject]@{ httpStatusCode = 200; status = 'OK' }
+                }
+                $body = '[{"op":"replace","path":"/userRoles","value":[{"id":"IeOFqOq8C64"}]}]'
+
+                Invoke-NeoIPCDhis2Patch -Auth @{ AuthType = 'Token'; Token = 'not-a-real-token' } -Hostname 'given.example.org' -Path 'api/users/UserData001' -Body $body -QueryParameters @{ importMode = 'VALIDATE' } -Confirm:$false | Out-Null
+                $script:PatchRequest.Uri | Should -BeExactly 'https://given.example.org/api/users/UserData001?importMode=VALIDATE'
+                $script:PatchRequest.Body | Should -BeExactly $body
+
+                Invoke-NeoIPCDhis2Patch -Auth @{ AuthType = 'Token'; Token = 'not-a-real-token' } -Hostname 'given.example.org' -Path 'api/users/UserData001' -Body $body -QueryParameters @{ note = 'a b&c' } -Confirm:$false | Out-Null
+                $script:PatchRequest.Uri | Should -BeExactly 'https://given.example.org/api/users/UserData001?note=a+b%26c'
             }
         }
 

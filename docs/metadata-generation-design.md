@@ -361,12 +361,13 @@ Dead / dormant / failed-experiment leftovers (identified and dropped, never rege
   unreachable/orphaned, and debug/experiment rules is part of reconcile for the non-generated classes;
   the generated classes drop them simply by not emitting them — each drop classified in the diff.
 
-Cross-cutting issues the expression linter flags (these parse clean, so only a NeoIPC-specific linter
-catches them):
-
-- Gestation-warn rule precedence bug (`b3CR62JDGHW`, `MixedBooleanPrecedence`); the gestational-age
-  plausibility warning's `>=310` arm fires unconditionally of the `!=0` guard.
-- SSI `== -1` sentinel comparison, likely a `!= 1` typo (`sc6VLWeyY4U`, `NegativeSentinelComparison`).
+Cross-cutting issues the expression linter flags parse clean, so only a NeoIPC-specific linter catches them:
+a group that mixes `&&` and `||` without parentheses (`MixedBooleanPrecedence`), and an `==` or `!=` comparison
+against `-1` whose left operand is no single reference to an item whose option set holds the code `-1`
+(`NegativeSentinelComparison`). The package raises
+neither, which a content test checks. The SSI rule `sc6VLWeyY4U` compares against `-1` on purpose: its data
+element's option set, `NEOIPC_YES_NO_NOT_TESTED`, codes "Not tested" as `-1`, which the protocol's criterion of
+a deliberately opened incision whose tissue was not tested needs.
 
 Definition-class hazards (surfaced for the audit, decided by the principal investigator of the NeoIPC
 Surveillance — not generator-fixed): the BSI `Antibiotic treatment` cross-rule hidden-mandatory hazard

@@ -179,7 +179,7 @@ test_that("the Partner surgery table renders both measures with the reference
     "shows.")))
   expect_setequal(names(ops_sparse), c("1", "2", "7"))
   expect_true(all(ops_sparse ==
-    "Fewer than 16 events; interpret rate with caution."))
+    "The equivalent of fewer than 16 independent events; the rate is uncertain."))
 
   # The footnotes, each pinned by enough of its text to tell it from its
   # sibling: the two "No." definitions, the two department rate notes, the two

@@ -17,9 +17,10 @@
     (single-line) with a top-level `package` manifest, whose `deployment` entry says how to deploy the package and
     why a plain metadata import is no substitute.
 
-    ALPHA: this is a pre-standards artefact. The manifest is minimal and the package does NOT yet follow the WHO
-    dhis2-package-exporter sharing / manifest conventions (which depend on a user-group / role / permission model
-    that is still being designed), so the packages are not catalogue-grade. DHIS2's importer ignores the `package`
+    ALPHA: this is a pre-standards artefact. The manifest is minimal and does NOT yet follow the WHO
+    dhis2-package-exporter's conventions, and the sharing, whose user groups follow the exporter's three-group
+    convention, departs from it where only superusers read an object (metadata/common/README.md), so the packages are
+    not catalogue-grade. DHIS2's importer ignores the `package`
     key, and Deploy-NeoIPCMetadata leaves it out: deploy the packages with Deploy-NeoIPCMetadata, since a plain
     metadata import is no substitute (the manifest's `deployment` entry says why). The artefacts are GENERATED: do
     not hand-edit them; edit the metadata directory (or this script's manifest values) and re-run this script. No

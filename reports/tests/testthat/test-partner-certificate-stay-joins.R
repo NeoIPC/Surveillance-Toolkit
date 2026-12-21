@@ -250,6 +250,9 @@ test_that("the content chunk prints the period lines where the years are there",
     report_path("Partner-Certificate", "content", "_sR.yaml"))
   body <- certificate_body(certificate_chunk_data(2021, 2023))
   expect_true(any(grepl(strings$content[3], body, fixed = TRUE)))
+  # The signature block's date line: its standfirst with today's named date.
+  expect_true(any(grepl(paste0(strings$content[7],
+                               " \\d{1,2} [A-Z][a-z]+ \\d{4}"), body)))
   expect_true(any(grepl(
     "\\Huge \\bfseries 2021-2023\\normalsize \\normalfont", body,
     fixed = TRUE)))

@@ -21,3 +21,50 @@
 # (fallback vs primary paired label) in their respective pairing definitions.
 Partner-Report:outlier.pairing_hap.fallback_paired_label
 Partner-Report:outlier.pairing_hap.fallback_paired_label_sc
+
+# "Number of infections" stands in two structural roles: the infections
+# column header of the incidence-density table and the denominator term of
+# the detection table's drawn formula, whose pre-engine denominator counts
+# every infection of the group. The two keys stay separate so each table
+# block names its own term in the source; they carry the same English now,
+# and po4a keys gettext by the message, so one translation of "Number of
+# infections" fills both. Different English for the header and the formula
+# term would give them two messages.
+common:tbl-incidence-density-rates.n_inf
+common:tbl-infectious-agent-detection-rate.rate_denominator
+
+# The resistant-infection rate's name under its two keys: the pre-engine key
+# of stored datasets and the engine key stand side by side so each path
+# renders from its own key, and rate names are sentence case by decision —
+# the pre-engine text therefore equals the engine's. po4a keys gettext by
+# the message, so one translation fills both keys.
+common:tbl-abr-infection-rate.rate_name
+common:tbl-abr-infection-rate.rate_name_engine
+
+# Units of the sparse-data share notes: the detection table's share and the
+# secondary BSI table's follow-up share both denominate on all infections of
+# the type, so the same wording stands in two tables' notes. The keys stay
+# separate so either table's wording can change on its own; while both values
+# read the same text, po4a gives the two keys the one catalogue entry.
+common:tbl-infectious-agent-detection-rate.sparse_units
+common:tbl-secondary-bsi-rates.followup_share_units
+
+# The ", " list separator under two keys: the contributors' note joins its
+# run of department names, and the header's name list joins its own, each with
+# its own key. Two list positions are two keys, so an inflected language can
+# render the contributors' and the header's separator as the wording around
+# each list needs. The two values read the same now, and po4a keys gettext by
+# the message, so it gives the two keys the one catalogue entry.
+common:contributors.separatorList
+common:headerList.listSeparator
+
+# "patients" as the counted unit under three keys: the contributors' note
+# counts patients operated on, the patients-exposed table's sparse-data note
+# counts exposed patients, and the surgical table's note counts patients
+# operated on — one note mechanism, three notes, so each note's unit is its
+# own key and the surrounding wording can differ per table. The three values
+# read the same now, and po4a keys gettext by the message, so it gives them
+# the one catalogue entry.
+common:contributors.unitsPatients
+common:tbl-patients-exposed.sparse_units
+common:tbl-surgical-procedure-rates.patients

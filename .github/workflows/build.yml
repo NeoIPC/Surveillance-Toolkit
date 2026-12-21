@@ -38,6 +38,32 @@ jobs:
               shell: pwsh
               run: ./scripts/Test-TextFileHygiene.ps1
 
+    string-layers:
+        # The YAML string-resource layers must not carry the same value under two keys that stand in different
+        # structural roles, where an inflected language may need a different form in each; each such pair is
+        # listed in the string-layer allowlist with its reason. Test-StringResourceLayers.ps1 is the check, and
+        # Invoke-Localization.ps1 runs it as the reporting image's first localization step — so a duplicate
+        # left in the layers stops that build, and the localization step reports it only when a build reaches
+        # it. This gate runs the same check at build time in seconds, naming the duplicate group, so a duplicate
+        # is caught in the pull request that introduces it rather than in a later image build.
+        #
+        # Its own job rather than a step inside build-docs, so a failure names the offending group in seconds
+        # instead of arriving after the toolchain setup.
+        runs-on: ubuntu-26.04
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                submodules: false
+
+            - name: Install the YAML reader the check needs
+              shell: pwsh
+              # The check parses the YAML layers with powershell-yaml; the pin matches the other pwsh jobs.
+              run: Install-Module -Name powershell-yaml -RequiredVersion 0.4.12 -Force -Scope CurrentUser -SkipPublisherCheck
+
+            - name: Check the string-resource layers for undeclared duplicates
+              shell: pwsh
+              run: ./scripts/Test-StringResourceLayers.ps1
+
     changelog-sections:
         # Every product's current VERSION must already be described in the changelog beside it. The
         # release build enforces the same thing, but only once a tag exists — and a tag here is immutable
@@ -962,7 +988,9 @@ jobs:
               # their tables with the gt this step installs, and tidyr for the exposed-patients render
               # tests, which pivot the engine's tables with tidyr::pivot_wider in the chunks they
               # evaluate: without tidyr that call throws inside test_that and the suite goes red on
-              # the missing package, so it belongs in this list.
+              # the missing package, so it belongs in this list. The reports' tests need testthat
+              # 3.1.5 at the floor: expect_no_error() first stands there, and the withheld-figure
+              # guard test reads it.
               shell: bash
               run: |
                 # libssl-dev is the build requirement of openssl, which httr2 and ids
@@ -997,16 +1025,24 @@ jobs:
                 EOF
                 Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "tidyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
 
-            - name: Install neoipcr for the antibiotic render tests
-              # The Reference Report's antibiotic table chunk calls
-              # neoipcr::get_antibiotic_utilization_table() itself, so its render
-              # tests need the package loaded and fail rather than skip without it
-              # (a skipped case is green). They read the table as the pinned commit
-              # builds it, which the release that compatibility.yml pins does not
-              # carry, so the step installs the
-              # exact commit the fixtures under reports/tests/fixtures/ were
-              # generated from — the commit that pointer names, read there alone, so
-              # a regeneration moves CI with the fixtures. A test step that checks
+            - name: Install neoipcr for the tests that load it
+              # The reports' tests need neoipcr loaded and fail rather than skip
+              # without it (a skipped case is green): the withheld fixtures and
+              # the engine oracle, which mark and read the withheld surface
+              # through the package's own `withhold_cells()` and
+              # `get_benchmark_data()`; the withheld render tests, whose fixtures
+              # are likewise marked through `withhold_cells()` while the Partner
+              # table chunks they render never load the package; the antibiotic
+              # render tests, whose Reference Report chunk drives
+              # neoipcr::get_antibiotic_utilization_table() over the stored
+              # datasets; and the reports' data steps, which pass the reference's
+              # sparse threshold to the engine. They read the engine as the pinned
+              # commit builds it, which the release that reports/compatibility.yml
+              # pins does not carry, so the step installs the
+              # commit the pointer at reports/tests/fixtures/neoipcr-commit
+              # names, read there alone, so the pointer and every regeneration
+              # move CI together. Each fixture family states the commit its
+              # stored bytes were built at in its own header. A test step that checks
               # the reports against the shape their fixtures read claims nothing for
               # a release; the tag-only step above still refuses a reports release
               # that names an unreleased neoipcr. The checkout's own DESCRIPTION
@@ -1033,6 +1069,12 @@ jobs:
                 # the generators enforce because CI runs that rule's code.
                 neoipcr_commit="$(Rscript -e 'source("reports/tests/tools/fixture-commit-check.R"); cat(.named_fixture_commit("reports/tests/fixtures/neoipcr-commit", "reports/tests/fixtures"))')"
                 git clone --filter=blob:none https://github.com/NeoIPC/neoipcr /tmp/neoipcr-src
+                # NEOIPC-COMPAT(neoipcr-pin-on-pull-request-head): remove this
+                # fetch once the pointer names a commit of neoipcr's default
+                # branch. The commit it names now stands on neoipcr pull
+                # request 67's head alone, and a clone of the default branch
+                # cannot check it out without fetching that head.
+                git -C /tmp/neoipcr-src fetch -q origin pull/67/head
                 git -C /tmp/neoipcr-src checkout -q "$neoipcr_commit"
                 Rscript - <<'EOF'
                 options(warn = 2)
@@ -1091,7 +1133,25 @@ jobs:
                   message("installing from CRAN: ", paste(need, collapse = ", "))
                   install.packages(need, repos = "https://cloud.r-project.org", lib = lib, Ncpus = 4)
                 }
-                for (pkg in sort(deps)) cat(pkg, as.character(packageVersion(pkg)), "\n")
+                # ggplot2 and patchwork ride along: the withheld case-mix
+                # figure tests render the birth-weight and gestational-age
+                # figures after loading them — the tests' render harness loads
+                # patchwork as the Partner Report's setup does, so the
+                # figures' composition runs — and the run step below fails on
+                # a package they miss rather than skip them. neoipcr imports
+                # neither, so the constraint walk above never reaches them;
+                # each is taken from CRAN only where nothing already loaded
+                # satisfies it.
+                for (pkg in c("ggplot2", "patchwork")) {
+                  if (!requireNamespace(pkg, quietly = TRUE)) {
+                    message("installing from CRAN for the figure tests: ", pkg)
+                    install.packages(pkg, repos = "https://cloud.r-project.org",
+                                     lib = lib, Ncpus = 4)
+                  }
+                }
+                for (pkg in sort(unique(c(deps, "ggplot2", "patchwork")))) {
+                  cat(pkg, as.character(packageVersion(pkg)), "\n")
+                }
                 EOF
                 lib="$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
                 R CMD INSTALL -l "$lib" /tmp/neoipcr-src
@@ -1104,13 +1164,19 @@ jobs:
               # Report's setup names and resolves them against those fixtures, so a
               # key that names no row — or two — fails here rather than silently
               # dropping a text from every report that renders afterwards. The
-              # resistance-table tests read the table gt builds, and the antibiotic
-              # render tests drive the Reference chunk over stored datasets with the
-              # neoipcr the step above installs; both fail rather than skip where
-              # their package is absent: a skipped file is green, and these tests
-              # exist to turn red when neoipcr renames a column the reports read
-              # behind guards.
+              # resistance-table tests read the table gt builds, the withheld
+              # fixtures and the engine oracle need the neoipcr the step above
+              # installs, and the antibiotic render tests drive the Reference
+              # chunk over stored datasets with it; all fail rather than skip
+              # where their package is absent: a skipped file is green, and these
+              # tests exist to turn red when neoipcr renames a column or rewrites
+              # the rule behind the withheld index the reports read behind guards.
+              # NOT_CRAN makes testthat report a missing package — the ggplot2
+              # and patchwork the case-mix figure tests load — as a failure,
+              # since outside CRAN's sandbox nothing excuses a silent skip.
               shell: bash
+              env:
+                NOT_CRAN: 'true'
               run: Rscript reports/tests/run-report-tests.R
 
             - name: Provision and test NeoIPC-Tools

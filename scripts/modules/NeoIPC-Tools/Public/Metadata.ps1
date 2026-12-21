@@ -146,8 +146,12 @@ function Read-NeoIPCMetadataDirectoryPackage {
     # retired-name row reaches the instance: an active one keeps the retirement from happening at all, a wrongly-
     # cased or action-carrying one ships metadata DHIS2 cannot use. Refuse before any consumer — the package
     # build, the round-trip gate, the refresh — reads the directory.
+    # Ignore-case: this guard matches rule NAMES, and inside one program the instance rejects a second rule
+    # whose name equals another's ignoring case, under a UID that also differs ignoring case (E4057,
+    # ProgramRuleObjectBundleHook.java:59-63), so the retired rule reaches it under any spelling — one the
+    # instance would take as that rule on import.
     $retiredRuleNames = [System.Collections.Generic.HashSet[string]]::new(
-        [string[]]@($script:NeoIPCMetadataRetiredRuleNames | ForEach-Object { ConvertTo-NeoIPCSubstanceUnpaddedName $_ }), [System.StringComparer]::Ordinal)
+        [string[]]@($script:NeoIPCMetadataRetiredRuleNames | ForEach-Object { ConvertTo-NeoIPCSubstanceUnpaddedName $_ }), [System.StringComparer]::OrdinalIgnoreCase)
     $retiredRows = @(@($package['programRules']) | Where-Object {
         $_ -is [System.Collections.IDictionary] -and [string]$_['name'] -and
         $retiredRuleNames.Contains((ConvertTo-NeoIPCSubstanceUnpaddedName ([string]$_['name'])))
@@ -308,7 +312,9 @@ function Test-NeoIPCMetadataExpression {
           - MixedBooleanPrecedence (Warning): a parenthesized group mixes && and || directly; && binds
             tighter than ||, so the grouping may not be what was intended.
           - NegativeSentinelComparison (Warning): an == / != comparison against -1 — for a yes/no or
-            categorical data item this is almost always a typo.
+            categorical data item this is almost always a typo. A comparison of an item whose option set
+            holds the code -1 (a "not tested" option, say), referred to by its program-rule variable or its
+            data element, is none.
           - LegacyD2FunctionArgForm (Info): a name-argument d2-function (d2:hasValue/count/countIfValue/
             countIfZeroPos/lastEventDate) uses the #/A/C/V{...} reference form instead of the canonical
             quoted name; Update-NeoIPCMetadata -Canonicalize rewrites it.
@@ -338,6 +344,33 @@ function Test-NeoIPCMetadataExpression {
         throw 'Package must be a dictionary/hashtable (parse the export with ConvertFrom-Json -AsHashtable).'
     }
 
+    # The items whose option set holds the code -1, by data-element or attribute UID and by the name of each
+    # program-rule variable that reads one: comparing them against -1 tests a real option.
+    $ordinal = [System.StringComparer]::Ordinal
+    $codeById = [System.Collections.Hashtable]::new($ordinal)
+    foreach ($opt in @($pkg['options'])) { if ($opt -is [System.Collections.IDictionary]) { $codeById[[string]$opt['id']] = [string]$opt['code'] } }
+    $setsWithNegativeOne = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    foreach ($set in @($pkg['optionSets'])) {
+        if ($set -is [System.Collections.IDictionary] -and @($set['options'] | ForEach-Object { if ($_ -is [System.Collections.IDictionary]) { $codeById[[string]$_['id']] } }) -ccontains '-1') {
+            [void]$setsWithNegativeOne.Add([string]$set['id'])
+        }
+    }
+    $negativeOneItem = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    foreach ($itemType in 'dataElements', 'trackedEntityAttributes') {
+        foreach ($item in @($pkg[$itemType])) {
+            if ($item -is [System.Collections.IDictionary] -and $item['optionSet'] -is [System.Collections.IDictionary] -and $setsWithNegativeOne.Contains([string]$item['optionSet']['id'])) {
+                [void]$negativeOneItem.Add([string]$item['id'])
+            }
+        }
+    }
+    $negativeOneVariable = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    foreach ($v in @($pkg['programRuleVariables'])) {
+        if ($v -isnot [System.Collections.IDictionary]) { continue }
+        foreach ($ref in 'dataElement', 'trackedEntityAttribute') {
+            if ($v[$ref] -is [System.Collections.IDictionary] -and $negativeOneItem.Contains([string]$v[$ref]['id'])) { [void]$negativeOneVariable.Add([string]$v['name']) }
+        }
+    }
+
     $rank = @{ Info = 0; Warning = 1; Error = 2 }
     $min = $rank[$MinimumSeverity]
     $findings = [System.Collections.Generic.List[object]]::new()
@@ -347,7 +380,7 @@ function Test-NeoIPCMetadataExpression {
             $oid = [string]$o['id']
             $oname = [string]$o['name']
             foreach ($slot in (Get-NeoIPCMetadataExpressionSlot -Object $o -Type $type)) {
-                foreach ($f in (Get-NeoIPCMetadataExpressionFinding -Expression $slot.Value -ObjectType $type -ObjectId $oid -ObjectName $oname -Field $slot.Path)) {
+                foreach ($f in (Get-NeoIPCMetadataExpressionFinding -Expression $slot.Value -ObjectType $type -ObjectId $oid -ObjectName $oname -Field $slot.Path -NegativeOneVariable $negativeOneVariable -NegativeOneItem $negativeOneItem)) {
                     if ($rank[$f.Severity] -ge $min) { $findings.Add($f) }
                 }
             }
@@ -596,10 +629,35 @@ function New-NeoIPCMetadataPackage {
     $config = Read-NeoIPCMetadataDirectoryPackage -Path $commonDir
     foreach ($t in $script:NeoIPCMetadataExcludedTypes) { if ($config.Contains($t)) { $config.Remove($t) } }
 
-    # userRole NAME -> real UID, from the directory config (for the authored user role assignments).
-    $roleUid = @{}
+    # userRole CODE -> real UID, from the directory config (for the authored user role assignments), plus DHIS2's own
+    # first-start Superuser role, which the package does not define and which an authored user names by its code.
+    # Codes and UIDs are case-exact in DHIS2, so the map and the comparisons distinguish case. Two directory roles
+    # under one code are refused when their ids differ or either is blank, since an assignment naming the code could
+    # mean either; two under one name are refused the same way, since the instance's unique constraint on the role
+    # name, case-sensitive on PostgreSQL (UserRole.hbm.xml:18), would refuse the second only on import, mid-deployment.
+    $roleUid = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
+    $roleUid['Superuser'] = $script:NeoIPCDhis2SuperuserRoleUid
+    $roleIdByName = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($r in @($config['userRoles'])) {
-        if ($r -is [System.Collections.IDictionary] -and $r['name']) { $roleUid[[string]$r['name']] = [string]$r['id'] }
+        if ($r -isnot [System.Collections.IDictionary]) { continue }
+        if ([string]$r['id'] -ceq $script:NeoIPCDhis2SuperuserRoleUid -or [string]$r['code'] -ceq 'Superuser') {
+            throw "The directory defines DHIS2's first-start Superuser role ('$($r['id'])'); the package leaves that role to DHIS2."
+        }
+        $rId = [string]$r['id']
+        if ($r['name']) {
+            $rName = [string]$r['name']
+            if ($roleIdByName.ContainsKey($rName) -and (([string]$roleIdByName[$rName] -cne $rId) -or -not $rId)) {
+                throw "Two user roles in the metadata directory are named '$rName' and '$rName' (roles '$($roleIdByName[$rName])' and '$rId'); DHIS2 refuses a second role of one name."
+            }
+            $roleIdByName[$rName] = $rId
+        }
+        if ($r['code']) {
+            $rCode = [string]$r['code']
+            if ($roleUid.ContainsKey($rCode) -and (([string]$roleUid[$rCode] -cne $rId) -or -not $rId)) {
+                throw "Two user roles in the metadata directory carry the code '$rCode' (roles '$($roleUid[$rCode])' and '$rId'); the role assignment cannot tell them apart."
+            }
+            $roleUid[$rCode] = $rId
+        }
     }
 
     # Splice in the still-generated OPTION-DOMAIN (pathogen options from the YAML + UID sidecar; antibiotic option
@@ -611,7 +669,9 @@ function New-NeoIPCMetadataPackage {
     # overlay (the production install base) there are none.
     if ($variantDir) {
         $orgUnits = Read-NeoIPCAuthoredOrgUnit -Path @((Join-Path $commonDir 'organisationUnits.csv'), (Join-Path $variantDir 'organisationUnits.csv'))
-        $ouUid = @{}
+        # Ordinal: keyed by org-unit CODE, case-exact in object identity (typedEquals,
+        # BaseIdentifiableObject.java:547-548).
+        $ouUid = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
         foreach ($o in $orgUnits) { $ouUid[[string]$o['code']] = [string]$o['id'] }
         $userArgs = @{
             UserPath              = (Join-Path $variantDir 'users.csv')
@@ -726,8 +786,25 @@ function Import-NeoIPCMetadata {
     try { $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname }
     catch { $PSCmdlet.ThrowTerminatingError($_) }
     if ($PSCmdlet.ParameterSetName -eq 'Path') {
-        if (-not (Test-Path -LiteralPath $Path)) { throw "Metadata package not found: '$Path'." }
-        $payload = [System.IO.File]::ReadAllText($Path)
+        # A terminating error, not a throw: a caller that runs this under -ErrorAction SilentlyContinue with no try above
+        # drops a plain throw and reads on. Resolve-Path over Test-Path because the read needs an absolute path, since .NET
+        # resolves a relative path against the process working directory, not PowerShell's location; a path naming no item
+        # resolves to nothing and fails at the guard below, before the read.
+        $packagePath = (Resolve-Path -LiteralPath $Path -ErrorAction SilentlyContinue).ProviderPath
+        if (-not $packagePath) {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.IO.FileNotFoundException]::new("Metadata package not found: '$Path'."),
+                'NeoIPCMetadataPackageNotFound', 'ObjectNotFound', $Path))
+        }
+        try { $payload = [System.IO.File]::ReadAllText($packagePath) }
+        catch {
+            # ReadAllText on a directory or an unreadable file raises a statement-terminating error that, uncaught under
+            # SilentlyContinue, ends only this assignment and lets an empty body reach the POST. The catch makes it one
+            # terminating error here, so the call ends before it sends anything.
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.IO.FileLoadException]::new("Metadata package could not be read: '$Path'."),
+                'NeoIPCMetadataPackageUnreadable', 'ReadError', $Path))
+        }
     }
     else { $payload = $Json }
 
@@ -754,7 +831,21 @@ function Import-NeoIPCMetadata {
     # (ConfirmImpact=High). A -DryRun only validates (importMode=VALIDATE) and changes nothing server-side, so it
     # shouldn't nag — drop its confirmation unless the caller asked for one explicitly. -WhatIf still applies.
     if ($DryRun -and -not $PSBoundParameters.ContainsKey('Confirm')) { $ConfirmPreference = 'None' }
-    if (-not $PSCmdlet.ShouldProcess($target, $action)) { return }
+    # Ask for confirmation. A host that cannot present the question — one run with -NonInteractive or with its input
+    # closed, as CI or a scheduled task often is — raises a statement-terminating MethodInvocationException; uncaught it
+    # ends only this ShouldProcess statement and the call falls through to the POST below, but the catch carries it to one
+    # clean terminating error here, whether or not the caller set -ErrorAction Stop. -WhatIf and a No answer return $false
+    # and write nothing; -Confirm:$false answers Yes and writes.
+    $confirmed = $true
+    try {
+        $confirmed = $PSCmdlet.ShouldProcess($target, $action)
+    }
+    catch {
+        $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            [System.InvalidOperationException]::new("PowerShell could not ask to confirm `"$action`" on $target, so nothing was written: give -Confirm:`$false to write without asking.", $_.Exception),
+            'NeoIPCConfirmationUnavailable', 'InvalidOperation', $target))
+    }
+    if (-not $confirmed) { return }
 
     # Own confirmation done above; suppress the inner helper's ShouldProcess.
     $response = Invoke-NeoIPCDhis2Post @postArgs -Confirm:$false
@@ -965,8 +1056,9 @@ function Import-NeoIPCMetadataTranslation {
         throw ("None of the requested locale(s) has a catalogue in '$PoDirectory' (present: " +
                ($present -join ', ') + "). Importing anyway would strip the package's existing translations.")
     }
-
-    $poByLocale = @{}
+    # Ordinal: keys are the caller's locale tokens, matched exactly like the metadata.<locale>.po file names
+    # built from them, and passed to Add-NeoIPCMetadataTranslationToPackage which keys its own map the same way.
+    $poByLocale = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($loc in $wanted) {
         $poPath = Join-Path $PoDirectory "metadata.$loc.po"
         $poByLocale[$loc] = Read-NeoIPCMetadataPoText -Text (Get-Content -LiteralPath $poPath -Raw)

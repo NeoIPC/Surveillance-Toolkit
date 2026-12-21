@@ -76,8 +76,14 @@ function Open-NeoIPCUrl {
 # missing required property). DHIS2 answers each of these writes with a web message of its own, whose status is OK when
 # the write succeeded: in 2.40 to 2.43, a creation's answer is WebMessageUtils.objectReport, to which
 # AbstractCrudController.postObject gives HTTP 201, and an addition to a collection's is typeReport, each ok() when the
-# write succeeded. A success code with any other answer, such as the page of a firewall or a proxy, says nothing of the
-# write, and fails too. The response is what Invoke-NeoIPCDhis2Post returns.
+# write succeeded; a JSON Patch of an object and the deletion of one answer objectReport with HTTP 200
+# (AbstractCrudController.patchObject and deleteObject, 2.40.12 and 2.41.11). A success code with any other answer,
+# such as the page of a firewall or a proxy, says nothing of the write, and fails too. Some endpoints answer a
+# successful write with HTTP 204 and no body instead (disabling a user, clearing the self-registration role:
+# UserController.disableUser and ConfigurationController.removeSelfRegistrationRole, 2.40.12 and 2.41.11), which
+# -NoContent accepts, and only that.
+# The response is what Invoke-NeoIPCDhis2Post or Invoke-NeoIPCDhis2Patch returns, or Invoke-NeoIPCDhis2Delete with
+# -AsResponse, and -Method names the request's method in the error.
 function Assert-NeoIPCDhis2WriteOk {
     [CmdletBinding()]
     param(
@@ -88,14 +94,22 @@ function Assert-NeoIPCDhis2WriteOk {
         [string]$Path,
 
         [Parameter(Mandatory)]
-        [hashtable]$Auth
+        [hashtable]$Auth,
+
+        [ValidateSet('POST', 'PATCH', 'DELETE')]
+        [string]$Method = 'POST',
+
+        [switch]$NoContent
     )
 
     $body = $Response.Body
     $field = { param([string]$Name) if ($body -is [System.Collections.IDictionary]) { $body[$Name] } elseif ($null -ne $body -and $body -isnot [string]) { $body.$Name } }
     $webMessage = $null -ne (& $field 'httpStatusCode')
     $success = $Response.StatusCode -ge 200 -and $Response.StatusCode -lt 300
-    if ($success -and $webMessage -and [string](& $field 'status') -ceq 'OK') { return }
+    if ($NoContent) {
+        if ($Response.StatusCode -eq 204 -and ($null -eq $body -or ($body -is [string] -and [string]::IsNullOrWhiteSpace($body)))) { return }
+    }
+    elseif ($success -and $webMessage -and [string](& $field 'status') -ceq 'OK') { return }
 
     $content = if ($body -is [string]) { $body } else { ConvertTo-Json -InputObject $body -Depth 100 -Compress }
     $detail = Get-NeoIPCDhis2ErrorDetail -Content $content
@@ -106,7 +120,7 @@ function Assert-NeoIPCDhis2WriteOk {
     $reasons = @($reports | Where-Object { $_ -is [System.Collections.IDictionary] } | ForEach-Object { [string]$_['message'] })
     $message = (@($detail.Message) + $reasons | Where-Object { $_ }) -join ' '
     if ($success -and -not $webMessage) { $message = "the answer is not DHIS2's$(if ($message) { ": $message" })" }
-    $record = New-NeoIPCDhis2HttpError -Method 'POST' -Path $Path -StatusCode $Response.StatusCode -Message $message -ErrorCode $detail.ErrorCode -Auth $Auth
+    $record = New-NeoIPCDhis2HttpError -Method $Method -Path $Path -StatusCode $Response.StatusCode -Message $message -ErrorCode $detail.ErrorCode -Auth $Auth
     throw $record.Exception
 }
 

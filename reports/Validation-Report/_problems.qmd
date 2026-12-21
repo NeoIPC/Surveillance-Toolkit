@@ -238,7 +238,7 @@ if (exists("problem_results")) {
           cat(header(paste0(
             sR$enrolment_problem_header_prefix,
             " ",
-            format(ep_date, format = "%x"),
+            format_date_named(ep_date, sR),
             # Only print the id if the enrolment date is ambiguous
             if (nrow(enrolments_by_id) >
                 nrow(enrolments_by_id |>
@@ -292,7 +292,7 @@ if (exists("problem_results")) {
                 event_problem_header_prefix(ev_type),
                 " ",
                 if (is.na(ev_date)) escape_markdown_translation(sR$missing_value)
-                else format(ev_date, format = "%x"),
+                else format_date_named(ev_date, sR),
                 collapse = ""),
               ev_header_level))
 

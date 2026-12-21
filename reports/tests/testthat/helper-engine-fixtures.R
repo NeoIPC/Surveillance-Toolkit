@@ -44,7 +44,27 @@ fixture_agent_per_infection_typed <- function() {
       pooled_bsi = c(200, 100, 150, 100, 100, NA_real_, NA_real_),
       pooled_hap = c(100, 50, 100, 50, 60, NA_real_, NA_real_),
       pooled_nec = c(0, 0, 0, 0, 0, NA_real_, NA_real_),
-      pooled_ssi = c(75, 60, 80, 50, 50, NA_real_, NA_real_))
+      pooled_ssi = c(75, 60, 80, 50, 50, NA_real_, NA_real_),
+      # The engine always returns the order-statistic interval beside each
+      # quartile (`API-DESIGN.md` §13.8); the two rows with no quartile
+      # (`quartile_departments` 0) carry none, so their bounds stand NA and
+      # the table leaves the cell bare.
+      q1_ci_lower = c(80, 62, 82, 32, 33, NA_real_, NA_real_),
+      q1_ci_upper = c(98, 94, 99, 66, 68, NA_real_, NA_real_),
+      q2_ci_lower = c(104, 84, 96, 42, 55, NA_real_, NA_real_),
+      q2_ci_upper = c(132, 114, 122, 78, 92, NA_real_, NA_real_),
+      q3_ci_lower = c(122, 112, 114, 70, 72, NA_real_, NA_real_),
+      q3_ci_upper = c(155, 146, 144, 105, 108, NA_real_, NA_real_),
+      # Beside each type's share the engine returns its exact interval, whose
+      # limits never open; the two rows the type does not reach stand NA.
+      ci_lower_bsi = c(150, 62, 108, 60, 62, NA_real_, NA_real_),
+      ci_upper_bsi = c(255, 148, 200, 145, 148, NA_real_, NA_real_),
+      ci_lower_hap = c(62, 22, 65, 22, 28, NA_real_, NA_real_),
+      ci_upper_hap = c(148, 92, 145, 92, 105, NA_real_, NA_real_),
+      ci_lower_nec = c(0, 0, 0, 0, 0, NA_real_, NA_real_),
+      ci_upper_nec = c(34, 30, 25, 30, 40, NA_real_, NA_real_),
+      ci_lower_ssi = c(42, 30, 50, 25, 26, NA_real_, NA_real_),
+      ci_upper_ssi = c(95, 85, 98, 78, 76, NA_real_, NA_real_))
 }
 
 # The per-agent table as the Partner Report's join hands it over when the
@@ -145,7 +165,7 @@ fixture_abr_infection_rate_groups <- function() {
                        0L, NA_integer_))
 }
 
-# The resistant-pathogen table in the shape the engine returns to the Partner
+# The resistant-infectious-agent table in the shape the engine returns to the Partner
 # Report: the department's own columns and the reference's joined under `_own`
 # and `_ref`, without the Tested columns the resistance table alone carries.
 # No count sits below the sparse-data threshold, so a test reads the Pooled
@@ -318,7 +338,7 @@ fixture_resistance_old <- function() {
                          "Low-G+C gram-positive bacteria"))
 }
 
-# The resistant-pathogen infection table as 0.0.0.9008's benchmark returns
+# The resistant-infectious-agent infection table as 0.0.0.9008's benchmark returns
 # it: rows keyed by their printed label, no `node_id`, and the node's path
 # under the unsuffixed `.ontology_path` the chunk's exclusion names.
 fixture_abr_old <- function() {
@@ -445,19 +465,6 @@ fixture_detection_own_no_positives <- function() {
       pooled_own = c(0.0, 0.0, NA_real_),
       ci_lower_own = c(0.0, 0.0, NA_real_),
       ci_upper_own = c(6.0, 33.6, NA_real_))
-}
-
-# The same department once more, with the reference's share tested lost on
-# the SSI row — no department reported tested episodes for that type — while
-# the reference's positive share stands there. The department has nothing to
-# lose on the row's tested share at all, so only the reference's cell may
-# carry the blood-culture note.
-fixture_detection_own_missing_ref_share <- function() {
-  fixture_detection_own() |>
-    dplyr::mutate(
-      tested_pooled_ref = c(NA_real_, 65.0, NA_real_),
-      tested_ci_lower_ref = c(NA_real_, 63.0, NA_real_),
-      tested_ci_upper_ref = c(NA_real_, 67.0, NA_real_))
 }
 
 # The same table as the Reference Report reads it: one version, unsuffixed,
@@ -758,4 +765,86 @@ fixture_registry_abr_ontology <- function() {
     "vre", NA_character_, "Total",
     "vre", "LPSN|genus/enterococcus", "Enterococcus",
   )
+}
+
+# The shape a dataset stored before the interval engine carries: the engine's
+# own columns — effective values, degrees of freedom, flags, open interval
+# sides, quartile-zero counts — gone, every interval, quartile and raw count
+# it stored before the engine standing. `test-interval-display-render.R` and
+# its Partner twin take an engine-shape table through this to pin the
+# tables' raw-count renderings.
+old_shape <- function(t) {
+  drop <- grep(
+    paste("effective_value", "ci_df", "no_interval", "sparse_data", "df_low",
+          "few_patients", "n_contributing", "_open", "zero_note",
+          "zero_departments", "entering_departments", "quartile_departments",
+          sep = "|"),
+    names(t))
+  if (length(drop) == 0L) {
+    rlang::abort(paste0(
+      "old_shape() dropped no engine column from a table naming: ",
+      paste(names(t), collapse = ", ")))
+  }
+  t |> dplyr::select(-tidyselect::all_of(names(t)[drop]))
+}
+
+# The stored interval flags, prefixed and suffixed as the join names them:
+# `flags = list(sparse_data = c(FALSE, TRUE))` over `n` rows becomes
+# `sparse_data_own` (or `_ref`, or `tested_…_own`).
+flag_cols <- function(flags, n, suffix = "_own", prefix = "") {
+  tibble::as_tibble(stats::setNames(
+    lapply(flags, function(v) rep_len(v, n)),
+    paste0(prefix, names(flags), suffix)))
+}
+
+# The vascular-catheter table as the engine joins it for the Partner Report:
+# the department's density with its interval, the reference's figures and
+# quartile intervals with one open side. Row group ids aside, row 2 carries
+# the department's sparse flag, row 3 the no-interval figure, row 5 the
+# reference's degrees-of-freedom flag and row 4 the reference's Q1 zero note.
+# Its rendering on the engine's terms is pinned in
+# `test-interval-display-render-partner.R`; `old_shape()` of it is the same
+# table without the engine's columns.
+fixture_risk_own <- function() {
+  n <- 7L
+  tibble::tibble(
+    factor = c("cvc", "pvc", "inv", "vs", "ab", "human_milk", "w"),
+    days_own = c(1200, 90, 300, 1000, 700, 300, 500),
+    rate_own = c(1.5, 0.5, 0.3, 4.0, 1.5, 1.2, 0.9),
+    ci_lower_own = c(0.9, 0.2, NA_real_, 2.0, 0.2, 0.8, 0.6),
+    ci_upper_own = c(2.3, 0.9, NA_real_, 6.0, 12.0, 1.9, 1.4),
+    n_ref = c(1200L, 110L, 800L, 1400L, 900L, 300L, 500L),
+    pooled_ref = c(2.5, 0.6, 4.0, 3.2, 1.8, 1.1, 0.8),
+    ci_lower_ref = c(1.2, 0.3, 2.0, 2.4, 0.5, 0.7, 0.5),
+    ci_upper_ref = c(3.4, 1.0, 6.5, NA_real_, 12.0, 1.9, 1.4),
+    q1_ref = c(1.0, 0.4, 2.0, 2.0, 1.0, 0.7, 0.6),
+    q2_ref = c(2.0, 0.5, 3.0, 3.0, 2.2, 1.6, 1.4),
+    q3_ref = c(3.0, 0.9, 4.5, 4.5, 3.3, 2.4, 2.0),
+    q1_ci_lower_ref = c(0.5, 0.2, 1.4, 1.0, 0.6, 0.4, 0.3),
+    q1_ci_upper_ref = c(1.5, 0.7, 2.6, 2.5, 1.4, 1.2, 1.1),
+    q2_ci_lower_ref = c(1.4, 0.3, 2.2, 2.2, 1.7, 1.2, 1.0),
+    q2_ci_upper_ref = c(2.6, 0.8, 3.8, 3.8, 2.8, 2.2, 1.9),
+    q3_ci_lower_ref = c(2.0, 0.6, 3.2, 3.2, 2.5, 1.9, 1.6),
+    q3_ci_upper_ref = c(4.1, 1.2, 5.8, NA_real_, 4.4, 3.3, 2.9),
+    q3_ci_upper_open_ref = c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE),
+    q1_zero_note_ref = c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE),
+    zero_departments_ref = c(0L, 0L, 0L, 3L, 0L, 0L, 0L),
+    entering_departments_ref = rep(10L, n),
+    quartile_departments_ref = rep(10L, n)) |>
+    # The engine forces the sparse-data flag on a row it stores without an
+    # interval, so the no-interval third row carries it, as a stored dataset
+    # would.
+    cbind(flag_cols(list(sparse_data = c(FALSE, TRUE, TRUE, FALSE, FALSE,
+                                         FALSE, FALSE),
+                         no_interval = c(FALSE, FALSE, TRUE, FALSE, FALSE,
+                                         FALSE, FALSE),
+                         df_low = FALSE, few_patients = FALSE),
+                    n, suffix = "_own")) |>
+    cbind(flag_cols(list(sparse_data = c(FALSE, TRUE, FALSE, FALSE, FALSE,
+                                         FALSE, FALSE),
+                         no_interval = FALSE,
+                         df_low = c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE,
+                                    FALSE),
+                         few_patients = FALSE),
+                    n, suffix = "_ref"))
 }

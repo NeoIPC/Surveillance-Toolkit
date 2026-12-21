@@ -79,7 +79,7 @@ runs.
 
 A deployment therefore sends the references that rules 2 and 3 would drop in a second request, R2, once every
 target exists. For the play package as a whole, which creates everything on a new instance, that is exactly
-`optionGroupSets.optionGroups`: its managing user group comes after the groups it manages.
+`optionGroupSets.optionGroups`: no user group of the package manages another.
 
 ### 2.2 Rule Actions That Send a Notification
 
@@ -496,10 +496,11 @@ deployments:
     retire the rule, and a second row of the name is no retirement either — so reading a directory refuses all of
     them, and the generated paths refuse the wrongly-cased and action-carrying shapes with the same diagnosis. The
     round-trip comparator holds the retired rule out only at the retirement's own asymmetry — one side carries it
-    active, the other inert or absent — and compares it by name in every other pairing, case-sensitively like any
-    metadata value: opposite the retirement's legitimate shapes, a shipped row that is lost, un-inerted, or written
-    under a UID other than the deployed one is a difference, and drift among the shipped row's own fields surfaces
-    as a change.
+    active, the other inert or absent — and compares it in every other pairing as one retirement even where the
+    two sides spell the name in different case (E4057 takes either spelling as the same rule), its fields then
+    compared case-sensitively like any metadata value: opposite the retirement's legitimate shapes, a shipped row
+    that is lost, un-inerted, or written under a UID other than the deployed one is a difference, and drift among
+    the shipped row's own fields surfaces as a change.
 2. A later deployment, once clients have synchronized, lists the rule in `-Delete`. A rule in `-Delete` that is not
    inert on the instance is an `ActiveRuleDelete` hazard, deleted only when that is acknowledged. That deletion needs
    the package of a **later** release, one that no longer carries the rule at all: the deployment refuses a

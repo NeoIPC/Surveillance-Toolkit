@@ -1805,6 +1805,33 @@ InModuleScope 'NeoIPC-Tools' {
             @($r.LiveOnly | Where-Object Type -eq 'optionGroups').Count | Should -Be 0 -Because 'the run deletes it'
         }
 
+        It 'leaves DHIS2''s first-start Superuser role out of the objects present only on the instance' {
+            $pkg = New-TestPackage
+            $pkg['userRoles'] = @([ordered]@{ id = 'roAAAAAAAA1'; code = 'NEOIPC_ROLE'; name = 'Package role'; authorities = @('M_dhis-web-dashboard') })
+            Set-FakeFromPackage $pkg
+            Set-FakeObject 'userRoles' @{ id = 'yrB6vc5Ip3r'; code = 'Superuser'; name = 'Superuser'; authorities = @('ALL') }
+            Set-FakeObject 'userRoles' @{ id = 'roAAAAAAAA9'; name = 'Left behind'; authorities = @() }
+            $r = Invoke-TestDeploy $pkg @{ DryRun = $true }
+            $r.Succeeded | Should -BeTrue
+            $roles = @($r.LiveOnly | Where-Object Type -eq 'userRoles')
+            $roles.Count | Should -Be 1
+            $roles[0].Count | Should -Be 1
+            $roles[0].Sample | Should -BeLike '*roAAAAAAAA9 Left behind*'
+        }
+
+        It 'lists a live object whose UID differs from a DHIS2 default UID only in case as present only on the instance' {
+            $pkg = New-TestPackage
+            $pkg['userRoles'] = @([ordered]@{ id = 'roAAAAAAAA1'; code = 'NEOIPC_ROLE'; name = 'Package role'; authorities = @('M_dhis-web-dashboard') })
+            Set-FakeFromPackage $pkg
+            Set-FakeObject 'userRoles' @{ id = 'YRB6VC5IP3R'; name = 'Lookalike'; authorities = @() }
+            $r = Invoke-TestDeploy $pkg @{ DryRun = $true }
+            $r.Succeeded | Should -BeTrue
+            $roles = @($r.LiveOnly | Where-Object Type -eq 'userRoles')
+            $roles.Count | Should -Be 1
+            $roles[0].Count | Should -Be 1
+            $roles[0].Sample | Should -BeLike '*YRB6VC5IP3R Lookalike*'
+        }
+
         It 'validates every object once in a dry run, deleting and committing nothing' {
             $pkg = New-TestPackage
             Set-FakeFromPackage $pkg

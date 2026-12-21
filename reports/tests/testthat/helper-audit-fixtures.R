@@ -1,23 +1,24 @@
 # Fixture builders shared by the audit's test files. They provision datasets
 # in the shape neoipcr's withholding leaves behind at the pinned commit
-# (d3a3bde): the withheld index of `cell`, `table`, `part`, `key_column`,
+# (8194d94): the withheld index of `cell`, `table`, `part`, `key_column`,
 # `key_value` with one row per key column of a keyed cell; summary counts as
 # one-row tibbles holding `total`, `pooled_mean`, `q1`, `q2`, `q3`
-# (R/calc-api.R:183-191 at d3a3bde); the infections-by-type table keyed
-# `inf_type` with its count column named `total` (R/calc-api.R:137-165 at
-# d3a3bde); scalar counts for the scalar slots (R/calc-api.R:182); case-mix
+# (R/calc-api.R:213-221 at 8194d94); the infections-by-type table keyed
+# `inf_type` with its count column named `total` (R/calc-api.R:166-194 at
+# 8194d94); scalar counts for the scalar slots (R/calc-api.R:212); case-mix
 # figures as the four pieces of density, frequency, location_parameters and
 # scale, the first column of a density or frequency piece the kept axis
-# (R/calc-tables.R:30-50 at d3a3bde). Publishing runs each mark through
-# `neoipcr::withhold_cells()`, which blanks the cell and records its index
-# row in the published dataset itself, so the pair a test hands the audit is
-# the pair the engine produces; only a mark the engine refuses to record —
-# one keyed on columns it does not declare, a figure or count keyed at all,
+# (R/calc-tables.R:88-110 and :213-236 at 8194d94). Publishing runs each mark
+# through `neoipcr::withhold_cells()`, which blanks the cell and records its
+# index row in the published dataset itself, so the pair a test hands the
+# audit is the pair the engine produces; only a mark the engine refuses to
+# record — one keyed on columns it does not declare, a figure or count keyed
+# at all,
 # a key naming no row, or a part the slot holds no measure under — is
 # blanked by hand at the engine's documented rule of keeping the key, layout
 # and axis columns and
 # blanking every other column, while a part mark names one numeric non-layout
-# measure (R/calc-api.R:2687-2695 and :1475-1481 at d3a3bde). The audit is
+# measure (R/calc-api.R:3242-3250 and :1821-1827 at 8194d94). The audit is
 # the system under test and is driven as a caller drives it: no audit
 # function provisions a fixture.
 
@@ -146,8 +147,8 @@ audit_fx_patients <- function(n) {
 # only the bins given — a positive `n` means the bin stands, `0` or `NA`
 # leaves it out. This is the engine's shape: its frequency piece is a
 # `group_by(birth_weight_cat) |> summarise(n = n())`, so a bin with no
-# infants leaves no row at all (R/calc-tables.R:35-40 and :89-94 at
-# d3a3bde) and a reader of the figure takes an absent bar as 0.
+# infants leaves no row at all (R/calc-tables.R:93-98 and :218-223 at
+# 8194d94) and a reader of the figure takes an absent bar as 0.
 audit_fx_figure <- function(...) {
   counts <- c(...)
   counts <- counts[!is.na(counts) & counts > 0]
@@ -250,7 +251,7 @@ audit_fx_publish_routes <- function(twin, marks,
 }
 
 # Whether the pinned engine records `mark` itself, by its own acceptance
-# rules in `withhold_cells()` (R/calc-api.R:1450-1531 at d3a3bde): a table
+# rules in `withhold_cells()` (R/calc-api.R:1796-1877 at 8194d94): a table
 # mark whose keys name its declared key columns and at least one row and
 # whose part, if any, names a numeric non-layout column; a figure or count
 # mark, which the engine keys on nothing, with an empty part or one naming a

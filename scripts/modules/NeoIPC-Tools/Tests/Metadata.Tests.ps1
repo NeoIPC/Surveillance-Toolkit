@@ -298,6 +298,91 @@ InModuleScope 'NeoIPC-Tools' {
                     [ordered]@{ id = 'ugBBBBBBBB2'; name = 'Dup Name' }
                 ) } | Should -Throw '*Ambiguous user-group handle*'
         }
+        It 'refuses two userGroup handles that differ only in case' {
+            # Codes are case-exact in object identity (typedEquals, BaseIdentifiableObject.java:547-548), but a
+            # sharing profiles file folds mapping keys regardless of case (powershell-yaml's reader), so it
+            # cannot carry both spellings apart: the pair is refused at the map build, rather than a grant
+            # resolving onto whichever spelling the YAML keeps. Covers a code against another group's name,
+            # which shares the same handle map through the codeless-group fallback.
+            { Get-NeoIPCUserGroupKeyMap -UserGroups @(
+                    [ordered]@{ id = 'ugCaseTwn01'; code = 'GRP_a'; name = 'Group Alpha' },
+                    [ordered]@{ id = 'ugcasetwn02'; code = 'GRP_A'; name = 'Group Beta' }
+                ) } | Should -Throw '*cannot tell them apart*'
+            { Get-NeoIPCUserGroupKeyMap -UserGroups @(
+                    [ordered]@{ id = 'ugCaseTwn01'; code = 'GRP_a'; name = 'Group Alpha' },
+                    [ordered]@{ id = 'ugcasetwn02'; name = 'grp_A' }
+                ) } | Should -Throw '*cannot tell them apart*'
+        }
+        It 'fails loud when two groups share a code handle and their UIDs differ only in case' {
+            # The collision guard must compare the two candidate UIDs as the ordinal map keys: read
+            # case-insensitively, case-twin UIDs look like one group and the second silently overwrites the
+            # first, last-wins, on the handle every sharing grant resolves through.
+            { Get-NeoIPCUserGroupKeyMap -UserGroups @(
+                    [ordered]@{ id = 'ugCaseTwn01'; code = 'TWIN_GRP' },
+                    [ordered]@{ id = 'ugcasetwn01'; code = 'TWIN_GRP' }
+                ) } | Should -Throw "*Ambiguous user-group handle 'TWIN_GRP'*"
+        }
+        It 'refuses a sharing handle for a codeless group spelled in another case than its name' {
+            # The name fallback of a codeless group shares the ordinal handle map, so it resolves the exact
+            # name only: a handle mis-cased against the group's name throws 'unknown user group' rather than
+            # silently resolving onto a differently spelled name — the loud half of keeping handles case-exact.
+            $map = Get-NeoIPCUserGroupKeyMap -UserGroups @([ordered]@{ id = 'ugNoCode001'; name = 'Case Group' })
+            { ConvertTo-NeoIPCSharingFromProfileSpec -Spec ([ordered]@{ public = '--------'
+                        userGroups = [ordered]@{ 'case group' = 'r-------' } }) -KeyToId $map.KeyToId } |
+                Should -Throw '*unknown user group*'
+        }
+        It 'keeps two profile-spec grants whose resolved UIDs differ only in case apart' {
+            # Two grants of one profile to two groups whose resolved UIDs differ only in case are two grants:
+            # UIDs are case-exact in object identity (typedEquals, BaseIdentifiableObject.java:547-548).
+            # Distinct handles (a spec map cannot carry case-twin handles: its YAML source folds those at
+            # parse time) can resolve to case-twin UIDs, and the resolved map is where the fold would
+            # silently drop one grant.
+            $keyToId = @{ GRP_A = 'ugCaseTwn01'; GRP_B = 'ugcasetwn01' }
+            $sharing = ConvertTo-NeoIPCSharingFromProfileSpec -Spec ([ordered]@{ public = '--------'
+                        userGroups = [ordered]@{ GRP_A = 'r-------'; GRP_B = 'rw------' } }) -KeyToId $keyToId
+            $sharing['userGroups'].Count | Should -Be 2
+            $sharing['userGroups']['ugCaseTwn01']['access'] | Should -BeExactly 'r-------'
+            $sharing['userGroups']['ugcasetwn01']['access'] | Should -BeExactly 'rw------'
+        }
+        It 'loads two profiles whose sharing differs only in UID case, without a false same-object' -Skip:(-not (Get-Module -ListAvailable powershell-yaml)) {
+            # Two profiles granting to two groups whose UIDs differ only in case are distinct sharing
+            # objects — UIDs are case-exact in object identity (typedEquals, BaseIdentifiableObject.java:547-548).
+            # The value index is ordinal, so the two profiles key apart; a case-folding index would report the
+            # false 'resolve to the same sharing object' collision and block a valid directory.
+            # Fixtures resolve handles through KeyToId exactly as the row converter does.
+            $tmp = Join-Path $TestDrive 'sharing-casetwin.yaml'
+            $saved = $script:NeoIPCSharingProfiles
+            try {
+                @('PROF_A:', '  public: "--------"', '  userGroups:', '    GRP_A: r-------',
+                  'PROF_B:', '  public: "--------"', '  userGroups:', '    GRP_B: r-------') |
+                    Set-TestFileContent -LiteralPath $tmp -Encoding utf8
+                Import-NeoIPCSharingProfile -Path $tmp -KeyToId @{ GRP_A = 'ugCaseTwn01'; GRP_B = 'ugcasetwn01' }
+                @($script:NeoIPCSharingProfiles.ByKey.Keys) | Should -Be @('PROF_A', 'PROF_B')
+                @((Expand-NeoIPCSharingProfile -Key 'PROF_A')['userGroups'].Keys) | Should -BeExactly @('ugCaseTwn01')
+                @((Expand-NeoIPCSharingProfile -Key 'PROF_B')['userGroups'].Keys) | Should -BeExactly @('ugcasetwn01')
+            }
+            finally { $script:NeoIPCSharingProfiles = $saved }
+        }
+        It 'keys two seeded sharing profiles apart when their embedded UIDs differ only in case' {
+            # The seed path collects distinct shapes to mint SHARING_NNN keys; two shapes that differ only in
+            # the case of an embedded group UID are two shapes, and a fold would hand one profile's grants to
+            # the other's groups. Fixtures parsed like the export: ConvertFrom-Json -AsHashtable keeps keys
+            # case-sensitive, so the fold happens in the registry's own map, not in the fixture.
+            $saved = $script:NeoIPCSharingProfiles
+            try {
+                $sh1 = '{"public":"--------","userGroups":{"ugCaseTwn01":{"id":"ugCaseTwn01","access":"r-------"}}}' | ConvertFrom-Json -AsHashtable
+                $sh2 = '{"public":"--------","userGroups":{"ugcasetwn01":{"id":"ugcasetwn01","access":"r-------"}}}' | ConvertFrom-Json -AsHashtable
+                $pkg = [ordered]@{ dataElements = @(
+                        [ordered]@{ id = 'deCaseTwn01'; sharing = $sh1 },
+                        [ordered]@{ id = 'decasetwn02'; sharing = $sh2 }
+                    ) }
+                Initialize-NeoIPCSharingProfileFromPackage -Package $pkg
+                @($script:NeoIPCSharingProfiles.ByKey.Keys) | Should -Be @('SHARING_001', 'SHARING_002')
+                @((Expand-NeoIPCSharingProfile -Key 'SHARING_001')['userGroups'].Keys) | Should -BeExactly @('ugCaseTwn01')
+                @((Expand-NeoIPCSharingProfile -Key 'SHARING_002')['userGroups'].Keys) | Should -BeExactly @('ugcasetwn01')
+            }
+            finally { $script:NeoIPCSharingProfiles = $saved }
+        }
         It 'resolves and expands a profile with two distinct userGroup grants (canonical order-independent)' {
             # Grants supplied in the OPPOSITE order to the profile spec — canonicalization must still match.
             $key = Resolve-NeoIPCSharingProfileKey -Sharing (Convert-NeoIPCSharing ([ordered]@{ public = '--------'
@@ -594,6 +679,20 @@ InModuleScope 'NeoIPC-Tools' {
                 @($stage['programStageDataElements'] | ForEach-Object { [string]$_['id'] }) -join ',' | Should -BeExactly $case.Child
             }
         }
+        It 'compares two objects whose UIDs differ only in case as the distinct objects they are' {
+            # The id match is ordinal because DHIS2 UIDs are case-sensitive: two rows of one type whose ids
+            # differ only in case are two objects. A fold reports the pair as one object that CHANGED (or as
+            # no difference at all when their fields match apart from the id) and lets a genuinely missing
+            # object pass — the Changed/Added-Removed distinction is what tells a rename from a replacement.
+            $ref = [ordered]@{ dataElements = @(
+                    [ordered]@{ id = 'DeCaseTwn01'; code = 'TWIN_A'; name = 'A'; valueType = 'TEXT' }
+                    [ordered]@{ id = 'deCasetwn01'; code = 'TWIN_A'; name = 'A'; valueType = 'TEXT' }) }
+            $dif = [ordered]@{ dataElements = @([ordered]@{ id = 'DeCaseTwn01'; code = 'TWIN_A'; name = 'A'; valueType = 'TEXT' }) }
+            $d = @(Compare-NeoIPCMetadataCore -Reference $ref -Difference $dif)
+            $d.Count | Should -Be 1 -Because 'the case twin is Removed, not an in-place change of the other'
+            $d[0].Kind | Should -BeExactly 'Removed'
+            $d[0].Id | Should -BeExactly 'deCasetwn01'
+        }
     }
 
     Describe 'Domain option-set exclusion (pathogens / substances sourced from YAML, not the directory)' {
@@ -781,6 +880,18 @@ InModuleScope 'NeoIPC-Tools' {
             @($rows['programRuleActions'] | ForEach-Object { [string]$_['id'] }) | Should -Not -Contain 'acHapAggr01'
             @($rows['programRuleActions'] | ForEach-Object { [string]$_['id'] }) | Should -Contain 'acBizInf001'
         }
+        It 'the emit keeps an object whose UID is a case twin of a system default UID' {
+            # The emit's default-UID skip is ordinal like the id indexes beside it: an object whose UID differs
+            # from a default only in case is not that default (typedEquals, BaseIdentifiableObject.java:547-548),
+            # and a folding skip would drop the row from the package in silence.
+            $pkg = [ordered]@{
+                programRules = @(
+                    [ordered]@{ id = 'XYERKDKCEFK'; name = 'twin default rule'; condition = 'x'; programRuleActions = @() }
+                )
+            }
+            $rows = ConvertFrom-NeoIPCMetadataPackage -Package (ConvertFrom-NeoIPCMetadataJsonText -Json ($pkg | ConvertTo-Json -Depth 40))
+            @(@($rows['programRules']) | Where-Object { $_ -is [System.Collections.IDictionary] -and [string]$_['id'] -ceq 'XYERKDKCEFK' }).Count | Should -Be 1
+        }
         It 'materializes a now-directory rule together with its hand-authored action' {
             # The BSI 'when set' rule bundles a hand-authored HIDEFIELD on NEOIPC_BSI_NO_POS_CULTURE alongside the
             # generated SETMANDATORYFIELD on _SOURCE. The rule is now a MATERIALIZED directory row, so BOTH actions
@@ -866,6 +977,16 @@ InModuleScope 'NeoIPC-Tools' {
             (@($d['programRules']) | Where-Object { [string]$_['id'] -eq 'aWPufeaxUBf' })['id'] = 'rlHapAggr99'
             @(Compare-NeoIPCMetadataCore -Reference $a -Difference $d | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
             @(Compare-NeoIPCMetadataCore -Reference $d -Difference $a | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
+        }
+        It 'the comparator reports an object whose UID is a case twin of a system default UID' {
+            # The four default-UID exclusions sit beside the ordinal id indexes and fold while those do not: a UID
+            # that differs from a default only in case is not that default (typedEquals,
+            # BaseIdentifiableObject.java:547-548), and the case-insensitive membership check silently drops such
+            # an object from both sides — a real removal would go unreported.
+            $empty = [ordered]@{ programRules = @() }
+            $twin = [ordered]@{ programRules = @([ordered]@{ id = 'XYERKDKCEFK'; name = 'twin rule'; condition = 'x'; programRuleActions = @() }) }
+            @(Compare-NeoIPCMetadataCore -Reference $empty -Difference $twin | Where-Object { $_.Id -eq 'XYERKDKCEFK' }).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $twin -Difference $empty | Where-Object { $_.Id -eq 'XYERKDKCEFK' }).Count | Should -Be 1
         }
         It 'the comparator reports a shipped inert retired rule that the other side lost' {
             # Rule 3 of the comparator header against a side that simply dropped the row: an inert copy opposite
@@ -1516,6 +1637,36 @@ InModuleScope 'NeoIPC-Tools' {
             { Get-NeoIPCMetadataClosure -Package (New-ClosureFixture) -SeedCode 'NOT_A_PROGRAM' } |
                 Should -Throw '*Closure seed not found*'
         }
+        It 'keeps in the scoped config only the user roles and groups whose code begins with NEOIPC_, less the retired ones' {
+            # NEOIPC-COMPAT(retired-user-roles): see Private/MetadataTypeMaps.ps1; the retired role and group below go
+            # with the lists, and the rest of the case stays.
+            # An instance also holds DHIS2's own Superuser role, roles and groups of its own (a local group), and, until
+            # its users are moved, the retired ones of earlier packages, codeless roles and groups with a NEOIPC_ code
+            # among them; reconciling any of them into the directory would write them back into the package.
+            $pkg = New-ClosureFixture
+            $pkg['userRoles'] = @(
+                [ordered]@{ id = 'roleNeo0001'; code = 'NEOIPC_DATA_ENTRY'; name = 'NeoIPC data entry' }
+                [ordered]@{ id = 'HhPyparp7LL'; name = 'Base' }
+                [ordered]@{ id = 'yrB6vc5Ip3r'; code = 'Superuser'; name = 'Superuser' })
+            $pkg['userGroups'] = @(
+                [ordered]@{ id = 'ugNeo000001'; code = 'NEOIPC_ACCESS'; name = 'NeoIPC access' }
+                [ordered]@{ id = 'ugLocal0001'; code = 'LOCAL_GROUP'; name = 'Local group' }
+                [ordered]@{ id = 'sYUratKexos'; code = 'NEOIPC_TESTERS'; name = 'NeoIPC Testers' })
+            $s = Get-NeoIPCMetadataScopedConfig -Package $pkg -WarningAction SilentlyContinue
+            @($s['userRoles'] | ForEach-Object { [string]$_['id'] }) | Should -Be @('roleNeo0001')
+            @($s['userGroups'] | ForEach-Object { [string]$_['id'] }) | Should -Be @('ugNeo000001')
+        }
+        It 'keeps every attribute in the scoped config but those the package has retired' {
+            # NEOIPC-COMPAT(retired-org-unit-attributes): see Private/MetadataTypeMaps.ps1.
+            $pkg = New-ClosureFixture
+            $pkg['attributes'] = @(
+                [ordered]@{ id = 'vVnySvWz1jc'; code = 'IsTestunit'; name = 'IsTestunit'; valueType = 'TRUE_ONLY' }
+                [ordered]@{ id = 'attrLocal01'; code = 'LOCAL_ATTRIBUTE'; name = 'Local attribute'; valueType = 'TEXT' }
+                [ordered]@{ id = 'QMtyyuercQf'; code = 'OPERATIONAL_CONTACT'; name = 'Operational Contact'; valueType = 'TEXT' }
+                [ordered]@{ id = 'LnfELKM5njh'; code = 'NEODECO_INTERVENTION_START'; name = 'NeoDECO Intervention Start'; valueType = 'DATE' })
+            $s = Get-NeoIPCMetadataScopedConfig -Package $pkg -WarningAction SilentlyContinue
+            @($s['attributes'] | ForEach-Object { [string]$_['id'] }) | Should -Be @('vVnySvWz1jc', 'attrLocal01')
+        }
         It 'is deterministic: the pruned package serializes identically across runs' {
             # -WarningAction SilentlyContinue: the fixture deliberately carries a dangling templateUid and an
             # expression-only data element, so the cmdlet's (expected) diagnostic warnings are suppressed here.
@@ -1696,6 +1847,33 @@ InModuleScope 'NeoIPC-Tools' {
         It 'does NOT flag a non-equality comparison against -1 (>= -1 is a legitimate range check)' {
             @(Get-NeoIPCMetadataExpressionFinding -Expression '#{x} >= -1' -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' | Where-Object Rule -eq 'NegativeSentinelComparison').Count | Should -Be 0
         }
+        It 'leaves out a comparison against -1 of an item whose option set has the code -1, and counts the others' {
+            $variables = [System.Collections.Generic.HashSet[string]]::new([string[]]@('Not tested var'), [System.StringComparer]::Ordinal)
+            $items = [System.Collections.Generic.HashSet[string]]::new([string[]]@('deNotTest01', 'teaNotTest1'), [System.StringComparer]::Ordinal)
+            $find = { param($e) @(Get-NeoIPCMetadataExpressionFinding -Expression $e -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' -NegativeOneVariable $variables -NegativeOneItem $items | Where-Object Rule -eq 'NegativeSentinelComparison') }
+            (& $find '#{Not tested var} == -1').Count | Should -Be 0
+            (& $find 'A{Not tested var}  != -1').Count | Should -Be 0
+            (& $find '#{stageAAAA01.deNotTest01} == -1').Count | Should -Be 0
+            (& $find 'A{teaNotTest1} == -1').Count | Should -Be 0
+            (& $find 'd2:hasValue(''Not tested var'') && (#{Not tested var} == -1)').Count | Should -Be 0
+            (& $find '#{Yes no var} == -1').Count | Should -Be 1
+            $mixed = & $find '#{Not tested var} == -1 && #{Yes no var} != -1'
+            $mixed.Count | Should -Be 1
+            $mixed[0].Message | Should -BeLike '*(1 occurrence(s))*'
+        }
+        It 'counts a comparison against -1 whose left operand is <Case>' -ForEach @(
+            @{ Case = 'a longer operand that ends in a known reference'; Expression = '#{Other var} + #{Not tested var} == -1' }
+            @{ Case = 'a negated known reference'; Expression = '!#{Not tested var} == -1' }
+            @{ Case = 'a known variable''s name after a stage'; Expression = '#{stageAAAA01.Not tested var} == -1' }
+            @{ Case = 'a function call'; Expression = 'd2:count(''Not tested var'') == -1' }
+            @{ Case = 'a parenthesized operand'; Expression = '(#{Not tested var}) == -1' }
+        ) {
+            $variables = [System.Collections.Generic.HashSet[string]]::new([string[]]@('Not tested var'), [System.StringComparer]::Ordinal)
+            $items = [System.Collections.Generic.HashSet[string]]::new([string[]]@('deNotTest01'), [System.StringComparer]::Ordinal)
+            $found = @(Get-NeoIPCMetadataExpressionFinding -Expression $Expression -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' -NegativeOneVariable $variables -NegativeOneItem $items | Where-Object Rule -eq 'NegativeSentinelComparison')
+            $found.Count | Should -Be 1
+            $found[0].Message | Should -BeLike '*whose left operand is no single reference to an item known to hold the option code -1*'
+        }
         It 'flags LegacyD2FunctionArgForm (Info) and clears once canonicalized' {
             @(Get-NeoIPCMetadataExpressionFinding -Expression 'd2:hasValue(#{x})' -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' | Where-Object Rule -eq 'LegacyD2FunctionArgForm').Count | Should -Be 1
             @(Get-NeoIPCMetadataExpressionFinding -Expression "d2:hasValue('x')" -ObjectType 'programRules' -ObjectId 'a' -Field 'condition' | Where-Object Rule -eq 'LegacyD2FunctionArgForm').Count | Should -Be 0
@@ -1724,6 +1902,28 @@ InModuleScope 'NeoIPC-Tools' {
                 $f.Count | Should -Be 3
                 ($f | ForEach-Object Rule | Sort-Object -Unique) | Should -Be @('MixedBooleanPrecedence', 'NegativeSentinelComparison')
                 ($f | Where-Object Rule -eq 'NegativeSentinelComparison').Count | Should -Be 2
+            }
+            It 'leaves out comparisons against -1 of items whose option set has the code -1, by variable and by data element' {
+                $pkg = [ordered]@{
+                    options              = @(
+                        [ordered]@{ id = 'opYes000001'; code = '1' }, [ordered]@{ id = 'opNotTest01'; code = '-1' }
+                        [ordered]@{ id = 'opYesOnly01'; code = '1' })
+                    optionSets           = @(
+                        [ordered]@{ id = 'osNotTest01'; options = @([ordered]@{ id = 'opYes000001' }, [ordered]@{ id = 'opNotTest01' }) }
+                        [ordered]@{ id = 'osYesOnly01'; options = @([ordered]@{ id = 'opYesOnly01' }) })
+                    dataElements         = @(
+                        [ordered]@{ id = 'deNotTest01'; optionSet = [ordered]@{ id = 'osNotTest01' } }
+                        [ordered]@{ id = 'deYesOnly01'; optionSet = [ordered]@{ id = 'osYesOnly01' } })
+                    programRuleVariables = @(
+                        [ordered]@{ id = 'prvNotTest1'; name = 'Not tested'; dataElement = [ordered]@{ id = 'deNotTest01' } }
+                        [ordered]@{ id = 'prvYesOnly1'; name = 'Yes only'; dataElement = [ordered]@{ id = 'deYesOnly01' } })
+                    programRules         = @(
+                        [ordered]@{ id = 'prNotTest01'; name = 'Not tested'; condition = '#{Not tested} == -1' }
+                        [ordered]@{ id = 'prYesOnly01'; name = 'Yes only'; condition = '#{Yes only} == -1' })
+                    validationRules      = @([ordered]@{ id = 'vrNotTest01'; name = 'VR'; operator = 'not_equal_to'
+                            leftSide = [ordered]@{ expression = '#{stageAAAA01.deNotTest01} != -1' }; rightSide = [ordered]@{ expression = 'V{zero}' } })
+                }
+                @(Test-NeoIPCMetadataExpression -Package $pkg | ForEach-Object ObjectId) | Should -Be @('prYesOnly01')
             }
             It 'includes the Info style findings at -MinimumSeverity Info' {
                 $f = @(Test-NeoIPCMetadataExpression -Package $script:lintPkg -MinimumSeverity Info)
@@ -1795,6 +1995,20 @@ InModuleScope 'NeoIPC-Tools' {
                 ($map.Values | Sort-Object -Unique).Count | Should -Be 6
                 foreach ($v in $map.Values) { Test-NeoIPCMetadataUid -Id $v | Should -BeTrue }
             }
+            It 'keeps a case-twin pair of owned UIDs apart when minting the regeneration map' {
+                # A package can carry two owned ids that differ only in case before any instance check — ids
+                # are case-exact in object identity (typedEquals, BaseIdentifiableObject.java:547-548). A
+                # case-folding map would mint ONE new UID for both, rewrite the second object onto the twin's
+                # new UID, and count 1 where 2 are owned.
+                $pkg = [ordered]@{ dataElements = @(
+                        [ordered]@{ id = 'deCaseTwn01'; name = 'Twin one' },
+                        [ordered]@{ id = 'decasetwn01'; name = 'Twin two' } ) }
+                $r = Update-NeoIPCMetadata -Package $pkg -RegenerateUids -PassThru
+                $r.RegeneratedUids | Should -Be 2
+                $r.UidMap['deCaseTwn01'] | Should -Not -BeExactly $r.UidMap['decasetwn01']
+                $r.Package['dataElements'][0]['id'] | Should -BeExactly $r.UidMap['deCaseTwn01']
+                $r.Package['dataElements'][1]['id'] | Should -BeExactly $r.UidMap['decasetwn01']
+            }
             It 'rewrites every owned id and updates structured AND expression-embedded references' {
                 $r = Update-NeoIPCMetadata -Package (New-TransformFixture) -RegenerateUids -PassThru
                 $p = $r.Package
@@ -1849,6 +2063,20 @@ InModuleScope 'NeoIPC-Tools' {
                 $r.Package['dataElements'][0]['categoryCombo']['id'] | Should -BeExactly 'bjDvmb4bfuf'   # default ref preserved
                 $r.Package['categoryCombos'][0]['id'] | Should -BeExactly 'bjDvmb4bfuf'
                 $r.Package['organisationUnits'][0]['id'] | Should -BeExactly 'ouRealOrg01'
+            }
+            It 're-mints a default UID spelled in another case, which is a different object' {
+                # The owned-id skip is ordinal like the id map it feeds: a UID differing from a system default
+                # only in case is not that default (typedEquals, BaseIdentifiableObject.java:547-548), so it is
+                # owned and re-minted — a folding skip would hold such a twin's UID in place while the id map
+                # compares UIDs case-exactly.
+                $pkg = [ordered]@{
+                    programs = @([ordered]@{ id = 'progAAAA001'; code = 'NEOIPC_CORE'; name = 'C'; programType = 'WITH_REGISTRATION' })
+                    dataElements = @([ordered]@{ id = 'deAAAA00001'; code = 'NEOIPC_X'; name = 'X'; valueType = 'TEXT'; categoryCombo = [ordered]@{ id = 'GLEVLNI9WKL' } })
+                    categoryCombos = @([ordered]@{ id = 'GLEVLNI9WKL'; code = 'twin-default'; name = 'twin default'; dataDimensionType = 'DISAGGREGATION' }) }
+                $r = Update-NeoIPCMetadata -Package $pkg -RegenerateUids -PassThru
+                $r.UidMap.ContainsKey('GLEVLNI9WKL') | Should -BeTrue -Because 'a case twin of a default UID is a different object and is owned'
+                $r.Package['categoryCombos'][0]['id'] | Should -BeExactly $r.UidMap['GLEVLNI9WKL']
+                $r.Package['dataElements'][0]['categoryCombo']['id'] | Should -BeExactly $r.UidMap['GLEVLNI9WKL']
             }
         }
     }
@@ -2081,13 +2309,13 @@ InModuleScope 'NeoIPC-Tools' {
               'play.a.1,Play,A One',
               'play.admin,Play,Admin') | Set-TestFileContent -LiteralPath $script:uUsers -Encoding utf8
             @('username,role',
-              'play.a.1,Base',
-              'play.a.1,Data entry',
+              'play.a.1,NEOIPC_REPORTS',
+              'play.a.1,NEOIPC_DATA_ENTRY',
               'play.admin,Superuser') | Set-TestFileContent -LiteralPath $script:uRoles -Encoding utf8
             @('username,organisationUnit',
               'play.a.1,DeptA',
               'play.admin,ROOT') | Set-TestFileContent -LiteralPath $script:uOus -Encoding utf8
-            $script:roleUid = @{ 'Base' = 'roleBase001'; 'Data entry' = 'roleData001'; 'Superuser' = 'roleSuper01' }
+            $script:roleUid = @{ 'NEOIPC_REPORTS' = 'roleBase001'; 'NEOIPC_DATA_ENTRY' = 'roleData001'; 'Superuser' = 'roleSuper01' }
             $script:ouUid = @{ 'DeptA' = 'ouDeptA0001'; 'ROOT' = 'ouRoot00001' }
         }
         It 'mints a UID per username, sets the password, and joins multi-role + org-unit assignments to all three scopes' {
@@ -2099,7 +2327,7 @@ InModuleScope 'NeoIPC-Tools' {
             $d.id | Should -BeExactly (New-NeoIPCMetadataUid -Type 'users' -NaturalKey 'play.a.1')
             $d.password | Should -BeExactly 'district'
             $d.firstName | Should -BeExactly 'Play'
-            @($d.userRoles).Count | Should -Be 2                       # Base + Data entry (two junction rows, not an in-cell array)
+            @($d.userRoles).Count | Should -Be 2                       # two junction rows, not an in-cell array
             ($d.userRoles | ForEach-Object { $_.id }) -join ',' | Should -BeExactly 'roleBase001,roleData001'
             $d.organisationUnits[0].id | Should -BeExactly 'ouDeptA0001'
             $d.dataViewOrganisationUnits[0].id | Should -BeExactly 'ouDeptA0001'
@@ -2110,7 +2338,7 @@ InModuleScope 'NeoIPC-Tools' {
             $uidUsers = Join-Path $TestDrive 'users-uid.csv'
             @('id,username,firstName,surname', 'uPreserved1,play.a.1,Play,A One') | Set-TestFileContent -LiteralPath $uidUsers -Encoding utf8
             $ur = Join-Path $TestDrive 'ur-uid.csv'
-            @('username,role', 'play.a.1,Base') | Set-TestFileContent -LiteralPath $ur -Encoding utf8
+            @('username,role', 'play.a.1,NEOIPC_REPORTS') | Set-TestFileContent -LiteralPath $ur -Encoding utf8
             $uo = Join-Path $TestDrive 'uo-uid.csv'
             @('username,organisationUnit', 'play.a.1,DeptA') | Set-TestFileContent -LiteralPath $uo -Encoding utf8
             $u = ConvertFrom-NeoIPCAuthoredUserCsv -UserPath $uidUsers -RoleAssignmentPath $ur -OrgUnitAssignmentPath $uo -RoleUid $script:roleUid -OrgUnitUid $script:ouUid
@@ -2119,7 +2347,7 @@ InModuleScope 'NeoIPC-Tools' {
         It 'falls back to a deterministic mint when the row id is present but not a valid UID' {
             $badId = Join-Path $TestDrive 'users-badid.csv'
             @('id,username,firstName,surname', 'not-a-uid,play.a.1,Play,A One') | Set-TestFileContent -LiteralPath $badId -Encoding utf8
-            $ur = Join-Path $TestDrive 'ur-badid.csv'; @('username,role', 'play.a.1,Base') | Set-TestFileContent -LiteralPath $ur -Encoding utf8
+            $ur = Join-Path $TestDrive 'ur-badid.csv'; @('username,role', 'play.a.1,NEOIPC_REPORTS') | Set-TestFileContent -LiteralPath $ur -Encoding utf8
             $uo = Join-Path $TestDrive 'uo-badid.csv'; @('username,organisationUnit', 'play.a.1,DeptA') | Set-TestFileContent -LiteralPath $uo -Encoding utf8
             $u = ConvertFrom-NeoIPCAuthoredUserCsv -UserPath $badId -RoleAssignmentPath $ur -OrgUnitAssignmentPath $uo -RoleUid $script:roleUid -OrgUnitUid $script:ouUid
             Test-NeoIPCMetadataUid -Id $u[0].id | Should -BeTrue                                       # not the malformed 'not-a-uid'
@@ -2142,14 +2370,14 @@ InModuleScope 'NeoIPC-Tools' {
         }
         It 'throws on an assignment targeting a user absent from users.csv' {
             $dangling = Join-Path $TestDrive 'ur-dangling.csv'
-            @('username,role', 'play.a.1,Base', 'play.admin,Superuser', 'play.ghost,Base') | Set-TestFileContent -LiteralPath $dangling -Encoding utf8
+            @('username,role', 'play.a.1,NEOIPC_REPORTS', 'play.admin,Superuser', 'play.ghost,NEOIPC_REPORTS') | Set-TestFileContent -LiteralPath $dangling -Encoding utf8
             { ConvertFrom-NeoIPCAuthoredUserCsv -UserPath $script:uUsers -RoleAssignmentPath $dangling -OrgUnitAssignmentPath $script:uOus -RoleUid $script:roleUid -OrgUnitUid $script:ouUid } | Should -Throw '*unknown user*'
         }
         It 'throws on a duplicate username in users.csv' {
             $dup = Join-Path $TestDrive 'users-dup.csv'
             @('username,firstName,surname', 'd,Xx,Xx', 'd,Yy,Yy') | Set-TestFileContent -LiteralPath $dup -Encoding utf8
             $dr = Join-Path $TestDrive 'ur-for-dup.csv'
-            @('username,role', 'd,Base') | Set-TestFileContent -LiteralPath $dr -Encoding utf8
+            @('username,role', 'd,NEOIPC_REPORTS') | Set-TestFileContent -LiteralPath $dr -Encoding utf8
             $do = Join-Path $TestDrive 'uo-for-dup.csv'
             @('username,organisationUnit', 'd,DeptA') | Set-TestFileContent -LiteralPath $do -Encoding utf8
             { ConvertFrom-NeoIPCAuthoredUserCsv -UserPath $dup -RoleAssignmentPath $dr -OrgUnitAssignmentPath $do -RoleUid $script:roleUid -OrgUnitUid $script:ouUid } | Should -Throw '*Duplicate*'
@@ -2158,7 +2386,7 @@ InModuleScope 'NeoIPC-Tools' {
             $shortName = Join-Path $TestDrive 'users-short.csv'
             @('username,firstName,surname', 'play.x,P,One') | Set-TestFileContent -LiteralPath $shortName -Encoding utf8   # firstName 'P' is 1 char
             $ur = Join-Path $TestDrive 'ur-short.csv'
-            @('username,role', 'play.x,Base') | Set-TestFileContent -LiteralPath $ur -Encoding utf8
+            @('username,role', 'play.x,NEOIPC_REPORTS') | Set-TestFileContent -LiteralPath $ur -Encoding utf8
             $uo = Join-Path $TestDrive 'uo-short.csv'
             @('username,organisationUnit', 'play.x,DeptA') | Set-TestFileContent -LiteralPath $uo -Encoding utf8
             { ConvertFrom-NeoIPCAuthoredUserCsv -UserPath $shortName -RoleAssignmentPath $ur -OrgUnitAssignmentPath $uo -RoleUid $script:roleUid -OrgUnitUid $script:ouUid } | Should -Throw '*at least 2 characters*'
@@ -2182,10 +2410,10 @@ InModuleScope 'NeoIPC-Tools' {
             $uUsers = Join-Path $TestDrive 'gm-users.csv'
             @('username,firstName,surname', 'play.a.1,Play,A One', 'play.admin,Play,Admin') | Set-TestFileContent -LiteralPath $uUsers -Encoding utf8
             $uRoles = Join-Path $TestDrive 'gm-roles.csv'
-            @('username,role', 'play.a.1,Base', 'play.admin,Superuser') | Set-TestFileContent -LiteralPath $uRoles -Encoding utf8
+            @('username,role', 'play.a.1,NEOIPC_REPORTS', 'play.admin,Superuser') | Set-TestFileContent -LiteralPath $uRoles -Encoding utf8
             $uOus = Join-Path $TestDrive 'gm-userous.csv'
             @('username,organisationUnit', 'play.a.1,CtryA_TEST_TEST', 'play.admin,NEOIPC') | Set-TestFileContent -LiteralPath $uOus -Encoding utf8
-            $script:gmUsers = ConvertFrom-NeoIPCAuthoredUserCsv -UserPath $uUsers -RoleAssignmentPath $uRoles -OrgUnitAssignmentPath $uOus -RoleUid @{ 'Base' = 'roleBase001'; 'Superuser' = 'roleSuper01' } -OrgUnitUid @{ 'CtryA_TEST_TEST' = 'ouDeptA0001'; 'NEOIPC' = 'ouRoot00001' }
+            $script:gmUsers = ConvertFrom-NeoIPCAuthoredUserCsv -UserPath $uUsers -RoleAssignmentPath $uRoles -OrgUnitAssignmentPath $uOus -RoleUid @{ 'NEOIPC_REPORTS' = 'roleBase001'; 'Superuser' = 'roleSuper01' } -OrgUnitUid @{ 'CtryA_TEST_TEST' = 'ouDeptA0001'; 'NEOIPC' = 'ouRoot00001' }
             $script:gmIdByUser = @{}; $script:gmUsers | ForEach-Object { $script:gmIdByUser[$_.username] = $_.id }
         }
         It 'derives the three structural identity groups from the hierarchy (suffix + level), no _TEST/_TEST_TEST overlap' {
@@ -2324,8 +2552,9 @@ InModuleScope 'NeoIPC-Tools' {
     Describe 'New-NeoIPCMetadataPackage (public assembler: export-free directory read; production / -Play)' {
         BeforeAll {
             # A minimal canonical directory — the build reads it ALONE (no export). common/ carries the config the
-            # assembler needs: the org-unit scaffold (root + AT country), the userRoles (role-name -> UID map), and
-            # the three structural org-unit groups the derived membership lands on. play/ carries the synthetic test
+            # assembler needs: the org-unit scaffold (root + AT country), the userRoles (role-code -> UID map), the
+            # sharing profile the generated option-domain takes, and the three structural org-unit groups the derived
+            # membership lands on. play/ carries the synthetic test
             # hierarchy (AT_TEST hospital + AT_TEST_TEST dept, one user). No membership files -> exercises the
             # optional-file guards; the only memberships are the structural COUNTRY/HOSPITAL/NEO_DEPARTMENT
             # derivation off the codes.
@@ -2337,10 +2566,10 @@ InModuleScope 'NeoIPC-Tools' {
             @('id,code,name,shortName,openingDate,closedDate,level,parent,image,sharing',
               'ouNEOIPC001,NEOIPC,NeoIPC,NeoIPC,2023-01-01,,1,,,',
               'ouAT0000001,AT,Austria,Austria,2023-01-01,,2,ouNEOIPC001,,') | Set-TestFileContent -LiteralPath (Join-Path $commonDir 'organisationUnits.csv') -Encoding utf8
-            @('id,name,sharing',
-              'roleBase001,Base,',
-              'roleData001,Data entry,',
-              'roleSuper01,Superuser,') | Set-TestFileContent -LiteralPath (Join-Path $commonDir 'userRoles.csv') -Encoding utf8
+            @('id,code,name,sharing',
+              'roleBase001,NEOIPC_REPORTS,Reports,',
+              'roleData001,NEOIPC_DATA_ENTRY,Data entry,') | Set-TestFileContent -LiteralPath (Join-Path $commonDir 'userRoles.csv') -Encoding utf8
+            @('PUBLIC_READ:', '  public: "r-------"') | Set-TestFileContent -LiteralPath (Join-Path $commonDir 'sharing.yaml') -Encoding utf8
             @('id,code,name,sharing',
               'oug0000001,HOSPITAL,Hospital,',
               'oug0000002,COUNTRY,Country,',
@@ -2349,10 +2578,10 @@ InModuleScope 'NeoIPC-Tools' {
               'ouATTEST001,AT_TEST,Hospital,Hospital,2023-01-01,,3,ouAT0000001,,',
               'ouATTESTT01,AT_TEST_TEST,Dept,Dept,2023-01-01,,4,ouATTEST001,,') | Set-TestFileContent -LiteralPath (Join-Path $playDir 'organisationUnits.csv') -Encoding utf8
             @('id,username,firstName,surname', 'usrPlayAT01,play.at.user1,Play,AT User 1') | Set-TestFileContent -LiteralPath (Join-Path $playDir 'users.csv') -Encoding utf8
-            @('username,role', 'play.at.user1,Base', 'play.at.user1,Data entry') | Set-TestFileContent -LiteralPath (Join-Path $playDir 'userRoleAssignments.csv') -Encoding utf8
+            @('username,role', 'play.at.user1,NEOIPC_REPORTS', 'play.at.user1,NEOIPC_DATA_ENTRY') | Set-TestFileContent -LiteralPath (Join-Path $playDir 'userRoleAssignments.csv') -Encoding utf8
             @('username,organisationUnit', 'play.at.user1,AT_TEST_TEST') | Set-TestFileContent -LiteralPath (Join-Path $playDir 'userOrgUnitAssignments.csv') -Encoding utf8
         }
-        It 'assembles the play variant from common + play, preserving committed UIDs and resolving role names' {
+        It 'assembles the play variant from common + play, preserving committed UIDs and resolving role codes' {
             $res = New-NeoIPCMetadataPackage -MetadataDirectory $script:asmDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue
             $res.OrgUnitCount | Should -Be 4          # 2 common + 2 play
             $res.UserCount | Should -Be 1
@@ -2360,7 +2589,7 @@ InModuleScope 'NeoIPC-Tools' {
             @($pkg['organisationUnits']).Count | Should -Be 4
             @($pkg['users']).Count | Should -Be 1
             $pkg['users'][0]['id'] | Should -BeExactly 'usrPlayAT01'                                       # committed UID preserved
-            @($pkg['users'][0]['userRoles'] | ForEach-Object { [string]$_['id'] } | Sort-Object) | Should -Be @('roleBase001', 'roleData001')   # role NAME -> directory UID
+            @($pkg['users'][0]['userRoles'] | ForEach-Object { [string]$_['id'] } | Sort-Object) | Should -Be @('roleBase001', 'roleData001')   # role CODE -> directory UID
             ($pkg['organisationUnitGroups'] | Where-Object { $_.code -eq 'COUNTRY' }).organisationUnits[0].id | Should -BeExactly 'ouAT0000001'
             ($pkg['organisationUnitGroups'] | Where-Object { $_.code -eq 'HOSPITAL' }).organisationUnits[0].id | Should -BeExactly 'ouATTEST001'
             ($pkg['organisationUnitGroups'] | Where-Object { $_.code -eq 'NEO_DEPARTMENT' }).organisationUnits[0].id | Should -BeExactly 'ouATTESTT01'
@@ -2368,6 +2597,78 @@ InModuleScope 'NeoIPC-Tools' {
         It 'emits JSON (no -PassThru) carrying the assembled org units' {
             $json = New-NeoIPCMetadataPackage -MetadataDirectory $script:asmDir -Play -SkipGeneration -WarningAction SilentlyContinue
             $json | Should -Match '"organisationUnits"'
+        }
+        It 'refuses no two directory roles whose names differ only in case' {
+            # The assignment file resolves roles by code, and the pair imports as two distinct roles on the instance:
+            # DHIS2 2.40.12 runs PostgreSQL, whose unique constraint on the role name is case-sensitive
+            # (UserRole.hbm.xml:18; dhis-support-hibernate ships the PostgreSQL dialect for deployment and an H2
+            # dialect for tests).
+            $twinDir = Join-Path $TestDrive 'asm-twin-roles'
+            $twinCommon = Join-Path $twinDir 'common'
+            New-Item -ItemType Directory -Path $twinCommon -Force | Out-Null
+            @('id,code,name,sharing', 'roleTwin001,NEOIPC_TWIN_ONE,NeoIPC Data,', 'roleTwin002,NEOIPC_TWIN_TWO,NEOIPC DATA,') | Set-TestFileContent -LiteralPath (Join-Path $twinCommon 'userRoles.csv') -Encoding utf8
+            $msg = $null
+            try {
+                New-NeoIPCMetadataPackage -MetadataDirectory $twinDir -SkipGeneration -PassThru -WarningAction SilentlyContinue | Out-Null
+            } catch { $msg = $_.Exception.Message }
+            "$msg" | Should -Not -BeLike '*Two user roles*'
+        }
+        It 'refuses two directory roles that carry one code with <Case>' -ForEach @(
+            @{ Case = 'different ids'; Rows = @('roleCode001,NEOIPC_DUP,Role one,', 'roleCode002,NEOIPC_DUP,Role two,'); Expected = "*carry the code 'NEOIPC_DUP' (roles 'roleCode001' and 'roleCode002')*" }
+            @{ Case = 'blank ids'; Rows = @(',NEOIPC_DUP,Role one,', ',NEOIPC_DUP,Role two,'); Expected = "*carry the code 'NEOIPC_DUP' (roles '' and '')*" }
+        ) {
+            # An assignment naming the code could mean either role, and two blank ids cannot show one role listed twice.
+            $codeDir = Join-Path $TestDrive "asm-code-roles-$($Case -replace '\W', '')"
+            $codeCommon = Join-Path $codeDir 'common'
+            New-Item -ItemType Directory -Path $codeCommon -Force | Out-Null
+            @(@('id,code,name,sharing') + $Rows) | Set-TestFileContent -LiteralPath (Join-Path $codeCommon 'userRoles.csv') -Encoding utf8
+            $msg = $null
+            try {
+                New-NeoIPCMetadataPackage -MetadataDirectory $codeDir -SkipGeneration -PassThru -WarningAction SilentlyContinue | Out-Null
+            } catch { $msg = $_.Exception.Message }
+            $msg | Should -Not -BeNullOrEmpty -Because 'the build must refuse two roles under one code'
+            ($msg -clike $Expected) | Should -BeTrue
+        }
+        It 'refuses no two directory roles whose codes differ only in case' {
+            # Codes are case-exact in DHIS2, so the role map keeps the pair apart.
+            $caseDir = Join-Path $TestDrive 'asm-code-case-roles'
+            $caseCommon = Join-Path $caseDir 'common'
+            New-Item -ItemType Directory -Path $caseCommon -Force | Out-Null
+            @('id,code,name,sharing', 'roleCase001,NEOIPC_CASE,Role one,', 'roleCase002,neoipc_case,Role two,') | Set-TestFileContent -LiteralPath (Join-Path $caseCommon 'userRoles.csv') -Encoding utf8
+            $msg = $null
+            try {
+                New-NeoIPCMetadataPackage -MetadataDirectory $caseDir -SkipGeneration -PassThru -WarningAction SilentlyContinue | Out-Null
+            } catch { $msg = $_.Exception.Message }
+            "$msg" | Should -Not -BeLike '*Two user roles*'
+        }
+        It 'refuses two directory roles that share a name with different ids' {
+            # The instance refuses an identical pair only at import, mid-deployment; a refused build stops the
+            # deployment before anything goes out.
+            $dupDir = Join-Path $TestDrive 'asm-dup-roles'
+            $dupCommon = Join-Path $dupDir 'common'
+            New-Item -ItemType Directory -Path $dupCommon -Force | Out-Null
+            @('id,name,sharing', 'roleDup0001,NeoIPC Data,', 'roleDup0002,NeoIPC Data,') | Set-TestFileContent -LiteralPath (Join-Path $dupCommon 'userRoles.csv') -Encoding utf8
+            $msg = $null
+            try {
+                New-NeoIPCMetadataPackage -MetadataDirectory $dupDir -SkipGeneration -PassThru -WarningAction SilentlyContinue | Out-Null
+            } catch { $msg = $_.Exception.Message }
+            $msg | Should -Not -BeNullOrEmpty -Because 'the build must refuse two roles sharing a name'
+            # Case-exact and order-pinned: the refusal names both ids with their spellings, as the directory lists them.
+            ($msg -clike "*named 'NeoIPC Data' and 'NeoIPC Data' (roles 'roleDup0001' and 'roleDup0002')*") | Should -BeTrue
+        }
+        It 'refuses two directory roles that share a name with blank ids' {
+            # Two blank ids are no identity: equality of emptiness cannot show one object listed twice.
+            $blankDir = Join-Path $TestDrive 'asm-blank-roles'
+            $blankCommon = Join-Path $blankDir 'common'
+            New-Item -ItemType Directory -Path $blankCommon -Force | Out-Null
+            @('id,name,sharing', ',NeoIPC Data,', ',NeoIPC Data,') | Set-TestFileContent -LiteralPath (Join-Path $blankCommon 'userRoles.csv') -Encoding utf8
+            $msg = $null
+            try {
+                New-NeoIPCMetadataPackage -MetadataDirectory $blankDir -SkipGeneration -PassThru -WarningAction SilentlyContinue | Out-Null
+            } catch { $msg = $_.Exception.Message }
+            $msg | Should -Not -BeNullOrEmpty -Because 'two rows under one name without ids cannot be shown to be one role'
+            # Case-exact: equality of emptiness is the hole — the refusal must fire on the blank pair as listed.
+            ($msg -clike "*named 'NeoIPC Data' and 'NeoIPC Data' (roles '' and '')*") | Should -BeTrue
         }
         It 'without -SkipGeneration, splices the generated option-domain into the package (exercises the generation branch)' {
             # The four option-domain generators are mocked so the branch runs without the YAML / antibiotics sources.
@@ -2385,7 +2686,26 @@ InModuleScope 'NeoIPC-Tools' {
             $res.OrgUnitCount | Should -Be 0
             $res.UserCount | Should -Be 0
             @($res.Package['organisationUnitGroups']).Count | Should -Be 3      # the group DEFINITIONS are still carried
-            @($res.Package['userRoles']).Count | Should -Be 3
+            @($res.Package['userRoles']).Count | Should -Be 2
+        }
+        It 'resolves a play user assigned Superuser to DHIS2''s own first-start role, which the package does not define' {
+            $suDir = Join-Path $TestDrive 'asm-superuser'
+            Copy-Item -LiteralPath $script:asmDir -Destination $suDir -Recurse
+            @('id,username,firstName,surname', 'usrPlayAT01,play.at.user1,Play,AT User 1', 'usrPlayAdm1,play.admin,Play,Admin') |
+                Set-TestFileContent -LiteralPath (Join-Path $suDir 'play/users.csv') -Encoding utf8
+            @('username,role', 'play.at.user1,NEOIPC_DATA_ENTRY', 'play.admin,Superuser') | Set-TestFileContent -LiteralPath (Join-Path $suDir 'play/userRoleAssignments.csv') -Encoding utf8
+            @('username,organisationUnit', 'play.at.user1,AT_TEST_TEST', 'play.admin,AT_TEST_TEST') | Set-TestFileContent -LiteralPath (Join-Path $suDir 'play/userOrgUnitAssignments.csv') -Encoding utf8
+            $res = New-NeoIPCMetadataPackage -MetadataDirectory $suDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue
+            $admin = @($res.Package['users'] | Where-Object { $_['username'] -eq 'play.admin' })[0]
+            @($admin['userRoles'] | ForEach-Object { [string]$_['id'] }) | Should -Be @('yrB6vc5Ip3r')
+            @($res.Package['userRoles'] | Where-Object { [string]$_['id'] -eq 'yrB6vc5Ip3r' }).Count | Should -Be 0
+        }
+        It 'throws when the directory defines DHIS2''s first-start Superuser role' {
+            $defDir = Join-Path $TestDrive 'asm-defines-superuser'
+            Copy-Item -LiteralPath $script:asmDir -Destination $defDir -Recurse
+            @('id,code,name,sharing', 'roleData001,NEOIPC_DATA_ENTRY,Data entry,', 'yrB6vc5Ip3r,Superuser,Superuser,') |
+                Set-TestFileContent -LiteralPath (Join-Path $defDir 'common/userRoles.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $defDir -Play -SkipGeneration -WarningAction SilentlyContinue } | Should -Throw "*first-start Superuser role*"
         }
         It 'production throws when the -OverlayPath does not exist' {
             { New-NeoIPCMetadataPackage -MetadataDirectory $script:asmDir -OverlayPath (Join-Path $TestDrive 'no-such-overlay') -WarningAction SilentlyContinue } | Should -Throw '*Overlay directory not found*'
@@ -2439,6 +2759,43 @@ InModuleScope 'NeoIPC-Tools' {
             @('id,code,name,condition,priority,programRuleActions',
               'AwpufeaxUBf,,NeoIPC HAP - set pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $caseDir 'common') 'programRules.csv') -Encoding utf8
             { New-NeoIPCMetadataPackage -MetadataDirectory $caseDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*retired under UID*'
+        }
+        It 'refuses a case variant of the retired NAME under another UID like the exact spelling' {
+            # DHIS2 matches program-rule names ignoring case when it refuses a duplicate (E4057,
+            # ProgramRuleObjectBundleHook.java:59-63), so a row carrying the retired name in another
+            # case is that same retired rule and the read must not let it through as ordinary metadata.
+            # The refusal itself comes from the read's own retired-UID check, which compares the UID
+            # case-sensitively and needs no instance to fire; the hook only tells the read why the two
+            # spellings are one rule. The guard folds the name it looks up but keeps the UID comparison
+            # ordinal.
+            $nameDir = Join-Path $TestDrive 'asm-namecase-retired'
+            Copy-Item -LiteralPath $script:asmDir -Destination $nameDir -Recurse
+            @('id,code,name,condition,priority,programRuleActions',
+              'rlHapAggr99,,neoipc hap - SET Pathogen attribute variables,false,,') | Set-TestFileContent -LiteralPath (Join-Path (Join-Path $nameDir 'common') 'programRules.csv') -Encoding utf8
+            { New-NeoIPCMetadataPackage -MetadataDirectory $nameDir -Play -SkipGeneration -PassThru -WarningAction SilentlyContinue } | Should -Throw '*retired under UID*'
+        }
+        It 'holds out a retired rule from the comparator across a case variant of its name' {
+            # The comparator judges the retirement by name, so a side that spells the name in another case is
+            # the same retirement: an ACTIVE export side against the directory's inert write stays a legitimate
+            # pair (rule 1 of the comparator's three numbered retired-rule rules), not a Changed. The variant
+            # carries the deployed UID, and the hook's duplicate-name check skips a UID-equal rule
+            # (ProgramRuleObjectBundleHook.java:59), so the instance takes the other spelling as an update on
+            # the deployed rule — a read of a live instance can carry it.
+            $inert = [ordered]@{ programRules = @([ordered]@{ id = 'aWPufeaxUBf'; name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'false'; programRuleActions = @() }) }
+            $liveVariant = [ordered]@{ programRules = @([ordered]@{ id = 'aWPufeaxUBf'; name = 'neoipc hap - SET Pathogen attribute variables'; condition = 'true'; programRuleActions = @() }) }
+            @(Compare-NeoIPCMetadataCore -Reference $inert -Difference $liveVariant).Count | Should -Be 0
+            @(Compare-NeoIPCMetadataCore -Reference $liveVariant -Difference $inert).Count | Should -Be 0
+        }
+        It 'reports a retired pair whose two sides spell the name in different case exactly once' {
+            # Both sides carry the retirement inert and differ in the name's letter case: the retirement maps
+            # resolve either spelling to one slot, so the pair is one pair and the name-case drift surfaces as one
+            # Changed. A case-sensitive union of the two sides' keys visits the pair once per spelling and adds
+            # the same record twice, which callers that count deltas (the per-type Changed counts, the round-trip
+            # gate) would see as two differences for one rule.
+            $inert = [ordered]@{ programRules = @([ordered]@{ id = 'aWPufeaxUBf'; name = 'NeoIPC HAP - set pathogen attribute variables'; condition = 'false'; programRuleActions = @() }) }
+            $drifted = [ordered]@{ programRules = @([ordered]@{ id = 'aWPufeaxUBf'; name = 'neoipc hap - SET Pathogen attribute variables'; condition = 'false'; programRuleActions = @() }) }
+            @(Compare-NeoIPCMetadataCore -Reference $inert -Difference $drifted | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
+            @(Compare-NeoIPCMetadataCore -Reference $drifted -Difference $inert | Where-Object { $_.Kind -eq 'Changed' }).Count | Should -Be 1
         }
         It 'throws when the UID map carries no deployed UID for a retired name' {
             # Every retired name is a deployed rule, so a name in the set without its UID in the map is an
@@ -2506,7 +2863,7 @@ InModuleScope 'NeoIPC-Tools' {
             New-Item -ItemType Directory -Path $overlay -Force | Out-Null
             Copy-Item (Join-Path $playDir 'organisationUnits.csv') (Join-Path $overlay 'organisationUnits.csv')
             @('id,username,firstName,surname', 'usrProdX0001,prod.x.1,Prod,X One', 'usrProdX0002,prod.x.2,Prod,X Two') | Set-TestFileContent -LiteralPath (Join-Path $overlay 'users.csv') -Encoding utf8
-            @('username,role', 'prod.x.1,Base', 'prod.x.2,Base') | Set-TestFileContent -LiteralPath (Join-Path $overlay 'userRoleAssignments.csv') -Encoding utf8
+            @('username,role', 'prod.x.1,NEOIPC_DATA_ENTRY', 'prod.x.2,NEOIPC_DATA_ENTRY') | Set-TestFileContent -LiteralPath (Join-Path $overlay 'userRoleAssignments.csv') -Encoding utf8
             @('username,organisationUnit', 'prod.x.1,AT_TEST_TEST', 'prod.x.2,AT_TEST_TEST') | Set-TestFileContent -LiteralPath (Join-Path $overlay 'userOrgUnitAssignments.csv') -Encoding utf8
             $res = New-NeoIPCMetadataPackage -MetadataDirectory $script:asmDir -OverlayPath $overlay -SkipGeneration -PassThru -WarningAction SilentlyContinue
             $res.UserCount | Should -Be 2                                                                  # the overlay's users
@@ -2530,7 +2887,7 @@ InModuleScope 'NeoIPC-Tools' {
                 @($res.Package.Keys)[0] | Should -BeExactly 'package'                 # emitted first (local readability choice; field names follow WHO)
                 $res.Package['package']['code'] | Should -BeExactly 'NEOIPC_CORE'
                 $res.Package['package']['DHIS2Version'] | Should -BeExactly '2.40.3.2'
-                @($res.Package['userRoles']).Count | Should -Be 3                      # the rest of the package is untouched
+                @($res.Package['userRoles']).Count | Should -Be 2                      # the rest of the package is untouched
             }
             It 'omits the package key entirely when -Manifest is not supplied' {
                 $res = New-NeoIPCMetadataPackage -MetadataDirectory $script:asmDir -SkipGeneration -PassThru -WarningAction SilentlyContinue
@@ -2614,7 +2971,21 @@ InModuleScope 'NeoIPC-Tools' {
     Describe 'Translation msgctxt key (stable, code-based)' {
         It 'keys an option by <optionSetCode>/<optionCode>' {
             $opt = [ordered]@{ id = 'OPaaaaaaaa1'; code = '1'; optionSet = [ordered]@{ id = 'OSaaaaaaaa1' } }
-            Get-NeoIPCMetadataTranslationKey -Type 'options' -Object $opt -OptionSetCodeById @{ 'OSaaaaaaaa1' = 'NEOIPC_ASA_SCORE' } | Should -BeExactly 'NEOIPC_ASA_SCORE/1'
+            $byId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
+            $byId['OSaaaaaaaa1'] = 'NEOIPC_ASA_SCORE'
+            Get-NeoIPCMetadataTranslationKey -Type 'options' -Object $opt -OptionSetCodeById $byId | Should -BeExactly 'NEOIPC_ASA_SCORE/1'
+        }
+        It 'keys two option sets whose UIDs differ only in case apart' {
+            # The option-set code index is keyed by option-set UID, case-exact in object identity (typedEquals,
+            # BaseIdentifiableObject.java:547-548): a folded index would hand both sets one code, and the second
+            # set's options would carry the first set's msgctxt. The test drives the real producer.
+            $pkg = [ordered]@{ optionSets = @(
+                    [ordered]@{ id = 'OsTwinAAA1'; code = 'NEOIPC_SET_A' },
+                    [ordered]@{ id = 'ostwinaaa1'; code = 'NEOIPC_SET_B' }) }
+            $byId = Get-NeoIPCMetadataOptionSetCodeIndex -Package $pkg
+            $byId.Count | Should -Be 2
+            Get-NeoIPCMetadataTranslationKey -Type 'options' -Object ([ordered]@{ code = '1'; optionSet = [ordered]@{ id = 'OsTwinAAA1' } }) -OptionSetCodeById $byId | Should -BeExactly 'NEOIPC_SET_A/1'
+            Get-NeoIPCMetadataTranslationKey -Type 'options' -Object ([ordered]@{ code = '1'; optionSet = [ordered]@{ id = 'ostwinaaa1' } }) -OptionSetCodeById $byId | Should -BeExactly 'NEOIPC_SET_B/1'
         }
         It 'keys a coded object by its code' {
             Get-NeoIPCMetadataTranslationKey -Type 'organisationUnitGroups' -Object ([ordered]@{ code = 'NEO_DEPARTMENT'; name = 'Departments' }) | Should -BeExactly 'NEO_DEPARTMENT'
@@ -4980,6 +5351,17 @@ Hierarchies:
             @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleDef' }).Count | Should -Be 1
             @($out['programRuleActions'] | Where-Object { [string]$_['id'] -eq 'actDef' }).Count | Should -Be 1
         }
+        It 'drops an ACTIVE stale aggregate whose name differs from the retirement only in case' {
+            # The instance takes a case variant of the retired rule's name as the same rule (E4057,
+            # ProgramRuleObjectBundleHook.java:59-63), so the stale-aggregate match ignores case: an ACTIVE
+            # aggregate spelled in another case is the same stale row and sheds with its actions. A
+            # case-sensitive (Ordinal) match would ship it as a kept rule with its dead ASSIGNs.
+            $cfg = New-SpliceConfig
+            (@($cfg['programRules']) | Where-Object { [string]$_['id'] -eq 'ruleAgg' })['name'] = 'NEOIPC hap - SET PATHOGEN attribute VARIABLES'
+            $out = Add-NeoIPCGeneratedMetadata -Config $cfg -Export ([ordered]@{})
+            @($out['programRules'] | Where-Object { [string]$_['id'] -eq 'ruleAgg' }).Count | Should -Be 0
+            @($out['programRuleActions'] | Where-Object { [string]$_['id'] -eq 'actAgg' }).Count | Should -Be 0
+        }
         It 'keeps an INERT stale aggregate as the retirement write and still drops its action' {
             # The retirement's first write: the directory carries the aggregate with condition 'false' and no
             # actions, so the splice keeps the row (it is what lands on the deployed rule's UID) while the dead
@@ -5101,8 +5483,16 @@ Hierarchies:
     Describe 'Add-NeoIPCGeneratedOptionMetadata (export-free option-domain splice)' {
         # The export-independent build path. The four option-domain generators are MOCKED to small fragments that
         # carry NO sharing / dataDimension, so this exercises only the splice: the pure ADD into the directory
-        # config, the PUBLIC_RW sharing default + dataDimension=true default the export used to supply, the
+        # config, the PUBLIC_READ sharing default (from the loaded sharing.yaml) + dataDimension=true default, the
         # no-override of a generator-supplied value, and the duplicate-id guard. No -Export, no seed.
+        BeforeAll {
+            $script:genSharingSaved = $script:NeoIPCSharingProfiles
+            $genSharingYaml = Join-Path $TestDrive 'gen-sharing.yaml'
+            @('PUBLIC_READ:', '  public: "r-------"', '  userGroups:', '    NEOIPC_ADMIN: "rw------"') |
+                Set-TestFileContent -LiteralPath $genSharingYaml -Encoding utf8
+            Import-NeoIPCSharingProfile -Path $genSharingYaml -KeyToId @{ NEOIPC_ADMIN = 'ugAdmin0001' }
+        }
+        AfterAll { $script:NeoIPCSharingProfiles = $script:genSharingSaved }
         BeforeEach {
             Mock New-NeoIPCPathogenOptionSet { [ordered]@{ optionSets = @([ordered]@{ id = 'osP'; code = 'NEOIPC_PATHOGENS' }); options = @([ordered]@{ id = 'optP0'; code = '0'; optionSet = [ordered]@{ id = 'osP' } }) } }
             Mock New-NeoIPCAntimicrobialOptionSet { [ordered]@{ optionSets = @([ordered]@{ id = 'osAbx'; code = 'NEOIPC_ANTIMICROBIAL_SUBSTANCES' }); options = @([ordered]@{ id = 'optAbx1'; code = 'J01AA01'; optionSet = [ordered]@{ id = 'osAbx' } }) } }
@@ -5121,17 +5511,26 @@ Hierarchies:
             @($out['optionGroups'] | ForEach-Object { [string]$_['id'] }) | Should -Be @('ogAtc')
             @($out['optionGroupSets'] | ForEach-Object { [string]$_['id'] }) | Should -Be @('ogsAtc')
         }
-        It 'applies the PUBLIC_RW sharing default to the generated option sets + groups (the export used to supply it)' {
+        It 'applies the PUBLIC_READ profile to the generated option sets + groups, one object each' {
             $out = Add-NeoIPCGeneratedOptionMetadata -Config ([ordered]@{})
-            foreach ($o in @($out['optionSets']) + @($out['optionGroups'])) {
-                [string]$o['sharing']['public'] | Should -BeExactly 'rw------'
+            $objects = @($out['optionSets']) + @($out['optionGroups'])
+            foreach ($o in $objects) {
+                [string]$o['sharing']['public'] | Should -BeExactly 'r-------'
+                @($o['sharing']['userGroups'].Keys) | Should -Be @('ugAdmin0001')
+                [string]$o['sharing']['userGroups']['ugAdmin0001']['access'] | Should -BeExactly 'rw------'
             }
+            [object]::ReferenceEquals($objects[0]['sharing'], $objects[1]['sharing']) | Should -BeFalse
         }
-        It 'defaults dataDimension=true and PUBLIC_RW on the option-group-set' {
+        It 'defaults dataDimension=true and PUBLIC_READ on the option-group-set' {
             $out = Add-NeoIPCGeneratedOptionMetadata -Config ([ordered]@{})
             $gs = @($out['optionGroupSets'])[0]
             $gs['dataDimension'] | Should -BeTrue
-            [string]$gs['sharing']['public'] | Should -BeExactly 'rw------'
+            [string]$gs['sharing']['public'] | Should -BeExactly 'r-------'
+        }
+        It 'fails loud when no sharing profiles are loaded' {
+            $script:NeoIPCSharingProfiles = $null
+            try { { Add-NeoIPCGeneratedOptionMetadata -Config ([ordered]@{}) } | Should -Throw '*No sharing profiles loaded*' }
+            finally { Import-NeoIPCSharingProfile -Path (Join-Path $TestDrive 'gen-sharing.yaml') -KeyToId @{ NEOIPC_ADMIN = 'ugAdmin0001' } }
         }
         It 'does not override a sharing / dataDimension value a generator already supplied' {
             Mock New-NeoIPCAntibioticOptionGroupSet { [ordered]@{ optionGroupSets = @([ordered]@{ id = 'ogsAtc'; code = 'ATC5'; dataDimension = $false; sharing = [ordered]@{ public = 'r-------' } }) } }
@@ -5515,6 +5914,18 @@ Hierarchies:
             (HasDelta 'programRules' 'Added' 'CoverageAddition') | Should -BeGreaterThan 0
             (HasDelta 'programRuleActions' 'Removed' 'HandAuthoredAction') | Should -BeGreaterThan 0
             (HasDelta 'programRuleActions' 'Added' 'CoverageAddition') | Should -BeGreaterThan 0
+            @($r | Where-Object { $_.Class -eq 'Unclassified' }).Count | Should -Be 0
+        }
+        It 'classifies a removed rule whose name is a case twin of the retired name as SupersededAggregate' {
+            # The gate classifies removed rules by name against the retired set, and that set matches ignoring
+            # case (E4057: the instance takes the other spelling as the same rule), so a deployed aggregate
+            # spelled in another case supersedes exactly like the exact spelling. A case-sensitive (Ordinal)
+            # match would drop it into Unclassified and fail the gate on a legitimate deployment.
+            $dep = New-DiffDeployed
+            (@($dep['programRules']) | Where-Object { [string]$_['id'] -eq 'ruleAgg' })['name'] = 'NEOIPC hap - SET PATHOGEN attribute VARIABLES'
+            $r = @(Compare-NeoIPCGeneratedMetadata -ExistingPackage $dep)
+            @($r | Where-Object { $_.Type -eq 'programRules' -and $_.Kind -eq 'Removed' -and $_.Id -eq 'ruleAgg' -and $_.Class -eq 'SupersededAggregate' }).Count | Should -Be 1
+            @($r | Where-Object { $_.Type -eq 'programRuleActions' -and $_.Kind -eq 'Removed' -and $_.Id -eq 'actAgg' -and $_.Class -eq 'SupersededAggregate' }).Count | Should -Be 1
             @($r | Where-Object { $_.Class -eq 'Unclassified' }).Count | Should -Be 0
         }
         It 'classifies a generated rule that authors a code the pre-code export lacks as CodeAuthoring, not Unclassified' {
@@ -5983,6 +6394,126 @@ Hierarchies:
             Should -Invoke Invoke-NeoIPCDhis2Post -Times 1 -Exactly -ParameterFilter { $Hostname -eq 'dhis2.example.org' }
             $hostParam = (Get-Command Import-NeoIPCMetadata).Parameters['Hostname']
             @($hostParam.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] -and $_.Mandatory }).Count | Should -Be 1
+        }
+    }
+
+    Describe 'Import-NeoIPCMetadata when PowerShell cannot ask' {
+        BeforeAll {
+            # A runspace of the scripted host, whose UI fails a question that has no answer left, as a PowerShell started
+            # with -NonInteractive fails it. Pester's mocks reach no other runspace, so the POST is recorded in the module's
+            # scope by hand; a call made without -Confirm:$false asks, and the failed question must not reach that POST.
+            . (Join-Path $PSScriptRoot 'ScriptedHost.ps1')
+            $script:MDHost = [NeoIPCTests.ScriptedHost]::new()
+            $script:MDRunspace = [runspacefactory]::CreateRunspace($script:MDHost)
+            $script:MDRunspace.Open()
+            $setup = [powershell]::Create()
+            try {
+                $setup.Runspace = $script:MDRunspace
+                $manifest = Join-Path (Get-Module NeoIPC-Tools).ModuleBase 'NeoIPC-Tools.psd1'
+                [void]$setup.AddScript(@"
+Import-Module '$($manifest.Replace("'", "''"))' -Force
+function global:Invoke-RestMethod { throw 'A test reached the network.' }
+function global:Invoke-WebRequest { throw 'A test reached the network.' }
+`$global:MdPosts = [System.Collections.Generic.List[string]]::new()
+& (Get-Module NeoIPC-Tools) {
+    function script:Invoke-NeoIPCDhis2Post {
+        [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
+        param(`$Auth, `$Scheme, `$Hostname, `$Port, `$Path, `$Body, `$QueryParameters)
+        if (-not `$PSCmdlet.ShouldProcess("POST `$Path", 'Send data to DHIS2')) { return }
+        `$global:MdPosts.Add(`$Path)
+        [pscustomobject]@{ StatusCode = 200; Body = ('{"httpStatus":"OK","httpStatusCode":200,"status":"OK","response":{"responseType":"ImportReport","status":"OK","stats":{"created":0,"updated":0,"deleted":0,"ignored":0,"total":0}}}' | ConvertFrom-Json) }
+    }
+}
+"@)
+                [void]$setup.Invoke()
+                if ($setup.Streams.Error.Count -gt 0) { throw "Preparing the scripted runspace failed: $($setup.Streams.Error[0])" }
+            }
+            finally { $setup.Dispose() }
+
+            # Runs the import in the scripted runspace with the answers and arguments given, as a console runs a line with
+            # no try above it, and returns its records, the errors (written or thrown out), the prompts, and the POSTs sent.
+            $script:mdImport = {
+                param([string[]]$Answers = @(), [string]$Arguments = '', [string]$Target = "-Json '{}'")
+                $ui = $script:MDHost.ScriptedUI
+                $ui.Answers.Clear(); $ui.Prompts.Clear(); $ui.Inputs.Clear()
+                foreach ($a in $Answers) { $ui.Answers.Enqueue($a) }
+                $script:MDRunspace.SessionStateProxy.GetVariable('MdPosts').Clear()
+                $ps = [powershell]::Create()
+                try {
+                    $ps.Runspace = $script:MDRunspace
+                    [void]$ps.AddScript("Import-NeoIPCMetadata -Auth @{ AuthType = 'Token'; Token = 'd2pat_TESTtoken' } -Hostname 'dhis2.example.org' $Target $Arguments")
+                    $thrown = $null
+                    $output = try { @($ps.Invoke()) } catch { $thrown = $_; @() }
+                    $errorRecords = @($ps.Streams.Error)
+                    if ($thrown) { $errorRecords += $thrown }
+                    [pscustomobject]@{
+                        Records = @($output)
+                        Errors  = @($errorRecords | ForEach-Object { $_.Exception.Message } | Select-Object -Unique)
+                        Ids     = @($errorRecords | ForEach-Object { $_.FullyQualifiedErrorId } | Where-Object { $_ } | Select-Object -Unique)
+                        Prompts = @($ui.Prompts)
+                        Posts   = @($script:MDRunspace.SessionStateProxy.GetVariable('MdPosts'))
+                    }
+                }
+                finally { $ps.Dispose() }
+            }
+        }
+        AfterAll {
+            if ($script:MDRunspace) { $script:MDRunspace.Dispose() }
+        }
+
+        It 'sends nothing and ends at one clean error where nobody can answer the question' {
+            $run = & $script:mdImport
+
+            $run.Posts.Count | Should -Be 0
+            $run.Records.Count | Should -Be 0
+            # The question reached the host once, so the failure is the missing answer, not a prompt that was never raised.
+            $run.Prompts.Count | Should -Be 1
+            @($run.Ids | Where-Object { $_ -like 'NeoIPCConfirmationUnavailable*' }).Count | Should -Be 1
+            @($run.Errors | Where-Object { $_ -like '*could not ask to confirm*give -Confirm:$false*' }).Count | Should -Be 1
+            @($run.Errors | Where-Object { $_ -like '*Asked with no answer left*' }).Count | Should -Be 0
+        }
+
+        It 'sends nothing and ends at one clean error, although the caller passes -ErrorAction SilentlyContinue' {
+            $run = & $script:mdImport -Arguments '-ErrorAction SilentlyContinue'
+
+            $run.Posts.Count | Should -Be 0
+            $run.Records.Count | Should -Be 0
+            $run.Prompts.Count | Should -Be 1
+            @($run.Ids | Where-Object { $_ -like 'NeoIPCConfirmationUnavailable*' }).Count | Should -Be 1
+            @($run.Errors | Where-Object { $_ -like '*could not ask to confirm*give -Confirm:$false*' }).Count | Should -Be 1
+        }
+
+        It 'asks its one question and posts when the answer is Yes' {
+            $run = & $script:mdImport -Answers 'Yes'
+
+            $run.Posts | Should -Be @('api/metadata')
+            $run.Records.Count | Should -Be 1
+            $run.Prompts.Count | Should -Be 1
+        }
+
+        It 'sends nothing at a missing package file, although the caller passes -ErrorAction SilentlyContinue' {
+            # The runspace runs the line with no try above it, so a plain throw under SilentlyContinue is dropped and the
+            # next statement runs: a missing package file must end the cmdlet with its error before the POST, whatever the
+            # error preference.
+            $missing = Join-Path $TestDrive 'no-such-metadata-package.json'
+            $run = & $script:mdImport -Target "-Path '$($missing.Replace("'", "''"))'" -Arguments '-Confirm:$false -ErrorAction SilentlyContinue'
+
+            $run.Posts.Count | Should -Be 0
+            $run.Records.Count | Should -Be 0
+            @($run.Ids | Where-Object { $_ -like 'NeoIPCMetadataPackageNotFound*' }).Count | Should -Be 1
+            @($run.Errors | Where-Object { $_ -like '*not found*' }).Count | Should -Be 1
+        }
+
+        It 'sends nothing at an unreadable package file, although the caller passes -ErrorAction SilentlyContinue' {
+            # A path Test-Path accepts but ReadAllText cannot read — here a directory — must end the call before the POST,
+            # not drop the read under SilentlyContinue and post an empty body.
+            $dir = Join-Path $TestDrive 'a-directory-as-package'
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            $run = & $script:mdImport -Target "-Path '$($dir.Replace("'", "''"))'" -Arguments '-Confirm:$false -ErrorAction SilentlyContinue'
+
+            $run.Posts.Count | Should -Be 0
+            $run.Records.Count | Should -Be 0
+            @($run.Ids | Where-Object { $_ -like 'NeoIPCMetadataPackageUnreadable*' }).Count | Should -Be 1
         }
     }
 

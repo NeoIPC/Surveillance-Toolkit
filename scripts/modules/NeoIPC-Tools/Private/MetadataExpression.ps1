@@ -214,7 +214,13 @@ function Get-NeoIPCMetadataExpressionFinding {
         [string]$ObjectType,
         [string]$ObjectId,
         [string]$ObjectName,
-        [string]$Field
+        [string]$Field,
+        # The items whose option set holds the code -1 (NEOIPC_YES_NO_NOT_TESTED's "Not tested", say): an == / !=
+        # comparison of one of them against -1 tests a real option and is no sentinel typo. NegativeOneVariable holds
+        # the names of the program-rule variables that read such an item, NegativeOneItem the UIDs of the data
+        # elements and attributes themselves.
+        [System.Collections.Generic.HashSet[string]]$NegativeOneVariable,
+        [System.Collections.Generic.HashSet[string]]$NegativeOneItem
     )
     $out = [System.Collections.Generic.List[object]]::new()
 
@@ -228,13 +234,22 @@ function Get-NeoIPCMetadataExpressionFinding {
     }
 
     # Lookahead excludes digits, '.', and the exponent marker e/E so a longer numeric literal (-10, -1.5, -1e5)
-    # is not misread as the -1 sentinel.
-    $sentinel = [regex]::Matches($Expression, '(==|!=)\s*-\s*1(?![0-9.eE])')
+    # is not misread as the -1 sentinel. A comparison is left out when its whole left operand is one reference to an
+    # item with the option code -1: #{name} or A{name} of such a variable, A{uid} of such an attribute, or
+    # #{stage.dataElement} of such a data element. The reference must follow the start, an opening parenthesis, a
+    # comma, && or ||, so that it is not the end of a longer operand (#{a} + #{b} == -1, !#{b} == -1).
+    $sentinel = @([regex]::Matches($Expression, '(==|!=)\s*-\s*1(?![0-9.eE])') | Where-Object {
+            $ref = [regex]::Match($Expression.Substring(0, $_.Index), '(?:^|\(|,|&&|\|\|)\s*[#A]\{([^}.]+)(?:\.([^}.]+))?\}\s*$')
+            if (-not $ref.Success) { return $true }
+            $known = if ($ref.Groups[2].Success) { $NegativeOneItem -and $NegativeOneItem.Contains($ref.Groups[2].Value) }
+            else { ($NegativeOneVariable -and $NegativeOneVariable.Contains($ref.Groups[1].Value)) -or ($NegativeOneItem -and $NegativeOneItem.Contains($ref.Groups[1].Value)) }
+            -not $known
+        })
     if ($sentinel.Count -gt 0) {
         $out.Add([pscustomobject]@{
                 Rule = 'NegativeSentinelComparison'; Severity = 'Warning'
                 ObjectType = $ObjectType; ObjectId = $ObjectId; ObjectName = $ObjectName; Field = $Field
-                Message = ('Equality/inequality comparison against -1 ({0} occurrence(s)); for a yes/no or categorical data item this is almost certainly a typo (e.g. should be "!= 1").' -f $sentinel.Count)
+                Message = ('Equality/inequality comparison against -1 ({0} occurrence(s)) whose left operand is no single reference to an item known to hold the option code -1; for a yes/no or categorical data item this is almost certainly a typo (e.g. should be "!= 1").' -f $sentinel.Count)
                 Expression = $Expression
             })
     }
@@ -319,7 +334,7 @@ function Get-NeoIPCMetadataOwnedId {
     $owned = [System.Collections.Generic.HashSet[string]]::new()
     $add = {
         param($id)
-        if ($id -and $script:NeoIPCMetadataDefaultUids -notcontains $id) { [void]$owned.Add([string]$id) }
+        if ($id -and $script:NeoIPCMetadataDefaultUids -cnotcontains $id) { [void]$owned.Add([string]$id) }
     }
     foreach ($type in $script:NeoIPCMetadataTypeMaps.Keys) {
         if ($script:NeoIPCMetadataTypeMaps[$type].Nesting -eq 'NestedOnly') { continue }   # reached via its parent's child array
@@ -348,7 +363,10 @@ function New-NeoIPCMetadataUidMap {
     [OutputType([hashtable])]
     param([Parameter(Mandatory)]$Package)
     $owned = Get-NeoIPCMetadataOwnedId -Package $Package
-    $map = @{}
+    # Ordinal: old UIDs are the keys, case-exact in object identity (typedEquals,
+    # BaseIdentifiableObject.java:547-548) — a case-folded map would fold one owned id onto its twin and
+    # silently mint a rewrite for only one of them.
+    $map = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     $seen = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($old in $owned) {
         $new = New-NeoIPCMetadataUid -Type 'uid-regeneration' -NaturalKey $old
@@ -424,7 +442,8 @@ function Update-NeoIPCMetadataPackage {
             }
         }
     }
-    $map = @{}
+    # Ordinal, matching New-NeoIPCMetadataUidMap's map this is replaced with (UID keys).
+    $map = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     if ($RegenerateUids) {
         $map = New-NeoIPCMetadataUidMap -Package $clone
         Update-NeoIPCMetadataUidToken -Node $clone -Map $map

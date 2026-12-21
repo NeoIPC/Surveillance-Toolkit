@@ -142,7 +142,7 @@ test_that("the Reference surgery table renders the two measures, each over its
   ops_sparse <- cell_footnotes(tbl, "pooled_operations")
   expect_setequal(names(ops_sparse), c("1", "2", "7"))
   expect_true(all(ops_sparse ==
-    "Fewer than 16 events; interpret rate with caution."))
+    "The equivalent of fewer than 16 independent events; the rate is uncertain."))
 })
 
 test_that("the Reference surgery table drops the interval columns the
@@ -314,6 +314,34 @@ test_that("the Reference surgery table prints its no-data note for a slot
   expect_match(paste(printed, collapse = "\n"),
                "No surgical procedure data available for this report.",
                fixed = TRUE)
+})
+
+test_that("a share quartile splices its own interval, not the first
+           quartile's bound", {
+  # The stored mixed scenario carries no row whose second quartile stands on
+  # its own two bounds while the first is left open, the case that tells a
+  # per-quartile gate from one gating every interval on the first quartile's
+  # bounds. The hernia row is amended to hold it: its second quartile gets
+  # both bounds closed, its first keeps the open side the engine left it.
+  stored <-
+    surgery_engine_fixtures$reference$mixed_quartiles$surgery_rate_table
+  hernia <- which(stored$pro_cat == "inguinal_umbilical_hernia_repair")
+  stored$q2_ci_lower_share[hernia] <- 20
+  stored$q2_ci_upper_share[hernia] <- 30
+  stored$q2_ci_lower_open_share[hernia] <- FALSE
+  stored$q2_ci_upper_open_share[hernia] <- FALSE
+  tbl <- render_case("Reference-Report", "all", "reference_data",
+                     list(surgery_rate_table = stored),
+                     label = "tbl-surgical-procedure-rates")
+  cells_q1 <- unname(body_cells(tbl, header_en$q1, nth = 1L))
+  cells_q2 <- unname(body_cells(tbl, header_en$q2, nth = 1L))
+  cells_q3 <- unname(body_cells(tbl, header_en$q3, nth = 1L))
+  # The first quartile prints bare on its own open side while the second
+  # splices the bounds it was given: a gate reading the first quartile's
+  # bounds for all three would leave the second cell bare as well.
+  expect_equal(cells_q1[7L], "0.0")
+  expect_equal(cells_q2[7L], "16.7 (20.0–30.0)")
+  expect_equal(cells_q3[7L], "41.7")
 })
 
 test_that("the Reference surgery table prints its no-data note for a slot

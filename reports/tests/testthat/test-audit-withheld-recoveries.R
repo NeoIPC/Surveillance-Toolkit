@@ -411,7 +411,7 @@ test_that("an identity naming its row by part of the key is credited like one na
 
 test_that("a key column named twice is refused, not signed twice", {
   # The engine's `.withheld_key_names()` refuses a repeated key name
-  # (`R/calc-api.R:2554-2557` at d3a3bde): a name given twice locates no
+  # (`R/calc-api.R:3109-3112` at 8194d94): a name given twice locates no
   # single value, and a signature that read it twice would turn one row's
   # value into a coincidence with another row's. At coordinate level the
   # refusal carries the engine's mirror class; at identity level validation
@@ -443,8 +443,8 @@ test_that("a key column named twice is refused, not signed twice", {
 
 test_that("a key vector with two problems answers the engine's first refusal", {
   # The engine's `.withheld_keys()` runs its name checks before the
-  # non-character type refusal (`.withheld_key_names()` at `R/calc-api.R:2570`
-  # at the pin, the type refusal at 2579-2583): a key vector both
+  # non-character type refusal (`.withheld_key_names()` at `R/calc-api.R:3125`
+  # at the pin, the type refusal at 3134-3138): a key vector both
   # non-character and named twice is refused as a duplicate, and an unnamed
   # non-character vector as unnamed.
   dup_typed <- list(
@@ -601,29 +601,76 @@ test_that("a figure the published dataset prints where the twin holds a missing 
 
 # --- The ladder of the case-mix bins -------------------------------------------
 
-test_that("the ladder width follows the engine's fixed binning, not the piece's own divisors", {
-  # The engine bins a case-mix axis at a fixed width — `bw50()` and `ga7()`
+test_that("the ladder follows the engine's fixed binning, not the piece's own divisors", {
+  # The engine bins a case-mix axis on a fixed ladder — `bw50()` and `ga7()`
   # (R/scales.R at the pin) — so every bar stands on that ladder whatever
   # the piece's held bins happen to divide by: 1000 and 1200 share 200, yet
-  # 1050 is a printed bar on the 50 g ladder, and 189 on the 7-day ladder
-  # among gestational-age bars 182 to 224. A piece whose bins contradict the
-  # declared width keeps the greatest-common-divisor inference — the audit
-  # trusts the width only where the piece itself stands on it. An empty
-  # piece holds no bar to contradict the width: the engine bins its axis
-  # there whatever it prints, so a key off the width names no bar there
-  # either. And a column name no declared width carries — any axis name from
-  # serialized data — falls through to the width the piece's own bins infer.
+  # 1050 is a printed bar on the 50 g ladder, and 185.5 on the week-centre
+  # ladder whose bars hold the middle of each completed week, among
+  # gestational-age bars 171.5 to 199.5. A declared axis column answers from
+  # the restated ladder alone: the piece's stored bins must prove it, and a
+  # set that proves no bar — none at all, or bins standing off the ladder —
+  # names no bar there either, however the width would divide the key. And a
+  # column name no restated ladder carries — any axis name from serialized
+  # data — falls through to the width the piece's own bins infer.
   expect_true(audit_bin_on_ladder("1050", c(1000, 1200), "birth_weight_cat"))
-  expect_true(audit_bin_on_ladder("189", c(182, 196, 210, 224),
+  expect_true(audit_bin_on_ladder("185.5", c(171.5, 178.5, 192.5, 199.5),
                                   "gestational_age_cat"))
   expect_true(audit_bin_on_ladder("1050", 1000, "birth_weight_cat"))
   expect_false(audit_bin_on_ladder("175", 1000, "birth_weight_cat"))
   expect_false(audit_bin_on_ladder("1050", c(1000, 1200),
                                    "gestational_age_cat"))
+  # And bins standing off the ladder prove no bar even when their own
+  # divisors would admit the key: a piece of 75 and 100 grams shares a
+  # greatest common divisor of 25 that 1050 divides by, yet neither bin is
+  # one of the engine's bars.
+  expect_false(audit_bin_on_ladder("1050", c(75, 100),
+                                   "birth_weight_cat"))
   expect_true(audit_bin_on_ladder("1050", 1000))
   expect_false(audit_bin_on_ladder("180", numeric(0), "birth_weight_cat"))
-  expect_true(audit_bin_on_ladder("1050", numeric(0), "birth_weight_cat"))
+  expect_false(audit_bin_on_ladder("1050", numeric(0), "birth_weight_cat"))
+  expect_false(audit_bin_on_ladder("1050", numeric(0)))
+  # A single non-whole bin shows no whole-bin width at all: the inference
+  # path reads whole stored bins alone.
+  expect_false(audit_bin_on_ladder("700", 178.5))
   expect_true(audit_bin_on_ladder("700", c(500, 550), "ward"))
+})
+
+test_that("the gestational-age ladder is the week-centre bars the engine prints", {
+  # The engine's `ga7()` answers each bar at the middle of its completed
+  # week, `7 * (x %/% 7) + 3.5` (R/scales.R at the pin): the bars the engine
+  # prints are the whole number plus one half, never the whole number, and
+  # never any other decimal. So only that spelling can name a bar, a piece
+  # whose stored bins stand off the ladder proves none, and the half ladder
+  # holds no bar for the spellings of the whole one.
+  expect_true(audit_bin_on_ladder("178.5", c(171.5, 178.5, 185.5),
+                                  "gestational_age_cat"))
+  expect_true(audit_bin_on_ladder("3.5", c(171.5, 178.5, 185.5),
+                                  "gestational_age_cat"))
+  expect_false(audit_bin_on_ladder("182", c(171.5, 178.5, 185.5),
+                                   "gestational_age_cat"))
+  expect_false(audit_bin_on_ladder("182", c(182, 196, 210, 224),
+                                   "gestational_age_cat"))
+  expect_false(audit_bin_on_ladder("185.5", numeric(0),
+                                   "gestational_age_cat"))
+  # Canonical spelling on this ladder too: one half written as the stored
+  # double spells it, with no padded digit, no leading zero, and no decimal
+  # the double cannot hold exactly.
+  expect_false(audit_bin_on_ladder("178.50", c(171.5, 178.5, 185.5),
+                                   "gestational_age_cat"))
+  expect_false(audit_bin_on_ladder("0178.5", c(171.5, 178.5, 185.5),
+                                   "gestational_age_cat"))
+  expect_false(audit_bin_on_ladder("185.4", c(171.5, 178.5, 185.5),
+                                   "gestational_age_cat"))
+  expect_false(audit_bin_on_ladder("9007199254740992.5",
+                                   c(171.5, 178.5, 185.5),
+                                   "gestational_age_cat"))
+  # And the whole ladder holds no half bar: a birth weight is a whole
+  # multiple of 50 g, and an `.5` spelling names none.
+  expect_false(audit_bin_on_ladder("1050.5", c(1000, 1200),
+                                   "birth_weight_cat"))
+  expect_false(audit_bin_on_ladder("178.5", c(1000, 1200),
+                                   "birth_weight_cat"))
 })
 
 test_that("a key that spells its bin other than canonically names no bar", {
@@ -654,8 +701,10 @@ test_that("a key that spells its bin other than canonically names no bar", {
   # value its bits hold; R's modulo would warn about lost precision on the
   # way, and the ladder answers without that noise, as it answers without
   # erroring.
-  expect_silent(audit_bin_on_ladder("700", c(56, 1e20),
+  expect_silent(audit_bin_on_ladder("700.5", c(56, 1e20),
                                     "gestational_age_cat"))
+  expect_false(audit_bin_on_ladder("700.5", c(56, 1e20),
+                                   "gestational_age_cat"))
 })
 
 test_that("a component bin absent from its piece on the real ladder reads as a printed zero", {
@@ -884,7 +933,7 @@ test_that("an identity's total or component naming no figure or several is refus
 test_that("the coverage question answers in the engine's order", {
   # The engine answers an index that marks nothing and a query whose
   # `table` or `part` is not one non-missing string before it reads any
-  # keys (`withheld_is_withheld()`, `R/calc-api.R:2496-2499` at the pin),
+  # keys (`withheld_is_withheld()`, `R/calc-api.R:3051-3054` at the pin),
   # and the audit stands its own keys gate behind both answers. A
   # non-empty index that is no data frame is a shape only a direct call
   # can hand coverage, and is refused with the reading sites' class.
@@ -1865,7 +1914,7 @@ test_that("a printed-equal reading does not cross the text NA and an unrecorded 
 
 test_that("a scalar cell marked under the engine's part n answers the identity reading the slot whole", {
   # The engine writes either spelling for a scalar's single count
-  # (R/calc-api.R:1516-1526 at d3a3bde); the identity reads the slot whole
+  # (R/calc-api.R:1862-1872 at 8194d94); the identity reads the slot whole
   # under an empty part and the mark was recorded as part n, and the audit
   # must know they name the one figure.
   editions <- list(
@@ -2211,7 +2260,7 @@ test_that("the example's identities give the withheld figures back from the five
     counts <- c(...)
     counts <- counts[!is.na(counts) & counts > 0]
     list(frequency = data.frame(
-      gestational_age_cat = as.integer(names(counts)),
+      gestational_age_cat = as.numeric(names(counts)),
       n = as.integer(counts), stringsAsFactors = FALSE))
   }
   fx_built <- function(name, patients, marks = list(), ga_figure = NULL) {
@@ -2225,29 +2274,32 @@ test_that("the example's identities give the withheld figures back from the five
   # 25 = 17 + 8 for the birth weights and for the gestational ages, and the
   # withheld class count follows as the overall count less the other class.
   # The overall edition's gestational-age figure holds its 25 infants: the
-  # bars at 168, 175, and 182 days fall within weeks 24 to 27 and sum to its
-  # 8, the bars at 161, 217, and 224 fall outside them and sum to 17. The
-  # 500 to 999 g edition's own figure withholds its bar at 175, which holds
-  # 3; the overall bar there holds 4 and the 1000 to 1499 g bar 1, so the
-  # bin's rest stands empty — no identity in the example covers that bar,
-  # and it answers as not given back.
+  # bars at 171.5, 178.5, and 185.5 days — the middles of weeks 24 to 26,
+  # with week 27's bar at 192.5 holding no infant — fall within weeks 24 to
+  # 27 and sum to its 8; the bars at 164.5, 199.5, and 206.5 fall outside
+  # them and sum to 17. The 500 to 999 g edition's own figure withholds its
+  # bar at 178.5, which holds 3; the overall bar there holds 4 and the 1000
+  # to 1499 g bar 1, so the bin's rest stands empty — no identity in the
+  # example covers that bar, and it answers as not given back.
   bw_twin <- list(n_patients = audit_fx_patients(17),
                   gestational_age_figure =
-                    ga_fx("168" = 1, "175" = 3, "182" = 1))
+                    ga_fx("171.5" = 1, "178.5" = 3, "185.5" = 1))
   bw_marks <- list(audit_fx_mark("n_patients", cell = 1L),
                    audit_fx_mark("gestational_age_figure", "frequency",
-                                 c(gestational_age_cat = "175"), cell = 2L))
+                                 c(gestational_age_cat = "178.5"),
+                                 cell = 2L))
   bw_routes <- audit_fx_publish_routes(bw_twin, bw_marks)
   expect_identical(bw_routes$hand, c(FALSE, TRUE))
   editions <- list(
     overall = fx_built("overall", 25,
-                       ga_figure = ga_fx("161" = 9, "168" = 2, "175" = 4,
-                                         "182" = 2, "217" = 2, "224" = 6)),
+                       ga_figure = ga_fx("164.5" = 9, "171.5" = 2,
+                                         "178.5" = 4, "185.5" = 2,
+                                         "199.5" = 2, "206.5" = 6)),
     "bw500-999" = audit_fx_edition(
       "bw500-999", bw_routes$published, bw_twin,
       rbind(bw_routes$published$withheld, audit_fx_index(bw_marks[[2]]))),
     "bw1000-1499" = fx_built("bw1000-1499", 8,
-                             ga_figure = ga_fx("168" = 2, "175" = 1)),
+                             ga_figure = ga_fx("171.5" = 2, "178.5" = 1)),
     "ga24-27" = fx_built("ga24-27", 8,
                          list(audit_fx_mark("n_patients", cell = 1L))),
     "ga28-31" = fx_built("ga28-31", 17))
@@ -2287,7 +2339,7 @@ test_that("the example's identities give the withheld figures back from the five
     ga$given_by,
     paste("overall: n_patients$total", "ga28-31: n_patients$total",
           sep = " - "))
-  # The withheld bar at 175 days of the birth-weight edition's own
+  # The withheld bar at 178.5 days of the birth-weight edition's own
   # gestational-age figure stands outside every declared identity: its value
   # 3 equals no other edition's printed bar there (the overall prints 4, the
   # 1000 to 1499 g edition 1), so it answers `not-given-back`.
@@ -2300,16 +2352,17 @@ test_that("the example's identities give the withheld figures back from the five
   expect_identical(nrow(findings), 11L)
 })
 
-test_that("the class count from the overall bars answers on its own, and only on its condition", {
+test_that("the class count from the overall bars answers on its own, and only on its conditions", {
   # The identity the example's header describes as kind 3, declared as a
   # caller declares it: the audit core still reads the bars, so its own
   # arithmetic — every outside bar of the overall piece read, the held ones
   # as printed and the absent ones as the zero of a bar their ladder admits
   # — must show in a run of that identity alone.
-  # And it closes on a condition, not on the five editions alone: an
-  # infant the class counts although a bar the identity subtracts holds
-  # that infant's bin breaks the equation, and the run must then report the
-  # withheld count as not given back rather than name a wrong one.
+  # And the equation closes on the example's conditions, not on the five
+  # editions alone: where a class edition's printed count disagrees with
+  # the overall count less the outside bars, the identity's equation is
+  # refuted in the datasets, and the run must then report the withheld
+  # count as not given back rather than name a wrong one.
   bars <- list(
     name = "ga24-27-n-patients-from-bars",
     target = list(edition = "ga24-27", table = "n_patients",
@@ -2317,9 +2370,10 @@ test_that("the class count from the overall bars answers on its own, and only on
     total = list(edition = "overall", table = "n_patients",
                  part = "total", keys = character()),
     components = lapply(
-      c(98, 105, 112, 119, 126, 133, 140, 147, 154, 161,
-        196, 203, 210, 217, 224, 231, 238, 245, 252, 259, 266, 273,
-        280, 287),
+      c(101.5, 108.5, 115.5, 122.5, 129.5, 136.5, 143.5, 150.5, 157.5,
+        164.5,
+        199.5, 206.5, 213.5, 220.5, 227.5, 234.5, 241.5, 248.5, 255.5,
+        262.5, 269.5, 276.5, 283.5, 290.5),
       function(bin) {
         list(edition = "overall", table = "gestational_age_figure",
              part = "frequency",
@@ -2329,13 +2383,13 @@ test_that("the class count from the overall bars answers on its own, and only on
     counts <- c(...)
     counts <- counts[!is.na(counts) & counts > 0]
     list(frequency = data.frame(
-      gestational_age_cat = as.integer(names(counts)),
+      gestational_age_cat = as.numeric(names(counts)),
       n = as.integer(counts), stringsAsFactors = FALSE))
   }
   overall_twin <- list(
     n_patients = audit_fx_patients(25),
-    gestational_age_figure = ga_fx("161" = 9, "168" = 2, "175" = 4,
-                                   "182" = 2, "217" = 2, "224" = 6))
+    gestational_age_figure = ga_fx("164.5" = 9, "171.5" = 2, "178.5" = 4,
+                                   "185.5" = 2, "199.5" = 2, "206.5" = 6))
   editions <- list(
     overall = audit_fx_edition("overall", overall_twin, overall_twin,
                                audit_fx_index()),
@@ -2349,10 +2403,10 @@ test_that("the class count from the overall bars answers on its own, and only on
   expect_identical(recovered$true_value, 8)
   expect_identical(recovered$candidate, 8)
   # The citation names the bars as read: the held ones from their rows, and
-  # bars 98 and 287 from the zero reading the ladder admits — the piece
+  # bars 101.5 and 290.5 from the zero reading the ladder admits — the piece
   # holds no row at either.
-  expect_match(recovered$given_by, "gestational_age_cat=98]", fixed = TRUE)
-  expect_match(recovered$given_by, "gestational_age_cat=287]", fixed = TRUE)
+  expect_match(recovered$given_by, "gestational_age_cat=101.5]", fixed = TRUE)
+  expect_match(recovered$given_by, "gestational_age_cat=290.5]", fixed = TRUE)
   editions[["ga24-27"]] <- audit_fx_pair(
     "ga24-27", list(n_patients = audit_fx_patients(9)),
     list(audit_fx_mark("n_patients", cell = 1L)))

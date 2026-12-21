@@ -336,6 +336,10 @@ function Invoke-NeoIPCDhis2Delete {
         the section, so a caller that must know the object is gone reads it back.
     .PARAMETER AllowUnencrypted
         Permit Basic auth over http (the local stack).
+    .PARAMETER AsResponse
+        Return the transport status code with the parsed body, as Invoke-NeoIPCDhis2Post does, instead of the body
+        alone, for a caller that accepts only DHIS2's own answer of success with Assert-NeoIPCDhis2WriteOk: the checks
+        above pass any other success code, such as a proxy's or a sign-in page's 200.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param(
@@ -349,7 +353,9 @@ function Invoke-NeoIPCDhis2Delete {
         [string]$Hostname,
         [Nullable[int]]$Port = $null,
 
-        [switch]$AllowUnencrypted
+        [switch]$AllowUnencrypted,
+
+        [switch]$AsResponse
     )
 
     $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname
@@ -388,6 +394,7 @@ function Invoke-NeoIPCDhis2Delete {
             $detail = Get-NeoIPCDhis2ErrorDetail -Content $content
             throw (New-NeoIPCDhis2HttpError -Method 'DELETE' -Path $Path -StatusCode $failedStatus -Message $detail.Message -ErrorCode $detail.ErrorCode -Auth $Auth)
         }
+        if ($AsResponse) { return [pscustomobject]@{ StatusCode = $statusCode; Body = $result } }
         $result
     }
 }
@@ -435,6 +442,63 @@ function Invoke-NeoIPCDhis2Put {
     Set-NeoIPCDhis2Auth -InvokeParams $invokeParams -Auth $Auth -AllowUnencrypted
     if ($PSCmdlet.ShouldProcess("PUT $uri", "Replace DHIS2 data via PUT ${uri}?", 'Replacing DHIS2 data')) {
         Write-Debug "PUT $uri"
+        $result = Invoke-RestMethod @invokeParams
+        return [pscustomobject]@{ StatusCode = $statusCode; Body = $result }
+    }
+}
+
+function Invoke-NeoIPCDhis2Patch {
+    <#
+    .SYNOPSIS
+        PATCH a JSON Patch body to a DHIS2 endpoint, returning the transport status code and the parsed response body.
+    .DESCRIPTION
+        The PATCH counterpart of Invoke-NeoIPCDhis2Put, for DHIS2's JSON Patch on a metadata object
+        (PATCH api/<type>/<id>), which DHIS2 applies through the metadata import, its object hooks included. Like the
+        PUT helper it does not throw on a non-2xx status; interpreting the outcome is the caller's job. Higher-level
+        callers run their own confirmation and invoke this with -Confirm:$false.
+    .PARAMETER Path
+        API path including the api/ segment.
+    .PARAMETER Body
+        The request body string: an already-serialized JSON Patch array.
+    .PARAMETER QueryParameters
+        Optional query string parameters (each value URL-encoded), such as the metadata import's importMode.
+    #>
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable]$Auth,
+
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [string]$Scheme = 'https',
+        [string]$Hostname,
+        [Nullable[int]]$Port = $null,
+
+        [Parameter(Mandatory)][string]$Body,
+        [string]$ContentType = 'application/json-patch+json',
+        [hashtable]$QueryParameters
+    )
+    $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname
+    $queryParts = [System.Collections.Generic.List[string]]::new()
+    if ($QueryParameters) {
+        foreach ($key in $QueryParameters.Keys) {
+            $queryParts.Add("${key}=$([System.Net.WebUtility]::UrlEncode([string]$QueryParameters[$key]))")
+        }
+    }
+    $uri = New-NeoIPCDhis2Uri -Scheme $Scheme -Hostname $Hostname -Port $Port -Path $Path -QueryPart $queryParts
+    $invokeParams = @{
+        Method             = 'Patch'
+        Uri                = $uri
+        ContentType        = $ContentType
+        Body               = $Body
+        SkipHttpErrorCheck = $true
+        StatusCodeVariable = 'statusCode'
+    }
+    Set-NeoIPCDhis2Auth -InvokeParams $invokeParams -Auth $Auth -AllowUnencrypted
+    if ($PSCmdlet.ShouldProcess("PATCH $uri", "Change DHIS2 metadata via PATCH ${uri}?", 'Changing DHIS2 metadata')) {
+        Write-Debug "PATCH $uri"
         $result = Invoke-RestMethod @invokeParams
         return [pscustomobject]@{ StatusCode = $statusCode; Body = $result }
     }

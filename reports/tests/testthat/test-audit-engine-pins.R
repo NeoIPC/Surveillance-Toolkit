@@ -149,23 +149,26 @@ test_that("the engine carries the declarations the audit's pins restate", {
   expect_identical(declarations$figure_axis_pieces, c("density", "frequency"))
 })
 
-test_that("the audit's ladder restates the engine's binning widths", {
+test_that("the audit's ladder restates the engine's binning", {
   audit_require_pinned_version()
-  # The fixed widths the audit's ladder rule reads for the two case-mix axis
-  # columns: the engine's binning answers every bar as a multiple of them,
-  # and its bars fill the ladder at exactly that pitch. A wider step in one
-  # line of `scales.R` turns this file red instead of letting the audit read
-  # a real bar as absent — the rule's own inference cannot see the width,
-  # since a piece's held bins always divide by at least the width.
+  # The fixed ladders the audit's ladder rule reads for the two case-mix
+  # axis columns: each restates a width and the phase that width stands at.
+  # The engine's binning answers every bar on them, and its bars fill the
+  # ladder at exactly that pitch. A wider step or a moved phase in one line
+  # of `scales.R` turns this file red instead of letting the audit read a
+  # real bar as absent — the rule's own inference cannot see the ladder,
+  # since bins standing on a ladder share every finer step of its offset
+  # too, and the week-centre bars of `ga7()` share one half.
   bw50 <- utils::getFromNamespace("bw50", "neoipcr")
   ga7 <- utils::getFromNamespace("ga7", "neoipcr")
-  expect_identical(audit_axis_bin_widths,
-                   c(birth_weight_cat = 50, gestational_age_cat = 7))
+  expect_identical(audit_axis_bin_ladders, list(
+    birth_weight_cat = c(width = 50, offset = 0),
+    gestational_age_cat = c(width = 7, offset = 3.5)))
   bw_bins <- unique(as.numeric(bw50(seq.int(1L, 4000L), as_factor = FALSE)))
   expect_true(all(bw_bins %% 50 == 0))
   expect_identical(min(diff(sort(bw_bins))), 50)
   ga_bins <- unique(as.numeric(ga7(seq.int(0L, 420L))))
-  expect_true(all(ga_bins %% 7 == 0))
+  expect_true(all((ga_bins - 3.5) %% 7 == 0))
   expect_identical(min(diff(sort(ga_bins))), 7)
 })
 

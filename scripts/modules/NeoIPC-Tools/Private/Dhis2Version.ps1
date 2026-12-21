@@ -44,3 +44,20 @@ function Test-NeoIPCVerifiedDhis2Version {
     }
     $false
 }
+
+function Test-NeoIPCDhis2RoleGrantChecked {
+    # NEOIPC-COMPAT(dhis2-unchecked-role-grant): remove, with the removal of NEOIPC_USER_MANAGER from its holders in
+    # Update-NeoIPCUserRoleAssignment, once no supported instance runs a release for which this returns false
+    # (/api/system/info version). Whether DHIS2 at this version refuses an account that grants a user a role whose
+    # authorities it does not all hold (DHIS2-21665, advisory GHSA-358v-xm7h-p6h3). The fix is in 2.41.10.1, 2.42.7.1,
+    # and 2.43.2.1 and the later patches of each line, the release tags that carry its commits in dhis2-core. No 2.40
+    # release tag carries it up to 2.40.12, though DHIS2's 2.40 branch has it after that tag (e48cb504b5,
+    # 4498555b56); a later 2.40 release, like a line not listed here, is taken as unchecked until its tag is read.
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)][version]$Version)
+    foreach ($fixed in [version]'2.41.10.1', [version]'2.42.7.1', [version]'2.43.2.1') {
+        if ($Version.Major -eq $fixed.Major -and $Version.Minor -eq $fixed.Minor) { return $Version -ge $fixed }
+    }
+    $false
+}

@@ -48,8 +48,14 @@ and written only within your hierarchy and with your authorities, so an org unit
 counts as done only when DHIS2's own answer says so, and the answer to a creation names the id; a write that fails
 after the call wrote something names everything the call wrote, with its id.
 
+When the call assigns a department to the program, it then raises the program's version by one, through a JSON Patch
+of the program, so that Tracker Capture and Capture, which keep the program cached until its version moves, show the
+new department; this write needs metadata write on the whole program, which a superuser holds. A raise that fails
+after the units were written names everything the call wrote and how to move the version instead.
+
 Once everything has been read, the cmdlet asks once before it writes, naming the instance and listing every write:
-the addition to the country list, the units it creates, and the memberships and the program assignment it adds.
+the addition to the country list, the units it creates, the memberships and the program assignment it adds, and the
+raise of the program's version.
 -WhatIf shows that list and writes nothing, -Confirm:$false writes without asking, and a call with nothing to write
 asks nothing. Where PowerShell cannot ask, as when it was started with -NonInteractive or its input has ended, the call
 ends before it writes anything, listing what it would have written. Whatever -ErrorAction says, an error ends the call.
@@ -132,8 +138,9 @@ The DHIS2 host. Mandatory, with no default, so that every call names the instanc
 The DHIS2 port. Default: the scheme's.
 
 .PARAMETER WhatIf
-Reads the instance and lists every write the call plans on it — units, memberships, and the program assignment —
-without writing any of them; the returned records then show what already exists.
+Reads the instance and lists every write the call plans on it — units, memberships, the program assignment, and the
+raise of the program's version that follows an assignment — without writing any of them; the returned records then
+show what already exists.
 
 .PARAMETER Confirm
 Asks once, listing all the writes together, its impact being High; -Confirm:$false answers the question and writes
@@ -143,13 +150,14 @@ without asking. A session that cannot ask ends the call before anything is writt
 System.Management.Automation.PSCustomObject. One record each for the hospital and the department, after one for a
 country the call creates or completes, with Kind, Code, Id (empty for a unit that does not exist yet when -WhatIf or
 a declined question leaves it uncreated), Created, the codes of the GroupsAdded, for the country whether the call
-AddedToList, and for the department whether it was ProgramAssigned.
+AddedToList, and for the department whether it was ProgramAssigned. The raise of the program's version has no record
+of its own: a call that assigns the department raises it, and one that fails to names it in its error.
 
 .EXAMPLE
 Add-NeoIPCPartnerSite -Auth $auth -Hostname dhis2.example.org -CountryCode DE -HospitalCode DE_BER_CHA -HospitalName 'Example Hospital' -DepartmentName 'Example Hospital Neonatology' -WhatIf
 
 Reads the instance and lists what would be written there: the hospital DE_BER_CHA and its department DE_BER_CHA_NEO,
-their groups, and the department's assignment to NEOIPC_CORE.
+their groups, the department's assignment to NEOIPC_CORE, and the raise of that program's version.
 #>
 function Add-NeoIPCPartnerSite {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
@@ -477,6 +485,10 @@ function Add-NeoIPCPartnerSite {
         if ($unit.Assigns) { $steps.Add("assign $($steps.Count -gt 0 ? 'it' : $subject) to the program NEOIPC_CORE") }
         if ($steps.Count -gt 0) { $planned.Add((& $andList $steps.ToArray())) }
     }
+    # Capture keeps a program's departments with the program and reloads them only when its version changes, which a
+    # program's org-unit collection endpoint leaves as it is.
+    $bumpsVersion = @($units | Where-Object { $_.Assigns }).Count -gt 0
+    if ($bumpsVersion) { $planned.Add('raise the version of the program NEOIPC_CORE, so that clients that cached it load the new department') }
     $listing = @(for ($i = 0; $i -lt $planned.Count; $i++) { "  $($i + 1). $($planned[$i])" }) -join "`n"
 
     $listWritten = $false
@@ -608,6 +620,21 @@ function Add-NeoIPCPartnerSite {
             $written.AddRange([string[]]@(& $describeWrites $unit.Kind $unit.Code $id $created $added.ToArray() $assigned))
 
             $parentId = $id
+        }
+        if ($bumpsVersion) {
+            # DHIS2's import keeps a version above the stored one, so live + 1 raises it by exactly one.
+            $path = "api/programs/$programId"
+            try {
+                $live = Invoke-NeoIPCDhis2Get @endpoint -Path $path -Fields 'version' -AsHashtable -Confirm:$false -WhatIf:$false
+                $patch = ConvertTo-Json -Depth 100 -Compress -InputObject @([ordered]@{ op = 'replace'; path = '/version'; value = [int]$live['version'] + 1 })
+                Assert-NeoIPCDhis2WriteOk -Response (Invoke-NeoIPCDhis2Patch @endpoint -Path $path -Body $patch -Confirm:$false) -Path $path -Auth $Auth -Method 'PATCH'
+            }
+            catch {
+                $reported = $true
+                $reminder = $listWritten ? " Commit $listFiles, which give the country '$CountryCode' the id $countryId it has in DHIS2." : ''
+                throw [System.InvalidOperationException]::new("The call $($written -join '; '), but raising the version of the program NEOIPC_CORE failed, so clients that cached the program do not show the new department until its version moves, which Deploy-NeoIPCMetadata -BumpProgramVersion does: $($_.Exception.Message)$reminder", $_.Exception)
+            }
+            $written.Add('raised the version of the program NEOIPC_CORE')
         }
         $finished = $true
     }

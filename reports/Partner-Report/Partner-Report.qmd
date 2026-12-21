@@ -156,11 +156,6 @@ params:
   # @type logical
   includeSecondaryBsiRateTable: true
 
-  # Threshold for sparse-data handling.
-  # @type integer
-  # @range 1..
-  sparseDataThreshold: 16
-
   # Rows of the infectious-agent tables: "groups", the reporting groups of the
   # released classification, or "ontology", the full infectious-agent ontology.
   # @type character
@@ -168,6 +163,13 @@ params:
   infectiousAgentRows: "groups"
 subtitle: '`r paste0(params$unitCodes, collapse = ", ")`'
 ---
+
+```{r}
+#| label: Halt the render when a chunk errors
+#| include: false
+source("../common/error-halt-guard.R")
+register_render_halt_guard()
+```
 
 ```{r}
 #| label: Make sure the locale is initialised correctly

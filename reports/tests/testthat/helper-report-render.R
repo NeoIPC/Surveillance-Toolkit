@@ -3,10 +3,12 @@
 # through knitr's own extraction, one case run at a time, and the readers
 # that take the built table apart — the labels its columns show in built
 # order, which columns a spanner covers, one body column's rendered text,
-# the footnotes on a column's cells, and the widths `cols_width()` declared.
-# The tests that use it are the resistance, microbiological-testing,
-# secondary-BSI, exposed-patients, and surgery table tests; they keep only
-# their own assertions and the readers specific to one table.
+# the footnotes on a column's cells and at its label, and the widths
+# `cols_width()` declared. The tests that use it are the resistance,
+# microbiological-testing, secondary-BSI, exposed-patients, and surgery
+# table tests, and the printed-columns and withheld-notes tests that read
+# the footnotes at labels; each keeps only its own assertions and the
+# readers specific to its table.
 
 report_path <- function(...) {
   rel <- file.path("..", "..", ...)
@@ -18,11 +20,7 @@ report_path <- function(...) {
 # gt reads the width formulas' variables along the search path — so the
 # setup the harness supplies stands in the global environment too, which is
 # also what the chunk's own assignments add to; `render_case` removes
-# everything an added case leaves. The `<<-` assignments land in the global
-# environment except where the shared helper files already bind the name —
-# `logDebug` is rebound in the helpers' own environment — and none of the
-# sourced common helpers reads `logDebug`, so both homes behave the same.
-# The string layer reads its files relative
+# everything an added case leaves. The string layer reads its files relative
 # to the report directory, as the render does. The report's own definitions
 # are read out of its _setup.qmd one top-level assignment at a time by target
 # name — _setup.qmd is render machinery and is not sourced whole.
@@ -30,15 +28,33 @@ report_path <- function(...) {
 # this setup is installed: under testthat it stands for the non-LaTeX
 # format, and a test of the landscape branch drives
 # `opts_knit$rmarkdown.pandoc.to` to "latex" itself before installing.
+# `logging.R` is sourced as the render sources it, and it is what gives the
+# harness's global environment the logging functions: a test that drives a
+# data step reaches the real `logWarn`, whose line then rides the test's
+# output, and the real `logDebug` answers logger's default threshold, which
+# discards debug lines as the stand-ins of `helper-report-common.R` and
+# `render_case` do.
 install_render_setup <- function(report, ci) {
   suppressMessages(library(gt))
+  # The Partner Report's setup loads patchwork for the `/` composition that
+  # ends its case-mix figure chunks; the harness loads it the same way, so
+  # a figure chunk composes here as the render composes it.
+  suppressMessages(library(patchwork, warn.conflicts = FALSE, quietly = TRUE))
   old <- setwd(report_path(report))
   on.exit(setwd(old))
-  logDebug <<- function(...) invisible(NULL)
   source("../common/parse-args.R")
   source("../common/helpers.R")
+  source("../common/logging.R")
   source("../common/infectious-agent-rows.R")
+  source("../common/interval-flags.R")
+  source("../common/withheld.R")
   source("../common/antibiotic-table-shape.R")
+  # The Partner Report's setup sources its outlier framework whole at the top,
+  # so every table chunk can classify measures with `classify_metrics()`; the
+  # harness sources it the same way the render does, standing in the global
+  # environment like the files above. The Reference Report has no such file.
+  if (identical(report, "Partner-Report"))
+    source("metric-states.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci
@@ -46,9 +62,30 @@ install_render_setup <- function(report, ci) {
   include_pooled_ci <<- ci %in% c("all", "pooled")
   include_quartile_ci <<- ci %in% c("all", "quartiles")
   ci_pattern_inline <<- "{1} ({2}–{3})"
+  ci_pattern_text_inline <<- "{1} ({2})"
   sparse_threshold <<- 16L
   params <<- list()
+  # The overview list reads the terms its withheld counts leave out; an
+  # installed render context starts at nothing withheld, computed through
+  # the reader the report's own setup calls so the default cannot drift
+  # from that computation. A case withholds by naming a marked
+  # `reference_data` and recomputing the assignment.
+  overview_withheld_terms <<- withheld_overview_counts(list())
+  # The nosocomial opening reads its severe-infections verdict beside the
+  # flags it already read; the installed context starts at nothing
+  # withheld, computed through the same reader the report's own setup
+  # calls. A case withholds by naming a marked `reference_data` and
+  # recomputing the assignment through `setup_definition()`.
+  nosocomial_severe_withheld <<- withheld_is_withheld(
+    list(), "incidence_density_rate_table", part = "n", keys = c(inf = "si"))
   infectious_agent_rows <<- "groups"
+  # The Partner Report's _setup.qmd always defines the reference dataset the
+  # tables read their comparison columns from, NULL where no reference file
+  # stands beside the partner's; a test that renders against a real reference
+  # assigns one itself before the case runs.
+  if (identical(report, "Partner-Report") &&
+      !exists("reference_data", envir = globalenv()))
+    reference_data <<- NULL
   setup_src <- knitr::purl("_setup.qmd", quiet = TRUE,
                            output = tempfile(fileext = ".R"))
   setup_def <- function(name) setup_definition(report, name, src = setup_src)
@@ -56,6 +93,17 @@ install_render_setup <- function(report, ci) {
   setup_def("wrap_ci_default")
   setup_def("ci_pattern_wrap")
   setup_def("ci_pattern_default")
+  setup_def("ci_pattern_text_wrap")
+  setup_def("ci_pattern_text_default")
+  setup_def("ci_pattern_text")
+  # The surgery chunk localizes its procedure groups through two top-level
+  # `_setup.qmd` definitions, as the surgery render tests pull them by name;
+  # every driven chunk runs in the report's full setup, so they stand here
+  # for every Partner case.
+  if (identical(report, "Partner-Report")) {
+    setup_def("localize_procedure_groups")
+    setup_def("join_group_names")
+  }
   sR <<- get_string_resources(localeObj)
   invisible(TRUE)
 }
@@ -109,14 +157,11 @@ header_en <- local((function() {
 # chunk stands apart because knitr evaluates a `!expr` chunk option before
 # the chunk's own code, and the render runs it before the labelled chunk
 # anyway. A preceding chunk that includes localized prose is not a
-# dependency and needs helpers the harness does not supply. `table` names the
-# file's stem when the chunk's own label differs from it, as a callout chunk set
-# inside a table file does; `preceding = FALSE` leaves that fold off, for a chunk
-# that needs only the setup and not the preceding table chunk.
-build_table_chunk <- function(report, label, table = NULL, preceding = TRUE) {
-  stem <- if (is.null(table)) label else table
-  purled <- knitr::purl(report_path(report, "tables",
-    paste0("_tbl-", sub("^tbl-", "", stem), ".qmd")), quiet = TRUE,
+# dependency and needs helpers the harness does not supply. `preceding = FALSE`
+# leaves the preceding chunk out, for a chunk that needs only the setup and not
+# the chunk before it.
+build_labelled_chunk <- function(path, label, preceding = TRUE) {
+  purled <- knitr::purl(path, quiet = TRUE,
     output = tempfile(fileext = ".R"))
   lines <- readLines(purled, warn = FALSE)
   sep <- grep("^## -{4}", lines)
@@ -125,7 +170,7 @@ build_table_chunk <- function(report, label, table = NULL, preceding = TRUE) {
     paste0("^#\\|[[:space:]]*label:[[:space:]]*", label, "[[:space:]]*$"),
     lines[(sep[i] + 1L):(ends[i] - 1L)])), logical(1)))
   if (length(region) != 1L || ends[region] - 1L < sep[region] + 1L) {
-    rlang::abort(paste0("the table file holds no labelled chunk `", label,
+    rlang::abort(paste0("the file holds no labelled chunk `", label,
                         "` with a body to read."))
   }
   from <- sep[region] + 1L
@@ -142,6 +187,75 @@ build_table_chunk <- function(report, label, table = NULL, preceding = TRUE) {
   suppressWarnings(suppressMessages(
     eval(parse(text = paste(lines[eval_from:to], collapse = "\n")),
          envir = globalenv())))
+}
+
+# The table's labelled chunk, through the shared region reader. `table` names
+# the file's stem when the chunk's own label differs from it, as a callout chunk
+# set inside a table file does; `preceding = FALSE` leaves that fold off, for a
+# chunk that needs only the setup and not the preceding table chunk.
+build_table_chunk <- function(report, label, table = NULL, preceding = TRUE) {
+  # Every Partner table chunk reads the render's refusal list, which
+  # `_setup.qmd` derives in one top-level assignment before any table chunk
+  # runs; the harness evaluates that same assignment when the driven
+  # environment carries the join, so a driven chunk sees the value the
+  # report computes rather than a copy the harness keeps.
+  if (identical(report, "Partner-Report") &&
+      exists("benchmark_data", envir = globalenv(), inherits = FALSE)) {
+    setup_definition(report, "not_comparable_tables")
+  }
+  stem <- if (is.null(table)) label else table
+  build_labelled_chunk(
+    report_path(report, "tables",
+                paste0("_tbl-", sub("^tbl-", "", stem), ".qmd")),
+    label, preceding = preceding)
+}
+
+# The figure's labelled chunk, read the same way out of the figures file the
+# label belongs to, as `fig-bw` stands in `_fig-bw.qmd`. The chunk's ggplot
+# object comes back and the names it assigns stand in the global environment,
+# which is what the render does with them; the caller removes them.
+build_figure_chunk <- function(report, label) {
+  build_labelled_chunk(
+    report_path(report, "figures",
+                paste0("_fig-", sub("^fig-", "", label), ".qmd")), label)
+}
+
+# The region of a figure file's purled form that cats the sentence under the
+# figure: the plain chunk whose condition tests the reference-side note,
+# evaluated as the render evaluates it after the figure chunk, with the
+# chunk's own gate for the figure having printed standing in for the data
+# reading above it. The printed sentence comes back.
+run_figure_sentence <- function(file, gate_name, note_name, figure_printed) {
+  purled <- knitr::purl(report_path("Partner-Report", "figures", file),
+                        quiet = TRUE, output = tempfile(fileext = ".R"))
+  lines <- readLines(purled, warn = FALSE)
+  sep <- grep("^## -{4}", lines)
+  ends <- c(sep[-1L], length(lines) + 1L)
+  region <- which(vapply(seq_along(sep), function(i) any(grepl(
+    paste0("nzchar(", note_name, ")"),
+    lines[(sep[i] + 1L):(ends[i] - 1L)], fixed = TRUE)), logical(1)))
+  expect_length(region, 1L)
+  assign(gate_name, figure_printed, envir = globalenv())
+  paste(capture.output(suppressWarnings(suppressMessages(
+    eval(parse(text = paste(lines[(sep[region] + 1L):(ends[region] - 1L)],
+                            collapse = "\n")), envir = globalenv())))),
+    collapse = "\n")
+}
+
+# The evaluated `!expr` of one figure chunk option, as knitr evaluates it:
+# the option line of the purled form holds the code as a quoted string,
+# which knitr parses and evaluates for the option's value.
+figure_option <- function(file, option) {
+  purled <- knitr::purl(report_path("Partner-Report", "figures", file),
+                        quiet = TRUE, output = tempfile(fileext = ".R"))
+  lines <- readLines(purled, warn = FALSE)
+  line <- grep(paste0("^#\\|[[:space:]]*", option, ":[[:space:]]*!expr"),
+               lines, value = TRUE)
+  expect_length(line, 1L)
+  code <- eval(parse(text = sub(
+    paste0("^#\\|[[:space:]]*", option, ":[[:space:]]*!expr[[:space:]]*"),
+    "", line[[1]])))
+  eval(parse(text = code))
 }
 
 # Runs one case: the setup and the data in the global environment, the chunk
@@ -162,14 +276,11 @@ render_case <- function(report, ci, data_name, data_value, label,
   install_render_setup(report, ci)
   if (length(extras) > 0L) params <<- modifyList(params, extras)
   assign(data_name, data_value, envir = globalenv())
-  # `_setup.qmd` derives not_comparable_tables in one top-level assignment for
-  # every Partner render, before any table or callout chunk reads it; the harness
-  # evaluates that same assignment so a driven callout chunk sees the value the
-  # report computes rather than a copy the harness keeps. benchmark_data is bound
-  # just above, and a Partner case is the one that carries it and has the block.
-  if (exists("benchmark_data", envir = globalenv(), inherits = FALSE)) {
-    setup_definition(report, "not_comparable_tables")
-  }
+  # The report's own read of the threshold, the top-level _setup.qmd
+  # assignment evaluated as the render runs it once the data stands in the
+  # environment; `data_name` is the name that assignment reads, which every
+  # render case gives it.
+  setup_definition(report, "sparse_threshold")
   build_table_chunk(report, label, table = table, preceding = preceding)
 }
 
@@ -193,6 +304,18 @@ shown_labels <- function(gt_tbl) {
 spanner_members <- function(gt_tbl) {
   sp <- gt_tbl$`_spanners`
   stats::setNames(lapply(sp$vars, as.character), sp$spanner_label)
+}
+
+# The workings the interval engine stores beside the figures — effective
+# values, degrees of freedom, flags, open-side marks, zero-note marks,
+# department counts, and the utilization table's unconsumed share columns —
+# and the interval text columns the merges consume are never printed, under
+# whatever prefix or suffix the table's naming gives them.
+engine_workings_shown <- function(gt_tbl) {
+  shown <- shown_labels(gt_tbl)
+  shown[grepl(
+    "effective_value|ci_df|no_interval|sparse_data|df_low|few_patients|n_contributing_patients|zero_departments|entering_departments|quartile_departments|q1_zero_note|_ci_lower_open|_ci_upper_open|_share|n_receiving|n_any_antibiotic|ci_text|_open$",
+    shown)]
 }
 
 # The rendered text of one body column, in row order, out of the built
@@ -235,6 +358,16 @@ cell_footnotes <- function(gt_tbl, column) {
                   data_notes$rownum)
 }
 
+# The footnotes gt placed at column labels, keyed by the column's stored
+# variable name — the display text where the chunk renamed the column before
+# building the table. gt records these under its `columns_columns` location,
+# probed on gt 1.4.0.
+column_footnotes <- function(gt_tbl) {
+  fn <- gt_tbl$`_footnotes`
+  cols <- fn[fn$locname == "columns_columns", ]
+  stats::setNames(as.character(cols$footnotes), cols$colname)
+}
+
 # The declared column widths in percent, named by their column, as
 # `cols_width()` recorded them in the boxhead; the columns it left
 # unlisted carry no width. gt stores what it was given in full — `pct()`
@@ -250,6 +383,23 @@ declared_widths <- function(gt_tbl) {
     rlang::abort("the built table declares no column width at all.")
   }
   stats::setNames(widths, labels)
+}
+
+# Whitespace collapsed to single spaces: the prose a render assembles across
+# chunk boundaries is read as one line, since the seam's line break is the
+# harness's, not the page's.
+collapse_ws <- function(x) {
+  gsub("[[:space:]]+", " ", paste(x, collapse = " "))
+}
+
+# A content file's prose, through the inline R over what the setup left in the
+# environment: knitting the file's own line reads the choice a render makes
+# from it, so the lead-in a static sentence shares with the sentence assembled
+# beside it is observed at the seam the render leaves.
+methods_text <- function(report, file) {
+  src <- paste0(readLines(report_path(report, "content", file), warn = FALSE),
+                collapse = "\n")
+  knitr::knit(text = src, quiet = TRUE)
 }
 
 # The reader-facing note texts under a built table, in gt's order: the text of

@@ -53,7 +53,9 @@ function Get-NeoIPCMetadataOptionSetCodeIndex {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param([Parameter(Mandatory)]$Package)
-    $index = @{}
+    # Ordinal: keyed by optionSet UID, case-exact in object identity (typedEquals,
+    # BaseIdentifiableObject.java:547-548).
+    $index = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($os in @($Package['optionSets'])) {
         if ($os -is [System.Collections.IDictionary] -and $os['id'] -and $os['code']) {
             $index[[string]$os['id']] = [string]$os['code']
@@ -185,7 +187,8 @@ function Get-NeoIPCMetadataTranslationKey {
     param(
         [Parameter(Mandatory)][string]$Type,
         [Parameter(Mandatory)]$Object,
-        [hashtable]$OptionSetCodeById = @{},
+        # Ordinal, matching the map its producer Get-NeoIPCMetadataOptionSetCodeIndex builds: keyed by option-set UID.
+        [hashtable]$OptionSetCodeById = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal),
         $GeneratedKeyIndex = $null
     )
     if ($Type -eq 'options') {
@@ -481,8 +484,10 @@ function Add-NeoIPCMetadataTranslationToPackage {
         [Parameter(Mandatory)]$Package,
         [Parameter(Mandatory)][hashtable]$PoByLocale
     )
-    # locale -> { msgctxt -> msgstr } over the kept (non-fuzzy, non-empty) translations only.
-    $byLocale = @{}
+    # locale -> { msgctxt -> msgstr } over the kept (non-fuzzy, non-empty) translations only. The outer map
+    # keys are locale codes and the inner ones msgctxt tokens, both case-sensitive: ordinal (the inner $map
+    # below is already built Ordinal explicitly, which is why this map is not left to the literal default).
+    $byLocale = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($locale in $PoByLocale.Keys) {
         $map = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
         foreach ($e in $PoByLocale[$locale]) {

@@ -17,9 +17,9 @@ include_localised("_fig-intro-birth-weight.Rmd")
 
 ```{r}
 #| label: fig-bw
-#| fig-alt: !expr 'if("ref" %in% benchmark_data$dataset_names) sR$`fig-alt`$`fig-bw`$bnch else sR$`fig-alt`$`fig-bw`$`no-bnch`'
+#| fig-alt: !expr 'if(birth_weight_figure_ref_state == "shown") sR$`fig-alt`$`fig-bw`$bnch else sR$`fig-alt`$`fig-bw`$`no-bnch`'
 #| results: asis
-#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-bw`, interpolate_translation(sR$fig_sample_size, count = format_integer(if (is.null(benchmark_data$birth_weight_figure)) 0L else sum(dplyr::filter(benchmark_data$birth_weight_figure$frequency, dataset == "own")$n))), interpolate_translation(if("ref" %in% benchmark_data$dataset_names) sR$`fig-cap`$panels$bnch else sR$`fig-cap`$panels$`no-bnch`, step = sprintf("%i%s%s", 50L, sR$unit_separator, sR$gramm_abbreviation)), interpolate_translation(if("ref" %in% benchmark_data$dataset_names) sR$`fig-cap`$markers$bnch else sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
+#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-bw`, interpolate_translation(sR$fig_sample_size, count = format_integer(if (is.null(benchmark_data$birth_weight_figure)) 0L else sum(dplyr::filter(benchmark_data$birth_weight_figure$frequency, dataset == "own")$n))), interpolate_translation(if(birth_weight_figure_ref_state == "shown") sR$`fig-cap`$panels$bnch else sR$`fig-cap`$panels$`no-bnch`, step = sprintf("%i%s%s", 50L, sR$unit_separator, sR$gramm_abbreviation)), interpolate_translation(if(birth_weight_figure_ref_state == "shown") sR$`fig-cap`$markers$bnch else sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
 
 has_bw <- FALSE
 if (!is.null(benchmark_data) && !is.null(benchmark_data$birth_weight_figure)) {
@@ -29,7 +29,8 @@ if (!is.null(benchmark_data) && !is.null(benchmark_data$birth_weight_figure)) {
   has_bw <- !is.null(fr) && NROW(fr) > 0 && !is.null(de) && NROW(de) > 0 && !is.null(lp) && NROW(lp) > 0
 }
 
-check_figure_interpretation <- has_bw && "ref" %in% benchmark_data$dataset_names
+check_figure_interpretation <- has_bw &&
+  birth_weight_figure_ref_state == "shown"
 
 if (has_bw) {
   label_bw <- function(x) {
@@ -47,10 +48,13 @@ if (has_bw) {
   }
 
   legend_position <- 'none'
+  # A withheld reference figure leaves its scale ends blank, as the engine
+  # blanks every figure part that is not a shared axis; the axis range then
+  # belongs to the figures that stand.
   bw_scale_min <- benchmark_data$birth_weight_figure$scale$min |>
-    min()
+    min(na.rm = TRUE)
   bw_scale_max <- benchmark_data$birth_weight_figure$scale$max |>
-    max()
+    max(na.rm = TRUE)
 
   histogram_data <- benchmark_data$birth_weight_figure$frequency |>
     dplyr::filter(dataset == "own")
@@ -70,7 +74,7 @@ if (has_bw) {
         colour = "own"),
       fill = "white")
 
-  if ("ref" %in% benchmark_data$dataset_names) {
+  if (birth_weight_figure_ref_state == "shown") {
     legend_position <- 'bottom'
 
     density_data_ref <- benchmark_data$birth_weight_figure$density |>
@@ -115,6 +119,7 @@ if (has_bw) {
 
   B_plot <- ggplot(
     benchmark_data$birth_weight_figure$location_parameters |>
+      dplyr::filter(!(dataset == "ref" & birth_weight_figure_ref_withheld)) |>
       mutate(
         dataset = dplyr::recode_values(
           as.character(.data$dataset),
@@ -152,6 +157,16 @@ if (has_bw) {
     "To display this figure, your filter settings must include at least two birthweight measurements.",
     ":::",
     sep = "\n")
+}
+```
+
+```{r}
+#| output: asis
+# The sentence under the figure, only where the figure printed at all: the
+# reading of the reference side says what the figure left out, not the
+# missing own data.
+if (has_bw && nzchar(bw_reference_note)) {
+  cat("\n", bw_reference_note, "\n", sep = "")
 }
 ```
 

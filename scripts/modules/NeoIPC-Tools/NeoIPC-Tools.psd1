@@ -69,6 +69,8 @@
         'Clear-DHIS2PersonalAccessTokens'
         # UserInfo
         'Read-UserInfo'
+        # UserRoleMigration
+        'Update-NeoIPCUserRoleAssignment'
         # Tracker
         'Read-PatientInfo'
         'Read-EnrolmentInfo'
@@ -122,6 +124,8 @@
         'Export-NeoIPCAntibioticTranslation'
         # Data dictionary
         'Export-NeoIPCDataDictionary'
+        # Report call surface
+        'Get-ReportNeoipcrCallSurface'
     )
 
     # Cmdlets to export from this module
@@ -136,6 +140,9 @@
         'Remove-PAT'
         'Clear-PATs'
     )
+
+    # Format files that set how the module's own objects render, applied when the module is imported.
+    FormatsToProcess = @('NeoIPC-Tools.format.ps1xml')
 
     # Private data to pass to the module specified in RootModule/ModuleToProcess.
     PrivateData = @{

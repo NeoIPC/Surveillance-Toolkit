@@ -40,15 +40,65 @@ cat(antibiotic_methods, "", sep = "\n")
 if (!is.null(benchmark_data$antibiotic_utilization_table) &&
     sum(benchmark_data$antibiotic_utilization_table$n_own, na.rm = TRUE) > 0) {
 
+  # The reference block stands wherever the join ran and was not refused.
   # A department earlier than the network is not comparable with it:
-  # get_benchmark_data() leaves the reference's columns of this table empty and
-  # records it in `not_comparable`, so the bare presence of `pooled_ref` is not
-  # enough — the reference set stands under a reference that holds values. The
-  # same `any(!is.na(...))` the infectious-agent tables use for it.
-  has_reference <- "pooled_ref" %in% names(benchmark_data$antibiotic_utilization_table) &&
-    any(!is.na(benchmark_data$antibiotic_utilization_table$pooled_ref))
+  # `get_benchmark_data()` leaves the reference's columns of this table empty
+  # and records it in `not_comparable`, so the record, not a value of a
+  # single column, is what stands the table department-only under its callout
+  # below — a withheld measure marks its own columns blank in every row
+  # without hiding the measures its mark does not name, which the marks are
+  # read measure by measure below. A reference dataset lacking the table
+  # contributes no reference columns at all, which the note below tells from
+  # the refusal.
+  ref_joined <- "pooled_ref" %in% names(benchmark_data$antibiotic_utilization_table)
+  has_reference <- ref_joined &&
+    !not_comparable_here("antibiotic_utilization_table", not_comparable_tables)
 
   tbl_data <- benchmark_data$antibiotic_utilization_table
+  # Rows the reference dataset withholds as whole rows, told by the withheld
+  # index alone; the key columns are the ones the engine names for the slot
+  # (`.withheld_key_columns`, R/calc-api.R:3177-3194, at the pinned commit).
+  ref_withheld_rows <- if (has_reference) {
+    withheld_reference_rows(
+      benchmark_data$withheld, "antibiotic_utilization_table",
+      list(row_id = as.character(tbl_data$row_id),
+           atc5_group = as.character(tbl_data$atc5_group)),
+      dataset_name = "ref")
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  # Whole reference columns the same index withholds by marks over no row:
+  # such a mark blanks its measure in every row, so the printed column
+  # stands blank as a whole. The parts are the measures of the dataset's
+  # slot table, named as the joined columns carry them; the interval of a
+  # rate belongs to the column it is printed under.
+  # The share set's measures print beside the rate's, and its quartiles'
+  # intervals merge into the quartile columns the layout prints, as the
+  # rate's do. The engine names this slot's share measures with the family
+  # token last, so the bound parts read as `q1_ci_lower_share` up to
+  # `q3_ci_upper_share`: a mark of one blanks the bound and removes that
+  # cell's merged interval, and stands noted under its quartile column.
+  ref_parts <- c("pooled", "ci_lower", "ci_upper",
+                 "q1", "q1_ci_lower", "q1_ci_upper",
+                 "q2", "q2_ci_lower", "q2_ci_upper",
+                 "q3", "q3_ci_lower", "q3_ci_upper",
+                 "pooled_share", "ci_lower_share", "ci_upper_share",
+                 "q1_share", "q1_ci_lower_share", "q1_ci_upper_share",
+                 "q2_share", "q2_ci_lower_share", "q2_ci_upper_share",
+                 "q3_share", "q3_ci_lower_share", "q3_ci_upper_share")
+  ref_withheld_columns <- if (has_reference) {
+    withheld_reference_columns(benchmark_data$withheld,
+                               "antibiotic_utilization_table", ref_parts,
+                               dataset_name = "ref")
+  } else {
+    stats::setNames(rep(FALSE, length(ref_parts)), ref_parts)
+  }
+
+  # A refused benchmark join still contributes all-NA `_ref` columns for the
+  # table. Dropping them when there is no reference is what makes the table
+  # show department rows only, as the not-comparable callout says it does.
+  if (!has_reference)
+    tbl_data <- tbl_data |> dplyr::select(!dplyr::ends_with("_ref"))
 
   # Map the AWaRe code to its badge (HTML) or bare letter (PDF), the days-of-therapy
   # "nc" to the plain "Not classified" text, and NA / an unmapped code to "".
@@ -62,7 +112,8 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
       not_classified = sR$not_classified))
 
   cw <- compute_col_widths(tbl_data, stub_min = 33, has_reference = has_reference, n_w = 10)
-  ci_pattern <- ci_pattern_default
+  ci_pattern_text <- ci_pattern_text_default
+
   # The days-of-therapy table carries, beside the use rate, the share of the patients
   # given any antibiotic who received each substance or group. It renders as a
   # second, complete column set under its own measure spanner, using the same
@@ -87,6 +138,14 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
   # its single-set width once the share set is present; the earlier shape's
   # single set keeps its full widths.
   half <- if (new_shape) 0.5 else 1
+
+  # The interval texts take both marks from gt's own formatter: `fmt_number()`
+  # puts the locale's marks on the figure beside a merged text and follows the
+  # locale behind the explicit sep_mark the chunk hands it, so the resource's
+  # group mark would not be the mark the reader sees between the limits.
+  fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
+  own_fig <- if ("pooled_own" %in% names(tbl_data))
+    tbl_data$pooled_own else tbl_data$rate
 
   tbl <- tbl_data |>
     dplyr::select(-tidyselect::any_of("n_ref")) |>
@@ -139,6 +198,12 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
       "q3_ci_lower_share_ref", "q3_ci_upper_share_ref")
   if (length(ci_cols_to_drop) > 0)
     tbl <- tbl |> dplyr::select(-tidyselect::any_of(ci_cols_to_drop))
+  # A mark of a part the current configuration does not print withholds a
+  # figure no cell shows, so it stands unnoted; the readings answer only
+  # the parts whose columns the table now carries.
+  ref_parts_keep <- withheld_printed_parts(
+    ref_parts, tbl_data,
+    pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci)
 
   # Arrange the columns so the two measure sets read left to right: the rate's
   # set (No., Rate, Pooled, Q1-Q3 and their intervals) then the share's set in
@@ -165,6 +230,28 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
   # the reader's view until the chunk learns its name.
   tbl <- tbl |> dplyr::select(tidyselect::all_of(intersect(display_order, names(tbl))))
 
+  # The interval texts the merged cells print: the department's own interval
+  # never opens a side, the reference's quartiles print an open lower limit as
+  # the minimum of this measure, 0, and an open upper as open. The dataset
+  # names the department's pooled figure `pooled_own`, or `rate` before the
+  # suffixed names arrived; the share set words its own and its reference's
+  # columns under their suffixed spellings. They are built on the full frame
+  # and attached behind the layout selection: the open-side flags they word
+  # are not laid out columns, and a builder run after the selection would see
+  # them missing and word every open limit as a missing bound.
+  built <- tbl_data |>
+    partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
+    partner_ref_ci_texts(sR, fmt_ci)
+  if (new_shape) {
+    built <- built |>
+      partner_own_ci_text(
+        sR, fmt_ci, "pooled_share_own_ci_text",
+        lower = "ci_lower_share_own", upper = "ci_upper_share_own") |>
+      partner_ref_ci_texts(sR, fmt_ci, suffix = "_share_ref")
+  }
+  ci_text_cols <- grep("ci_text", names(built), value = TRUE)
+  tbl[ci_text_cols] <- built[ci_text_cols]
+
   gt_tbl <- tbl |>
     gt(rowname_col = "display_name") |>
     sub_missing() |>
@@ -179,7 +266,13 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !c(sR$table_headers$count, tidyselect::any_of("share_count"), "aware"),
+      columns = !c(sR$table_headers$count, tidyselect::any_of("share_count"), "aware",
+                    tidyselect::any_of(c(
+                      "pooled_own_ci_text", "pooled_ref_ci_text",
+                      "q1_ci_text_ref", "q2_ci_text_ref", "q3_ci_text_ref",
+                      "pooled_share_own_ci_text", "pooled_share_ref_ci_text",
+                      "q1_ci_text_share_ref", "q2_ci_text_share_ref",
+                      "q3_ci_text_share_ref"))),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -190,10 +283,10 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
       min_sep_threshold = 2) |>
     gt::fmt_markdown(columns = "aware")
 
-  # Move AWaRe column right after stub and set column widths. The column
-  # holds only a narrow badge/letter, so 3% suits the PDF; the "AWaRe" header
-  # needs more room in HTML or it clips, so widen it there — taken from the
-  # stub, keeping the row total unchanged. PDF layout is untouched.
+  # Set the column widths. The AWaRe column holds only a narrow badge/letter,
+  # so 3% suits the PDF; the "AWaRe" header needs more room in HTML or it
+  # clips, so widen it there — taken from the stub, keeping the row total
+  # unchanged. PDF layout is untouched.
   aware_w <- if (knitr::is_html_output()) 5 else 3
   w_n <- cw$n * half
   w_val <- (cw$rate %||% cw$pooled %||% 0) * half
@@ -249,119 +342,45 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
       rows = tbl_data$row_type == "substance",
       indent = 5)
 
-  # Own rate CI merge
-  if (include_rate_ci && "ci_lower_own" %in% colnames(gt_tbl$`_data`)) {
-    # The department's own figure stands without an interval for the same
-    # reasons the reference's does; the gate is the same one the pooled merge
-    # below applies to its bounds.
+  # Own rate CI merge, then the reference's pooled interval and its
+  # order-statistic quartile intervals; a row whose figure carries no interval
+  # keeps its cell bare — a reference figure whose bounds are missing, where
+  # the design effect cannot be estimated or the rate reaches its scale's top,
+  # prints alone rather than merged onto the dashes `sub_missing()` puts in,
+  # because a missing bound leaves no interval text.
+  gt_tbl <- gt_tbl |>
+    partner_own_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      figure = !is.na(own_fig),
+      value_column = sR$table_headers$rate,
+      text_column = "pooled_own_ci_text") |>
+    partner_ref_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      include_pooled_ci = include_pooled_ci,
+      include_quartile_ci = include_quartile_ci)
+
+  # The share set's intervals, mirroring the rate's through the same helpers on
+  # the share set's suffixed columns: the share's own pooled figure follows the
+  # rate's own display toggle, its reference pooled and quartile figures the
+  # pooled and quartile toggles. A row whose figure carries no usable interval —
+  # a share of 0 or 100 has none at the reference, and a missing bound leaves no
+  # interval text — prints the figure alone.
+  if (new_shape) {
     gt_tbl <- gt_tbl |>
-      cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data[[if ("pooled_own" %in% names(tbl_data)) "pooled_own" else "rate"]]) &
-          !is.na(tbl_data$ci_lower_own) & !is.na(tbl_data$ci_upper_own))
-  } else if ("ci_lower_own" %in% colnames(gt_tbl$`_data`)) {
-    gt_tbl <- gt_tbl |> gt::cols_hide(columns = c("ci_lower_own", "ci_upper_own"))
-  }
-
-  # Own share CI merge, on the days-of-therapy shape. Same display setting as the
-  # rate's own CI: the share set's own "Your data" side, the rate-CI toggle.
-  if (new_shape && "ci_lower_share_own" %in% colnames(gt_tbl$`_data`)) {
-    if (include_rate_ci) {
-      # The share's own bound gate, as the rate's own: the merge takes only
-      # rows whose both bounds stand, and a row with a missing bound prints its
-      # share alone rather than merged onto the dashes `sub_missing()` puts in.
-      gt_tbl <- gt_tbl |>
-        cols_merge(
-          columns = c("share_rate", "ci_lower_share_own", "ci_upper_share_own"),
-          pattern = ci_pattern,
-          rows = !is.na(tbl_data$pooled_share_own) &
-            !is.na(tbl_data$ci_lower_share_own) &
-            !is.na(tbl_data$ci_upper_share_own))
-    } else {
-      gt_tbl <- gt_tbl |> gt::cols_hide(
-        columns = c("ci_lower_share_own", "ci_upper_share_own"))
-    }
-  }
-
-  # Pooled reference rate CI merge
-  if (has_reference && include_pooled_ci &&
-      "ci_lower_ref" %in% colnames(gt_tbl$`_data`)) {
-    gt_tbl <- gt_tbl |>
-      # A reference figure stands without an interval where the design effect
-      # cannot be estimated, or where a rate reaches its scale's top; its bounds
-      # are missing there. Merge only rows whose bounds stand, so such a figure
-      # prints alone rather than merged onto the dashes `sub_missing()` puts in.
-      cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref) & !is.na(tbl_data$ci_lower_ref) &
-          !is.na(tbl_data$ci_upper_ref))
-  } else if ("ci_lower_ref" %in% colnames(gt_tbl$`_data`)) {
-    gt_tbl <- gt_tbl |> gt::cols_hide(
-      columns = tidyselect::any_of(c("ci_lower_ref", "ci_upper_ref")))
-  }
-
-  # Quartile bootstrap CI merge
-  if ("q1_ci_lower_ref" %in% colnames(gt_tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot <- !is.na(gt_tbl$`_data`[["q1_ci_lower_ref"]])
-      gt_tbl <- gt_tbl |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot)
-    } else {
-      gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
-    }
-  }
-
-  # Share reference CI merges, mirroring the rate's on the share set's columns.
-  if (new_shape && has_reference && include_pooled_ci &&
-      "ci_lower_share_ref" %in% colnames(gt_tbl$`_data`)) {
-    gt_tbl <- gt_tbl |>
-      # The share's bound gate, as the rate's: a share of 0 or 100 has no
-      # interval at the reference, and its cell must print the share alone.
-      cols_merge(
-        columns = c("share_pooled", "ci_lower_share_ref", "ci_upper_share_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_share_ref) &
-          !is.na(tbl_data$ci_lower_share_ref) & !is.na(tbl_data$ci_upper_share_ref))
-  } else if ("ci_lower_share_ref" %in% colnames(gt_tbl$`_data`)) {
-    gt_tbl <- gt_tbl |> gt::cols_hide(
-      columns = tidyselect::any_of(c("ci_lower_share_ref", "ci_upper_share_ref")))
-  }
-
-  if (new_shape && "q1_ci_lower_share_ref" %in% colnames(gt_tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot_share <- !is.na(gt_tbl$`_data`[["q1_ci_lower_share_ref"]])
-      gt_tbl <- gt_tbl |>
-        gt::cols_merge(
-          columns = c("share_q1", "q1_ci_lower_share_ref", "q1_ci_upper_share_ref"),
-          pattern = ci_pattern, rows = has_boot_share) |>
-        gt::cols_merge(
-          columns = c("share_q2", "q2_ci_lower_share_ref", "q2_ci_upper_share_ref"),
-          pattern = ci_pattern, rows = has_boot_share) |>
-        gt::cols_merge(
-          columns = c("share_q3", "q3_ci_lower_share_ref", "q3_ci_upper_share_ref"),
-          pattern = ci_pattern, rows = has_boot_share)
-    } else {
-      gt_tbl <- gt_tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_share_ref", "q1_ci_upper_share_ref",
-        "q2_ci_lower_share_ref", "q2_ci_upper_share_ref",
-        "q3_ci_lower_share_ref", "q3_ci_upper_share_ref")))
-    }
+      partner_own_ci_merge(
+        tbl_data, sR, ci_pattern_text,
+        figure = !is.na(tbl_data$pooled_share_own),
+        value_column = "share_rate",
+        text_column = "pooled_share_own_ci_text",
+        lower = "ci_lower_share_own",
+        upper = "ci_upper_share_own") |>
+      partner_ref_ci_merge(
+        tbl_data, sR, ci_pattern_text,
+        include_pooled_ci = include_pooled_ci,
+        include_quartile_ci = include_quartile_ci,
+        suffix = "_share_ref",
+        pooled_column = "share_pooled",
+        q_columns = c("share_q1", "share_q2", "share_q3"))
   }
 
   # NEOIPC-PERMANENT(dataset-format): a stored dataset holds the earlier shape
@@ -460,6 +479,18 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
         footnote = ed_pooled_footnote,
         locations = cells_column_labels(columns = sR$table_headers$pooled),
         placement = "right")
+  } else if (!ref_joined && "ref" %in% benchmark_data$dataset_names) {
+    # The reference dataset took part in the render but does not hold this
+    # table: the note below gives the edition's reason where the dataset
+    # records a birth-weight or gestational-age range in its stored options
+    # and names the absence alone otherwise. The refused join keeps its
+    # reference columns and speaks in its own callout below, so it stands
+    # unnoted here.
+    gt_tbl <- gt_tbl |>
+      gt::tab_source_note(source_note =
+        if (reference_records_range_bound(benchmark_data, "ref"))
+          sR$reference_lacking_table_note else
+          sR$reference_lacking_dataset_note)
   }
 
   # The share set's own side spanner appears only with a reference, so it pairs
@@ -538,18 +569,170 @@ if (!is.null(benchmark_data$antibiotic_utilization_table) &&
         placement = "right")
   }
 
-  # Sparse-data footnote for N < sparse_threshold
-  if (any(!is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold, na.rm = TRUE)) {
-    fn_text <- if (include_rate_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci
-    fn_text <- interpolate_translation(fn_text, threshold = sparse_threshold)
+  # The stored flags choose the footnotes, not the raw counts; a dataset
+  # stored before the interval engine carries none, and its note stands where
+  # the raw count falls below the threshold, as it always did.
+  gt_tbl <- gt_tbl |>
+    partner_own_notes(
+      tbl_data, sR, sparse_threshold,
+      include_rate_ci = include_rate_ci,
+      figure = !is.na(tbl_data$pooled_own),
+      count_column = sR$table_headers$count,
+      value_column = sR$table_headers$rate,
+      raw = tbl_data$n_own) |>
+    partner_ref_notes(
+      tbl_data, sR, sparse_threshold,
+      include_pooled_ci = include_pooled_ci,
+      has_reference = has_reference) |>
+    q1_zero_notes(
+      tbl_data, sR,
+      include_quartile_ci = include_quartile_ci,
+      has_reference = has_reference)
+  if (new_shape) {
+    gt_tbl <- gt_tbl |>
+      q1_zero_notes(
+        tbl_data, sR,
+        include_quartile_ci = include_quartile_ci,
+        has_reference = has_reference,
+        suffix = "_share_ref",
+        column = "share_q1")
+  }
+
+  # The reference's withheld rows stand noted on their blanked figures, at
+  # the pooled column and the quartiles under the reference spanner.
+  if (any(ref_withheld_rows)) {
     gt_tbl <- gt_tbl |>
       gt::tab_footnote(
-        footnote = fn_text,
+        footnote = sR$reference_row_withheld_note,
         locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = !is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold),
+          columns = tidyselect::any_of(c(
+            sR$table_headers$pooled, sR$table_headers$q1,
+            sR$table_headers$q2, sR$table_headers$q3,
+            "share_pooled", "share_q1", "share_q2", "share_q3")),
+          rows = ref_withheld_rows),
         placement = "right")
   }
+
+  # A whole withheld reference column stands noted at its header, the way
+  # the withheld row stands noted on its figures.
+  ref_withheld_labels <- c(
+    if (any(ref_withheld_columns[c("pooled", "ci_lower", "ci_upper")] &
+            ref_parts_keep[c("pooled", "ci_lower", "ci_upper")]))
+      sR$table_headers$pooled,
+    if (any(ref_withheld_columns[c("q1", "q1_ci_lower", "q1_ci_upper")] &
+            ref_parts_keep[c("q1", "q1_ci_lower", "q1_ci_upper")]))
+      sR$table_headers$q1,
+    if (any(ref_withheld_columns[c("q2", "q2_ci_lower", "q2_ci_upper")] &
+            ref_parts_keep[c("q2", "q2_ci_lower", "q2_ci_upper")]))
+      sR$table_headers$q2,
+    if (any(ref_withheld_columns[c("q3", "q3_ci_lower", "q3_ci_upper")] &
+            ref_parts_keep[c("q3", "q3_ci_lower", "q3_ci_upper")]))
+      sR$table_headers$q3,
+    # The share quartiles print their merged intervals beside the measures,
+    # so a mark of a bound notes the column just as the rate's bound marks
+    # note their quartile columns.
+    if (any(ref_withheld_columns[c("pooled_share", "ci_lower_share",
+                                   "ci_upper_share")] &
+            ref_parts_keep[c("pooled_share", "ci_lower_share",
+                             "ci_upper_share")]))
+      "share_pooled",
+    if (any(ref_withheld_columns[c("q1_share", "q1_ci_lower_share",
+                                   "q1_ci_upper_share")] &
+            ref_parts_keep[c("q1_share", "q1_ci_lower_share",
+                             "q1_ci_upper_share")]))
+      "share_q1",
+    if (any(ref_withheld_columns[c("q2_share", "q2_ci_lower_share",
+                                   "q2_ci_upper_share")] &
+            ref_parts_keep[c("q2_share", "q2_ci_lower_share",
+                             "q2_ci_upper_share")]))
+      "share_q2",
+    if (any(ref_withheld_columns[c("q3_share", "q3_ci_lower_share",
+                                   "q3_ci_upper_share")] &
+            ref_parts_keep[c("q3_share", "q3_ci_lower_share",
+                             "q3_ci_upper_share")]))
+      "share_q3")
+  ref_withheld_labels <-
+    ref_withheld_labels[ref_withheld_labels %in% names(gt_tbl$`_data`)]
+  if (length(ref_withheld_labels) > 0L)
+    gt_tbl <- gt_tbl |>
+      gt::tab_footnote(
+        footnote = sR$reference_column_withheld_note,
+        locations = cells_column_labels(
+          columns = tidyselect::all_of(ref_withheld_labels)),
+        placement = "right")
+
+  # A mark of one measure on one row blanks exactly that figure, which
+  # neither the row nor the column reading answers: its cell stands noted,
+  # except where the standing row or column note already speaks for it.
+  # Each part a column prints is read per row, one engine query per part
+  # and row. A merged interval is withheld as parts of its own measure:
+  # `ci_lower` and `ci_upper` under the pooled column,
+  # `q1_ci_lower` to `q3_ci_upper` under their quartile, each share part
+  # with the family token last.
+  if (has_reference) {
+    ref_measure_groups <- stats::setNames(list(
+      c("pooled", "ci_lower", "ci_upper"),
+      c("q1", "q1_ci_lower", "q1_ci_upper"),
+      c("q2", "q2_ci_lower", "q2_ci_upper"),
+      c("q3", "q3_ci_lower", "q3_ci_upper"),
+      c("pooled_share", "ci_lower_share", "ci_upper_share"),
+      c("q1_share", "q1_ci_lower_share", "q1_ci_upper_share"),
+      c("q2_share", "q2_ci_lower_share", "q2_ci_upper_share"),
+      c("q3_share", "q3_ci_lower_share", "q3_ci_upper_share")),
+      c(sR$table_headers$pooled, sR$table_headers$q1,
+        sR$table_headers$q2, sR$table_headers$q3,
+        "share_pooled", "share_q1", "share_q2", "share_q3"))
+    for (ref_column in names(ref_measure_groups)) {
+      ref_column_parts <- ref_measure_groups[[ref_column]]
+      ref_column_parts <- ref_column_parts[ref_parts_keep[ref_column_parts]]
+      if (!ref_column %in% names(gt_tbl$`_data`) ||
+          length(ref_column_parts) == 0L ||
+          any(ref_withheld_columns[ref_column_parts])) next
+      ref_measure_rows <- Reduce(`|`, lapply(
+        ref_column_parts, function(part) {
+          withheld_reference_measure(
+            benchmark_data$withheld, "antibiotic_utilization_table",
+            part, list(row_id = as.character(tbl_data$row_id),
+                       atc5_group = as.character(tbl_data$atc5_group)),
+            dataset_name = "ref")
+        }))
+      ref_measure_rows <- ref_measure_rows & !ref_withheld_rows
+      if (any(ref_measure_rows)) {
+        gt_tbl <- gt_tbl |>
+          gt::tab_footnote(
+            footnote = sR$reference_cell_withheld_note,
+            locations = cells_body(
+              columns = tidyselect::all_of(ref_column),
+              rows = ref_measure_rows),
+            placement = "right")
+      }
+    }
+  }
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement is the joined
+  # reference's, so its rows are the benchmark's own, named as the stub
+  # prints them; its clauses follow the two measures, the days of therapy
+  # and the patients receiving a substance.
+  ab_slot <- benchmark_data$antibiotic_utilization_table
+  ab_labels <- as.character(gt_tbl$`_data`$display_name)
+  contrib <- contributors_note(
+    benchmark_data, "antibiotic_utilization_table", sR,
+    measures = list(
+       list(rule = "days", units = sR$contributors$unitsPatientDays,
+            labels = ab_labels,
+            counts = ab_slot$quartile_departments_ref),
+       list(measure = sR$contributors$measureReceiving, rule = "count",
+            units = sR$contributors$unitsPatientsGivenAntibiotic,
+            labels = ab_labels,
+            counts = ab_slot$share_quartile_departments_ref)))
+  if (length(contrib))
+    gt_tbl <- gt_tbl |>
+      gt::tab_source_note(source_note = contrib)
+
+  # The engine's workings stand beside the figures and are never printed.
+  gt_tbl <- hide_engine_columns(gt_tbl, suffixes = c("_own", "_ref", "_share_ref"))
 
   gt_tbl
 } else {

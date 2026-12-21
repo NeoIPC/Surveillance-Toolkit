@@ -87,7 +87,12 @@ resistance_levels <- paste0(resistance_abr, "_", resistance_cond)
 # The chunk's own ordered factor levels, read from
 # `Partner-Report/tables/_tbl-resistance-test-rate.qmd` with the same
 # purl-and-parse this file uses for `_setup.qmd`; the tie test compares them to
-# the underscore form above.
+# the underscore form above. The levels stand either as a `c(...)` or as a name
+# the chunk also reads through `order(match(...))` when it labels its rows; a
+# name is followed to its single `<-` assignment to a `c(...)` in the same purl,
+# and that is evaluated with only base in scope, so a `c(...)` reaching past
+# literals stops here rather than silently resolving against the test file's
+# own names.
 chunk_resistance_levels <- local({
   exprs <- as.list(parse(knitr::purl(
     normalizePath("../../Partner-Report/tables/_tbl-resistance-test-rate.qmd"),
@@ -102,12 +107,35 @@ chunk_resistance_levels <- local({
     c(sites, unlist(lapply(e, collect), recursive = FALSE, use.names = FALSE))
   }
   lvs <- unlist(lapply(exprs, collect), recursive = FALSE, use.names = FALSE)
-  if (length(lvs) != 1L || !is.call(lvs[[1L]]) ||
-      !identical(as.character(lvs[[1L]][[1]]), "c"))
+  if (length(lvs) != 1L)
     rlang::abort(paste0(
-      "expected exactly one `ordered(levels = c(...))` in the resistance-test ",
-      "table chunk, found ", length(lvs)))
-  eval(lvs[[1L]])
+      "expected exactly one `ordered(levels = ...)` in ",
+      "`_tbl-resistance-test-rate.qmd`, found ", length(lvs)))
+  site <- lvs[[1L]]
+  if (is.name(site)) {
+    lv_name <- as.character(site)
+    collect_assign <- function(e, name) {
+      if (!is.call(e)) return(list())
+      hits <- list()
+      if (identical(as.character(e[[1]]), "<-") && is.name(e[[2]]) &&
+          identical(as.character(e[[2]]), name))
+        hits <- list(e)
+      c(hits, unlist(lapply(as.list(e), collect_assign, name = name),
+                     recursive = FALSE, use.names = FALSE))
+    }
+    assigns <- unlist(lapply(exprs, collect_assign, name = lv_name),
+                      recursive = FALSE, use.names = FALSE)
+    if (length(assigns) != 1L)
+      rlang::abort(paste0(
+        "expected exactly one `<-` assignment to `", lv_name, "` in ",
+        "`_tbl-resistance-test-rate.qmd`, found ", length(assigns)))
+    site <- assigns[[1L]][[3]]
+  }
+  if (!is.call(site) || !identical(as.character(site[[1]]), "c"))
+    rlang::abort(paste0(
+      "expected the resistance-test table's levels to stand as `c(...)` or a ",
+      "name assigned `c(...)` with `<-` in the same purl"))
+  eval(site, new.env(parent = baseenv()))
 })
 
 test_that("the resistance-test registry names exactly the rows the engine writes", {

@@ -50,7 +50,7 @@ sec_followup <- !is.null(sec_bsi) &&
 ```{r}
 #| output: asis
 #| label: tbl-secondary-bsi-rates
-#| tbl-cap: !expr 'sR$`tbl-secondary-bsi-rates`$`tbl-cap`'
+#| tbl-cap: !expr 'sR$headings$secondary_bsi'
 #| tbl-cap-location: top
 
 check_outlier_interpretation <- FALSE
@@ -64,11 +64,53 @@ if (!is.null(sec_bsi) &&
     sum(if (sec_followup) sec_bsi$total_n_own else sec_bsi$n_own,
         na.rm = TRUE) > 0) {
 
-  # Check if reference data columns exist
-  has_reference <- "pooled_ref" %in% names(sec_bsi)
+  # The reference block stands wherever the join ran and was not refused.
+  # The withheld marks are read measure by measure below, and one measure's
+  # mark must not hide the measures it does not name, so no value of a
+  # single column decides the block. The refused join is what leaves the
+  # table department-only, under its callout below; a reference dataset
+  # lacking the table contributes no reference columns at all, which the
+  # note below tells from the refusal.
+  ref_joined <- "pooled_ref" %in% names(sec_bsi)
+  has_reference <- ref_joined &&
+    !not_comparable_here("secondary_bsi_rate_table", not_comparable_tables)
   check_outlier_interpretation <- has_reference
 
   tbl_data <- sec_bsi
+  # Rows the reference dataset withholds as whole rows, told by the withheld
+  # index alone; the key column is the one the engine names for the slot
+  # (`.withheld_key_columns`, R/calc-api.R:3177-3194, at the pinned commit).
+  ref_withheld_rows <- if (has_reference) {
+    withheld_reference_rows(
+      benchmark_data$withheld, "secondary_bsi_rate_table",
+      list(event_type_key = as.character(tbl_data$event_type_key)),
+      dataset_name = "ref")
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  # Whole reference columns the same index withholds by marks over no row:
+  # such a mark blanks its measure in every row, so the printed column
+  # stands blank as a whole. The parts are the measures of the dataset's
+  # slot table, named as the joined columns carry them; the interval of a
+  # rate belongs to the column it is printed under. The follow-up share
+  # carries no interval of its own, so it stands alone.
+  ref_parts <- c("pooled", "ci_lower", "ci_upper",
+                 "q1", "q1_ci_lower", "q1_ci_upper",
+                 "q2", "q2_ci_lower", "q2_ci_upper",
+                 "q3", "q3_ci_lower", "q3_ci_upper",
+                 "followup_pooled")
+  ref_withheld_columns <- if (has_reference) {
+    withheld_reference_columns(benchmark_data$withheld,
+                               "secondary_bsi_rate_table", ref_parts,
+                               dataset_name = "ref")
+  } else {
+    stats::setNames(rep(FALSE, length(ref_parts)), ref_parts)
+  }
+  # A refused benchmark join still contributes all-NA `_ref` columns for the
+  # table. Dropping them when there is no reference is what makes the table
+  # show department rows only, as the not-comparable callout says it does.
+  if (!has_reference)
+    tbl_data <- tbl_data |> dplyr::select(!dplyr::ends_with("_ref"))
   cw <- compute_col_widths(tbl_data, stub_min = 25, has_reference = has_reference)
 
   # The follow-up share's width comes out of the stub, as the resistance
@@ -85,16 +127,27 @@ if (!is.null(sec_bsi) &&
     (100 - stub_w - followup_w) / (100 - cw$stub) else 1
   followup_each_w <- followup_w / max(followup_n_cols, 1)
 
-  ci_pattern <- ci_pattern_inline
+  ci_pattern_text <- ci_pattern_text_inline
+
+  # The interval texts the merged cells print: the department's own interval
+  # never opens a side, the reference's quartiles print an open lower limit as
+  # the minimum of this measure, 0, and an open upper as open. The followed-up
+  # shares carry no interval, so they need no text.
+  fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
+  tbl_data <- tbl_data |>
+    partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
+    partner_ref_ci_texts(sR, fmt_ci)
 
   tbl <- tbl_data |>
     # The engine's follow-up helper columns: the reference's follow-up
     # quartiles stand beside the Followed up share and are no columns of
-    # their own.
+    # their own. The count of departments behind the reference's quartiles is
+    # dropped with them, as the sibling rate tables drop it.
     dplyr::select(-tidyselect::any_of(c(
       "n_ref", "followup_n_own", "followup_n_ref",
       "total_n_own", "total_n_ref",
-      paste0("followup_q", 1:3, "_ref")))) |>
+      paste0("followup_q", 1:3, "_ref"),
+      "quartile_departments_own", "quartile_departments_ref"))) |>
     dplyr::rename(
       !!sR$table_headers$count := "n_own",
       !!sR$table_headers$rate := "pooled_own",
@@ -130,14 +183,26 @@ if (!is.null(sec_bsi) &&
       "q3_ci_lower_ref", "q3_ci_upper_ref")
   if (length(ci_cols_to_drop) > 0)
     tbl <- tbl |> dplyr::select(-tidyselect::any_of(ci_cols_to_drop))
+  # A mark of a part the current configuration does not print withholds a
+  # figure no cell shows, so it stands unnoted; the readings answer only
+  # the parts whose columns the table now carries.
+  ref_parts_keep <- withheld_printed_parts(
+    ref_parts, tbl_data,
+    pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci)
+
+  # The infection labels as the stub prints them; the contributors'
+  # statement names its rows by the same strings.
+  infection_factor_labels <- c(
+    nec = sR$necrotizing_enterocolitis_sc,
+    ssi = sR$surgical_site_infection_sc,
+    hap = sR$pneumonia_sc)
 
   tbl <- tbl |>
     dplyr::mutate(
       Infection = dplyr::recode_values(
         as.character(.data$event_type_key),
-        "nec" ~ sR$necrotizing_enterocolitis_sc,
-        "ssi" ~ sR$surgical_site_infection_sc,
-        "hap" ~ sR$pneumonia_sc),
+        from = names(infection_factor_labels),
+        to = unname(infection_factor_labels)),
       .keep = "unused") |>
     gt(rowname_col = "Infection") |>
     sub_missing() |>
@@ -149,7 +214,11 @@ if (!is.null(sec_bsi) &&
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^(Infection|event_type_key)$")),
+      columns = tidyselect::any_of(c(
+        sR$table_headers$rate, sR$table_headers$followed_up,
+        sR$table_headers$pooled,
+        sR$table_headers$q1, sR$table_headers$q2,
+        sR$table_headers$q3, "followup_pooled_ref")),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -188,48 +257,19 @@ if (!is.null(sec_bsi) &&
     tbl <- tbl |> gt::cols_label(
       followup_pooled_ref = sR$table_headers$followed_up)
 
-  if (include_rate_ci && "ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_own)
-      )
-  }
-  if (include_pooled_ci && "ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref)
-      )
-  }
-  if ("q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_ref"]])
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        )
-    } else {
-      tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
-    }
-  }
+  # The department's own interval, then the reference's pooled interval and
+  # order-statistic quartile intervals; a row whose figure carries no interval
+  # keeps its cell bare.
+  tbl <- tbl |>
+    partner_own_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      figure = !is.na(tbl_data$pooled_own),
+      value_column = sR$table_headers$rate,
+      text_column = "pooled_own_ci_text") |>
+    partner_ref_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      include_pooled_ci = include_pooled_ci,
+      include_quartile_ci = include_quartile_ci)
 
   if (has_reference) {
     tbl <- tbl |>
@@ -310,6 +350,18 @@ if (!is.null(sec_bsi) &&
             sR$table_headers$rate)),
         id = "secondary_bsi_rate"
       )
+    # The reference dataset took part in the render but does not hold this
+    # table: the note below gives the edition's reason where the dataset
+    # records a birth-weight or gestational-age range in its stored options
+    # and names the absence alone otherwise. The refused join keeps its
+    # reference columns and speaks in its own callout below, so it stands
+    # unnoted here.
+    if (!ref_joined && "ref" %in% benchmark_data$dataset_names)
+      tbl <- tbl |>
+        gt::tab_source_note(source_note =
+          if (reference_records_range_bound(benchmark_data, "ref"))
+            sR$reference_lacking_table_note else
+            sR$reference_lacking_dataset_note)
   }
 
   if (sec_followup) {
@@ -332,16 +384,40 @@ if (!is.null(sec_bsi) &&
           placement = "right")
   }
 
-  if (any(!is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold, na.rm = TRUE)) {
-    sparse_note <- interpolate_translation(if (include_rate_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci, threshold = sparse_threshold)
-    tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = sparse_note,
-        locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = !is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold),
-        placement = "right")
-  }
+  # The stored flags choose the footnotes, not the raw counts; a dataset
+  # stored before the interval engine carries none, and its note stands where
+  # the raw count falls below the threshold, as it always did. The rate is a
+  # share: the secondary bloodstream infections among the infections followed
+  # up for one, as a percentage, so its sparse-data footnote takes the share
+  # form with those units.
+  sec_share_note <- interpolate_translation(
+    if (include_rate_ci) sR$sparse_data_share_footnote
+    else sR$sparse_data_share_footnote_no_ci,
+    units = sR$`tbl-secondary-bsi-rates`$sparse_units,
+    threshold = sparse_threshold)
+  tbl <- tbl |>
+    partner_own_notes(
+      tbl_data, sR, sparse_threshold,
+      include_rate_ci = include_rate_ci,
+      figure = !is.na(tbl_data$pooled_own),
+      count_column = sR$table_headers$count,
+      value_column = sR$table_headers$rate,
+      raw = tbl_data$n_own,
+      sparse_text_flag = sec_share_note,
+      sparse_text_fallback = sec_share_note) |>
+    partner_ref_notes(
+      tbl_data, sR, sparse_threshold,
+      include_pooled_ci = include_pooled_ci,
+      has_reference = has_reference,
+      sparse_text = interpolate_translation(
+        if (include_pooled_ci) sR$sparse_data_share_footnote
+        else sR$sparse_data_share_footnote_no_ci,
+        units = sR$`tbl-secondary-bsi-rates`$sparse_units,
+        threshold = sparse_threshold)) |>
+    q1_zero_notes(
+      tbl_data, sR,
+      include_quartile_ci = include_quartile_ci,
+      has_reference = has_reference)
 
   # The follow-up share flags on its own denominator: the type's infections,
   # not the secondary BSI the rate counts.
@@ -351,10 +427,13 @@ if (!is.null(sec_bsi) &&
     if (any(followup_sparse, na.rm = TRUE))
       tbl <- tbl |>
         gt::tab_footnote(
-          # The share has no interval of its own in any setting, so the
-          # note never names one.
+          # The share has no interval of its own in any setting, so the note
+          # never names one. Its denominator is all infections of the type —
+          # `followup_share_units` names it; the rate's note above names the
+          # followed-up infections its own denominator counts.
           footnote = interpolate_translation(
-            sR$type_sparse_footnote_no_ci,
+            sR$sparse_data_share_footnote_no_ci,
+            units = sR$`tbl-secondary-bsi-rates`$followup_share_units,
             threshold = sparse_threshold),
           locations = cells_body(
             columns = sR$table_headers$followed_up,
@@ -362,9 +441,132 @@ if (!is.null(sec_bsi) &&
           placement = "right")
   }
 
+  # The reference's withheld rows stand noted on their blanked figures: the
+  # pooled column and the quartiles under the reference spanner, and the
+  # reference's own Followed up share, which a whole-row mark blanks with the
+  # rest. It keeps its engine name under the shared header, as elsewhere.
+  if (any(ref_withheld_rows)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$reference_row_withheld_note,
+        locations = cells_body(
+          columns = tidyselect::any_of(c(
+            sR$table_headers$pooled, sR$table_headers$q1,
+            sR$table_headers$q2, sR$table_headers$q3,
+            "followup_pooled_ref")),
+          rows = ref_withheld_rows),
+        placement = "right")
+  }
+
+  # A whole withheld reference column stands noted at its header, the way
+  # the withheld row stands noted on its figures. The follow-up share is a
+  # measure whose column a stored dataset may predate, as everywhere else in
+  # this chunk; a withheld mark answers it from the reference's slot, so only
+  # labels of columns the built table carries can stand a note.
+  ref_withheld_labels <- c(
+    if (any(ref_withheld_columns[c("pooled", "ci_lower", "ci_upper")] &
+            ref_parts_keep[c("pooled", "ci_lower", "ci_upper")]))
+      sR$table_headers$pooled,
+    if (any(ref_withheld_columns[c("q1", "q1_ci_lower", "q1_ci_upper")] &
+            ref_parts_keep[c("q1", "q1_ci_lower", "q1_ci_upper")]))
+      sR$table_headers$q1,
+    if (any(ref_withheld_columns[c("q2", "q2_ci_lower", "q2_ci_upper")] &
+            ref_parts_keep[c("q2", "q2_ci_lower", "q2_ci_upper")]))
+      sR$table_headers$q2,
+    if (any(ref_withheld_columns[c("q3", "q3_ci_lower", "q3_ci_upper")] &
+            ref_parts_keep[c("q3", "q3_ci_lower", "q3_ci_upper")]))
+      sR$table_headers$q3,
+    if (any(ref_withheld_columns["followup_pooled"]))
+      "followup_pooled_ref")
+  ref_withheld_labels <-
+    ref_withheld_labels[ref_withheld_labels %in% names(tbl$`_data`)]
+  if (length(ref_withheld_labels) > 0L)
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$reference_column_withheld_note,
+        locations = cells_column_labels(
+          columns = tidyselect::all_of(ref_withheld_labels)),
+        placement = "right")
+
+  # A mark of one measure on one row blanks exactly that figure, which
+  # neither the row nor the column reading answers: its cell stands noted,
+  # except where the standing row or column note already speaks for it.
+  # Each part a column prints is read per row, one engine query per part
+  # and row. A rate's merged interval is withheld as parts of its own,
+  # named after the rate: `ci_lower` and `ci_upper` under the pooled
+  # column, `q1_ci_lower` to `q3_ci_upper` under their quartile. The
+  # follow-up share is read as its own single part, the only one this
+  # table prints for it.
+  if (has_reference) {
+    ref_measure_groups <- stats::setNames(list(
+      c("pooled", "ci_lower", "ci_upper"),
+      c("q1", "q1_ci_lower", "q1_ci_upper"),
+      c("q2", "q2_ci_lower", "q2_ci_upper"),
+      c("q3", "q3_ci_lower", "q3_ci_upper"),
+      "followup_pooled"),
+      c(sR$table_headers$pooled, sR$table_headers$q1,
+        sR$table_headers$q2, sR$table_headers$q3,
+        "followup_pooled_ref"))
+    for (ref_column in names(ref_measure_groups)) {
+      ref_column_parts <- ref_measure_groups[[ref_column]]
+      ref_column_parts <- ref_column_parts[ref_parts_keep[ref_column_parts]]
+      if (!ref_column %in% names(tbl$`_data`) ||
+          length(ref_column_parts) == 0L ||
+          any(ref_withheld_columns[ref_column_parts])) next
+      ref_measure_rows <- Reduce(`|`, lapply(
+        ref_column_parts, function(part) {
+          withheld_reference_measure(
+            benchmark_data$withheld, "secondary_bsi_rate_table",
+            part,
+            list(event_type_key = as.character(tbl_data$event_type_key)),
+            dataset_name = "ref")
+        }))
+      ref_measure_rows <- ref_measure_rows & !ref_withheld_rows
+      if (any(ref_measure_rows)) {
+        tbl <- tbl |>
+          gt::tab_footnote(
+            footnote = sR$reference_cell_withheld_note,
+            locations = cells_body(
+              columns = tidyselect::all_of(ref_column),
+              rows = ref_measure_rows),
+            placement = "right")
+      }
+    }
+  }
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement is the joined
+  # reference's, so its rows are the benchmark's own, named as the stub
+  # prints them.
+  sec_slot <- benchmark_data$secondary_bsi_rate_table
+  contrib <- contributors_note(benchmark_data, "secondary_bsi_rate_table", sR,
+                               rule = "count",
+                               units = sR$contributors$unitsFollowedUpInfections,
+                               scope = "row",
+                               row_labels = dplyr::recode_values(
+                                 as.character(sec_slot$event_type_key),
+                                 from = names(infection_factor_labels),
+                                 to = unname(infection_factor_labels)))
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
+
+  # The engine's workings stand beside the figures and are never printed.
+  tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref"))
+
   tbl
 } else {
   no_data_table()
+}
+```
+
+```{r}
+#| output: asis
+if (not_comparable_here("secondary_bsi_rate_table", not_comparable_tables)) {
+  cat("\n\n::: {.callout-warning}\n")
+  cat(sR$not_comparable_note, "\n")
+  cat(":::\n")
 }
 ```
 

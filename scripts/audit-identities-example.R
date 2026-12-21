@@ -21,8 +21,8 @@
 # case-mix figure's frequency piece is named by the part `frequency` and a
 # key on the piece's axis column, whose value is the bin's stored value —
 # the centre the engine's binning rounds to, not the edge its label shows:
-# the nearest multiple of seven days for gestational age, so the stored 168
-# covers days 165 to 171, and the multiple of fifty grams in the middle for
+# the middle of the completed week for gestational age, so the stored 171.5
+# covers days 168 to 174, and the multiple of fifty grams in the middle for
 # birth weight, so the stored 1000 covers 975 to 1024 g and prints the
 # label "975 g - 1024 g" (R/scales.R at the engine pin). The piece holds no
 # row for a bin with no infants, and a reader of the figure — and the
@@ -66,27 +66,23 @@
 # the overall count less the edition's own bars outside a class's range
 # gives the class's count. Like kind 2 it is beyond the reference editions,
 # whose figures print no bars to subtract; it is described for a rehearsal
-# whose datasets still carry them. The engine bins gestational age to the
-# nearest multiple of seven days while the class cuts the days at whole
-# weeks, so the bars on either edge of the range hold infants on both sides
-# of the edge. The equation closes only under three conditions, numbered
+# whose datasets still carry them. The engine bins gestational age at the
+# middle of the completed week, and a class of whole completed weeks cuts
+# the day axis at the same seven-day steps, so every bar stands wholly
+# inside or wholly outside the kept range — no bar holds infants on both
+# sides of an edge. The equation closes only under two conditions, numbered
 # here and referred to by number wherever this file takes them up:
-#   1. No infant's age crosses an edge — for weeks 24 to 27, the edition
-#      holds no infant of 165 to 167 days (inside the kept bar at 168,
-#      outside the class) and none of 193 to 195 days (outside the kept
-#      bars, inside the class), which holds in particular when every day
-#      count is a multiple of seven.
-#   2. Every bar outside the kept range that the overall piece prints
+#   1. Every bar outside the kept range that the overall piece prints
 #      stands among the components; bars with no row read as zero, but a
 #      bar neither named nor printed would leave the sum too small.
-#   3. No infant of the overall edition lacks a recorded gestational age.
+#   2. No infant of the overall edition lacks a recorded gestational age.
 #      The figure counts only infants with a recorded age while `n_patients`
 #      counts every infant, so the overall total less EVERY bar of the
 #      figure, the kept range's bars included, is the number of infants
 #      without a recorded age — `n_unrecorded`, the witness of the
 #      equation; the equation closes only where that number is zero.
-# The audit checks condition 2 only through the read-back against the
-# twin, and conditions 1 and 3 not at all, since nothing printed reaches
+# The audit checks condition 1 only through the read-back against the
+# twin, and condition 2 not at all, since nothing printed reaches
 # below the bins and the audit performs no sum over the bars inside the
 # kept range.
 #

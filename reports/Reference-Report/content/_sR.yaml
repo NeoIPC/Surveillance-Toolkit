@@ -9,12 +9,6 @@
 #
 # Language: en
 
-headerList:
-  datasetCompositionHeader: Dataset composition
-  effectiveAnalysisPeriodFootnote: "The effective analysis period is the time span between the surveillance end date of the earliest included patient and the surveillance end date of the latest included patient in the dataset."
-  mixedWbClassAddendum: "Additionally, this dataset includes data from countries whose economies belong to different income groups, as defined by the World Bank ({classes}). This means that the healthcare systems and infrastructure of the included countries may vary considerably, which could further affect the interpretation and comparability of some indicators."
-  multiCountryDatasetHint: This report aggregates data from neonatal departments in several countries. While ideally a single-country report would be preferable, aggregating data across multiple countries is pragmatically necessary when sufficient participation from a single country is not available. This means that, while it reflects a broad spectrum of care structures, it is only suitable as a benchmark to a somewhat limited extent due to the sometimes very different healthcare systems and the resources available there. The aim of NeoIPC Surveillance is therefore always to provide departments with a relevant national or regional report, provided that a sufficient number of departments in the respective region participate in the system.
-  singleCountryDatasetHint: This report presents data from neonatal departments in a single country. Because of the relative homogeneity of the healthcare system, it is in principle a good benchmark. However, it should be noted that only a proportion of neonatal departments in a country actually participate in NeoIPC Surveillance. Since participation is voluntary, these are typically hospitals that have a particular interest in infection prevention and are willing and able to provide the resources required for surveillance. The information presented here can therefore not fully describe the situation in the individual countries.
 aware_combination_therapy_footnote: >-
   Days with any antibiotic represents the number of patient-days during which
   at least one antibiotic was administered, expressed per 100 patient-days.
@@ -27,23 +21,76 @@ benchmarking_guidance: >-
   differences in unit size. The pooled rate reflects overall patient-level
   burden across the network.
 device_associated_infections_reference: Device-associated infections can be found in {reference}.
+headerList:
+  datasetCompositionHeader: Dataset composition
+  effectiveAnalysisPeriodFootnote: "The effective analysis period is the time span between the surveillance end date of the earliest included patient and the surveillance end date of the latest included patient in the dataset."
+  mixedWbClassAddendum: "Additionally, this dataset includes data from countries whose economies belong to different income groups, as defined by the World Bank ({classes}). This means that the healthcare systems and infrastructure of the included countries may vary considerably, which could further affect the interpretation and comparability of some indicators."
+  multiCountryDatasetHint: This report aggregates data from neonatal departments in several countries. While ideally a single-country report would be preferable, aggregating data across multiple countries is pragmatically necessary when sufficient participation from a single country is not available. This means that, while it reflects a broad spectrum of care structures, it is only suitable as a benchmark to a somewhat limited extent due to the sometimes very different healthcare systems and the resources available there. The aim of NeoIPC Surveillance is therefore always to provide departments with a relevant national or regional report, provided that a sufficient number of departments in the respective region participate in the system.
+  singleCountryDatasetHint: This report presents data from neonatal departments in a single country. Because of the relative homogeneity of the healthcare system, it is in principle a good benchmark. However, it should be noted that only a proportion of neonatal departments in a country actually participate in NeoIPC Surveillance. Since participation is voluntary, these are typically hospitals that have a particular interest in infection prevention and are willing and able to provide the resources required for surveillance. The information presented here can therefore not fully describe the situation in the individual countries.
 headings:
   presence_of_risk_and_protective_factors: Presence of Risk and Protective Factors
 incidence_densities_reference: >-
   The incidence densities of primary sepsis/BSI, pneumonia and necrotizing
   enterocolitis, as well as the composite endpoint 'severe infection', are
   displayed in {reference}.
+# An edition's report withholds figures to protect the departments behind
+# them and stores them withheld in its dataset; the report says so where the
+# figure would have stood.
+# Translators: the lead sentence of the section's opening. The placeholder
+# for the clauses stands between "Overall, " and the period; it holds the
+# clause of the severe infections and the clause of the patients joined in
+# the order the sentence gives them, neither of which ends in a period, since
+# this sentence closes them.
+nosocomial_opening_overall: "Overall, {clauses}."
+# Translators: this sentence follows "Overall, " and holds the place of the
+# severe-infections figures the report's dataset withholds, naming the
+# patients the report still counts; begin lowercase and leave no period at
+# the end, since the lead sentence closes it.
+nosocomial_severe_infections_withheld_clause: >-
+  {patient_count} patients were included, but this report withholds its
+  severe-infection figures
+# Translators: the one-patient form of the sentence above; same place, same
+# leading case, no period at the end.
+nosocomial_severe_infections_withheld_clause_one: >-
+  {patient_count} patient was included, but this report withholds its
+  severe-infection figures
+# The join that closes an enumeration of three or more names in the note
+# below: the names before it stand apart by the list separator, and it
+# stands before the last one; the report's English closes with the serial
+# comma. Two names join by the header list's own conjunction instead.
+overview_withheld_last_join: ", and "
+# The one sentence under the overview list, printed where any of its counts
+# is withheld; {names} stands for exactly the counts that left the list,
+# each named by the name the list gives it, so that the reader learns what
+# left the list and why.
+# Translators: the placeholder names is replaced by the list of withheld
+# counts, composed with the header list's list separator and the join
+# string above; keep the sentence's own enumeration out of it.
+overview_withheld_lead: >-
+  This report withholds {names}, so that no department's figures can be
+  worked out from them.
+# The name the sentence above gives a withheld count, lowercase and without
+# a period, as it stands inside the enumeration; the mean surveillance time
+# is the ratio over the admissions, so it leaves with either count of that
+# ratio and is named on its own.
+overview_withheld_names:
+  meanSurveillanceTime: the mean surveillance time per admission
+  numberOfAdmissions: the number of patient admissions
+  numberOfDepartments: the number of departments
+  numberOfPatients: the number of patient records
+  sumOfPatientDays: the sum of patient days
 # Translators: the sentence of the overview naming the denominators of the
 # infectious-agent measures. The report prints the engine's sentence only
 # where both its infectious-agent tables carry the engine's data.
 rates_denominators: >-
-  Infectious agent detection rates and resistant pathogen infection rates are
-  expressed per infections in which a pathogen was detected.
+  Infectious agent detection rates are expressed per infections, and
+  infection rates with resistant infectious agents per infections in which
+  an infectious agent was detected.
 rates_denominators_engine: >-
   The infectious-agent figures give, for each infection type, the positive
   share: the share of the tested infections whose test recorded at least one
-  infectious agent; resistant pathogen infection rates are expressed per
-  1000 patient-days.
+  infectious agent; infection rates with resistant infectious agents are
+  expressed per 1000 patient-days.
 tbl-antibiotic-utilization:
   n_footnote: >-
     {column}: The aggregated number of days of therapy recorded in all infants.

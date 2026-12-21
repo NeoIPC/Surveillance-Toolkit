@@ -13,6 +13,49 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+## [0.4.0-alpha] - 2026-12-20
+
+### Changed
+
+- The user roles are redesigned around the apps NeoIPC's users work in (Tracker Capture, Capture, the Dashboard, and
+  NeoIPC-App), as [common/README.md](common/README.md) describes. Every role has a `NEOIPC_` code, and there are
+  seven: `NEOIPC_DATA_ENTRY` (the former Data entry), `NEOIPC_REPORTS` (the former ReportViewer), `NEOIPC_REOPEN`
+  (new), `NEOIPC_DELETE` (the former Update Delete User), `NEOIPC_REPORTING_ADMIN` (the former NeoIPC Admin),
+  `NEOIPC_INFECTIOUS_AGENT_CURATOR` (new, which opens the Messaging app to the curators of the infectious-agent list),
+  and `NEOIPC_USER_MANAGER` (the former User Manager); each successor keeps its predecessor's UID. Regular users no
+  longer hold authorities that only the legacy NeoIPC apps used, nor `F_USER_VIEW`; the reopen and delete rights are
+  roles of their own, so that a site can keep them with a few of its users; and the user manager holds every authority
+  of the roles it grants. Base, Metadata export, NeoDecoExport, Nothing, Organisation Unit Manager, Self-registered,
+  StandardUserRole, and UserReader leave the package. The play package adds a reporting administrator, a user manager,
+  and a curator, each scoped to the NeoIPC root.
+- No role carries an authority DHIS2 2.41 no longer keeps. Tracker Capture still reads `F_PROGRAM_DASHBOARD_CONFIG_ADMIN`
+  from a user's authorities, so no regular user saves or locks the program's dashboard layout, nor removes a widget
+  under a locked one; superusers keep these through `ALL`. When a deployment changes a role's authorities, DHIS2 marks
+  its members' sessions as expired, which takes effect at a member's next page request; an app already open goes on
+  with the old authorities until then, and restarting DHIS2 ends every session.
+- The package no longer defines DHIS2's own Superuser role, which DHIS2 creates on a database's first start; the play
+  administrator refers to it by its identifier.
+- The user groups follow the WHO package exporter's convention: `NEOIPC_ACCESS` (the former `NEOIPC`, data read),
+  `NEOIPC_DATA_CAPTURE` (the former `NEOIPC_DATA_EDITORS`, data write), and a new `NEOIPC_ADMIN` (metadata write), with
+  `NEOIPC_INFECTIOUS_AGENT_CURATORS` the former `NEOIPC_PATHOGEN_LIST_ADMINS`; each keeps its UID. `NEOIPC_SPAIN`,
+  `NEOIPC_TESTERS`, and `NEOIPC_USER_MANAGERS` leave the package.
+- Every object gives the public metadata read and no more, but for the groups `NEOIPC_ADMIN` and
+  `NEOIPC_INFECTIOUS_AGENT_CURATORS` and the placeholder validation rule, which only superusers read: the sharing
+  profiles are `PUBLIC_READ`, `PROGRAM_DATA`, and `SUPERUSERS_ONLY`, the generated option sets and groups included.
+  The org-unit group `TEST_UNITS` becomes readable by every user, so that a report rendered by any account leaves the
+  test departments out.
+- The registration form's warning about an implausible gestational age groups its range explicitly, as
+  `days != 0 && (days < 161 || days >= 310)`; it warns exactly as before, and its description says "at least 310".
+
+### Removed
+
+- The org-unit attributes `OPERATIONAL_CONTACT` and `REPRESENTATIVE`: DHIS2 returns an org unit's attribute values to
+  every user whatever the attribute's sharing, and NeoIPC's tools keep contact details outside DHIS2.
+- The org-unit attributes of the NeoDeco trial's dates, `NEODECO_BASELINE_START`, `NEODECO_INTERVENTION_START`,
+  `NEODECO_INTERVENTION_END`, and `NEODECO_RR_SURVEILLANCE_END`: the trial has concluded. The trial-site group
+  `NEOIPC_NEODECO_TRIAL_SITES` stays, since the registration form's rules for birth weight and gestational age
+  read it.
+
 ## [0.3.0-alpha] - 2026-12-03
 
 ### Changed

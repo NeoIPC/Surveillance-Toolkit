@@ -63,7 +63,10 @@ function Get-NeoIPCPlayDataCodeMap {
         'programs:filter' = 'code:eq:NEOIPC_CORE'
         'programs:fields' = 'id,trackedEntityType[id],programTrackedEntityAttributes[trackedEntityAttribute[id,code]],programStages[id,name,programStageDataElements[dataElement[id,code]]]'
     }
-    $metadata = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/metadata' -QueryParameters $metaQuery
+    # Both reads pass -Confirm:$false -WhatIf:$false: Invoke-NeoIPCDhis2Get asks ShouldProcess, so a -Confirm (or a host
+    # whose ConfirmPreference lets a read ask) or a -WhatIf on the calling command would otherwise make these metadata
+    # reads ask or report — a question about the fetch, not the write the caller is confirming. This read feeds that write.
+    $metadata = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/metadata' -QueryParameters $metaQuery -Confirm:$false -WhatIf:$false
     $programs = if ($metadata -and ($metadata.PSObject.Properties.Name -contains 'programs')) { @($metadata.programs) } else { @() }
     if ($programs.Count -eq 0) { throw "Program 'NEOIPC_CORE' not found on the target DHIS2 instance — is the NeoIPC metadata package imported?" }
     $program = $programs[0]
@@ -71,14 +74,17 @@ function Get-NeoIPCPlayDataCodeMap {
         throw "Program 'NEOIPC_CORE' has no trackedEntityType in the metadata response — cannot build the tracker payload."
     }
 
-    $teaCodeToId = @{}; $teaIdToCode = @{}
+    # Ordinal: these maps key DHIS2 codes and UIDs both ways — both case-exact in object identity
+    # (typedEquals, BaseIdentifiableObject.java:547-548) — and the exact stage keys of
+    # $NeoIPCPlayDataStageKeyByName; every lookup answers an exact-string question.
+    $teaCodeToId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal); $teaIdToCode = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($ptea in @($program.programTrackedEntityAttributes)) {
         $tea = $ptea.trackedEntityAttribute
         if ($tea -and $tea.code) { $teaCodeToId[[string]$tea.code] = [string]$tea.id; $teaIdToCode[[string]$tea.id] = [string]$tea.code }
     }
 
-    $deCodeToId = @{}; $deIdToCode = @{}
-    $stageKeyToId = @{}; $stageIdToKey = @{}
+    $deCodeToId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal); $deIdToCode = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
+    $stageKeyToId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal); $stageIdToKey = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($stage in @($program.programStages)) {
         $key = $script:NeoIPCPlayDataStageKeyByName[[string]$stage.name]
         if ($key) { $stageKeyToId[$key] = [string]$stage.id; $stageIdToKey[[string]$stage.id] = $key }
@@ -88,12 +94,12 @@ function Get-NeoIPCPlayDataCodeMap {
         }
     }
 
-    $ouCodeToId = @{}; $ouIdToCode = @{}
+    $ouCodeToId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal); $ouIdToCode = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     $ouFilters = @()
     if ($OrgUnitCode) { $ouFilters += "code:in:[$((@($OrgUnitCode | Where-Object { $_ } | Select-Object -Unique)) -join ',')]" }
     if ($OrgUnitId) { $ouFilters += "id:in:[$((@($OrgUnitId | Where-Object { $_ } | Select-Object -Unique)) -join ',')]" }
     foreach ($f in $ouFilters) {
-        $ouResp = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/organisationUnits' -Fields 'id', 'code' -Filter $f
+        $ouResp = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/organisationUnits' -Fields 'id', 'code' -Filter $f -Confirm:$false -WhatIf:$false
         foreach ($ou in @($ouResp.organisationUnits)) {
             if ($ou.code) { $ouCodeToId[[string]$ou.code] = [string]$ou.id; $ouIdToCode[[string]$ou.id] = [string]$ou.code }
         }
@@ -153,7 +159,10 @@ function Read-NeoIPCPlayDataDirectory {
             if (-not (Test-Path -LiteralPath $f)) { throw "Play-data CSV not found: '$f' (tier '$tier' is missing a required file)." }
         }
         foreach ($row in (Read-NeoIPCMetadataCsv -Path $teFile)) {
-            $attrs = [ordered]@{}
+            # Ordinal, ordered: the keys are tracked entity attribute (TEA) code column names, resolved against
+            # TeaCodeToId downstream — codes are case-exact in object identity (typedEquals,
+            # BaseIdentifiableObject.java:547-548); CSV column order is kept.
+            $attrs = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
             foreach ($col in $row.Keys) {
                 if ($col -in 'id', 'orgUnit') { continue }
                 $v = [string]$row[$col]
@@ -207,7 +216,9 @@ function Read-NeoIPCPlayDataDirectory {
         $enr = [string]$ev['enrollment']
         if (-not $enrIds.Contains($enr)) { throw "Event '$id' references unknown enrollment '$enr'." }
         $stage = [string]$ev['programStage']
-        if ($stage -notin $script:NeoIPCPlayDataStageKeyByName.Values) { throw "Event '$id' has unknown programStage key '$stage' (expected one of $($script:NeoIPCPlayDataStageKeyByName.Values -join ', '))." }
+        # -cnotin because the resolver below is an Ordinal map: a key the validator matched only by folding
+        # would pass here and die as "did not resolve" there.
+        if ($stage -cnotin $script:NeoIPCPlayDataStageKeyByName.Values) { throw "Event '$id' has unknown programStage key '$stage' (expected one of $($script:NeoIPCPlayDataStageKeyByName.Values -join ', '))." }
         $status = [string]$ev['status']
         if ($status -notin $script:NeoIPCPlayDataEventStatus) { throw "Event '$id' has invalid status '$status' (expected one of $($script:NeoIPCPlayDataEventStatus -join ', '))." }
         # Same one-directional invariant as enrollments: a completedAt on a non-COMPLETED event is an
@@ -257,20 +268,22 @@ function ConvertTo-NeoIPCPlayDataPayload {
         $Maps.OrgUnitCodeToId[$code]
     }
 
-    # Index children by parent for O(1) nesting.
-    $enrByTe = @{}
+    # Index children by parent for O(1) nesting. Ordinal: the keys are tracked-entity, enrollment and event
+    # UIDs (case-exact in object identity, typedEquals, BaseIdentifiableObject.java:547-548) — a case-folded
+    # index would nest a case-twin's children onto the wrong parent.
+    $enrByTe = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($enr in $Rows.Enrollments) {
         $te = [string]$enr['trackedEntity']
         if (-not $enrByTe.ContainsKey($te)) { $enrByTe[$te] = [System.Collections.Generic.List[object]]::new() }
         $enrByTe[$te].Add($enr)
     }
-    $evByEnr = @{}
+    $evByEnr = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($ev in $Rows.Events) {
         $enr = [string]$ev['enrollment']
         if (-not $evByEnr.ContainsKey($enr)) { $evByEnr[$enr] = [System.Collections.Generic.List[object]]::new() }
         $evByEnr[$enr].Add($ev)
     }
-    $dvByEv = @{}
+    $dvByEv = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($dv in $Rows.EventDataValues) {
         $ev = [string]$dv['event']
         if (-not $dvByEv.ContainsKey($ev)) { $dvByEv[$ev] = [System.Collections.Generic.List[object]]::new() }
@@ -383,7 +396,9 @@ function ConvertTo-NeoIPCPlayDataRow {
     foreach ($p in $Payload) {
         foreach ($te in @($p.trackedEntities)) {
             $ouCode = Resolve-OuCode ([string]$te.orgUnit)
-            $attrs = @{}
+            # Ordinal: keyed by TEA code, case-exact like every code in object identity (typedEquals,
+            # BaseIdentifiableObject.java:547-548); the NEOIPC_PATIENT_ID check below looks one exact code up.
+            $attrs = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
             foreach ($a in @($te.attributes)) {
                 if (-not $Maps.TeaIdToCode.ContainsKey([string]$a.attribute)) { throw "Generator payload references TEA UID '$([string]$a.attribute)', which the instance code map did not reverse-resolve." }
                 $attrs[$Maps.TeaIdToCode[[string]$a.attribute]] = [string]$a.value
@@ -391,7 +406,12 @@ function ConvertTo-NeoIPCPlayDataRow {
             $patientId = if ($attrs.ContainsKey('NEOIPC_PATIENT_ID')) { [string]$attrs['NEOIPC_PATIENT_ID'] } else { throw "Generator payload has a tracked entity in '$ouCode' with no NEOIPC_PATIENT_ID." }
             $teUid = New-NeoIPCMetadataUid -Type 'trackedEntities' -NaturalKey "$ouCode|$patientId"
 
-            $teRow = [ordered]@{ id = $teUid; orgUnit = $ouCode }
+            # Ordinal, ordered: the columns are TEA codes (case-exact in object identity, typedEquals,
+            # BaseIdentifiableObject.java:547-548), filled in from
+            # $attrs after id/orgUnit, and CSV writing iterates this order.
+            $teRow = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+            $teRow['id'] = $teUid
+            $teRow['orgUnit'] = $ouCode
             foreach ($k in $attrs.Keys) { $teRow[$k] = $attrs[$k] }
             $teRows.Add($teRow)
 

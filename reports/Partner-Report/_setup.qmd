@@ -19,6 +19,8 @@ source("../common/parse-args.R")
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/infectious-agent-rows.R")
+source("../common/interval-flags.R")
+source("../common/withheld.R")
 source("metric-states.R")
 source("../common/antibiotic-table-shape.R")
 configure_logging(report = "partner-report")
@@ -67,10 +69,12 @@ coarse_state <- function(state) {
 
 # Determine concordance between triggering metric direction and paired
 # metric state. Returns "concordant", "discordant", "within_iqr",
-# or "no_quartiles".
+# "reference_withheld", "reference_refused", or "no_quartiles".
 classify_concordance <- function(metric_state, paired_state, above_is_concerning) {
   if (is.na(paired_state) || paired_state == "no_benchmark")
     return("no_quartiles")
+  if (paired_state == "reference_withheld") return("reference_withheld")
+  if (paired_state == "reference_refused") return("reference_refused")
   paired_coarse <- coarse_state(paired_state)
   if (is.na(paired_coarse)) return("no_quartiles")
   if (paired_coarse == "mid") return("within_iqr")
@@ -110,6 +114,8 @@ select_clause <- function(concordance, paired_coarse, pairing, sR,
     },
     within_iqr = templates$clause_within_iqr,
     no_quartiles = templates$clause_no_quartiles,
+    reference_withheld = templates$clause_reference_withheld,
+    reference_refused = templates$clause_reference_refused,
     ""
   )
   if (is.null(clause_template) || !nzchar(clause_template)) return("")
@@ -362,9 +368,16 @@ interpret_severe_infection <- function(state_map, sR, registry = NULL) {
     if (!is.null(dev_ass)) {
       cvc_state <- dev_ass[["cvc"]]
       pvc_state <- dev_ass[["pvc"]]
+      pair_states <- c(as.character(cvc_state), as.character(pvc_state))
       if (is.na(cvc_state) || is.na(pvc_state) ||
-          cvc_state == "no_benchmark" || pvc_state == "no_benchmark") {
-        paired_state <- "no_benchmark"
+          any(pair_states %in% c("no_benchmark", "reference_withheld",
+                                 "reference_refused"))) {
+        # The pair names both device rows together: the reason one of them
+        # carries no comparison stands for the pair, the refusal before the
+        # withholding because it explains the wider loss.
+        paired_state <- if ("reference_refused" %in% pair_states)
+          "reference_refused" else if ("reference_withheld" %in% pair_states)
+            "reference_withheld" else "no_benchmark"
       } else {
         cvc_c <- coarse_state(cvc_state)
         pvc_c <- coarse_state(pvc_state)
@@ -394,7 +407,8 @@ interpret_severe_infection <- function(state_map, sR, registry = NULL) {
 
     if (!is.null(vs_dev_state) && !is.na(vs_dev_state) &&
         vs_dev_state != "no_benchmark") {
-      # Primary: VAP has quartiles — use it directly
+      # Primary: the VAP row stands with the clause its own state carries —
+      # a comparison of its own, or the reason it carries none.
       simple_pairing <- list(
         metric_label = pairing$metric_label,
         paired_label = pairing$primary_paired_label,
@@ -407,8 +421,11 @@ interpret_severe_infection <- function(state_map, sR, registry = NULL) {
         action_low_narrowed = pairing$action_low_narrowed)
       hap_text <- compose_interpretation(hap_state, simple_pairing, vs_dev_state, sR)
     } else if (!is.null(vs_util_state) && !is.na(vs_util_state) &&
-               vs_util_state != "no_benchmark") {
-      # Fallback: VAP has no quartiles, use VS utilization with combined clause
+               !is.na(coarse_state(vs_util_state))) {
+      # Fallback: VAP has no quartiles, use VS utilization with combined
+      # clause. The clause places the fallback metric against the reference
+      # range, so a figure the range cannot see — withheld, refused — takes
+      # no branch here; only a state with a position does.
       fallback_coarse <- coarse_state(vs_util_state)
       fallback_position <- if (!is.na(fallback_coarse) && fallback_coarse == "high") "above"
         else if (!is.na(fallback_coarse) && fallback_coarse == "low") "below"
@@ -550,7 +567,7 @@ interpret_nec <- function(state_map, sR, registry = NULL) {
         select_clause("within_iqr", hm_coarse, primary_pairing, sR))
     } else {
       clause_parts <- c(clause_parts,
-        select_clause("no_quartiles", NA, primary_pairing, sR))
+        select_clause(hm_concordance, NA, primary_pairing, sR))
     }
     clause_parts <- c(clause_parts,
       select_clause(pro_concordance, pro_coarse, secondary_pairing, sR))
@@ -1405,13 +1422,6 @@ show_section_patient_population <- params$includeIntroductionTexts ||
   ' when-meta="alwaysTrue"}\n', sep = '')
 .end <- function() cat(':::\n')
 
-# ── Sparse data threshold ──────────────────────────────────────────
-# Rows with fewer than this many events are flagged with a footnote.
-# Default: 16 (relative standard error ≥ 25%, aligned with WA DOH criterion).
-# Relative standard error = 1/√n: n=10 → 31.6%, n=16 → 25.0%, n=20 → 22.4%.
-# Source: https://doh.wa.gov/sites/default/files/legacy/Documents/1500/SmallNumbers.pdf
-sparse_threshold <- as.integer(params$sparseDataThreshold %||% 16L)
-
 # The rows the infectious-agent tables render: the reporting groups of the
 # released classification, or the full ontology when the parameter asks for
 # it. Any other value gives the groups, which both reports show by default.
@@ -1456,6 +1466,18 @@ wrap_ci_default    <- include_quartile_ci && (include_rate_ci || include_pooled_
 # back must opt in explicitly via `ci_pattern <- ci_pattern_default`.
 ci_pattern_default <- if (wrap_ci_default) ci_pattern_wrap else ci_pattern_inline
 ci_pattern         <- ci_pattern_default
+# A merged cell that stands one preformatted interval text in its own column
+# — the text of an open-sided interval carries the measure's minimum and the
+# word for open, which the three-column pattern cannot print — takes the
+# `_text` pattern; the text already holds the dash and both limits.
+ci_pattern_text_inline <- "{1} ({2})"
+ci_pattern_text_wrap   <- if (knitr::is_latex_output()) {
+  "{1} \\newline({2})"
+} else {
+  "{1}<br>({2})"
+}
+ci_pattern_text_default <- if (wrap_ci_default) ci_pattern_text_wrap else ci_pattern_text_inline
+ci_pattern_text         <- ci_pattern_text_default
 
 # Compute adaptive column widths and font size for benchmark tables.
 # Bare-number columns get a fixed width; CI-annotated columns share the
@@ -1542,6 +1564,20 @@ rename_legacy_antibiotic_table <- function(ds) {
   ds
 }
 
+# The sparse-data threshold a stored dataset's flags were tested against,
+# read the way neoipcr's benchmark reads it when it decides whether datasets
+# may merge: the member written into the dataset's metadata, or the engine
+# default a dataset written before the member carries the force of. The
+# fallback below names both thresholds in the header note, so the report has
+# to read them itself.
+# NEOIPC-PERMANENT(sparse-threshold-from-metadata): a stored dataset predates
+# the metadata member and keeps the engine default forever; no deployment can
+# retire the fallback.
+stored_sparse_threshold <- function(ds) {
+  threshold <- ds$metadata$sparse_threshold
+  if (is.null(threshold)) 16 else threshold
+}
+
 if (!is.null(params$referenceDataFile)) {
   if (!file.exists(params$referenceDataFile))
     rlang::abort(sprintf("The file '%s' does not exist.", params$referenceDataFile))
@@ -1572,6 +1608,11 @@ typedParams <- list(
 # Assigned on every path, because the header reads it unconditionally and a
 # variable that exists only on one branch is a chunk-order trap.
 reference_overridden <- FALSE
+
+# The same standing for the threshold fallback below: the header prints its
+# note whenever a stored department dataset's and the chosen reference's
+# sparse-data thresholds cannot be reconciled, and the note names both.
+benchmark_threshold_mismatch <- NULL
 
 if (!is.null(params$partnerDataFile)) {
   if (!file.exists(params$partnerDataFile))
@@ -1612,7 +1653,28 @@ if (!is.null(params$partnerDataFile)) {
     benchmark_data <- if (is.null(reference_data)) {
       neoipcr::get_benchmark_data(own = partner_data)
     } else {
-      neoipcr::get_benchmark_data(own = partner_data, ref = reference_data)
+      # A department dataset stored at another sparse-data threshold cannot
+      # be benchmarked against the chosen reference: every figure of a
+      # merged table must be flagged against one threshold, so the engine
+      # refuses the join with `neoipcr_benchmark_thresholds_differ`. The
+      # reports run in production for ordinary users, and a dataset written
+      # at another threshold is an anticipated situation, not a security or
+      # privacy one: the comparison leaves the report, explained by the
+      # header note, and the department's own figures stand. Only this class
+      # falls back; every other condition the join raises still reaches the
+      # render caller.
+      tryCatch(
+        neoipcr::get_benchmark_data(own = partner_data, ref = reference_data),
+        neoipcr_benchmark_thresholds_differ = function(condition) {
+          own_threshold <- stored_sparse_threshold(partner_data)
+          reference_threshold <- stored_sparse_threshold(reference_data)
+          benchmark_threshold_mismatch <<- list(
+            own = own_threshold, reference = reference_threshold)
+          logWarn(sprintf(
+            "The stored department dataset and the chosen reference carry different sparse-data thresholds (%s and %s); rendering without the comparison.",
+            own_threshold, reference_threshold))
+          neoipcr::get_benchmark_data(own = partner_data)
+        })
     }
     # Extract unit codes from the dataset's metadata
     data_unit_codes <- partner_data$metadata$dataset_options$department_filter
@@ -1625,11 +1687,11 @@ if (!is.null(params$partnerDataFile)) {
     typedParams$unitCodes <- data_unit_codes
   }
 } else {
-  get_unit_data <- function() with_error_trace(import_dhis2(
+  get_unit_data <- function(reference_data) with_error_trace(neoipcr::import_dhis2(
       connection_options = get_connection_options(
         scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
         port = params$dhis2Port, path = params$dhis2Path),
-      dataset_options = dhis2_dataset_options(
+      dataset_options = neoipcr::dhis2_dataset_options(
         department_filter = typedParams$unitCodes,
         surveillance_end_from = typedParams$reportingPeriodFrom,
         surveillance_end_to = typedParams$reportingPeriodTo,
@@ -1649,17 +1711,24 @@ if (!is.null(params$partnerDataFile)) {
         include_event = "full",
         include_test_data = isTRUE(params$includeTestData)
         )) |>
-    neoipcr::calculate_department_data())
+    calculate_partner_department_data(reference_data = reference_data))
 
   benchmark_data <- if (is.null(reference_data)) {
     neoipcr::get_benchmark_data(
-      own = get_unit_data())
+      own = get_unit_data(NULL))
   } else {
     neoipcr::get_benchmark_data(
-      own = get_unit_data(),
+      own = get_unit_data(reference_data),
       ref = reference_data)
   }
 }
+
+# The threshold the sparse footnotes name is the one the calculation stored:
+# in the dataset's metadata, or on the benchmark join built over two datasets
+# as its own member (API-DESIGN.md §13.1.2)
+# (NEOIPC-PERMANENT(sparse-threshold-from-metadata): see the marker at
+# `sparse_threshold_from()` in reports/common/interval-flags.R).
+sparse_threshold <- sparse_threshold_from(benchmark_data)
 
 ```
 
@@ -1793,17 +1862,53 @@ for (ia_table in ia_identity_tables) {
   }
 }
 
-# Classify all tables: table_name → named ordered factor (metric_id → state)
-metric_registry <- list()
-for (tbl_name in names(benchmark_data)) {
-  tbl_data <- benchmark_data[[tbl_name]]
-  if (!is.data.frame(tbl_data)) next
-  args <- metric_classify_args[[tbl_name]] %||% list()
-  metric_registry[[tbl_name]] <- do.call(
-    classify_metrics,
-    c(list(table_data = tbl_data), args)
-  )
-}
+# The slots of the tables `get_benchmark_data()` did not join with the
+# reference because their rate definitions differ; each such table shows its
+# department's rows without reference columns under a callout. The callout
+# itself is `not_comparable_here()` in `reports/common/infectious-agent-rows.R`
+# and stands under `NEOIPC-PERMANENT(dataset-format)`.
+not_comparable_tables <- local({
+  nc <- benchmark_data$not_comparable
+  if (!is.null(nc) && is.data.frame(nc) && nrow(nc) > 0) unique(nc$table) else
+    character(0)
+})
+
+# Classify all tables: table_name → named ordered factor (metric_id → state).
+# A row classified without a benchmark is told apart by the reason: the
+# withheld index naming its quartiles makes it `reference_withheld`, and the
+# refusal record naming its table makes every such row `reference_refused` —
+# the refusal keeps the reference columns of a joined slot blank
+# (`.benchmark_empty_columns()`, R/calc-api.R:2482-2488, at the pinned commit),
+# so the figures alone cannot tell the reasons. Both readings are
+# the ones the table's own notes take, and an interpretation that calls such
+# a quartile one the reference has not yet reached misnames the dataset's
+# decision as a gap in the data.
+metric_registry <- local({
+  registry <- list()
+  for (tbl_name in names(benchmark_data)) {
+    tbl_data <- benchmark_data[[tbl_name]]
+    if (!is.data.frame(tbl_data)) next
+    args <- metric_classify_args[[tbl_name]] %||% list()
+    states <- do.call(
+      classify_metrics,
+      c(list(table_data = tbl_data), args)
+    )
+    blank <- which(!is.na(states) & as.character(states) == "no_benchmark")
+    if (length(blank) > 0L && length(states) == nrow(tbl_data)) {
+      if (not_comparable_here(tbl_name, not_comparable_tables)) {
+        states[blank] <- "reference_refused"
+      } else {
+        covered <- withheld_reference_quartile_rows(
+          benchmark_data$withheld, tbl_name, tbl_data,
+          dataset_name = "ref")
+        hit <- blank[covered[blank]]
+        if (length(hit) > 0L) states[hit] <- "reference_withheld"
+      }
+    }
+    registry[[tbl_name]] <- states
+  }
+  registry
+})
 
 # The antibiotic table's share of the patients given any antibiotic who
 # received each substance or group is a second metric in the same table, under
@@ -1819,16 +1924,6 @@ share_states <- classify_antibiotic_share(
   benchmark_data$antibiotic_utilization_table)
 if (length(share_states) > 0)
   metric_registry$antibiotic_utilization_share <- share_states
-
-# The slots of the tables `get_benchmark_data()` did not join with the
-# reference because their rate definitions differ; each such table shows its
-# department's rows without reference columns under a callout. The callout
-# itself is `not_comparable_here()` in `reports/common/infectious-agent-rows.R`
-# and stands under `NEOIPC-PERMANENT(dataset-format)`.
-not_comparable_tables <- local({
-  nc <- benchmark_data$not_comparable
-  if (!is.null(nc) && is.data.frame(nc) && nrow(nc) > 0) unique(nc$table) else character(0)
-})
 ```
 
 ```{r Preparing localised data}
@@ -1907,18 +2002,21 @@ ref_counts <- if ("ref" %in% benchmark_data$dataset_names)
   extract_counts(benchmark_data, "_ref") else NULL
 
 dR <- list(
+  # The reporting period the build passed, one parameter shared by both
+  # sides; a build that passed none has no period to state.
+  reportingPeriod = format_reporting_period(
+    typedParams$reportingPeriodFrom, typedParams$reportingPeriodTo, sR),
   own = c(
-    list(creationTimestamp = format(
-      lubridate::now("UTC"), format = "%x %X", tz = "UTC", usetz = TRUE)),
+    list(creationTimestamp = format_timestamp_named(
+      lubridate::now("UTC"), sR)),
     format_dataset_resources(
       benchmark_data$metadata$own,
       own_counts, sR)
   ),
   ref = if (!is.null(ref_counts)) {
     c(
-      list(creationTimestamp = format(
-        benchmark_data$metadata$ref$calculated,
-        format = "%x %X", tz = "UTC", usetz = TRUE)),
+      list(creationTimestamp = format_timestamp_named(
+        benchmark_data$metadata$ref$calculated, sR)),
       format_dataset_resources(
         benchmark_data$metadata$ref,
         ref_counts, sR)
@@ -2098,23 +2196,51 @@ nosocomial_patients_clause <- if (!show_nosocomial_opening ||
 # only, so no validation finding rides the hint onto the comparison. The
 # sentence stands inside the nosocomial introduction block, which prints
 # only where that block prints.
-# NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
-# stored reference dataset predating the patients slot gets the sentence
-# without the patients clause.
 reference_comparison_printable <-
   opening_count_printable(ref_counts$n_severe_infections)
+# The withheld reading of the comparison, inlined in its branches: the engine
+# blanks a withheld cell's figures as it records the coordinate, so a blanked
+# count whose coordinate stands in the reference dataset's index says "the
+# reference dataset withholds this", where one whose coordinate is absent
+# stays the incomplete-counts case. `reports/common/withheld.R` names the
+# rule's lines in the engine. The refusal is read before the withheld verdict,
+# as the case-mix figures read it: the engine refuses the join before it
+# joins, so a refused table takes no reference rows whatever the index still
+# marks for it, and the record of the refusal is what a reader of the join
+# sees (R/calc-api.R:527-528 at the pinned commit).
+# NEOIPC-PERMANENT(dataset-format): see the marker in common/helpers.R; a
+# stored reference dataset predating the patients slot gets the comparison
+# sentence without the patients clause.
 nosocomial_reference_comparison <- if (show_nosocomial_opening &&
                                        !is.null(ref_counts) &&
                                        length(ref_counts$n_severe_infections) > 0L &&
                                        !is.null(dR$ref$numberOfSevereInfections)) {
   if (!reference_comparison_printable) {
-    paste0(" ", opening_omitted(sR, FALSE, "sentence"))
+    if (not_comparable_here("incidence_density_rate_table",
+                            not_comparable_tables)) {
+      paste0(" ", sR$nosocomial_reference_not_comparable, ".")
+    } else if (withheld_is_withheld(benchmark_data$withheld,
+                                    "incidence_density_rate_table",
+                                    part = "n", keys = c(inf = "si"),
+                                    dataset_name = "ref")) {
+      paste0(" ", sR$nosocomial_reference_infections_withheld, ".")
+    } else {
+      paste0(" ", opening_omitted(sR, FALSE, "sentence"))
+    }
   } else {
     ref_patients_clause <- if (length(ref_counts$n_patients_with_severe_infection) == 0L ||
                                length(ref_counts$n_patients) == 0L ||
                                !opening_count_printable(ref_counts$n_patients_with_severe_infection) ||
                                !opening_count_printable(ref_counts$n_patients)) {
-      ""
+      if (withheld_is_withheld(benchmark_data$withheld,
+                               "n_patients_with_severe_infection",
+                               part = "n", dataset_name = "ref") ||
+          withheld_is_withheld(benchmark_data$withheld, "n_patients",
+                               part = "total", dataset_name = "ref")) {
+        sR$nosocomial_patients_withheld_clause
+      } else {
+        ""
+      }
     } else {
       if (is_count_one(ref_counts$n_patients)) {
         interpolate_translation(
@@ -2166,6 +2292,107 @@ wb_class_mismatch <- if (!is.null(dR$ref)) {
 } else {
   NULL
 }
+
+# The withheld reading of the case-mix figures: where the reference dataset
+# withholds one, the figure prints without the reference density curve, the
+# reference marks, and the reference mentions in its caption, and a sentence
+# under the figure says that the reference dataset withholds it. The engine
+# accepts and records a mark on a single piece of a figure, naming the piece
+# (R/calc-api.R:1842-1847, at the pinned commit), so each verdict is one
+# query per piece the figure draws of the reference — the density curve, the
+# location-parameter box, and the shared scale ends that bound both axes —
+# and stands TRUE when any drawn piece is withheld. A whole-figure mark
+# answers every one of these queries the way the coverage rule has an empty
+# part answer every part (R/calc-api.R:3032-3040 at the same commit). The
+# reference's frequency piece is drawn nowhere: the histogram bars, the
+# caption's sample-size sentence, and the presence gate all read the
+# department's own frequency alone, so a mark on that piece withholds no
+# figure a cell shows and stands unnoted, as the tables leave an interval
+# part they never print. Where a verdict turns the benchmark off, each
+# drawn piece's absence is handled in the figure file: the reference curve
+# leaves panel A, the reference box leaves panel B, the interpretation
+# callout, which reads the reference quartiles of the location-parameter
+# piece, is not asked, and the blank scale ends fall to the standing
+# figure's own axis bounds through the na.rm minimum and maximum there.
+# Each verdict is
+# computed once here because the figure file reads it six times: once in its
+# alternative-text option, twice in its caption option, and three times in
+# its body; the note is report prose from a string resource, closed to a
+# sentence here.
+birth_weight_figure_ref_withheld <- "ref" %in% benchmark_data$dataset_names &&
+  (withheld_is_withheld(benchmark_data$withheld, "birth_weight_figure",
+                        part = "density", dataset_name = "ref") ||
+   withheld_is_withheld(benchmark_data$withheld, "birth_weight_figure",
+                        part = "location_parameters", dataset_name = "ref") ||
+   withheld_is_withheld(benchmark_data$withheld, "birth_weight_figure",
+                        part = "scale", dataset_name = "ref"))
+gestational_age_figure_ref_withheld <- "ref" %in% benchmark_data$dataset_names &&
+  (withheld_is_withheld(benchmark_data$withheld, "gestational_age_figure",
+                        part = "density", dataset_name = "ref") ||
+   withheld_is_withheld(benchmark_data$withheld, "gestational_age_figure",
+                        part = "location_parameters", dataset_name = "ref") ||
+   withheld_is_withheld(benchmark_data$withheld, "gestational_age_figure",
+                        part = "scale", dataset_name = "ref"))
+# The reading the reference side of each case-mix figure stands in, for the
+# figure file's caption, alt text, legend, interpretation gate and sentence
+# to agree on: "shown" where the joined figure holds the reference's rows,
+# "withheld" where a mark withholds a drawn piece, "refused" where the engine
+# recorded the figure's slot among the tables it did not join for the
+# reference and took the reference none of the figure's rows
+# (R/calc-api.R:527-528, 781-795 at the pinned commit), "absent" where the
+# figure holds the department's rows but no reference rows because the
+# reference dataset holds no such figure, and "none" where no reference
+# dataset stands or the figure holds no rows at all. Refusal is checked
+# before the withheld verdict: the engine blanks a withheld figure's pieces
+# as it joins (R/calc-api.R:755-759), and a refused figure takes no rows at
+# all, so the record of the refusal is what a reader of the join sees. The
+# readings ask the reference's density rows because the join adds a figure's
+# parts all together or not at all (R/calc-api.R:786-795), so the curve's
+# presence carries the box's. Each statement reads the data on its own but
+# for the withheld verdict, which the harness must therefore read before
+# each state.
+birth_weight_figure_ref_state <- if (!("ref" %in% benchmark_data$dataset_names)) {
+  "none"
+} else if (is.data.frame(benchmark_data$not_comparable) &&
+           any(benchmark_data$not_comparable$table == "birth_weight_figure" &
+               benchmark_data$not_comparable$dataset == "ref")) {
+  "refused"
+} else if (birth_weight_figure_ref_withheld) {
+  "withheld"
+} else if (is.data.frame(benchmark_data$birth_weight_figure$density) &&
+           any(benchmark_data$birth_weight_figure$density$dataset == "own")) {
+  if (any(benchmark_data$birth_weight_figure$density$dataset == "ref")) "shown" else "absent"
+} else {
+  "none"
+}
+gestational_age_figure_ref_state <- if (!("ref" %in% benchmark_data$dataset_names)) {
+  "none"
+} else if (is.data.frame(benchmark_data$not_comparable) &&
+           any(benchmark_data$not_comparable$table == "gestational_age_figure" &
+               benchmark_data$not_comparable$dataset == "ref")) {
+  "refused"
+} else if (gestational_age_figure_ref_withheld) {
+  "withheld"
+} else if (is.data.frame(benchmark_data$gestational_age_figure$density) &&
+           any(benchmark_data$gestational_age_figure$density$dataset == "own")) {
+  if (any(benchmark_data$gestational_age_figure$density$dataset == "ref")) "shown" else "absent"
+} else {
+  "none"
+}
+# The sentence under a case-mix figure: each reading of the reference side
+# that leaves the department's own figure standing alone says why in its own
+# string, and the shown and own-only readings say nothing. Report prose from
+# string resources, closed to sentences here.
+bw_reference_note <- switch(birth_weight_figure_ref_state,
+  withheld = paste0(sR$figure_reference_withheld_birth_weight, "."),
+  refused = paste0(sR$figure_reference_not_comparable, "."),
+  absent = paste0(sR$figure_reference_absent_birth_weight, "."),
+  "")
+ga_reference_note <- switch(gestational_age_figure_ref_state,
+  withheld = paste0(sR$figure_reference_withheld_gestational_age, "."),
+  refused = paste0(sR$figure_reference_not_comparable, "."),
+  absent = paste0(sR$figure_reference_absent_gestational_age, "."),
+  "")
 
 ```
 

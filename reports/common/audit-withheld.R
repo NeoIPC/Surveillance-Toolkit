@@ -31,7 +31,7 @@
 #
 # The index, the coverage rule and the blankable columns follow neoipcr's
 # withholding at the commit `reports/tests/fixtures/neoipcr-commit` names
-# (d3a3bde) — this file says "the pin" for that commit throughout: the index
+# (8194d94) — this file says "the pin" for that commit throughout: the index
 # columns `cell`, `table`, `part`, `key_column` and
 # `key_value`, one row per key column of a keyed cell; an index that lost a
 # coordinate is refused wherever the engine's own reader refuses it, at the
@@ -64,7 +64,7 @@
 # engine's rule of skipping the rows with a missing part. An index that
 # marks nothing passes in whatever shape it arrives: `withheld_index()`
 # answers before the shape question
-# (`.withheld_index_cells()` at the pin, `R/calc-api.R:2777-2785`), so the
+# (`.withheld_index_cells()` at the pin, `R/calc-api.R:3332-3340`), so the
 # refusal belongs to non-empty indexes only, and an empty non-data-frame
 # `list()` — the shape a benchmark build leaves — is read as the empty typed
 # index `withheld_mark()` would start from. Returns the index as read, the
@@ -105,7 +105,7 @@ audit_validate_index <- function(index) {
 
 # The typed 0-row withheld index as the audit reads it: a plain data frame
 # with the columns and types `withheld_index()` writes
-# (`R/calc-api.R:2435-2443` at the pin). The engine's own is a tibble and
+# (`R/calc-api.R:2990-2998` at the pin). The engine's own is a tibble and
 # the classes differ; every reader of an index reaches columns and types
 # only, which both shapes carry, so either answers the same. It stands in
 # place of an empty non-data-frame index (see `audit_validate_index()`).
@@ -186,7 +186,7 @@ audit_blankable_columns <- function(slot, part = "", slot_keys = character(),
 # `keys`), the engine's rule: some cell names the same slot, no part the query
 # does not, and its key pairs — taken over all the cell's index rows — are a
 # subset of the query's. The answers follow the engine's order
-# (`withheld_is_withheld()`, `R/calc-api.R:2494-2525` at the pin): an index
+# (`withheld_is_withheld()`, `R/calc-api.R:3049-3080` at the pin): an index
 # that marks nothing answers no query whatever the query names, a query whose
 # `table` or `part` is not one non-missing string matches nothing, and only
 # then are the keys read. A key that names no character value locates no row
@@ -201,7 +201,7 @@ audit_blankable_columns <- function(slot, part = "", slot_keys = character(),
 # `table` and rows that lost their `part` name no coordinate: the audit
 # drops both, and a cell still holding intact rows answers from those. The
 # engine's matcher instead selects candidate rows by `table` ahead of the
-# missing ones (2502 at the pin), keys a cell on its first held row and
+# missing ones (3057 at the pin), keys a cell on its first held row and
 # skips it whole when that row lost the `part`, and lets a held row with a
 # missing `table` still contribute its key pairs. Through the pipeline such
 # rows never reach coverage: the sites that read a stored index refuse them
@@ -298,63 +298,104 @@ audit_column_measures <- function(column) {
   }
 }
 
-# The engine bins a case-mix axis at a fixed width — `bw50()` and `ga7()`
-# (R/scales.R at the pin) — so every bar its frequency piece prints stands on
-# one ladder whose width divides each bin. An absent bar is a bar of that
-# ladder and nothing else: a mistyped coordinate, or one in another unit
-# whose number falls off the ladder, names no bar and must not enter a
-# subtraction as a printed zero. A wrong unit that lands on the ladder by
-# coincidence reads as the bar its number names, and no rule over printed
-# figures can tell that reading from the intended one. Where the axis column
-# carries a restated width below, the ladder uses it — but only where the
-# piece's own held bins all stand on it; a piece contradicting the width
-# keeps the greatest-common-divisor inference, which reads a width from at
-# least two distinct positive bins and bounds it there. A piece of one held
-# bin, or of none, under a restated width keeps that width: the engine bins
-# its axis there whatever the piece happens to print. On no restated width a
-# piece of a single held bin shows no width at all, and there the reader's
-# rule stands unhindered for any non-negative whole bin label. The key must
-# be spelt the way a stored bin label is: a bare non-negative whole number
-# written in digits the double holds exactly. The digit form above already
-# refuses whitespace, a leading zero, a trailing ".0", exponent, hexadecimal
-# and signed spellings; digit strings no double spells back from its value —
-# past 2^53, the greatest whole number a double holds exactly, or one whose
-# last digit the double cannot keep — are refused too, since their ladder
+# The engine bins a case-mix axis on a fixed ladder — `bw50()` and `ga7()`
+# (R/scales.R at the pin) — restated below as the width its bars stand apart
+# and the offset they stand at: `bw50()` prints every bar at a multiple of
+# 50 grams, and `ga7()` prints every bar at the middle of its completed
+# week, three and a half days past a multiple of 7 days. Both widths and
+# both offsets are whole or half numbers, so a bar is spelt as a whole
+# number on one ladder and as the whole number plus a single ".5" on the
+# other. An absent bar is a bar of its ladder and nothing else: a mistyped
+# coordinate, or one in another unit whose number falls off the ladder,
+# names no bar and must not enter a subtraction as a printed zero. A wrong
+# unit that lands on the ladder by coincidence reads as the bar its number
+# names, and no rule over printed figures can tell that reading from the
+# intended one. Where the axis column carries a restated ladder below, the
+# ladder answers from that restatement alone, and the piece's stored bins
+# must prove it: at least one positive bar, and every one of them standing
+# on the ladder. A set that proves no bar — none at all, or none standing
+# on it — names no bar however the key reads; the audit trusts the ladder
+# only where the piece itself stands on it. Where no restated ladder is
+# declared, the reader's own inference stands: a width read through the
+# greatest common divisor of at least two distinct positive whole stored
+# bins, and a single held whole bin shows no width at all, where the
+# reader's rule stands unhindered for any non-negative whole bin label. A
+# piece holding no positive whole stored bin shows no width on this path
+# either, and names no bar. The key must be spelt the way its ladder spells
+# a bar. On the whole ladder
+# that is a bare non-negative whole number, on the half ladder the same
+# number with its single ".5", in both cases in digits the double holds
+# exactly. The digit forms above already refuse whitespace, a leading zero,
+# a padded or trailing decimal, exponent, hexadecimal, and signed
+# spellings; numbers past 2^53, the
+# greatest whole number a double holds exactly, and digit strings the
+# double cannot spell back from the value it parses to — one whose last
+# digit or half it cannot keep — are refused too, since their ladder
 # arithmetic is inexact and the subtraction would read a number other than
 # the digits name; such a key names no bar and answers FALSE. Keys and bins
-# that are no whole number — the empty text, a name, a typo — are never
-# bars and answer FALSE without erroring.
-audit_axis_bin_widths <- c(birth_weight_cat = 50, gestational_age_cat = 7)
+# that are no number — the empty text, a name, a typo — are never bars and
+# answer FALSE without erroring.
+audit_axis_bin_ladders <- list(
+  birth_weight_cat = c(width = 50, offset = 0),
+  gestational_age_cat = c(width = 7, offset = 3.5))
 
-audit_bin_on_ladder <- function(key_value, axis_column,
-                                axis_column_name = NULL) {
+# The key as a number of its ladder's kind, or NA where the spelling names
+# none: whole numbers on the whole ladder (`offset` zero), whole
+# numbers plus the single ".5" the stored double spells on the half ladder.
+audit_ladder_number <- function(key_value, offset) {
   key_text <- as.character(key_value)[[1]]
-  if (is.na(key_text) || !grepl("^(0|[1-9][0-9]*)$", key_text)) {
-    return(FALSE)
+  if (is.na(key_text)) {
+    return(NA_real_)
+  }
+  if (offset == 0) {
+    digits <- "^(0|[1-9][0-9]*)$"
+    spell <- "%.0f"
+  } else {
+    digits <- "^(0|[1-9][0-9]*)\\.5$"
+    spell <- "%.1f"
+  }
+  if (!grepl(digits, key_text)) {
+    return(NA_real_)
   }
   key <- suppressWarnings(as.numeric(key_text))
   if (!is.finite(key) || key > 2^53 ||
-      !identical(sprintf("%.0f", key), key_text)) {
-    return(FALSE)
+      !identical(sprintf(spell, key), key_text)) {
+    return(NA_real_)
   }
-  bins <- suppressWarnings(as.numeric(axis_column))
-  bins <- unique(bins[is.finite(bins) & bins > 0 & bins == floor(bins)])
-  declared <- if (!is.null(axis_column_name) &&
-                  axis_column_name %in% names(audit_axis_bin_widths)) {
-    audit_axis_bin_widths[[axis_column_name]]
+  key
+}
+
+audit_bin_on_ladder <- function(key_value, axis_column,
+                                axis_column_name = NULL) {
+  ladder <- if (!is.null(axis_column_name) &&
+                axis_column_name %in% names(audit_axis_bin_ladders)) {
+    audit_axis_bin_ladders[[axis_column_name]]
   } else {
     NULL
   }
-  # The modulos over stored bins answer on the value each label's bits hold.
-  # A stored whole number far past the double's exact range — one no real
-  # binning prints — makes R warn about lost precision in the modulo; the
-  # result is still defined for the stored value and the ladder answers
-  # silently, as its rule promises it answers without erroring.
-  if (!is.null(declared) && suppressWarnings(all(bins %% declared == 0))) {
-    return(key %% declared == 0)
+  key <- audit_ladder_number(key_value,
+                             if (is.null(ladder)) 0 else ladder[["offset"]])
+  if (is.na(key)) {
+    return(FALSE)
   }
+  bins <- suppressWarnings(as.numeric(axis_column))
+  bins <- unique(bins[is.finite(bins) & bins > 0])
+  if (!is.null(ladder)) {
+    # The modulos over stored bins answer on the value each label's bits
+    # hold. A stored number far past the double's exact range — one no real
+    # binning prints — makes R warn about lost precision in the modulo; the
+    # result is still defined for the stored value and the ladder answers
+    # silently, as its rule promises it answers without erroring.
+    if (length(bins) == 0L ||
+        !suppressWarnings(all((bins - ladder[["offset"]]) %%
+                              ladder[["width"]] == 0))) {
+      return(FALSE)
+    }
+    return((key - ladder[["offset"]]) %% ladder[["width"]] == 0)
+  }
+  bins <- bins[bins == floor(bins)]
   if (length(bins) < 2L) {
-    return(TRUE)
+    return(length(bins) == 1L)
   }
   # The greatest common divisor on doubles: the Euclid steps hold for whole
   # numbers past `.Machine$integer.max`, which `as.integer` would turn into
@@ -390,7 +431,7 @@ audit_empty_cell_values <- function() {
 # coordinate names is held with a matching bin row — the mark's coordinate is
 # not in this dataset. One exception is the frequency piece: the engine's own
 # piece counts the infants per bin (`group_by(birth_weight_cat) |>
-# summarise(n = n())`, R/calc-tables.R:35-40 and :89-94 at the pin), so a bin
+# summarise(n = n())`, R/calc-tables.R:93-98 and :218-223 at the pin), so a bin
 # without infants leaves no row at all, and a reader of the figure takes the
 # absent bar as 0 — a coordinate keyed to a bin no frequency row holds reads
 # as a count of 0 rather than as nothing, where that bin lies on the ladder
@@ -420,7 +461,7 @@ audit_figure_cell_values <- function(slot, part, keys, layout_columns,
                             names(piece)[[1]])) {
       # The engine's frequency piece counts the infants per bin
       # (`group_by(birth_weight_cat) |> summarise(n = n())`,
-      # R/calc-tables.R:35-40 and :89-94 at the pin), so a bin without
+      # R/calc-tables.R:93-98 and :218-223 at the pin), so a bin without
       # infants leaves no row; the reader of the figure takes the absent bar
       # as 0, and the audit reads this coordinate as exactly that.
       parts[[length(parts) + 1L]] <- data.frame(
@@ -749,7 +790,7 @@ audit_check_identity_editions <- function(editions, identities) {
 }
 
 # A coordinate's keys in the shapes the engine's `.withheld_keys()` takes
-# (`R/calc-api.R:2567-2585` at the pin): a factor by its label, which is
+# (`R/calc-api.R:3122-3140` at the pin): a factor by its label, which is
 # what the row shows, and an all-missing logical — the shape a bare `NA`
 # key value arrives in — as the `NA` of the character index column. This
 # shapes keys and answers nothing about them; refusing any type stays the
@@ -774,7 +815,7 @@ audit_key_shape <- function(keys) {
 # top, for the coordinate-level reads that carry no identity to name: a key
 # column named
 # twice is refused as the engine's `.withheld_key_names()` refuses it
-# (`R/calc-api.R:2554-2557` at the pin), since a name given twice locates no
+# (`R/calc-api.R:3109-3112` at the pin), since a name given twice locates no
 # single value. An identity carrying one answers through
 # `audit_coordinate_spec_problem()`, where the refusal names the identity.
 audit_normalize_keys <- function(keys) {
@@ -817,7 +858,7 @@ audit_normalize_identities <- function(identities) {
 # and keys a named character vector — an unnamed key or a key column named
 # twice locates no single row and would sign into a coincidence with another
 # column's text, and a non-character value reads none either. The problems
-# answer in the engine's order (`.withheld_keys()`, `R/calc-api.R:2567-2585`
+# answer in the engine's order (`.withheld_keys()`, `R/calc-api.R:3122-3140`
 # at the pin): the name checks first — the unnamed one before the repeated
 # one — and the non-character type last.
 audit_coordinate_spec_problem <- function(spec) {
@@ -1293,7 +1334,7 @@ audit_recoveries <- function(editions, identities, slot_keys,
         # measure this row holds, or — for a figure bin — the piece this
         # row's bin stands in. A scalar
         # slot's two part spellings, `""` and `"n"`, name the one figure the
-        # engine's `withhold_cells()` accepts for it (R/calc-api.R:1516-1526
+        # engine's `withhold_cells()` accepts for it (R/calc-api.R:1862-1872
         # at the pin), so the coverage question asks both where the slot is a
         # scalar; the engine's own matcher, mirrored by `audit_index_covers`,
         # keeps telling them apart. An identity may name either spelling for

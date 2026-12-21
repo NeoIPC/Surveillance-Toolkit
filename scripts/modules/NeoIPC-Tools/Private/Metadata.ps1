@@ -91,7 +91,7 @@ function Group-NeoIPCMetadataByParentId {
         [Parameter(Mandatory, Position = 0)][scriptblock]$KeySelector,
         [Parameter(ValueFromPipeline)]$Children
     )
-    begin { $index = @{} }
+    begin { $index = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal) }
     process {
         foreach ($child in $Children) {
             if ($null -eq $child) { continue }
@@ -167,8 +167,16 @@ function Get-NeoIPCUserGroupKeyMap {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param([object[]]$UserGroups)
-    $keyToId = @{}
-    $idToKey = @{}
+    # Ordinal: object identity compares uid and code case-exactly (Objects.equals on uid and code,
+    # typedEquals, BaseIdentifiableObject.java:547-548), so two codes differing only in case must stay two
+    # entries — a case-folding handle map would collapse one group's grants onto the other.
+    # The name fallback for codeless groups shares this map, so it too resolves a name only in its exact case.
+    $keyToId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
+    $idToKey = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
+    # Case-folded index for the ambiguity check only: a sharing profiles file folds mapping keys regardless of
+    # case (powershell-yaml's reader), so handles of two groups that differ only in case cannot be told apart
+    # there; the pair is refused here, while the identity maps above stay Ordinal.
+    $foldedHandle = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($ug in $UserGroups) {
         if ($ug -isnot [System.Collections.IDictionary]) { continue }
         $id = [string]$ug['id']
@@ -181,9 +189,14 @@ function Get-NeoIPCUserGroupKeyMap {
         # rather than silently last-wins. (A group's own code and name both pointing at its own id is fine.)
         foreach ($handle in @($code, $name)) {
             if (-not $handle) { continue }
-            if ($keyToId.ContainsKey($handle) -and $keyToId[$handle] -ne $id) {
+            if ($keyToId.ContainsKey($handle) -and $keyToId[$handle] -cne $id) {
                 throw "Ambiguous user-group handle '$handle' resolves to both '$($keyToId[$handle])' and '$id'; sharing grants need an unambiguous code or unique name."
             }
+            $seen = $foldedHandle[$handle]
+            if ($null -ne $seen -and [string]$seen.Id -cne $id) {
+                throw "User-group handles '$handle' and '$($seen.Handle)' differ only in case for different groups ('$id' and '$($seen.Id)'); a sharing profiles file cannot tell them apart."
+            }
+            if ($null -eq $seen) { $foldedHandle[$handle] = [pscustomobject]@{ Id = $id; Handle = $handle } }
             $keyToId[$handle] = $id
         }
         $idToKey[$id] = if ($code) { $code } elseif ($name) { $name } else { $id }
@@ -200,14 +213,17 @@ function ConvertTo-NeoIPCSharingFromProfileSpec {
     # stay keyed by their UID.
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param([Parameter(Mandatory)]$Spec, [hashtable]$KeyToId = @{})
+    param([Parameter(Mandatory)]$Spec, [hashtable]$KeyToId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal))
     if ($Spec -isnot [System.Collections.IDictionary]) { throw 'Sharing profile spec must be a mapping.' }
     $sharing = [ordered]@{}
     if ($null -ne $Spec['public']) { $sharing['public'] = [string]$Spec['public'] }
     foreach ($grantKey in 'users', 'userGroups') {
         $grants = $Spec[$grantKey]
         if ($grants -is [System.Collections.IDictionary] -and $grants.Count -gt 0) {
-            $entries = [ordered]@{}
+            # Ordinal, ordered: the keys are resolved group/user UIDs, case-exact in object identity
+            # (typedEquals, BaseIdentifiableObject.java:547-548), so two UIDs differing only in case are two
+            # grants; a case-folding map would overwrite one grant with the other on write.
+            $entries = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
             foreach ($gkey in $grants.Keys) {
                 $id = [string]$gkey
                 if ($grantKey -eq 'userGroups') {
@@ -228,7 +244,7 @@ function Import-NeoIPCSharingProfile {
     # directory with no non-empty sharing needs no profiles, and resolution fails loud later if one is met
     # without a match. Two profiles resolving to the same sharing object is an authoring error (throws).
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Path, [hashtable]$KeyToId = @{})
+    param([Parameter(Mandatory)][string]$Path, [hashtable]$KeyToId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal))
     if (-not (Test-Path -LiteralPath $Path)) { return }
     Import-Module powershell-yaml -ErrorAction Stop
     # -Ordered keeps every mapping in authored order. A plain hashtable enumerates in .NET's per-process string-hash
@@ -236,7 +252,9 @@ function Import-NeoIPCSharingProfile {
     $specs = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Yaml -Ordered
     if ($specs -isnot [System.Collections.IDictionary]) { throw "Sharing profiles file '$Path' is not a mapping of profile-key -> sharing spec." }
     $byKey = [ordered]@{}
-    $byValue = @{}
+    # Ordinal: keys are canonical JSON embedding UIDs, and shapes differing only in UID case are distinct
+    # sharing objects; a case-folded index would falsely report 'resolve to the same sharing object'.
+    $byValue = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     foreach ($key in $specs.Keys) {
         $sharing = ConvertTo-NeoIPCSharingFromProfileSpec -Spec $specs[$key] -KeyToId $KeyToId
         $byKey[[string]$key] = $sharing
@@ -274,7 +292,7 @@ function Expand-NeoIPCSharingProfile {
         throw "Unknown sharing profile key '$Key' (not defined in sharing.yaml)."
     }
     # Deep-clone the registry template via JSON so a caller never mutates it.
-    ConvertFrom-NeoIPCMetadataJsonText -Json ($script:NeoIPCSharingProfiles.ByKey[$Key] | ConvertTo-Json -Compress -Depth 10)
+    ConvertFrom-NeoIPCMetadataJsonText -Json ($script:NeoIPCSharingProfiles.ByKey[$Key] | ConvertTo-Json -Compress -Depth 100)
 }
 
 function ConvertTo-NeoIPCSharingProfileSpec {
@@ -284,13 +302,15 @@ function ConvertTo-NeoIPCSharingProfileSpec {
     # via IdToKey; an unmapped id falls back to the literal UID.
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
-    param([Parameter(Mandatory)]$Sharing, [hashtable]$IdToKey = @{})
+    param([Parameter(Mandatory)]$Sharing, [hashtable]$IdToKey = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal))
     $spec = [ordered]@{}
     if ($null -ne $Sharing['public']) { $spec['public'] = [string]$Sharing['public'] }
     foreach ($grantKey in 'users', 'userGroups') {
         $grants = $Sharing[$grantKey]
         if ($grants -is [System.Collections.IDictionary] -and $grants.Count -gt 0) {
-            $entries = [ordered]@{}
+            # Ordinal, ordered: keys are group handles (codes) or UIDs, and a code differing only in case is
+            # another group's grant; a case-folding map would drop one entry when writing the spec.
+            $entries = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
             foreach ($gid in $grants.Keys) {
                 $key = if ($grantKey -eq 'userGroups' -and $IdToKey.ContainsKey([string]$gid)) { [string]$IdToKey[[string]$gid] } else { [string]$gid }
                 $entries[$key] = [string]$grants[$gid]['access']
@@ -305,13 +325,15 @@ function Initialize-NeoIPCSharingProfileFromPackage {
     # Build the sharing-profile registry by collecting every distinct sharing shape in a package and minting
     # a deterministic key per shape (ordinal-sorted by canonical value -> SHARING_NNN). Used ONLY when no authored
     # sharing.yaml is present: it SEEDS a self-contained file that a human then reviews and renames to semantic keys
-    # (PUBLIC_RW, NEOIPC_READ, ...). The sequential SHARING_NNN numbering is a property of this transient seed, not of
+    # (PUBLIC_READ, PROGRAM_DATA, ...). The sequential SHARING_NNN numbering is a property of this transient seed, not of
     # a committed directory: the committed sharing.yaml carries authored keys (loaded by Import-NeoIPCSharingProfile),
     # which are insertion-stable — adding a profile there touches one line and never renumbers the CSV `sharing` cells.
     # (Emit prefers the authored file; re-seeding a directory that already has one is not a supported workflow.)
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Package)
-    $byCanon = [ordered]@{}
+    # Ordinal, ordered: keys are canonical JSON embedding UIDs, case-exact in object identity (typedEquals,
+    # BaseIdentifiableObject.java:547-548), so shapes differing only in UID case are distinct — one profile per shape.
+    $byCanon = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     foreach ($type in $script:NeoIPCMetadataTypeMaps.Keys) {
         foreach ($obj in @($Package[$type])) {
             if ($obj -isnot [System.Collections.IDictionary] -or -not $obj.Contains('sharing') -or -not $obj['sharing']) { continue }
@@ -322,7 +344,8 @@ function Initialize-NeoIPCSharingProfileFromPackage {
         }
     }
     $byKey = [ordered]@{}
-    $byValue = @{}
+    # Ordinal: canonical-JSON keys embed UIDs (see $byCanon above).
+    $byValue = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     $i = 0
     # Ordinal (locale-independent) sort so the minted SHARING_NNN numbering is reproducible across machines.
     foreach ($canon in (Get-NeoIPCMetadataOrdinalSort -Values @($byCanon.Keys))) {
@@ -338,7 +361,7 @@ function Export-NeoIPCSharingProfile {
     # Write the loaded sharing-profile registry to a sharing.yaml (spec form), UTF-8 no-BOM / LF, so a
     # freshly materialized directory is self-contained. A no-op when no profiles are loaded.
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Path, [hashtable]$IdToKey = @{})
+    param([Parameter(Mandatory)][string]$Path, [hashtable]$IdToKey = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal))
     if (-not $script:NeoIPCSharingProfiles) { return }
     Import-Module powershell-yaml -ErrorAction Stop
     $doc = [ordered]@{}
@@ -726,7 +749,12 @@ function Get-NeoIPCMetadataGeneratedKeys {
     #     themselves the emit drops while active and the comparator judges per its retired-rule rules, by name;
     #   - GeneratedRuleIds = ids of ALL generated rules (matrix + retired) — the classified-diff gate selects these
     #     + their actions to validate the generators' output against the deployed export.
-    $retiredNames = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    # Ignore-case, unlike the id sets below: this one matches rule NAMES, and inside one program the instance
+    # rejects a second rule whose name equals another's ignoring case, under a UID that also differs ignoring
+    # case (E4057, ProgramRuleObjectBundleHook.java:59-63) — a retired rule misspelled in another case is
+    # still that rule, so the lookup over the package above must resolve its row to the retirement however
+    # the row spells the name.
+    $retiredNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($n in $script:NeoIPCMetadataRetiredRuleNames) { [void]$retiredNames.Add((ConvertTo-NeoIPCSubstanceUnpaddedName $n)) }
     $retiredRuleIds = [System.Collections.Generic.HashSet[string]]::new($ordinal)
     $generatedRuleIds = [System.Collections.Generic.HashSet[string]]::new($ordinal)
@@ -891,7 +919,9 @@ function ConvertFrom-NeoIPCMetadataPackage {
         $rows = [System.Collections.Generic.List[object]]::new()
         foreach ($obj in $objects) {
             if ($obj -isnot [System.Collections.IDictionary]) { continue }
-            if ($script:NeoIPCMetadataDefaultUids -contains [string]$obj['id']) { continue }
+            # Ordinal: a UID differing from a default only in case is a different object (typedEquals,
+            # BaseIdentifiableObject.java:547-548), and the id indexes beside this check are ordinal too.
+            if ($script:NeoIPCMetadataDefaultUids -ccontains [string]$obj['id']) { continue }
             if (Test-NeoIPCMetadataDomainExcluded -Type $type -Object $obj -DomainSetIds $domainSetIds) { continue }
             if (Test-NeoIPCMetadataGeneratedExcluded -Type $type -Object $obj -GeneratedKeys $generatedKeys) { continue }
             $row = ConvertTo-NeoIPCMetadataRow -Type $type -Object $obj
@@ -1127,8 +1157,12 @@ function Compare-NeoIPCMetadataCore {
     }
     # Each side's retired-rule shapes, keyed by slot-normalized name (never by id: an id drift is a finding),
     # classified BEFORE the type loop because a side's inertness depends on its own action rows.
-    $refRetired = @{}
-    $difRetired = @{}
+    # Ignore-case: keyed by retired rule NAME, and inside one program the instance rejects a second rule whose
+    # name equals another's ignoring case, under a UID that also differs ignoring case (E4057,
+    # ProgramRuleObjectBundleHook.java:59-63) — a slot-normalized spelling of the retired name is the same
+    # rule there and must reach the same retirement slot here.
+    $refRetired = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $difRetired = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($o in @($Reference['programRules'])) {
         if ($o -is [System.Collections.IDictionary] -and [string]$o['name'] -and (Test-NeoIPCRetiredRuleName $o)) { Add-NeoIPCRetiredRule $refRetired $o $refOwnerIds }
     }
@@ -1147,9 +1181,12 @@ function Compare-NeoIPCMetadataCore {
         if (-not $script:NeoIPCMetadataTypeMaps.Contains($type)) { continue }                  # out-of-scope top-level key
         if ($script:NeoIPCMetadataTypeMaps[$type].Nesting -eq 'NestedOnly') { continue }        # compared via its parent
         if ($script:NeoIPCMetadataExcludedTypes -contains $type -or $script:NeoIPCMetadataDeferredTypes -contains $type) { continue }
-        $refById = @{}
+        # Ordinal: a UID is case-exact in object identity (typedEquals, BaseIdentifiableObject.java:547-548);
+        # a case-folding index would fold two UIDs differing only in case onto one entry and report the pair
+        # as one object that changed.
+        $refById = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
         foreach ($o in @($Reference[$type])) {
-            if ($o -isnot [System.Collections.IDictionary] -or $script:NeoIPCMetadataDefaultUids -contains [string]$o['id']) { continue }
+            if ($o -isnot [System.Collections.IDictionary] -or $script:NeoIPCMetadataDefaultUids -ccontains [string]$o['id']) { continue }
             if (Test-NeoIPCMetadataDomainExcluded -Type $type -Object $o -DomainSetIds $domainSetIds) { continue }
             if ($type -eq 'programRules' -and (Test-NeoIPCRetiredRuleName $o)) { continue }     # judged by name, collected before the loop
             if ($type -eq 'programRuleActions') {
@@ -1160,9 +1197,10 @@ function Compare-NeoIPCMetadataCore {
             elseif (Test-NeoIPCMetadataGeneratedExcluded -Type $type -Object $o -GeneratedKeys $generatedKeys) { continue }
             $refById[[string]$o['id']] = (Remove-NeoIPCMetadataNoise -Object $o)
         }
-        $difById = @{}
+        # Ordinal, for the same reason as $refById.
+        $difById = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
         foreach ($o in @($Difference[$type])) {
-            if ($o -isnot [System.Collections.IDictionary] -or $script:NeoIPCMetadataDefaultUids -contains [string]$o['id']) { continue }
+            if ($o -isnot [System.Collections.IDictionary] -or $script:NeoIPCMetadataDefaultUids -ccontains [string]$o['id']) { continue }
             if (Test-NeoIPCMetadataDomainExcluded -Type $type -Object $o -DomainSetIds $domainSetIds) { continue }
             if ($type -eq 'programRules' -and (Test-NeoIPCRetiredRuleName $o)) { continue }     # judged by name, collected before the loop
             if ($type -eq 'programRuleActions') {
@@ -1184,7 +1222,12 @@ function Compare-NeoIPCMetadataCore {
             if ($a -cne $b) { $diffs.Add([pscustomobject]@{ Type = $type; Id = $id; Kind = 'Changed'; Reference = $a; Difference = $b }) }
         }
         if ($type -eq 'programRules') {
-            foreach ($n in @($refRetired.Keys + $difRetired.Keys) | Select-Object -Unique) {
+            # OrdinalIgnoreCase union: the two maps fold spellings onto one slot, so a name and its case twin are
+            # one pair. A case-sensitive union (Select-Object -Unique) visits the pair once per spelling and adds
+            # the same Changed record twice.
+            $unionNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($n in @($refRetired.Keys + $difRetired.Keys)) { [void]$unionNames.Add($n) }
+            foreach ($n in $unionNames) {
                 $r = $refRetired[$n]
                 $d = $difRetired[$n]
                 # rule 1: an ACTIVE copy holds the name out only against its legitimate opposite — the other side

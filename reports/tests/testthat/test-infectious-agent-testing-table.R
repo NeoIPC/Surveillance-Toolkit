@@ -12,6 +12,13 @@ if (!requireNamespace("gt", quietly = TRUE)) {
   stop("gt is required to build the testing tables these tests read")
 }
 
+if (!requireNamespace("neoipcr", quietly = TRUE)) {
+  # The withheld case below marks its base dataset through the engine, as
+  # every withheld case does; the CI reports-test step installs the commit
+  # named in reports/tests/fixtures/neoipcr-commit.
+  stop("neoipcr is required to mark the withheld fixture this file's blood-culture case uses")
+}
+
 # The render harness — the setup, the chunk extraction, `render_case`, and
 # the table readers — is `helper-report-render.R`, shared with the
 # resistance and secondary-BSI table tests.
@@ -71,8 +78,10 @@ test_that("the Partner testing table prints the Tested share beside its
   # the two notes name what each counts.
   notes <- unlist(tbl$`_footnotes`$footnotes)
   joined <- paste(notes, collapse = "\n")
-  expect_match(joined, "Fewer than 16 infections of this type", fixed = TRUE)
-  expect_match(joined, "Fewer than 16 tested infections", fixed = TRUE)
+  expect_match(joined, "16 independent infections of this type in the denominator",
+               fixed = TRUE)
+  expect_match(joined, "16 independent tested infections in the denominator",
+               fixed = TRUE)
 
   # The engine's N and Rate are the engine's measures: shares over the
   # tested infections, as the engine's own footnote texts define them.
@@ -87,7 +96,7 @@ test_that("the Partner testing table prints the Tested share beside its
   # the positive share over the tested infections, not the pre-engine rate
   # over all infections of the type.
   expect_match(joined, "\\text{Positive share}", fixed = TRUE)
-  expect_match(joined, "\\text{No of tested infections}", fixed = TRUE)
+  expect_match(joined, "\\text{Number of tested infections}", fixed = TRUE)
 
   # The Tested footnote defines both shares without naming a header: no
   # column on the page is called "Positive", and the positive one is said
@@ -164,7 +173,7 @@ test_that("the Reference testing table prints both shares' measures and
 
   # The spanner's rate formula is the engine's measure too.
   expect_match(notes, "\\text{Positive share}", fixed = TRUE)
-  expect_match(notes, "\\text{No of tested infections}", fixed = TRUE)
+  expect_match(notes, "\\text{Number of tested infections}", fixed = TRUE)
 
   # The NEC note's pointer to the secondary-BSI table stands only where the
   # parameter includes that table, and the default keeps it out here too.
@@ -176,7 +185,8 @@ test_that("the Reference testing table prints both shares' measures and
   expect_match(notes, "blood culture", fixed = TRUE)
 
   # The share flag names the share's own denominator.
-  expect_match(notes, "Fewer than 16 infections of this type", fixed = TRUE)
+  expect_match(notes, "16 independent infections of this type in the denominator",
+               fixed = TRUE)
 
   expect_equal(sum(declared_widths(gt_tbl)), 100, tolerance = 1e-6)
 })
@@ -195,8 +205,10 @@ test_that("a testing table with the intervals switched off keeps its share
   expect_equal(grep("(", body_cells(tbl, header_en$tested),
                     fixed = TRUE), integer(0))
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(notes, "Fewer than 16 infections of this type", fixed = TRUE)
-  expect_match(notes, "Fewer than 16 tested infections", fixed = TRUE)
+  expect_match(notes, "16 independent infections of this type in the denominator; the share is uncertain.",
+               fixed = TRUE)
+  expect_match(notes, "16 independent tested infections in the denominator; the share is uncertain.",
+               fixed = TRUE)
   expect_false(grepl("confidence interval", notes, fixed = TRUE))
 
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
@@ -229,7 +241,7 @@ test_that("a testing table from before the engine keeps its rows and prints
   # the type's infections, under its old name.
   expect_match(
     notes,
-    "Infectious Agent Detection Rate} = \\frac{\\text{No of infections with agent}}{\\text{No of infections}}",
+    "Infectious Agent Detection Rate} = \\frac{\\text{Number of infections with agent}}{\\text{Number of infections}}",
     fixed = TRUE)
 
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
@@ -269,23 +281,46 @@ test_that("the Partner testing table stands on infections alone: a
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
 })
 
-test_that("the blood-culture note marks the reference's Tested cell on a
-           row where only the reference lost its share tested", {
+test_that("the blood-culture note marks the reference's Tested cell on the
+           BSI row alone, and a mark blanking another row's Tested cell
+           stands under the withheld-cell note", {
+  slot <- "infectious_agent_detection_rate_per_inf_type_table"
+  # The blood-culture note needs a reference BSI row with a standing share,
+  # so the case reads the family whose reference holds primary sepsis.
+  base <- withheld_base("bsi")
+  # The engine's mark on the SSI row is what blanks the Tested cell for the
+  # withheld-cell note; the marked benchmark hands the joined table in the
+  # grid order the engine builds it.
+  ref_slot <- withheld_reference_slot(base, slot)
+  ds <- withheld_dataset_with_marks(
+    stats::setNames(list(ref_slot), slot),
+    list(list(table = slot, part = "tested_pooled", keys = c(inf = "ssi"))))
+  merged <- withheld_reference_join(ds, slot)
+
   tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
-    infectious_agent_detection_rate_per_inf_type_table =
-      fixture_detection_own_missing_ref_share()),
+    infectious_agent_detection_rate_per_inf_type_table = merged,
+    dataset_names = c("own", "ref"),
+    withheld = list(ref = ds$withheld)),
     label = "tbl-infectious-agent-detection-rate")
 
   # Each Tested column's note reads its own share's pair: the reference
   # lost its share tested on the SSI row, where the department never had a
-  # share to lose, and the note must not depend on the department's figures
-  # there.
+  # share to lose, and the blood-culture explanation belongs to the BSI
+  # row alone — the engine computes a Tested share only for the types
+  # beside it (R/calc-tables.R:2773-2777 and :2816, at the pinned commit),
+  # so on any other row a blank Tested cell has another cause to
+  # speak for it.
   ref_notes <- tbl$`_footnotes`
   ref_notes <- ref_notes[ref_notes$locname == "data" &
                            ref_notes$colname == "tested_pooled_ref", ]
   ref_blood <- ref_notes[grepl("blood culture", ref_notes$footnotes), ]
-  expect_true("3" %in% as.character(ref_blood$rownum))
-  expect_true("1" %in% as.character(ref_blood$rownum))
+  expect_setequal(as.character(ref_blood$rownum), "1")
+
+  # The SSI row's blanked Tested cell stands under the withheld-cell note:
+  # the mark caused the blank, and only the mark may explain it.
+  ref_cell <- ref_notes[ref_notes$rownum == "3", ]
+  expect_true(
+    "The reference dataset withholds this figure." %in% ref_cell$footnotes)
 
   # The department's Tested column still marks only its own BSI row.
   own_notes <- cell_footnotes(tbl, header_en$tested)
@@ -361,7 +396,7 @@ test_that("a Reference testing table from before the engine prints no
   expect_equal(names(spanner_members(gt_tbl)),
                "Infectious Agent Detection Rate")
   notes <- paste(unlist(gt_tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(notes, "\\text{No of infections}}", fixed = TRUE)
+  expect_match(notes, "\\text{Number of infections}}", fixed = TRUE)
   expect_match(notes, "aggregated number of infections where at least one",
                fixed = TRUE)
   expect_match(notes, "Infectious Agent Detection Rate calculated across all infants",

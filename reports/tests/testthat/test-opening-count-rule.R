@@ -393,12 +393,13 @@ test_that("the reference comparison follows the opening-count rule", {
     leaked <- c("benchmark_data", "dR", "own_counts",
                 "params", "ref_counts", "reference_comparison_printable", "sR",
                 "show_section_nosocomial", "show_nosocomial_opening",
-                "nosocomial_reference_comparison")
+                "nosocomial_reference_comparison", "not_comparable_tables")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
     install_render_setup("Partner-Report", "none")
     params <<- list(includeIntroductionTexts = TRUE,
                     includeIncidenceDensityTable = TRUE)
     benchmark_data <<- list()
+    setup_definition("Partner-Report", "not_comparable_tables")
     own_counts <<- list(n_severe_infections = 2L)
     setup_definition("Partner-Report", "show_section_nosocomial")
     setup_definition("Partner-Report", "show_nosocomial_opening")
@@ -434,12 +435,14 @@ test_that("the reference comparison follows the opening-count rule", {
                        n_warned = 0L, stringsAsFactors = FALSE),
       ref = data.frame(rule_id = 7L, n_removed = 0L, n_exempted = 0L,
                        n_warned = 1L, stringsAsFactors = FALSE)))
+    setup_definition("Partner-Report", "not_comparable_tables")
     setup_definition("Partner-Report", "reference_comparison_printable")
     expect_false(reference_comparison_printable)
     expect_identical(
       setup_definition("Partner-Report", "nosocomial_reference_comparison"),
       paste0(" ", sR$severe_infection_counts_omitted_sentence, "."))
     benchmark_data <<- list()
+    setup_definition("Partner-Report", "not_comparable_tables")
     # A patient count the reference dataset does not have ends the sentence
     # at the recorded infections, like a slot the dataset lacks: the severe
     # figure stands whole and no note speaks of it.

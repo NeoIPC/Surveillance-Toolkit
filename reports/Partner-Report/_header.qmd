@@ -1,3 +1,35 @@
+```{r Show benchmark threshold mismatch}
+#| echo: false
+#| output: asis
+
+# A department dataset stored at another sparse-data threshold than the
+# chosen reference cannot be benchmarked against it: every figure of a
+# merged table must be flagged against one threshold, so the engine refuses
+# the join and `_setup.qmd` catches that one refusal, benchmarks against the
+# department's data alone and records both thresholds. Every table then
+# renders as it would without a reference, so only this callout tells the
+# reader of the finished report why the comparison is missing, and a log
+# line reaches no one who reads the document.
+#
+# The title is supplied rather than left to Quarto, as with the substituted
+# benchmark below: the service renders HTML under the `minimal` profile,
+# whose default callout renderer would synthesize the untranslated literal
+# "Important" from the callout type.
+if (!is.null(benchmark_threshold_mismatch)) {
+  cat(sep = "\n", c(
+    "::: {.callout-important}",
+    paste0("## ", sR$headerList$thresholdMismatchTitle),
+    "",
+    interpolate_translation(
+      sR$headerList$thresholdMismatch,
+      own_threshold = format(benchmark_threshold_mismatch$own),
+      reference_threshold = format(benchmark_threshold_mismatch$reference)),
+    ":::",
+    ""
+  ))
+}
+```
+
 ```{r Create header as definition list or as comparative table depending on reference data availability}
 #| echo: false
 #| output: asis
@@ -42,6 +74,11 @@ if (!has_reference) {
     "",
     paste0(":   ",dR$own$dataUpToTimestamp),
     "",
+    if (!is.null(dR$reportingPeriod)) c(
+      term_label(sR$headerList$reportingPeriod, sR),
+      "",
+      paste0(":   ", dR$reportingPeriod),
+      ""),
     term_label(sR$headerList$effectiveAnalysisPeriod, sR),
     "",
     paste0(":   ",dR$own$effectiveAnalysisPeriod, "^[", dR$own$effectiveAnalysisPeriodFootnote, "]"),
@@ -63,6 +100,16 @@ if (!has_reference) {
     paste0(":   ",dR$own$gestationalAgeFilter)
   ))
 } else {
+  # The reporting period the build passed stands above the table in a
+  # definition pair of its own: it is one parameter of the run, shared by
+  # both sides, not a value the table has to compare.
+  if (!is.null(dR$reportingPeriod))
+    cat(sep = "\n", c(
+      term_label(sR$headerList$reportingPeriod, sR),
+      "",
+      paste0(":   ", dR$reportingPeriod),
+      ""
+    ))
   tbl <- tibble::tibble(
     parameter = c(
       sR$headerList$created,

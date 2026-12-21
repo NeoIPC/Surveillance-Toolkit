@@ -47,30 +47,94 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
     "n_own" %in% rlang::names2(benchmark_data$resistance_test_rate_table) && 
     sum(benchmark_data$resistance_test_rate_table$n_own, na.rm = TRUE) > 0) {
   
-  # Check if reference data columns exist
-  has_reference <- "pooled_ref" %in% names(benchmark_data$resistance_test_rate_table)
+  # The reference block stands wherever the join ran and was not refused.
+  # The withheld marks are read measure by measure below, and one measure's
+  # mark must not hide the measures it does not name, so no value of a
+  # single column decides the block. The refused join is what leaves the
+  # table department-only, under its callout below; a reference dataset
+  # lacking the table contributes no reference columns at all, which the
+  # note below tells from the refusal.
+  ref_joined <- "pooled_ref" %in% names(benchmark_data$resistance_test_rate_table)
+  has_reference <- ref_joined &&
+    !not_comparable_here("resistance_test_rate_table", not_comparable_tables)
   check_outlier_interpretation <- has_reference
 
   tbl_data <- benchmark_data$resistance_test_rate_table
+  # The row order the engine writes this slot in, and that the printed
+  # table keeps: the stub key below and the contributors beneath the table
+  # both order their rows by it.
+  rtr_levels <- c("3gcr_routine", "car_routine", "car_if_3gcr", "cor_routine",
+                  "cor_if_3gcr&car", "mrsa_routine", "vre_routine")
+  # The composite stub key, computed once. The note and interval helpers
+  # below answer rows by position, so the table takes its printed order
+  # here: arranging `tbl_data` by the key first keeps every mask the chunk
+  # builds — withheld, flagged, and interval alike — on the row it marks.
+  stub_key <- ordered(paste0(tbl_data$abr, "_", tbl_data$cond),
+                      levels = rtr_levels)
+  tbl_data <- tbl_data |>
+    dplyr::mutate(stub_key = stub_key) |>
+    dplyr::arrange(.data$stub_key)
+  # Rows the reference dataset withholds as whole rows, told by the withheld
+  # index alone; the key columns are the ones the engine names for the slot
+  # (`.withheld_key_columns`, R/calc-api.R:3177-3194, at the pinned commit).
+  ref_withheld_rows <- if (has_reference) {
+    withheld_reference_rows(
+      benchmark_data$withheld, "resistance_test_rate_table",
+      list(cond = as.character(tbl_data$cond),
+           abr = as.character(tbl_data$abr)),
+      dataset_name = "ref")
+  } else {
+    rep(FALSE, nrow(tbl_data))
+  }
+  # Whole reference columns the same index withholds by marks over no row:
+  # such a mark blanks its measure in every row, so the printed column
+  # stands blank as a whole. The parts are the measures of the dataset's
+  # slot table, named as the joined columns carry them; the interval of a
+  # rate belongs to the column it is printed under.
+  ref_parts <- c("pooled", "ci_lower", "ci_upper",
+                 "q1", "q1_ci_lower", "q1_ci_upper",
+                 "q2", "q2_ci_lower", "q2_ci_upper",
+                 "q3", "q3_ci_lower", "q3_ci_upper")
+  ref_withheld_columns <- if (has_reference) {
+    withheld_reference_columns(benchmark_data$withheld,
+                               "resistance_test_rate_table", ref_parts,
+                               dataset_name = "ref")
+  } else {
+    stats::setNames(rep(FALSE, length(ref_parts)), ref_parts)
+  }
+  # A refused benchmark join still contributes all-NA `_ref` columns for the
+  # table. Dropping them when there is no reference is what makes the table
+  # show department rows only, as the not-comparable callout says it does.
+  if (!has_reference)
+    tbl_data <- tbl_data |> dplyr::select(!dplyr::ends_with("_ref"))
   cw <- compute_col_widths(tbl_data, stub_min = 25, has_reference = has_reference, base_font_size = 9)
 
   # Opt back in to the default CI pattern: earlier sibling tables mutate the
   # shared `ci_pattern` to inline, which would otherwise overflow this table's
   # narrow rate columns when both pooled and quartile CIs are shown.
-  ci_pattern <- ci_pattern_default
+  ci_pattern_text <- ci_pattern_text_default
+
+  # The interval texts the merged cells print: the department's own interval
+  # never opens a side, the reference's quartiles print an open lower limit as
+  # the minimum of this measure, 0, and an open upper as open.
+  fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
+  tbl_data <- tbl_data |>
+    partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
+    partner_ref_ci_texts(sR, fmt_ci)
 
   tbl <- tbl_data |>
-    dplyr::select(-tidyselect::any_of("n_ref")) |>
+    # The engine's test totals and the department count behind the reference
+    # quartiles: the table prints the tested share and its quartiles, and
+    # these counts are no columns of their own.
+    dplyr::select(-tidyselect::any_of(
+      c("n_ref", "total_own", "total_ref", "quartile_departments_ref"))) |>
     dplyr::rowwise() |>
     dplyr::mutate(
       i = dplyr::if_else(.data$cond == "routine", 0, 2),
-      abr = ordered(
-        paste0(c(.data$abr, .data$cond), collapse = "_"),
-        levels = c("3gcr_routine", "car_routine", "car_if_3gcr", "cor_routine",
-                   "cor_if_3gcr&car", "mrsa_routine", "vre_routine")),
+      abr = .data$stub_key,
+      stub_key = NULL,
       .keep = "unused") |>
     dplyr::ungroup() |>
-    dplyr::arrange(.data$abr) |>
     dplyr::mutate(
       abr = dplyr::recode_values(
         .data$abr,
@@ -108,6 +172,18 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
       "q3_ci_lower_ref", "q3_ci_upper_ref")
   if (length(ci_cols_to_drop) > 0)
     tbl <- tbl |> dplyr::select(-tidyselect::any_of(ci_cols_to_drop))
+  # A mark of a part the current configuration does not print withholds a
+  # figure no cell shows, so it stands unnoted; the readings answer only
+  # the parts whose columns the table now carries.
+  ref_parts_keep <- withheld_printed_parts(
+    ref_parts, tbl_data,
+    pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci)
+
+  # The printed labels, keyed by the row's category and condition: the key
+  # names a row whichever order it stands in, so the contributors' stored
+  # rows find their printed label through it.
+  rtr_key <- paste0(tbl_data$abr, "_", tbl_data$cond)
+  rtr_label_by_key <- setNames(as.character(tbl$abr), rtr_key)
 
   tbl <- tbl |>
     gt(rowname_col = "abr") |>
@@ -120,7 +196,10 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
       footnotes.marks = "extended"
     ) |>
     fmt_number(
-      columns = !(tidyselect::any_of(sR$table_headers$count) | tidyselect::matches("^(abr|i)$")),
+      columns = tidyselect::any_of(c(
+        sR$table_headers$rate, sR$table_headers$pooled,
+        sR$table_headers$q1, sR$table_headers$q2,
+        sR$table_headers$q3)),
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
@@ -152,48 +231,19 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
       )
     )
 
-  if (include_rate_ci && "ci_lower_own" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$rate, "ci_lower_own", "ci_upper_own"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_own)
-      )
-  }
-  if (include_pooled_ci && "ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    tbl <- tbl |>
-      gt::cols_merge(
-        columns = c(sR$table_headers$pooled, "ci_lower_ref", "ci_upper_ref"),
-        pattern = ci_pattern,
-        rows = !is.na(tbl_data$pooled_ref)
-      )
-  }
-  if ("q1_ci_lower_ref" %in% colnames(tbl$`_data`)) {
-    if (include_quartile_ci) {
-      has_boot <- !is.na(tbl$`_data`[["q1_ci_lower_ref"]])
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q1, "q1_ci_lower_ref", "q1_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q2, "q2_ci_lower_ref", "q2_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        ) |>
-        gt::cols_merge(
-          columns = c(sR$table_headers$q3, "q3_ci_lower_ref", "q3_ci_upper_ref"),
-          pattern = ci_pattern,
-          rows = has_boot
-        )
-    } else {
-      tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
-        "q1_ci_lower_ref", "q1_ci_upper_ref",
-        "q2_ci_lower_ref", "q2_ci_upper_ref",
-        "q3_ci_lower_ref", "q3_ci_upper_ref")))
-    }
-  }
+  # The department's own interval, then the reference's pooled interval and
+  # order-statistic quartile intervals; a row whose figure carries no interval
+  # keeps its cell bare.
+  tbl <- tbl |>
+    partner_own_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      figure = !is.na(tbl_data$pooled_own),
+      value_column = sR$table_headers$rate,
+      text_column = "pooled_own_ci_text") |>
+    partner_ref_ci_merge(
+      tbl_data, sR, ci_pattern_text,
+      include_pooled_ci = include_pooled_ci,
+      include_quartile_ci = include_quartile_ci)
 
   # Add reference data spanner if exists
   if (has_reference) {
@@ -230,6 +280,18 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
         sR$table_headers$count ~ pct(cw$n),
         sR$table_headers$rate ~ pct(cw$rate)
       )
+    # The reference dataset took part in the render but does not hold this
+    # table: the note below gives the edition's reason where the dataset
+    # records a birth-weight or gestational-age range in its stored options
+    # and names the absence alone otherwise. The refused join keeps its
+    # reference columns and speaks in its own callout below, so it stands
+    # unnoted here.
+    if (!ref_joined && "ref" %in% benchmark_data$dataset_names)
+      tbl <- tbl |>
+        gt::tab_source_note(source_note =
+          if (reference_records_range_bound(benchmark_data, "ref"))
+            sR$reference_lacking_table_note else
+            sR$reference_lacking_dataset_note)
   }
 
   # Add footnotes
@@ -275,20 +337,156 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
         placement = "right")
   }
 
-  if (any(!is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold, na.rm = TRUE)) {
-    sparse_note <- interpolate_translation(if (include_rate_ci) sR$sparse_data_footnote else sR$sparse_data_footnote_no_ci, threshold = sparse_threshold)
+  # The stored flags choose the footnotes, not the raw counts; a dataset
+  # stored before the interval engine carries none, and its note stands where
+  # the raw count falls below the threshold, as it always did.
+  # The test rate is a share: its denominator counts the infectious agents
+  # eligible for resistance test recording, so its sparse-data footnote takes
+  # the share form with those units.
+  rtr_share_note <- interpolate_translation(
+    if (include_rate_ci) sR$sparse_data_share_footnote
+    else sR$sparse_data_share_footnote_no_ci,
+    units = sR$`tbl-resistance-test-rate`$sparse_units,
+    threshold = sparse_threshold)
+  tbl <- tbl |>
+    partner_own_notes(
+      tbl_data, sR, sparse_threshold,
+      include_rate_ci = include_rate_ci,
+      figure = !is.na(tbl_data$pooled_own),
+      count_column = sR$table_headers$count,
+      value_column = sR$table_headers$rate,
+      raw = tbl_data$n_own,
+      sparse_text_flag = rtr_share_note,
+      sparse_text_fallback = rtr_share_note) |>
+    partner_ref_notes(
+      tbl_data, sR, sparse_threshold,
+      include_pooled_ci = include_pooled_ci,
+      has_reference = has_reference,
+      sparse_text = interpolate_translation(
+        if (include_pooled_ci) sR$sparse_data_share_footnote
+        else sR$sparse_data_share_footnote_no_ci,
+        units = sR$`tbl-resistance-test-rate`$sparse_units,
+        threshold = sparse_threshold)) |>
+    q1_zero_notes(
+      tbl_data, sR,
+      include_quartile_ci = include_quartile_ci,
+      has_reference = has_reference)
+
+  # The engine's workings stand beside the figures and are never printed.
+  tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref"))
+
+  # The contributors of the reference the benchmark joined from stand
+  # beneath the table, as the benchmark carries them for this slot; a
+  # benchmark saved without them prints none. The statement reads the
+  # benchmark's own rows, named as the stub prints them: its counts are the
+  # stored rows' and the labels pair with them by position, so the stored
+  # slot — not the table's arranged frame — names the rows here.
+  contrib <- contributors_note(benchmark_data, "resistance_test_rate_table",
+                               sR, rule = "count",
+                               units = sR$contributors$unitsApplicableDetections,
+                               scope = "row",
+                               row_labels = rtr_label_by_key[paste0(
+                                 benchmark_data$resistance_test_rate_table$abr,
+                                 "_",
+                                 benchmark_data$resistance_test_rate_table$cond)])
+  if (length(contrib))
+    tbl <- tbl |>
+      gt::tab_source_note(source_note = contrib)
+
+  # The reference's withheld rows stand noted on their blanked figures, at
+  # the pooled column and the quartiles under the reference spanner.
+  if (any(ref_withheld_rows)) {
     tbl <- tbl |>
       gt::tab_footnote(
-        footnote = sparse_note,
+        footnote = sR$reference_row_withheld_note,
         locations = cells_body(
-          columns = sR$table_headers$count,
-          rows = !is.na(tbl_data$pooled_own) & tbl_data$n_own < sparse_threshold),
+          columns = tidyselect::any_of(c(
+            sR$table_headers$pooled, sR$table_headers$q1,
+            sR$table_headers$q2, sR$table_headers$q3)),
+          rows = ref_withheld_rows),
         placement = "right")
+  }
+
+  # A whole withheld reference column stands noted at its header, the way
+  # the withheld row stands noted on its figures.
+  ref_withheld_labels <- c(
+    if (any(ref_withheld_columns[c("pooled", "ci_lower", "ci_upper")] &
+            ref_parts_keep[c("pooled", "ci_lower", "ci_upper")]))
+      sR$table_headers$pooled,
+    if (any(ref_withheld_columns[c("q1", "q1_ci_lower", "q1_ci_upper")] &
+            ref_parts_keep[c("q1", "q1_ci_lower", "q1_ci_upper")]))
+      sR$table_headers$q1,
+    if (any(ref_withheld_columns[c("q2", "q2_ci_lower", "q2_ci_upper")] &
+            ref_parts_keep[c("q2", "q2_ci_lower", "q2_ci_upper")]))
+      sR$table_headers$q2,
+    if (any(ref_withheld_columns[c("q3", "q3_ci_lower", "q3_ci_upper")] &
+            ref_parts_keep[c("q3", "q3_ci_lower", "q3_ci_upper")]))
+      sR$table_headers$q3)
+  ref_withheld_labels <-
+    ref_withheld_labels[ref_withheld_labels %in% names(tbl$`_data`)]
+  if (length(ref_withheld_labels) > 0L)
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$reference_column_withheld_note,
+        locations = cells_column_labels(
+          columns = tidyselect::all_of(ref_withheld_labels)),
+        placement = "right")
+
+  # A mark of one measure on one row blanks exactly that figure, which
+  # neither the row nor the column reading answers: its cell stands noted,
+  # except where the standing row or column note already speaks for it.
+  # Each part a column prints is read per row, one engine query per part
+  # and row. A rate's merged interval is withheld as parts of its own,
+  # named after the rate: `ci_lower` and `ci_upper` under the pooled
+  # column, `q1_ci_lower` to `q3_ci_upper` under their quartile. The mask
+  # is read in the arranged data's order, as every mask above is.
+  if (has_reference) {
+    ref_measure_groups <- stats::setNames(list(
+      c("pooled", "ci_lower", "ci_upper"),
+      c("q1", "q1_ci_lower", "q1_ci_upper"),
+      c("q2", "q2_ci_lower", "q2_ci_upper"),
+      c("q3", "q3_ci_lower", "q3_ci_upper")),
+      c(sR$table_headers$pooled, sR$table_headers$q1,
+        sR$table_headers$q2, sR$table_headers$q3))
+    for (ref_column in names(ref_measure_groups)) {
+      ref_column_parts <- ref_measure_groups[[ref_column]]
+      ref_column_parts <- ref_column_parts[ref_parts_keep[ref_column_parts]]
+      if (!ref_column %in% names(tbl$`_data`) ||
+          length(ref_column_parts) == 0L ||
+          any(ref_withheld_columns[ref_column_parts])) next
+      ref_measure_rows <- Reduce(`|`, lapply(
+        ref_column_parts, function(part) {
+          withheld_reference_measure(
+            benchmark_data$withheld, "resistance_test_rate_table",
+            part, list(cond = as.character(tbl_data$cond),
+                       abr = as.character(tbl_data$abr)),
+            dataset_name = "ref")
+        }))
+      ref_measure_rows <- ref_measure_rows & !ref_withheld_rows
+      if (any(ref_measure_rows)) {
+        tbl <- tbl |>
+          gt::tab_footnote(
+            footnote = sR$reference_cell_withheld_note,
+            locations = cells_body(
+              columns = tidyselect::all_of(ref_column),
+              rows = ref_measure_rows),
+            placement = "right")
+      }
+    }
   }
 
   tbl
 } else {
   no_data_table()
+}
+```
+
+```{r}
+#| output: asis
+if (not_comparable_here("resistance_test_rate_table", not_comparable_tables)) {
+  cat("\n\n::: {.callout-warning}\n")
+  cat(sR$not_comparable_note, "\n")
+  cat(":::\n")
 }
 ```
 

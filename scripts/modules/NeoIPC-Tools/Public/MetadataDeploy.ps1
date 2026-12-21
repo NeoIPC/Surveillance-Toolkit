@@ -236,7 +236,8 @@ function Deploy-NeoIPCMetadata {
         foreach ($type in $types.Keys) {
             $all = Get-NeoIPCMetadataLiveList -Endpoint $endpoint -Type $type -Field 'id', 'code', 'name'
             $known = [System.Collections.Generic.HashSet[string]]::new([string[]]@($types[$type] | ForEach-Object { [string]$_['id'] }), $ordinal)
-            $extra = @($all | Where-Object { -not $known.Contains([string]$_['id']) -and -not ($removedLive -and $removedLive.Contains("$type|$($_['id'])")) })
+            # DHIS2's own fixed objects (the defaults and the first-start Superuser role and admin user) are no leftovers.
+            $extra = @($all | Where-Object { -not $known.Contains([string]$_['id']) -and $script:NeoIPCMetadataDefaultUids -cnotcontains [string]$_['id'] -and -not ($removedLive -and $removedLive.Contains("$type|$($_['id'])")) })
             if ($extra.Count -gt 0) {
                 $summary.LiveOnly.Add([pscustomobject]@{ Type = $type; Count = $extra.Count
                         Sample = (@($extra | Select-Object -First 5 | ForEach-Object { '{0} {1}' -f $_['id'], $(if ($_['code']) { $_['code'] } else { $_['name'] }) }) -join '; ') })

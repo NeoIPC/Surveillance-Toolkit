@@ -5,7 +5,8 @@
 
 test_that("the Reference setup reads the surgery counts from the dataset's count slots", {
   local((function() {
-    leaked <- c("ia_agent_table", "ref_counts", "reference_data", "sR")
+    leaked <- c("ia_agent_table", "overview_range_edition", "ref_counts",
+                "reference_data", "sR")
     on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
     install_render_setup("Reference-Report", "none")
     # The surgery counts are the stored dataset's own, taken from the slots it
@@ -32,6 +33,7 @@ test_that("the Reference setup reads the surgery counts from the dataset's count
     reference_data <<- modifyList(base, list(
       surgery_rate_table = stored$surgery_rate_table))
     setup_definition("Reference-Report", "ia_agent_table")
+    setup_definition("Reference-Report", "overview_range_edition")
     setup_definition("Reference-Report", "ref_counts")
     expect_identical(ref_counts$n_surgical_procedures,
                      stored$n_surgical_procedures$total)
@@ -45,6 +47,7 @@ test_that("the Reference setup reads the surgery counts from the dataset's count
         pro_cat = factor(c("overall", "neurosurgery")),
         n = c(35L, 7L))))
     setup_definition("Reference-Report", "ia_agent_table")
+    setup_definition("Reference-Report", "overview_range_edition")
     setup_definition("Reference-Report", "ref_counts")
     expect_identical(ref_counts$n_surgical_procedures,
                      stored$n_surgical_procedures$total)
@@ -52,6 +55,7 @@ test_that("the Reference setup reads the surgery counts from the dataset's count
     # slots: the opening reads the slots, not the table.
     reference_data <<- modifyList(base, list(surgery_rate_table = NULL))
     setup_definition("Reference-Report", "ia_agent_table")
+    setup_definition("Reference-Report", "overview_range_edition")
     setup_definition("Reference-Report", "ref_counts")
     expect_identical(ref_counts$n_surgical_procedures,
                      stored$n_surgical_procedures$total)
