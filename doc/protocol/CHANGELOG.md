@@ -11,6 +11,14 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+### Added
+
+- The definitions of the procedure description and of the signs of infection at time of surgery say what
+  to leave out of these free-text fields: anything that could identify the patient or another person,
+  such as a name, a date, a bed or a room, or a hospital record number. The procedure description takes
+  the name or description of the procedure only, and the signs of infection are entered on their own,
+  not as the passage of the operation note they come from.
+
 ### Changed
 
 - An INV day and an NIV day are days with more than 12 hours of the respective ventilation, where the
@@ -44,6 +52,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   once an option above it is ticked.
 - The Master Data Collection Sheet prints the birth weight with its unit, `Birth weight (g)`, which the
   metadata's form label now carries.
+- The example in the definition of the procedure description puts a comma after "e.g.", where it had a
+  semicolon.
 
 ## [1.3.0-preview2] - 2026-09-07
 

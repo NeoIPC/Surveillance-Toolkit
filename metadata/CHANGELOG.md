@@ -13,6 +13,31 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+### Changed
+
+- The descriptions of `NEOIPC_SURGERY_PROCEDURE_DESCRIPTION` and `NEOIPC_SURGERY_INFECTION_SIGNS`, which the forms show
+  as help text, say what to leave out of these free-text fields, as the Core Protocol's definitions do: anything that
+  could identify the patient or another person, such as a name, a date, a bed or a room, or a hospital record number.
+  The procedure description takes the name or description of the procedure only, and the signs of infection are entered
+  on their own, not as the passage of the operation note they come from.
+
+### Fixed
+
+- The description of `NEOIPC_SURGERY_PROCEDURE_DESCRIPTION` reads "as it is typically called", where it doubled "it".
+- "e.g." takes a comma, where it had a semicolon, in the descriptions of `NEOIPC_SURGERY_PROCEDURE_DESCRIPTION`,
+  `NEOIPC_SURGERY_IMPLANT`, and the section `NEOIPC_NEC_STG_SECT_SEC_BSI`, which also reads "its complications", where
+  it had "it's".
+- The descriptions of `NEOIPC_SURGERY_MAIN_PROCEDURE_CODE`, `NEOIPC_SURGERY_SIDE_PROCEDURE_CODE_1`, and
+  `NEOIPC_SURGERY_SIDE_PROCEDURE_CODE_2` read "the one causing the highest risk", where they had "the on"; that of
+  `NEOIPC_SURGERY_REVISION_PROCEDURE` reads "follow-up", where it had "follwo-up"; and that of
+  `NEOIPC_SURGERY_EMERGENCY_PROCEDURE` ends its "No" answer with a full stop before "Unknown".
+- Two messages that the forms show are spelled correctly: the one on the day of life of an admission after the day of
+  birth ("happened"), and the one on an unmet pneumonia definition, which doubled "the".
+- Misspellings are corrected in the descriptions of the nine `NEOIPC_SURVEILLANCE_END_AB_SUBST_01_DAYS` to `_09_DAYS`
+  ("antibiotic"), `NEOIPC_SURVEILLANCE_END_AB_DAYS` ("means"), `NEOIPC_HAP_INCREASED_RESPIRATORY_SECRETION`
+  ("endotracheal"), `NEOIPC_HAP_DEVICE_ASSOCIATION` ("Ventilation", and a doubled "is"), the program stage
+  `NEOIPC_STG_BSI` ("primary bloodstream infection"), and the program rule `NEOIPC_ADM_DOL_VAL_150_PLUS` ("or more").
+
 ## [0.4.0-alpha] - 2026-12-20
 
 ### Changed

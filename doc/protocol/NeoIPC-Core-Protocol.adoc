@@ -609,7 +609,9 @@ Exp.: Gentamicin days
 [#sec-dd-surgical-procedure]
 === Surgical Procedure
 [[dd-procedure-date]]Procedure date:: The day of the surgical procedure.
-[[dd-procedure-description]]Procedure description:: A human-readable name or description of the surgical procedure as it is typically called by surgeons in your institution (e.g.; ligation of patent arterial duct).
+[[dd-procedure-description]]Procedure description:: A human-readable name or description of the surgical procedure as it is typically called by surgeons in your institution (e.g., ligation of patent arterial duct).
+Enter the name or description of the procedure only.
+Do not enter anything that could identify the patient or another person, such as the name of the patient, a parent, or a member of staff; a date; a bed or a room; or a hospital record number.
 [[dd-main-procedure-code]]Main procedure code:: The International Classification of Health Interventions (ICHI) code of the main procedure performed.
 If multiple different procedures are performed during one surgery, the surgeon decides which one is the main procedure (typically the most complex procedure or the one causing the highest risk for infection).
 Please visit https://icd.who.int/dev11/l-ichi/en
@@ -659,6 +661,8 @@ A revision procedure terminates the follow-up for the primary procedure and star
 [[dd-signs-of-infection]]Signs of infection at time of surgery:: Complete this field if signs of infection were identified during the surgical procedure.
 The signs of infection must be noted intraoperatively and documented in the narrative part of the operation note or report of surgery.
 If a surgical site infection occurs, this information will be used to determine if the signs listed in this section can be interpreted as "Infection present at time of surgery".
+Enter the signs of infection only, not the passage of the operation note or report of surgery they come from.
+Do not enter anything that could identify the patient or another person, such as the name of the patient, a parent, or a member of staff; a date; a bed or a room; or a hospital record number.
 
 [#def-ssi-signs-example]
 .Signs of infection at time of surgery

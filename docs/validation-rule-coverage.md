@@ -111,8 +111,8 @@ which cannot fire at all.
 | Capture time | 44 |
 | Interface only | 9 |
 | Not covered | 7 |
-| Not checkable | 120 |
-| All | 280 |
+| Not checkable | 122 |
+| All | 282 |
 
 The counts are of the rows in the tables below, so they can be recomputed from the file. A row may
 merge statements that share an anchor and an enforcement, and the sections that hold only process
@@ -1302,6 +1302,7 @@ publications. None constrains a record; none is checkable.
 |---|---|---|---|---|---|
 | `dd-procedure-date` | A surgical procedure form records the procedure date as the day of the surgical procedure. | Partial | 15, 39, 40 | DHIS2: the event date is required | G24 |
 | `dd-procedure-description` | A surgical procedure form records a human-readable name or description of the procedure as used by surgeons in the institution. | Capture time | — | `NEOIPC_SURGERY_PROCEDURE_DESCRIPTION` compulsory | G11 |
+| `dd-procedure-description` | The procedure description holds the name or description of the procedure only, and nothing that could identify the patient or another person, such as a name, a date, a bed or a room, or a hospital record number. The dataset holds the text, but whether a free text identifies a person is a matter of judgement. | Not checkable | — | — |  |
 | `dd-main-procedure-code` | The main procedure code is an ICHI (International Classification of Health Interventions) code. | Partial | 22 | `NEOIPC_SURGERY_MAIN_PROCEDURE_CODE` compulsory | G24 |
 | `dd-main-procedure-code` | When several different procedures are performed in one surgery, the surgeon decides which is the main procedure (typically the most complex or the one with the highest infection risk). | Not checkable | — | — |  |
 | `dd-side-procedure-code` | Each side procedure code is an ICHI code. | Partial | 23, 24 | — | G24 |
@@ -1316,6 +1317,7 @@ publications. None constrains a record; none is checkable.
 | `dd-revision-procedure` | A revision procedure ends the SSI follow-up period of the primary procedure and starts a new follow-up period of its own. | Not covered | — | — | G13 |
 | `dd-implant` | An implant is a non-human foreign body permanently placed during the operation and not routinely manipulated for diagnostic or therapeutic purposes. | Not checkable | — | `NEOIPC_SURGERY_IMPLANT` compulsory |  |
 | `dd-signs-of-infection` | Signs of infection at time of surgery is completed when signs of infection were identified during the surgical procedure and documented in the operation note. | Not checkable | — | `NEOIPC_SURGERY_INFECTION_SIGNS` LONG_TEXT, optional |  |
+| `dd-signs-of-infection` | Signs of infection at time of surgery holds the signs of infection only, not the passage of the operation note they come from, and nothing that could identify the patient or another person, such as a name, a date, a bed or a room, or a hospital record number. The dataset holds the text, but whether a free text identifies a person, or quotes the operation note, is a matter of judgement. | Not checkable | — | — |  |
 | `dd-signs-of-infection` | When an SSI occurs, the signs of infection recorded on the procedure determine whether Infection present at time of surgery applies. | Not covered | — | `NEOIPC_SSI_INFECTION_PRESENT` compulsory | G14 |
 | `def-ssi-signs-example` | Intraoperative findings such as abscess, infection, purulence, phlegmon or feculent peritonitis, and a ruptured or perforated appendix at the organ/space level, count as evidence of infection at time of surgery; contamination, necrosis, gangrene, spillage, a term ending in "itis", pathology or imaging findings, organism identification from a surgical specimen, the wound class, trauma and procedural complications do not. | Not checkable | — | — |  |
 
