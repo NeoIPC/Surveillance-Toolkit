@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-23 17:58+0100\n"
+"POT-Creation-Date: 2026-12-23 20:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -85,12 +85,12 @@ msgstr ""
 
 #, priority:200
 msgctxt "dataElements/NEOIPC_BSI_AB_TREATMENT/FORM_NAME"
-msgid "Intravenous antibiotic therapy for five or more days initiated"
+msgid "Systemic antibiotic therapy for five or more days initiated"
 msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_BSI_AB_TREATMENT/DESCRIPTION"
-msgid "Antibiotic treatment for at least five days was initiated. The day of the first dose and the day of the last dose are counted. Days where no dose was administered between the first and the last dose (e.g., skipped doses because of high drug levels in therapeutic drug monitoring) are counted as if a dose had been administered. Days after the last dose are not counted regardless of the patient's measured or assumed drug level. If the infant died, was discharged, or transferred before the end of the five-day course of intravenous antibiotics, this condition is met if treatment was scheduled for five days or more."
+msgid "Antibiotic treatment for at least five days was initiated. The day of the first dose and the day of the last dose are counted. Days where no dose was administered between the first and the last dose (e.g., skipped doses because of high drug levels in therapeutic drug monitoring) are counted as if a dose had been administered. Days after the last dose are not counted regardless of the patient's measured or assumed drug level. If the infant died, was discharged, or transferred before the end of the five-day course of systemic antibiotics, this condition is met if treatment was scheduled for five days or more."
 msgstr ""
 
 #, priority:10
@@ -190,7 +190,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_BSI_DEV_ASS/DESCRIPTION"
-msgid "An infection is considered as vascular catheter-associated if the catheter has been present for at least three consecutive days on the day of infection (=first symptoms or first positive diagnostic test; e.g. culture) or the day before. Both, central venous catheter (CVC) association and peripheral venous catheter (PVC) association are recorded. If a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI."
+msgid "An infection is considered as vascular catheter-associated if the catheter has been present for at least three consecutive days on the infection date (the day of the first symptoms or, without symptoms, of the first positive culture at the primary infection site) or the day before. Both, central venous catheter (CVC) association and peripheral venous catheter (PVC) association are recorded. If a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI."
 msgstr ""
 
 #, priority:10
@@ -1030,7 +1030,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_HAP_DEVICE_ASSOCIATION/DESCRIPTION"
-msgid "A pneumonia is considered as device-associated if the patient had invasive ventilation or non-invasive ventilatory support for at least 3 consecutive days on the day of infection (=first symptoms or first positive culture) or the day before. Ventilation via endotracheal or tracheostomy tube is considered as invasive ventilation. CPAP or High-Flow Nasal Cannula is considered as non-invasive ventilation. Note: If both invasive and non-invasive ventilation were used intermittently, a pneumonia should be recorded as INV-associated pneumonia."
+msgid "A pneumonia is considered as device-associated if the patient had invasive ventilation or non-invasive ventilatory support for at least 3 consecutive days on the infection date (the day of the first symptoms or, without symptoms, of the first positive culture at the primary infection site) or the day before. Ventilation via endotracheal or tracheostomy tube is considered as invasive ventilation. CPAP or High-Flow Nasal Cannula is considered as non-invasive ventilation. Note: If both invasive and non-invasive ventilation were used intermittently, a pneumonia should be recorded as INV-associated pneumonia."
 msgstr ""
 
 #, priority:10
@@ -1730,7 +1730,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_HAP_RESPIRATORY_SUPPORT/DESCRIPTION"
-msgid "New initiation of respiratory support or escalation of existing level of respiratory support* for ≥ 2 days after at least two days of stability."
+msgid "New initiation of respiratory support or escalation of existing level of respiratory support* for ≥ 2 days after at least 2 days of stability or improvement. *Increase in the need for FiO₂ by ≥ 0.25 (25 points) within 24 hours (daily minimum FiO₂ values must be taken into account), or start of non-invasive ventilatory support (excluding switch from invasive ventilation), or start of invasive mechanical ventilation (including switch from non-invasive ventilatory support)."
 msgstr ""
 
 #, priority:10
@@ -1750,7 +1750,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_HAP_SECONDARY_BSI/DESCRIPTION"
-msgid "A BSI that is thought to be seeded from this hospital-acquired pneumonia. A BSI can be attributed to a site-specific infection (in this case the hospital-acquired pneumonia) if it occurs in a 17-day period that includes the day of infection (=first symptoms of site-specific infection), 3 days prior, and 13 days after."
+msgid "A BSI that is thought to be seeded from this hospital-acquired pneumonia. A BSI can be attributed to the pneumonia if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the pneumonia. If an infectious agent was also identified from the respiratory tract, at least one infectious agent from the blood specimen must match one identified there."
 msgstr ""
 
 #, priority:10
@@ -1770,7 +1770,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_1/DESCRIPTION"
-msgid "The first pathogen detected in a blood culture in a secondary sepsis."
+msgid "The first infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -1910,7 +1910,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_2/DESCRIPTION"
-msgid "The second pathogen detected in a blood culture in a secondary sepsis."
+msgid "The second infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -2050,7 +2050,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_3/DESCRIPTION"
-msgid "The third pathogen detected in a blood culture in a secondary sepsis."
+msgid "The third infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -2470,7 +2470,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_NEC_SECONDARY_BSI/DESCRIPTION"
-msgid "A BSI that is thought to be seeded from this NEC A BSI can be attributed to a site-specific infection (in this case the NEC if it occurs in a 17-day period that includes the day of infection (=first symptoms of site-specific infection), 3 days prior, and 13 days after."
+msgid "A BSI that is thought to be seeded from this NEC. A BSI can be attributed to the NEC if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the NEC (the day of the first symptoms or, without symptoms, of the first positive culture at the primary infection site). No match with an infectious agent from the primary infection site is required, since the NEC form records none."
 msgstr ""
 
 #, priority:10
@@ -2490,7 +2490,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_1/DESCRIPTION"
-msgid "The first pathogen detected in a blood culture in a secondary sepsis."
+msgid "The first infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -2630,7 +2630,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_2/DESCRIPTION"
-msgid "The second pathogen detected in a blood culture in a secondary sepsis."
+msgid "The second infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -2770,7 +2770,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_3/DESCRIPTION"
-msgid "The third pathogen detected in a blood culture in a secondary sepsis."
+msgid "The third infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -3050,7 +3050,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_SSI_INFECTION_PRESENT/DESCRIPTION"
-msgid "Select \"Yes\" only if the evidence of infection seen (seen) during the surgical procedure applies to the depth of the SSI attributed to the procedure. For example, if a patient has a documented intra-abdominal infection at the time of surgery and later returns with an organ/space infection, Set \"Infection present at the time of surgery\" to \"Yes\". If a patient has a documented intra-abdominal infection at the time of surgery and later returns with superficial or deep incisional infection, select \"No\" for \"Infection present at time of surgery\"."
+msgid "Select \"Yes\" only if the evidence of infection seen during the surgical procedure applies to the depth of the SSI attributed to the procedure. For example, if a patient has a documented intra-abdominal infection at the time of surgery and later returns with an organ/space infection, select \"Yes\" for \"Infection present at time of surgery\". If a patient has a documented intra-abdominal infection at the time of surgery and later returns with superficial or deep incisional infection, select \"No\" for \"Infection present at time of surgery\"."
 msgstr ""
 
 #, priority:10
@@ -3770,7 +3770,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI/DESCRIPTION"
-msgid "A BSI that is thought to be seeded from the SSI A BSI can be attributed to a site-specific infection (in this case the SSI if it occurs in a 17-day period that includes the day of infection (=first symptoms of site-specific infection), 3 days prior, and 13 days after."
+msgid "A BSI that is thought to be seeded from this SSI. A BSI can be attributed to the SSI if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the SSI (the day of the first symptoms or, without symptoms, of the first positive culture at the primary infection site). If an infectious agent was also identified from the surgical site, at least one infectious agent from the blood specimen must match one identified there."
 msgstr ""
 
 #, priority:10
@@ -3790,7 +3790,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_1/DESCRIPTION"
-msgid "The first pathogen detected in a blood culture in a secondary sepsis."
+msgid "The first infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -3930,7 +3930,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_2/DESCRIPTION"
-msgid "The second pathogen detected in a blood culture in a secondary sepsis."
+msgid "The second infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -4070,7 +4070,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_3/DESCRIPTION"
-msgid "The third pathogen detected in a blood culture in a secondary sepsis."
+msgid "The third infectious agent identified from the blood specimen of the secondary BSI."
 msgstr ""
 
 #, priority:10
@@ -5562,7 +5562,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "programRuleActions/BXpXjk9mKRe/CONTENT"
-msgid "The definition for LCBSI caused by common commensals is not met. "
+msgid "The definition for LCBSI caused by common commensals is not met. If a common commensal was recovered from only 1 blood or CSF culture specimen and no systemic antibiotic treatment for 5 days or more was initiated, it requires at least 2 clinical or laboratory features of generalized infection and at least 1 laboratory finding. Marked as present (features / laboratory findings): "
 msgstr ""
 
 #, priority:10
@@ -5597,7 +5597,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "programRuleActions/JbaukVydfAi/CONTENT"
-msgid "The definition for clinical sepsis is not met. "
+msgid "The definition for clinical sepsis is not met. It requires that systemic antibiotic treatment for 5 days or more was initiated, and at least 2 clinical or laboratory features of generalized infection. Features marked as present (all laboratory findings, including the platelet count, together count as 1): "
 msgstr ""
 
 #, priority:10
@@ -5757,7 +5757,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "programRuleActions/xIxsIs9vFvk/CONTENT"
-msgid "The definition for LCBSI caused by common commensals is not met. "
+msgid "The definition for LCBSI caused by common commensals is not met. If the same common commensal was recovered from at least 2 blood or CSF culture specimens collected on separate occasions, or if systemic antibiotic treatment for 5 days or more was initiated, it requires at least 2 clinical or laboratory features of generalized infection. Features marked as present (all laboratory findings, including the platelet count, together count as 1): "
 msgstr ""
 
 #, priority:10
@@ -5816,7 +5816,7 @@ msgstr ""
 
 #, priority:200
 msgctxt "programStageSections/NEOIPC_HAP_STG_SECT_SEC_BSI/NAME"
-msgid "Secondary Bloodstream Infection (BSI)/Sepsis"
+msgid "Secondary bloodstream infection (BSI)"
 msgstr ""
 
 #, priority:200
@@ -5844,11 +5844,11 @@ msgstr ""
 
 #, priority:200
 msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_SEC_BSI/NAME"
-msgid "Secondary Bloodstream Infection (BSI)/Sepsis"
+msgid "Secondary bloodstream infection (BSI)"
 msgstr ""
 
 msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_SEC_BSI/DESCRIPTION"
-msgid "Secondary BSI that is thought to be seeded from the NEC or its complications (e.g., peritonitis after perforation). A BSI can be attributed to a NEC if it occurs in a 17-day period that includes the day of infection (=first NEC symptoms), 3 days prior, and 13 days after. Follow-up for secondary BSI is not mandatory."
+msgid "Secondary BSI that is thought to be seeded from the NEC or its complications (e.g., peritonitis after perforation). A BSI can be attributed to the NEC if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the NEC. No match with an infectious agent from the primary infection site is required, since the NEC form records none. Follow-up for secondary BSI is not mandatory."
 msgstr ""
 
 #, priority:200
@@ -5898,7 +5898,7 @@ msgid "Secondary bloodstream infection (BSI)"
 msgstr ""
 
 msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/DESCRIPTION"
-msgid "Secondary BSI that is thought to be seeded from the SSI. A BSI can be attributed to a SSI if it occurs in a 17-day period that includes the day of infection (=first SSI symptoms), 3 days prior, and 13 days after. Follow-up for secondary BSI is not mandatory."
+msgid "Secondary BSI that is thought to be seeded from the SSI. A BSI can be attributed to the SSI if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the SSI. If an infectious agent was also identified from the surgical site, at least one infectious agent from the blood specimen must match one identified there. Follow-up for secondary BSI is not mandatory."
 msgstr ""
 
 #, priority:200

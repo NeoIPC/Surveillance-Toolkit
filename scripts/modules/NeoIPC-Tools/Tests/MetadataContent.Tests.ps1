@@ -358,11 +358,33 @@ Describe 'User roles, groups, and sharing (metadata/common)' {
 }
 
 Describe 'Expressions (metadata/common)' {
+    BeforeAll {
+        $package = (New-NeoIPCMetadataPackage -MetadataDirectory (Resolve-Path (Join-Path $PSScriptRoot '../../../../metadata')).Path -PassThru -WarningAction SilentlyContinue).Package
+    }
+
     # Deploy-NeoIPCMetadata warns about these findings on every deployment, where nobody acts on them; here a new one
     # fails the suite instead.
     It 'gives the expression lint no warning on the package' {
-        $package = (New-NeoIPCMetadataPackage -MetadataDirectory (Resolve-Path (Join-Path $PSScriptRoot '../../../../metadata')).Path -PassThru -WarningAction SilentlyContinue).Package
         @(Test-NeoIPCMetadataExpression -Package $package -MinimumSeverity Warning | ForEach-Object { "$($_.Rule): $($_.ObjectType) $($_.ObjectName)" }) | Should -BeNullOrEmpty
+    }
+
+    It 'keeps wording out of the expressions of program rule actions' {
+        # DHIS2 translates an action's content and never its expression, so words that an expression adds to a message
+        # reach every user in English. PowerShell has no parser for the expressions: the pattern skips the references
+        # (#{...}, A{...}, V{...}), whose names hold words too, and reads the string literals.
+        $actions = @($package['programRuleActions'] | Where-Object { $_['data'] })
+        $actions.Count | Should -BeGreaterThan 0
+        @($actions | Where-Object {
+                $literals = [regex]::Matches(($_['data'] -replace '[#AVC]\{[^}]*\}', ''), "'[^']*'|""[^""]*""")
+                @($literals | Where-Object { $_.Value -match '\p{L}{2,}' }).Count -gt 0
+            } | ForEach-Object { [string]$_['id'] }) | Should -BeNullOrEmpty
+    }
+
+    It 'appends the admission date recorded with the enrolment, which the rule compares' {
+        $directory = Join-Path $PSScriptRoot '../../../../metadata/common/expressions/programRules/NEOIPC_ADM_DATE_MUST_MATCH_ENR_ADM_DATE'
+        $message = (Get-Content -LiteralPath (Join-Path $directory 'FZ3kcGyokUb.data.dhis2') -Raw).Trim()
+        $condition = (Get-Content -LiteralPath (Join-Path $directory 'condition.dhis2') -Raw).Trim()
+        $condition | Should -BeExactly "V{event_date} != $message"
     }
 }
 

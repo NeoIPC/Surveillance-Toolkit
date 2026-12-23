@@ -20,9 +20,31 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   could identify the patient or another person, such as a name, a date, a bed or a room, or a hospital record number.
   The procedure description takes the name or description of the procedure only, and the signs of infection are entered
   on their own, not as the passage of the operation note they come from.
+- The forms state which rule attributes a secondary BSI to a pneumonia, NEC, or SSI: an infectious agent was identified
+  from a blood specimen collected from 3 days before to 13 days after the infection date of the primary infection, and
+  matches one identified at the primary site where one was; for NEC, whose form records none, no match is required. The
+  help texts gave the window alone, counted it from the first symptoms, and admitted any secondary sepsis. The sections
+  of the pneumonia and NEC forms are named "Secondary bloodstream infection (BSI)", as the SSI form's is, without
+  "/Sepsis", and the help texts of the infectious agents name the blood specimen of the secondary BSI.
+- The help texts on device association and secondary BSI count from the infection date, the label the forms give that
+  day. Each form explains it once, as the protocol does, where the explanations differed: the day of the first symptoms
+  or, without symptoms, of the first positive culture at the primary infection site.
+- The field `NEOIPC_BSI_AB_TREATMENT` asks for systemic antibiotic therapy, in its label and its help text, where it
+  asked for intravenous therapy: a course by any systemic route counts, a topical one does not.
+- The help text on beginning or increase in respiratory support says what counts as one, as the protocol's note does.
+- The messages on an unmet definition of clinical sepsis and of LCBSI caused by common commensals can be translated in
+  full: the sentence stood in the rule's expression, which DHIS2 does not translate, and the expression now adds only
+  the number of findings. The messages on clinical sepsis and on a common commensal recovered once now also name the
+  antibiotic treatment, which the rules check, and those that count the features say that all laboratory findings
+  together count as 1. No rule's condition changes.
 
 ### Fixed
 
+- The message on an admission date that differs from the enrolment's shows the admission date recorded with the
+  enrolment, with which the rule compares it, where it showed the enrolment date.
+- The help text on respiratory support asks for at least 2 days of stability or improvement, as the protocol does, where
+  it asked for stability alone.
+- The help text on an infection present at the time of surgery loses a doubled "seen" and a capital in mid-sentence.
 - The description of `NEOIPC_SURGERY_PROCEDURE_DESCRIPTION` reads "as it is typically called", where it doubled "it".
 - "e.g." takes a comma, where it had a semicolon, in the descriptions of `NEOIPC_SURGERY_PROCEDURE_DESCRIPTION`,
   `NEOIPC_SURGERY_IMPLANT`, and the section `NEOIPC_NEC_STG_SECT_SEC_BSI`, which also reads "its complications", where
