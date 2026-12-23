@@ -71,6 +71,18 @@ format:
       - right=25mm
       - heightrounded
     number-sections: true
+    # Page 1's licence sentence in machine-readable form: hyperref's pdfcopyright
+    # lands in the PDF's XMP as dc:rights, beside the intact PDF/A-4 identification
+    # (probed on this build's engine). Quarto loads hyperref only after the header
+    # includes, so this header loads it first. The metadata layer reads the value as
+    # a comma list, so the sentence stands as one braced entry, and that entry
+    # carries the language prefix [en]: an entry without one takes the render's
+    # language, which would label this English sentence German, Italian, or
+    # whatever else a translated edition renders in. No licence URL states the
+    # report's whole terms — its own text CC BY 4.0, the whole non-commercial — so
+    # the metadata declares no URL and says nothing beyond page 1. The sentence is
+    # the page-1 label's English source; the LaTeX header carries no translated
+    # string.
     include-in-header:
       text: |
         \usepackage{float}
@@ -91,6 +103,8 @@ format:
           \raggedright
           \hspace{1.6cm}\parbox{0.8\textwidth}{\FooterText}
         }
+        \usepackage{hyperref}
+        \hypersetup{pdfcopyright={{[en]The report's own text is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence; as the third-party content it reproduces is licensed for non-commercial use, the report as a whole may be used only for non-commercial purposes.}}}
   docx:
     highlight-style: github
     number-sections: true

@@ -1,0 +1,80 @@
+```{r Sources and Attributions}
+#| output: asis
+
+# Reads the fixed source entries in ../common/_sources.yaml (a non-cascade, non-po4a
+# file, so its third-party names, citations, URLs, and licence terms are never sent to
+# translators) and prints each verbatim. The only translatable words come from sR: the
+# section's intro, the two subsection headings, the "Licence" label, and the
+# translation-catalogue note. A source states no licence or terms where its directory
+# states none, and then its linked citation alone carries the attribution; no licence
+# is invented. Each infectious-agent table's source note names this section in words:
+# gt escapes a plain `tab_source_note()` string verbatim, so an @sec- cross-reference
+# there would never resolve.
+
+src <- yaml::read_yaml("../common/_sources.yaml")
+
+link_or_text <- function(text, url) {
+  if (is.null(url) || !nzchar(url)) text else paste0("[", text, "](", url, ")")
+}
+
+# One source as a bullet: its name linked to its page, then a nested item for each
+# field it carries — the licence under the translatable label, then its terms, note,
+# disclaimer, copyright link and citation in that source's own words.
+source_block <- function(s) {
+  lines <- paste0("* ", link_or_text(s$name, s$url))
+  add <- function(value) lines[length(lines) + 1L] <<- paste0("  - ", value)
+  if (!is.null(s$licence)) {
+    # The Creative Commons licences ask, as part of any attribution, for the
+    # licence to be identified — CC BY 4.0 expressly for its URI or a hyperlink
+    # to it beside the designation (section 3(a)(1)(C)) — so an entry with a
+    # licence_url prints the designation as that link.
+    add(paste0(
+      sR$sourceLabels$licence, ": ",
+      if (is.null(s$licence_url)) s$licence
+      else paste0("[", s$licence, "](", s$licence_url, ")")))
+  }
+  if (!is.null(s$terms)) add(s$terms)
+  if (!is.null(s$note)) add(s$note)
+  if (!is.null(s$disclaimer)) add(s$disclaimer)
+  if (!is.null(s$copyright_url)) {
+    add(link_or_text(s$copyright_label, s$copyright_url))
+  }
+  if (!is.null(s$citation)) add(s$citation)
+  paste(paste(lines, collapse = "\n"), "\n\n", sep = "")
+}
+
+by_id <- stats::setNames(src$sources, vapply(src$sources, function(s) s$id, character(1)))
+source_blocks <- function(ids) {
+  paste(vapply(ids, function(id) {
+    # A name the section lists that the directory does not carry would print an
+    # empty bullet, attributing nothing: fail the render instead.
+    entry <- by_id[[id]]
+    if (is.null(entry)) {
+      rlang::abort(
+        paste0("The sources section names source `", id,
+               "`, which ../common/_sources.yaml does not carry."),
+        class = "neoipcr_source_not_in_directory")
+    }
+    source_block(entry)
+  }, character(1)), collapse = "")
+}
+
+cat(sR$sourcesAttributions$intro, "\n\n", sep = "")
+
+cat("### ", sR$sourcesAttributions$infectiousAgentSources, "\n\n", sep = "")
+cat(source_blocks(c("nhsn", "lpsn", "lorn", "mycobank", "ictv", "ecdc", "bacdive")))
+
+cat("### ", sR$sourcesAttributions$antibioticSources, "\n\n", sep = "")
+cat(source_blocks(c("aware", "atc", "gpw13", "unga79_2")))
+
+if (!identical(localeObj$language, "en") &&
+    !is.null(sR$sourcesAttributions$translationCatalogue)) {
+  # The licence's own designation and its URI are not translated; the resource
+  # carries the {licence} placeholder and this chunk fills it, so the link
+  # stands in rendering code and never in a translatable string.
+  cat(interpolate_translation(
+        sR$sourcesAttributions$translationCatalogue,
+        licence = "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"),
+      "\n\n", sep = "")
+}
+```

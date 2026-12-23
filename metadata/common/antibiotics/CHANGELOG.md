@@ -11,6 +11,24 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+### Added
+
+- A complete Ukrainian catalogue, `po/antibiotics.uk.po`: the substances after the lists of the Ministry of Health of
+  Ukraine, 25 of the 34 ATC groups after the product information of registered medicines and the other nine in NeoIPC's
+  own wording, and the AWaRe categories with their descriptions. It is an unofficial machine translation that no expert
+  has reviewed yet. `README.md` records each name's source and carries the disclaimer that WHO asks of a translation of
+  its classification.
+
+### Changed
+
+- The short name of the ATC group `J01CA` is "Extended-spectrum penicillins" instead of "Extended spectrum
+  Penicillins " with a space at its end.
+- The description of the AWaRe group set gives the target of 70% of human antibiotic use from the Access group as what it
+  is: the aim of the United Nations General Assembly's political declaration of 2024 (resolution 79/2, paragraph 64) for
+  the whole world by 2030, not a target of WHO for the national level.
+- `LICENSE.md` says what the translated names of the ATC groups are beside the English ones, which stay the ATC/DDD
+  index's own.
+
 ## [0.2.0-alpha] - 2026-11-28
 
 ### Added

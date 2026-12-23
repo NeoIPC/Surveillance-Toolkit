@@ -94,6 +94,97 @@ Two consequences follow, both deliberate:
 If the licence question is ever resolved in favour of a free licence, the component can be registered on Weblate and
 both consequences above reversed.
 
+### The Ukrainian Names and Their Sources
+
+`po/antibiotics.uk.po` is an unofficial translation by artificial intelligence (machine translation), and no expert has
+reviewed it yet. Only the English text is authoritative. The catalogue translates the descriptions of the AWaRe
+categories, so this section carries the disclaimer that WHO asks of a translation of its classification, whose citation
+is under [Attribution](#attribution):
+
+> This translation was not created by the World Health Organization (WHO). WHO is not responsible for the content or
+> accuracy of this translation. The original English edition shall be the binding and authentic edition.
+>
+> Цей переклад не створений Всесвітньою організацією охорони здоровʼя (ВООЗ). ВООЗ не несе відповідальності за зміст або
+> точність цього перекладу. Обовʼязковим і автентичним є оригінальне видання англійською мовою.
+
+**Substances** take the names that the Ministry of Health of Ukraine uses in its lists by AWaRe category, from the first
+of these two orders that names the substance:
+
+1. Order No. 1328 of 2026-09-09, standard «Раціональне застосування протимікробних лікарських засобів з лікувальною та
+   профілактичною метою у закладах охорони здоровʼя, що надають спеціалізовану медичну допомогу», annex 5
+   ([PDF](https://www.dec.gov.ua/files/h8EAnI4jOO/dn_1328_09092026_dod_2.pdf)), which adapts the 2025 classification.
+2. Order No. 1513 of 2023-08-23, standard «Раціональне застосування антибактеріальних і антифунгальних препаратів з
+   лікувальною та профілактичною метою», annex 3
+   ([PDF](https://moz.gov.ua/uploads/9/49094-dn_1513_23082023_dod.pdf)), which follows the 2021 classification.
+
+A route is written as the orders write it, «(в/в)» for "(i. v.)" and «(per os)» for "(oral)", and only where the English
+name has one. The catalogue departs from the orders' text in these names:
+
+| Substance | Ukrainian | Reason |
+|-----------|-----------|--------|
+| Rolitetracycline | Ролітетрациклін | misprinted «Політетрациклін» in order No. 1513 |
+| Phenoxymethylpenicillin | Феноксиметилпеніцилін | misprinted «Феноксіметилпеніцилін» in order No. 1513 |
+| Sulfamethoxypyridazine | Сульфаметоксипіридазин | misprinted «Сульфаметоксипіридзин» in order No. 1513 |
+| Rosoxacin | Розоксацин | misprinted «Разоксацин» in order No. 1513 |
+| Dalfopristin/Quinupristin | Дальфопристин/хінупристин | «Дальфопрістин-хінупристин» in order No. 1513, two spellings of one ending |
+| Pristinamycin | Пристинаміцин | «Прістінаміцин» in order No. 1513; spelled as the two names above it |
+| Piromidic-acid | Піромідова кислота | «Піромидієва кислота» in order No. 1513; the ending of «Піпемідова кислота» in order No. 1328 |
+| Ceftolozane/Tazobactam | Цефтолозан/тазобактам | «/» between the parts of a combination, as in the orders' other names |
+| Procaine-benzylpenicillin | Прокаїн-бензилпеніцилін | hyphen, as in the orders' other names of its kind |
+| Cefcapene-pivoxil | Цефкапену-півоксил | hyphen, as in the orders' other names of its kind |
+| Cefpodoxime-proxetil | Цефподоксиму-проксетил | order No. 1513's name of the ester, since order No. 1328 names cefpodoxime alone |
+| Cefditoren-pivoxil | Цефдиторену-півоксил | the ester, as in order No. 1513, spelled as in order No. 1328 |
+| Ticarcillin/clavulanic acid | Тикарцилін/клавуланова кислота | in neither order's lists; put together from its parts as order No. 1513's lists spell them |
+
+**ATC groups** take the wording of the pharmacotherapeutic group in the product information that the Ministry approved for
+the medicines registered under the group's code, as the
+[State Register of Medicinal Products](http://www.drlz.com.ua/ibp/zvity.nsf/all/zvit/$file/reestr.csv) gives it (read
+2026-12-23), and of several wordings one that names the group itself, the most frequent where one leads. The generations
+of the cephalosporins, which the product information gives in words or in numerals, are in words, and `J01CR` takes the most
+frequent wording that keeps the "incl." of the ATC name, since the commonest one leaves out the combinations without a
+beta-lactamase inhibitor. For nine groups no registered medicine names the group, seven of them having none, and their
+names are NeoIPC's own, formed as the others are.
+
+| Group | Ukrainian | Source |
+|-------|-----------|--------|
+| J01AA | Тетрацикліни | product information |
+| J01BA | Амфеніколи | product information |
+| J01CA | Пеніциліни широкого спектра дії | product information |
+| J01CE | Пеніциліни, чутливі до дії бета-лактамаз | product information |
+| J01CF | Пеніциліни, стійкі до дії бета-лактамаз | NeoIPC |
+| J01CG | Інгібітори бета-лактамаз | NeoIPC |
+| J01CR | Комбінації пеніцилінів, у тому числі з інгібіторами бета-лактамаз | product information |
+| J01DB | Цефалоспорини першого покоління | product information |
+| J01DC | Цефалоспорини другого покоління | product information |
+| J01DD | Цефалоспорини третього покоління | product information |
+| J01DE | Цефалоспорини четвертого покоління | product information |
+| J01DF | Монобактами | product information |
+| J01DH | Карбапенеми | product information |
+| J01DI | Інші цефалоспорини та пенеми | NeoIPC |
+| J01EA | Триметоприм та його похідні | NeoIPC |
+| J01EB | Сульфаніламіди короткої дії | product information |
+| J01EC | Сульфаніламіди середньої тривалості дії | NeoIPC |
+| J01ED | Сульфаніламіди тривалої дії | product information |
+| J01EE | Комбінації сульфаніламідів і триметоприму, включаючи похідні | product information |
+| J01FA | Макроліди | product information |
+| J01FF | Лінкозаміди | product information |
+| J01FG | Стрептограміни | NeoIPC |
+| J01GA | Стрептоміцини | NeoIPC |
+| J01GB | Інші аміноглікозиди | product information |
+| J01MA | Фторхінолони | product information |
+| J01MB | Інші хінолони | NeoIPC |
+| J01XA | Глікопептидні антибіотики | product information |
+| J01XB | Поліміксини | product information |
+| J01XC | Стероїдні антибактеріальні засоби | NeoIPC |
+| J01XD | Похідні імідазолу | product information |
+| J01XE | Похідні нітрофурану | product information |
+| J01XX | Інші антибактеріальні засоби | product information |
+| J04AB | Антибіотики | product information |
+| P01AB | Похідні нітроімідазолу | product information |
+
+The names of the AWaRe categories, «Доступ», «Спостереження», and «Резерв», are both orders'. The groups' short names, the
+descriptions, and the labels are NeoIPC's own.
+
 ## Attribution
 
 - **WHO ATC/DDD** — the ATC codes, the substance names and the ATC group names are based on
@@ -114,4 +205,4 @@ both consequences above reversed.
 
 ## Licensing
 
-The repository as a whole is MIT-licensed, but this directory is a **derivative** of the WHO AWaRe classification (CC BY-NC-SA 3.0 IGO). ShareAlike requires the derivative to keep the same licence, so the effective licence is **CC BY-NC-SA 3.0 IGO**; the ATC codes and group names it also carries are reproduced unchanged from the WHOCC ATC/DDD index, not adapted, and its substance names are display forms of International Nonproprietary Names (the ATC group *descriptions* are no longer carried at all — see [Translations](#translations)). See [`LICENSE.md`](LICENSE.md) for the full reasoning.
+The repository as a whole is MIT-licensed, but this directory is a **derivative** of the WHO AWaRe classification (CC BY-NC-SA 3.0 IGO). ShareAlike requires the derivative to keep the same licence, so the effective licence is **CC BY-NC-SA 3.0 IGO**; the ATC codes and the English group names it also carries are reproduced unchanged from the WHOCC ATC/DDD index, not adapted, with unofficial names in other languages beside them, and its substance names are display forms of International Nonproprietary Names (the ATC group *descriptions* are no longer carried at all — see [Translations](#translations)). See [`LICENSE.md`](LICENSE.md) for the full reasoning.

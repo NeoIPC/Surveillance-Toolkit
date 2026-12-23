@@ -508,6 +508,8 @@ if (ia_engine) {
   }
 }
 
+gt_tbl <- add_infectious_agents_source_note(gt_tbl)
+
 # n.o.s. definition source note: the engine marks a residual row by its
 # identity, the older table by its taxon. The footnote beside `nos_footnote`
 # explains residuals above the genus, where the genus footnote stops short.

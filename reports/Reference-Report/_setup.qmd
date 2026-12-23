@@ -716,6 +716,79 @@ mixed_wb_classes <- detect_mixed_wb_classes(
 
 ```
 
+```{r Licence and citation}
+#| include: false
+
+# The page-1 imprint's fixed proper names: the copyright holder, and the citation's
+# author and publisher. They are proper names, printed unchanged in every language —
+# only the labels beside them are string resources.
+copyright_holder <- "© The NeoIPC Surveillance Network"
+citation_author <- "NeoIPC Surveillance Network"
+citation_publisher <- "NeoIPC Surveillance Network"
+
+# The citation is set in the form of the AMA Manual of Style, which puts no period
+# after the DOI. The title is the report's, which the build hands in (no documented
+# route reaches a Quarto profile's merged metadata from here), with the edition's
+# narrowed ranges after it in the header's own words; the overall edition carries
+# the edition label the build gave it. AMA's year is that of publication, and an
+# edition publishes for the year its analysis period ends in, so the citation's year
+# is the period's end year, falling back to the current date when the dataset names
+# no period end. The DOI and the edition label ride only when the render was given
+# one. Without a title from the build, the citation is left out.
+citation_text <- NULL
+# A Quarto -P value is YAML-parsed from the text after the first ':' or '=', so a title
+# carrying ": " arrives as a mapping and one carrying " #" arrives cut short. The
+# builder hands its string values as single-quoted YAML scalars, so anything but a
+# single string here is a mangled value: refuse it, naming the
+# parameter and what arrived, rather than printing a citation that silently lost its
+# title. An absent, empty, or whitespace-only value stands as absent: no title,
+# no DOI, no edition label, no citation clause — a string of nothing but spaces
+# would otherwise print a dangling ": " label or "doi:" clause.
+citation_scalar <- function(name, value) {
+  if (is.null(value)) return(NULL)
+  # is.na stands beside the length test because nzchar(NA_character_) is TRUE:
+  # a length-one character NA would otherwise pass as a usable string and the
+  # citation would print "NA" where its value should stand.
+  if (is.character(value) && length(value) == 1L && !is.na(value)) {
+    if (nzchar(trimws(value))) value else NULL
+  } else {
+    rlang::abort(
+      paste0("The render parameter `", name, "` must arrive as a single string, but Quarto's ",
+             "YAML parse of the -P value gave something else (a value carrying \": \" or \" #\" ",
+             "must arrive in the builder's single-quoted scalar). It holds: ",
+             paste(utils::capture.output(str(value)), collapse = " ")),
+      class = "neoipcr_citation_param_not_a_string")
+  }
+}
+citation_title <- citation_scalar("citationTitle", params$citationTitle)
+citation_doi <- citation_scalar("citationDoi", params$citationDoi)
+citation_edition <- citation_scalar("citationEdition", params$citationEdition)
+if (!is.null(citation_title)) {
+  opts <- reference_data$metadata$dataset_options
+  bw_narrowed <- !(is.null(opts$birth_weight_from) && is.null(opts$birth_weight_to))
+  ga_narrowed <- !(is.null(opts$gestational_age_from) && is.null(opts$gestational_age_to))
+  range_terms <- c(
+    if (bw_narrowed) dR$birthweightFilter,
+    if (ga_narrowed) dR$gestationalAgeFilter)
+  # The narrowed editions carry their narrowed ranges after the title; the
+  # overall edition carries the edition label the build gave it ("December
+  # 2026"), and without one the title stands alone.
+  cite_title <- if (length(range_terms) > 0L) {
+    paste0(citation_title, ": ", paste(range_terms, collapse = sR$headerList$and))
+  } else if (!is.null(citation_edition)) {
+    paste0(citation_title, ": ", citation_edition)
+  } else {
+    citation_title
+  }
+  eap <- reference_data$metadata$effective_analysis_period
+  year <- if (!is.null(eap$to)) format(eap$to, "%Y") else format(Sys.Date(), "%Y")
+  doi_clause <- if (!is.null(citation_doi)) paste0(" doi:", citation_doi) else ""
+  citation_text <- paste0(
+    citation_author, ". *", cite_title, "*. ",
+    citation_publisher, "; ", year, ".", doi_clause)
+}
+```
+
 ```{r Case-mix figure records}
 #| include: false
 

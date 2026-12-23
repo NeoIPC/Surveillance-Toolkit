@@ -9,7 +9,8 @@
     the substance table against the committed extract of WHO's AWaRe classification of 2025, so no
     substance's category drifts from the edition the directory says it follows; and the attribution
     in README.md, LICENSE.md, and the Core Protocol's colophon against that same edition, so the
-    three never name different editions of the classification. The distinction from
+    three never name different editions of the classification; and the Ukrainian names whose source
+    README.md records against po/antibiotics.uk.po. The distinction from
     Metadata.Tests.ps1, which exercises the generators against fixtures, is the same as
     MetadataContent.Tests.ps1's: content drift that a synthetic fixture cannot see.
 
@@ -24,6 +25,7 @@
 
 Describe 'Antibiotics list (metadata/common/antibiotics)' {
     BeforeAll {
+        Import-Module (Join-Path $PSScriptRoot '..' 'NeoIPC-Tools.psd1') -Force
         $dir = (Resolve-Path (Join-Path $PSScriptRoot '../../../../metadata/common/antibiotics')).Path
         $script:Substances = @(Import-Csv -LiteralPath (Join-Path $dir 'NeoIPC-Antibiotics.csv'))
         $script:Classification2025 = @(Import-Csv -LiteralPath (Join-Path $dir 'WHO-AWaRe-Classification-2025.csv'))
@@ -127,5 +129,46 @@ Describe 'Antibiotics list (metadata/common/antibiotics)' {
             $pair[1] | Should -Not -Match 'EML/2021\.04' -Because "$($pair[0]) follows one AWaRe edition, the 2025 one"
             $pair[1] | Should -Not -Match '2021-aware-classification' -Because "$($pair[0]) follows one AWaRe edition, the 2025 one"
         }
+    }
+
+    It 'has no text that starts or ends with a space' {
+        $padded = foreach ($file in 'NeoIPC-Antibiotics.csv', 'NeoIPC-Antibiotic-Groups.csv', 'NeoIPC-Antibiotic-AWaRe-Groups.csv', 'ListElements.csv') {
+            foreach ($row in Import-Csv -LiteralPath (Join-Path $dir $file)) {
+                foreach ($field in $row.PSObject.Properties) {
+                    if ($field.Value -cne ([string]$field.Value).Trim()) { "$file, $($field.Name) '$($field.Value)'" }
+                }
+            }
+        }
+        @($padded) | Should -BeNullOrEmpty -Because 'the space reaches DHIS2 with the name and becomes part of the key its translations are found by'
+    }
+
+    It 'names the ATC groups and the corrected substances in the README as the Ukrainian catalogue does' {
+        # The README records each Ukrainian name's source beside the name, so the name stands in two places.
+        $readmePath = Join-Path $dir 'README.md'
+        $catalogue = @{}
+        $text = Get-Content -Raw -LiteralPath (Join-Path $dir '../../../po/antibiotics.uk.po')
+        foreach ($entry in (& (Get-Module NeoIPC-Tools) { Read-NeoIPCAntibioticPoText -Text $args[0] } $text)) { $catalogue[$entry.Msgid] = $entry.Msgstr }
+        $english = @{}
+        foreach ($group in Import-Csv -LiteralPath (Join-Path $dir 'NeoIPC-Antibiotic-Groups.csv')) { $english[$group.code] = $group.name }
+        foreach ($substance in $script:Substances) { $english[$substance.name] = $substance.name }
+
+        $named = [System.Collections.Generic.List[string]]::new()
+        $differing = [System.Collections.Generic.List[string]]::new()
+        foreach ($table in (ConvertFrom-Markdown -Path $readmePath).Tokens.Where({ $_ -is [Markdig.Extensions.Tables.Table] })) {
+            $rows = foreach ($row in $table) {
+                , @(foreach ($cell in $row) { $script:Readme.Substring($cell.Span.Start, $cell.Span.Length).Trim(' ', '|') })
+            }
+            if ($rows[0][1] -cne 'Ukrainian') { continue }
+            foreach ($row in $rows | Select-Object -Skip 1) {
+                $named.Add($row[0])
+                $expected = if ($english.ContainsKey($row[0])) { $catalogue[$english[$row[0]]] } else { $null }
+                if ($row[1] -cne $expected) { $differing.Add("$($row[0]): README '$($row[1])', catalogue '$expected'") }
+            }
+        }
+        $differing | Should -BeNullOrEmpty
+        @(Import-Csv -LiteralPath (Join-Path $dir 'NeoIPC-Antibiotic-Groups.csv')).code.Where({ $_ -cnotin $named }) |
+            Should -BeNullOrEmpty -Because 'the README says where each of the 34 names comes from'
+        $named.Where({ $_ -cin $script:Substances.name }) |
+            Should -Not -BeNullOrEmpty -Because 'the README lists the substances whose name departs from the orders, and a table this test does not find is not checked'
     }
 }

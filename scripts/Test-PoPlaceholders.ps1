@@ -307,8 +307,8 @@ function Get-PrintfPlaceholders {
         [string]$Text
     )
     
-    # Match printf placeholders: %[-+0 #]*[0-9]*\.?[0-9]*[sdifuxoegcp]
-    $pattern = '%[-+0 #]*[0-9]*\.?[0-9]*[sdifuxoegcp]'
+    # printf's space flag is left out: with it, the per cent sign of "70% of" would be a placeholder.
+    $pattern = '%[-+0#]*[0-9]*\.?[0-9]*[sdifuxoegcp]'
     # Not $matches - that name belongs to PowerShell's automatic variable.
     $tokenMatches = [regex]::Matches($Text, $pattern)
 

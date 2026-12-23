@@ -105,9 +105,22 @@
     Which confidence intervals the report shows: all, none, or the families pooled and quartiles, one or
     more. Passed to the report as a comma-joined display mode; omitted, the report keeps its own default.
 
+.PARAMETER CitationDoi
+    The edition's Zenodo digital object identifier, printed in the report's citation. The release render
+    gives it — the maintainer reserves it before that render, so the PDF prints its own DOI — and a test
+    render leaves it out, where the citation prints without the DOI clause.
+
+.PARAMETER CitationEdition
+    The edition's label, as in "December 2026", printed after the report title in the citation of the
+    overall edition. A range-narrowed edition already carries its narrowed ranges after the title, so the
+    label joins the citation only there. Omitted, the citation keeps what it had without it.
+
 .PARAMETER JsonReport
     Writes the build report as a JSON file into the output directory, named with the build's UTC start time.
-    Without it, the build reports itself on the console only.
+    Without it, the build reports itself on the console only. The report carries skippedLocales, listing every
+    render the build skipped together with its format and reason, an entry whose format is empty standing for
+    every format of its locale, and standing empty when the build skipped nothing, so a reader of the report
+    can tell why fewer files exist than the build was asked to write.
 
 .PARAMETER Quiet
     Silences the build down to warnings: no line reaches the console, not the notices of what
@@ -219,6 +232,14 @@ param(
     [Parameter()]
     [ValidateSet('groups', 'ontology')]
     [string]$InfectiousAgentRows,
+    # The edition's Zenodo DOI, printed in the report's citation; the release render
+    # gives it, a test render leaves it out and the citation prints without the DOI.
+    [Parameter()]
+    [string]$CitationDoi,
+    # The edition's label ("December 2026"), printed after the report title in the
+    # citation of the overall edition; a range-narrowed edition keeps its ranges there.
+    [Parameter()]
+    [string]$CitationEdition,
     [Parameter()]
     [ValidateSet('all', 'none', 'pooled', 'quartiles')]
     [string[]]$ConfidenceIntervals,
@@ -491,6 +512,12 @@ if ($includeSsiRateGroupsAndStrataRequested) {
 # Parameter binding is not case-sensitive, the report setup's comparison
 # is: forward the lower-cased value it takes.
 if ($InfectiousAgentRows) { $qmdParams['infectiousAgentRows'] = $InfectiousAgentRows.ToLowerInvariant() }
+# The edition's DOI, the same in every locale; the report's citation prints it when
+# present and omits the DOI clause when not.
+if ($CitationDoi) { $qmdParams['citationDoi'] = $CitationDoi }
+# The edition's label, likewise the same in every locale; it joins the citation's
+# title only in the overall edition, which the report's setup decides.
+if ($CitationEdition) { $qmdParams['citationEdition'] = $CitationEdition }
 # Parameter binding is not case-sensitive, the report setup's comparison is:
 # forward the lower-cased values it takes.
 if ($ConfidenceIntervals) {
@@ -546,6 +573,8 @@ foreach ($element in $DisableElements) {
 
 $errors = @()
 $outputFiles = @()
+# Locales whose render this build skipped, each with its reason, into the build report.
+$skippedLocales = @()
 $buildCompleted = $false
 $startedAt = (Get-Date -AsUTC).ToString('o')
 $totalSteps = 0
@@ -610,6 +639,14 @@ try {
     $outputDirRelative = [System.IO.Path]::GetRelativePath($reportDirPath, $outputDirPath)
     $quartoArgsCommon += @('--output-dir', $outputDirRelative)
 
+    # The fallback render's title file, written the first time a locale needs it and
+    # removed in the finally below; every fallback locale takes the same English
+    # title, so one file serves the whole build. $titleWriteDecided latches the ask
+    # for its write: whether to write it is the caller's decision once for the
+    # build, not once per fallback locale.
+    $titleMetadataPath = $null
+    $titleWriteDecided = $false
+
     Push-Location -LiteralPath $reportDirPath
     try {
         foreach ($locale in $OutputLocales) {
@@ -617,6 +654,64 @@ try {
             $qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Reference-Report' -Locale $locale
             $qmdFileName = [System.IO.Path]::GetFileName($qmdFilePath)
             $profileName = $localeParts.Language
+
+            # The citation names the report by its own title, which lives only in the
+            # Quarto profile this render uses (no documented route reaches a profile's
+            # merged front matter from an R chunk), so the title is read here and handed
+            # to the render. Profiles come from the po4a path, and po4a writes none for a
+            # locale still holding every string untranslated; such a locale renders its
+            # strings in English anyway, but its document title lived in the absent
+            # profile alone, so the fallback render is handed the English profile's title
+            # as document title and citation title both, with a warning naming the locale.
+            # The English profile is checked into the repository as the title's source,
+            # and a checkout without it is broken: the build stops there rather than
+            # leaving the citation silently out.
+            # powershell-yaml parses the profile, the module the toolchain reads YAML with.
+            Import-Module powershell-yaml -ErrorAction Stop
+            $profileYamlPath = Join-Path $reportDirPath "_quarto-$profileName.yml"
+            $titleFromEnglishProfile = $false
+            if (-not (Test-Path -LiteralPath $profileYamlPath)) {
+                Write-Warning ("The Quarto language profile '_quarto-{0}.yml' for locale '{1}' does not exist, so its document title and its citation take the English profile's title." -f $profileName, $locale)
+                $titleFromEnglishProfile = $true
+                $profileYamlPath = Join-Path $reportDirPath '_quarto-en.yml'
+                if (-not (Test-Path -LiteralPath $profileYamlPath)) {
+                    throw "The English Quarto profile '$profileYamlPath' does not exist; the citation needs its title."
+                }
+            }
+            $profileTitle = (Get-Content -LiteralPath $profileYamlPath -Raw | ConvertFrom-Yaml)['title']
+            $qmdParams['citationTitle'] = $profileTitle
+
+            # The document title cannot reach the fallback render through a --metadata
+            # pair: Quarto keeps a metadata name it does not consume itself out of its
+            # own metadata and hands the pair to pandoc raw, so the title block and the
+            # PDF take it but the HTML page title, which Quarto builds from its own
+            # metadata, stays the input file's name. A metadata file joins Quarto's own
+            # metadata the way a profile's own title: entry does, and all three titles
+            # come out as the English render's. powershell-yaml quotes a value carrying ": " so
+            # the YAML read keeps it one string, and the file is written LF, UTF-8
+            # without a mark: ConvertTo-Yaml ends its lines with CRLF on Windows, where
+            # every writer here is LF.
+            if ($titleFromEnglishProfile -and -not $titleWriteDecided) {
+                $titleWriteDecided = $true
+                if ($PSCmdlet.ShouldProcess('the render title metadata file', 'Write')) {
+                    $titleMetadataPath = Join-Path ([System.IO.Path]::GetTempPath()) ('neoipc-reference-title-{0}.yml' -f [guid]::NewGuid())
+                    $titleYaml = (ConvertTo-Yaml ([ordered]@{ title = $profileTitle })) -replace "`r`n", "`n"
+                    [System.IO.File]::WriteAllText($titleMetadataPath, $titleYaml, (New-Object System.Text.UTF8Encoding $false))
+                }
+            }
+            if ($titleFromEnglishProfile -and -not $titleMetadataPath -and -not $WhatIfPreference) {
+                # The caller declined the write, and this locale's document title lives
+                # only in the profile po4a never wrote: rendering now would print the
+                # report without a document title, the silent loss the file exists to
+                # prevent. -WhatIf is exempt because the preview declines every write
+                # and performs no render. This line is reached only by an answer of no
+                # at the prompt; a host that cannot prompt throws inside ShouldProcess
+                # instead, and that build is reported as failed by the catch.
+                $reason = 'the render title metadata file was not written, so the report would print without its document title'
+                $skippedLocales += [ordered]@{ locale = $locale; format = ''; reason = $reason }
+                Write-Warning ("Skipping the render for locale '{0}': {1}." -f $locale, $reason)
+                continue
+            }
 
             # Set LC_ALL so R picks up the full locale (territory-specific resources)
             if ($localeParts.Territory) {
@@ -634,6 +729,13 @@ try {
                 $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report.${locale}.${format}"
                 $outFilePath = Join-Path $outputDirPath $outFileName
                 $quartoArgs = @('render', $qmdFileName, '--profile', $profileName, '--to', $format, '-o', $outFileName)
+                if ($titleFromEnglishProfile -and $titleMetadataPath) {
+                    # Quarto skips a --profile whose file does not exist without a word,
+                    # and this locale's document title lived only there, so the fallback
+                    # would render titleless without the title file written above; a
+                    # locale that has its own profile takes its title from that file.
+                    $quartoArgs += @('--metadata-file', $titleMetadataPath)
+                }
                 # All parameters via -P; Build-QmdParamPairs hands over a value only when
                 # it is neither null, empty, nor whitespace, the rule the JSON data step
                 # above applies unchanged, so both steps pass the same set (R reads params$,
@@ -658,12 +760,21 @@ try {
                     }
                     $outputFiles += $outFilePath
                     Write-Verbose "Generated output: $outFilePath"
+                } elseif (-not $WhatIfPreference) {
+                    # A declined render leaves no file, and the reader of a scheduled
+                    # build has only the report to tell why: the decline is recorded as
+                    # a skipped render. -WhatIf is exempt because the preview declines
+                    # every render as its own manner, which is no skip.
+                    $skippedLocales += [ordered]@{ locale = $locale; format = $format; reason = "the $format render was declined at the prompt, so no file was written" }
                 }
             }
         }
     }
     finally {
         Pop-Location
+        if ($titleMetadataPath -and (Test-Path -LiteralPath $titleMetadataPath)) {
+            Remove-Item -LiteralPath $titleMetadataPath -Force
+        }
     }
 
     $buildCompleted = $true
@@ -694,6 +805,10 @@ finally {
         filePath = if ($BackupDataset) { $backupFilePath } else { $null }
     }
     $reportFilePath = if ($JsonReport) { $buildReportFilePath } else { $null }
+    # A Reference build reports skippedLocales on every run, empty when it skipped
+    # nothing: a reader finding no key cannot tell a clean build from a report written
+    # before the field existed.
+    $extraFields = [ordered]@{ skippedLocales = @($skippedLocales) }
     $status = Write-NeoIPCBuildReport -Name 'Reference Report Build' -StartedAt $startedAt `
         -Errors $errors -OutputFilePaths $outputFiles -BuildCompleted $buildCompleted `
         -BuildReportFilePath $reportFilePath `
@@ -701,6 +816,7 @@ finally {
         -OutputLocales $OutputLocales -OutputFormats $OutputFormats `
         -GeneratedDataFile $json -Backup $backup `
         -ParameterHash $paramSnapshot.hash -Parameters $paramSnapshot.source `
+        -ExtraFields $extraFields `
         -InformationAction $moduleInformationAction
 
     if ($status -ne 'success') {

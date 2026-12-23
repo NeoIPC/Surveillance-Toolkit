@@ -105,3 +105,15 @@ Describe 'Named placeholders in a translation' {
         $result.ExitCode | Should -Be 0
     }
 }
+
+Describe 'Printf placeholders in a translation' {
+
+    It 'takes no per cent sign before a word for a placeholder' {
+        (Invoke-Checker 'At least 70% of the consumption' 'Mindestens 70 % des Verbrauchs').ExitCode | Should -Be 0
+        (Invoke-Checker 'At least 70% of the consumption' 'Щонайменше 70 % споживання').ExitCode | Should -Be 0
+    }
+
+    It 'reports a translation that drops one' {
+        (Invoke-Checker '%s: 5%d of %-8.2f' '%s: %-8.2f').ExitCode | Should -Be 1
+    }
+}

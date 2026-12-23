@@ -16,6 +16,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - `README.md` names MycoBank's web services at the address the list's reconciliation reads, written as code since it
   needs a login and has no page of its own, in place of an address that answers 503, and links ICTV's taxonomy page at
   the address its former link redirected to.
+- `Output-Footer.adoc` credits LPSN and ICTV under the licences each states on its own page — LPSN CC BY-SA 4.0, ICTV
+  CC BY 4.0 — and the footer's three licence lines spell the noun "licence".
 
 ### Deprecated
 

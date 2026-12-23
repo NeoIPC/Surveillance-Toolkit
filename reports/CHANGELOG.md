@@ -15,6 +15,21 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Added
 
+- The Partner Report and the Reference Report now carry their licence. The
+  Reference Report's first page names the copyright holder and states that the
+  report's own text stands under CC BY 4.0 while the report as a whole, which
+  reproduces third-party content licensed for non-commercial use, may be used
+  only for non-commercial purposes, beside the edition's citation and its DOI
+  where the render was given one. A closing section, "Sources and Attributions",
+  lists every source the reports' classifications, names, and figures draw on,
+  each with the terms it gives — the infectious-agent catalogues, the AWaRe
+  classification, and the ATC/DDD index among them — and the two documents
+  behind the Access share's targets; a translated edition notes there that its
+  infectious-agent names come from the
+  list's translation catalogue. The three infectious-agent tables of both
+  reports say where the names they print come from. The Reference Report's
+  licence also reaches its PDF's own metadata, as a rights statement that
+  declares its own language and without a licence URL.
 - A note beneath each table of the Partner and Reference Reports that pools
   departments says what its pooled column pools: how many departments the
   pooled figures come from and how many patients stand behind them, and,
@@ -159,6 +174,15 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   Reference Report bounds its dataset at both ends by its own defaults and shows the range that
   holds. The date bounds reach data acquisition and the report as ISO `yyyy-MM-dd`, and a build
   refuses a reversed range rather than quietly selecting no record.
+- Where po4a has never written a locale's Quarto profile, `Build-ReferenceReport.ps1` now renders
+  that locale from the English profile's title: it writes the title into a metadata file for the
+  render, asks before the write under `-Confirm`, and skips the locale with its reason recorded
+  where the write is declined, rather than print the report without its document title. A render
+  declined at the prompt is recorded the same way. The build report carries `skippedLocales`,
+  which lists every render the build skipped together with its format and the reason, an entry
+  whose format is empty standing for every format of its locale, and stands empty when the
+  build skipped nothing, so a reader can tell why fewer files exist than the build was asked to
+  write.
 - The methods of both reports state how the reports of the birth-weight classes and
   gestational-age ranges keep a department's figures private and what the edition accepts of
   a read-back of them, what comparing a department with patients like its own costs in
