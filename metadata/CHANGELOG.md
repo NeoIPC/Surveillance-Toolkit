@@ -34,10 +34,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   of the pneumonia and NEC forms are named "Secondary bloodstream infection (BSI)", as the SSI form's is, without
   "/Sepsis", and the help texts of the infectious agents name the blood specimen of the secondary BSI.
 - The help texts on device association and secondary BSI count from the infection date, the label the forms give that
-  day. Each form explains it once, as the protocol does, where the explanations differed: the day of the first symptoms
-  or, without symptoms, of the first positive culture at the primary infection site.
-- The field `NEOIPC_BSI_AB_TREATMENT` asks for systemic antibiotic therapy, in its label and its help text, where it
-  asked for intravenous therapy: a course by any systemic route counts, a topical one does not.
+  day. Each form explains it once, where the explanations differed: the day of the first symptoms or, without symptoms,
+  of the first positive culture or other microbiological test at the primary infection site.
+- The field `NEOIPC_BSI_AB_TREATMENT` asks for systemic antibiotic therapy, in its label and its help text, as was
+  always meant, where it said intravenous: a course by any systemic route counts, a topical one does not.
 - The help text on beginning or increase in respiratory support says what counts as one, as the protocol's note does.
 - The messages on an unmet definition of clinical sepsis and of LCBSI caused by common commensals can be translated in
   full: the sentence stood in the rule's expression, which DHIS2 does not translate, and the expression now adds only
