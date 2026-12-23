@@ -73,7 +73,9 @@ the rest, or draw a random UID for a country added later; users mint `f(username
 
 ## 3. Two Variants From One Directory — `production` (Default) and `play`
 
-`New-NeoIPCMetadataPackage` emits two variants from the directory **alone**:
+`New-NeoIPCMetadataPackage` emits two variants from the directory **without an export**, each with the
+translations of the languages that `metadata/package-languages.yml` lists, from their catalogues under
+`po/`:
 
 - **`production`** (the no-flag default) — config + groups/roles + the generated families,
   with **no org-unit instances and no users** (the install base). An optional `-OverlayPath`

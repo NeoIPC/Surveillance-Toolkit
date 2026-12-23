@@ -400,17 +400,22 @@ $script:NeoIPCMetadataTranslatableProperties = [ordered]@{
 
 # (type -> tokens) deliberately NOT carried as translatable, even though the type's translations[] may contain
 # them: a translations[] entry on one of these is dropped from the PO WITHOUT the usual "token the type map
-# does not carry" warning, because the drop is intentional, not drift. Only FORM_NAME on the three nameable
-# config types (programs / programStages / trackedEntityTypes): in the live export their base `formName` is
-# empty and their FORM_NAME translation merely duplicates the NAME translation. DHIS2's getDisplayFormName()
-# falls back to the NAME translation when the base formName is empty (BaseNameableObject.getFormNameFallback ->
-# getDisplayName), so the displayed form name is identical with or without the FORM_NAME entry — carrying it
-# would only add a PO string duplicating NAME. (dataElements / trackedEntityAttributes DO carry a non-empty
-# base formName, so FORM_NAME stays translatable there and is not listed here.)
+# does not carry" warning, because the drop is intentional, not drift. Two cases:
+#   1. FORM_NAME on the three nameable config types (programs / programStages / trackedEntityTypes): in the live
+#      export their base `formName` is empty and their FORM_NAME translation merely duplicates the NAME translation.
+#      DHIS2's getDisplayFormName() falls back to the NAME translation when the base formName is empty
+#      (BaseNameableObject.getFormNameFallback -> getDisplayName), so the displayed form name is identical with or
+#      without the FORM_NAME entry — carrying it would only add a PO string duplicating NAME. (dataElements /
+#      trackedEntityAttributes DO carry a non-empty base formName, so FORM_NAME stays translatable there and is not
+#      listed here.)
+#   2. DESCRIPTION on userRoles, which DHIS2 never shows translated: UserRole declares its description itself, without
+#      @Translatable, and inherits only the translatable name (BaseIdentifiableObject; read at 2.40.12, 2.41.11,
+#      2.42.7, and 2.43.3).
 $script:NeoIPCMetadataTranslationIgnoredTokens = @{
     programs           = @('FORM_NAME')
     programStages      = @('FORM_NAME')
     trackedEntityTypes = @('FORM_NAME')
+    userRoles          = @('DESCRIPTION')
 }
 
 # Types whose texts are not translated at all, although DHIS2 marks them @Translatable. Only administrators see the

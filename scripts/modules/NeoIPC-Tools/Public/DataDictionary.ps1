@@ -67,7 +67,8 @@ function Export-NeoIPCDataDictionary {
     }
     else {
         if (-not (Test-Path -LiteralPath $MetadataDirectory)) { throw "Metadata directory not found: '$MetadataDirectory'." }
-        (New-NeoIPCMetadataPackage -MetadataDirectory $MetadataDirectory -PassThru).Package
+        # The dictionary is English, so it reads no language's catalogues.
+        (New-NeoIPCMetadataPackage -MetadataDirectory $MetadataDirectory -Language @{} -PassThru).Package
     }
 
     $sheets = Get-NeoIPCDataDictionaryRow -Package $pkg

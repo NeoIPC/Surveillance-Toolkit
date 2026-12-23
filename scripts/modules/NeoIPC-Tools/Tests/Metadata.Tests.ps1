@@ -43,8 +43,8 @@ InModuleScope 'NeoIPC-Tools' {
         function New-LanguagePoText {
             param(
                 [Parameter(Mandatory)][string]$Locale,
-                # msgctxt -> msgstr, or msgctxt -> @{ Msgid; Msgstr; Fuzzy } when the entry needs a source string
-                # distinct from its translation, or the needs-editing flag.
+                # msgctxt -> @{ Msgid; Msgstr; Fuzzy }, Fuzzy being the needs-editing flag. Msgid is the object's English,
+                # without which the injection takes the entry for the translation of another text.
                 [Parameter(Mandatory)][hashtable]$Translation
             )
             $sb = [System.Text.StringBuilder]::new()
@@ -55,13 +55,9 @@ InModuleScope 'NeoIPC-Tools' {
                 "`"MIME-Version: 1.0\n`"`n`"Content-Type: text/plain; charset=UTF-8\n`"`n")
             foreach ($ctx in $Translation.Keys) {
                 $v = $Translation[$ctx]
-                $isMap = $v -is [System.Collections.IDictionary]
-                $msgstr = if ($isMap) { [string]$v.Msgstr } else { [string]$v }
-                # Default the source to the msgctxt's trailing token, so a caller that only cares about the
-                # translation still produces a well-formed entry; supply Msgid to control it.
-                $msgid = if ($isMap -and $v.Contains('Msgid')) { [string]$v.Msgid } else { ($ctx -split '/')[-1] }
-                if ($isMap -and $v.Fuzzy) { [void]$sb.Append("`n#, fuzzy`n") } else { [void]$sb.Append("`n") }
-                [void]$sb.Append("msgctxt `"$ctx`"`nmsgid `"$msgid`"`nmsgstr `"$msgstr`"`n")
+                if ($v -isnot [System.Collections.IDictionary] -or -not $v.Msgid) { throw "The entry '$ctx' names no English text (Msgid)." }
+                if ($v.Fuzzy) { [void]$sb.Append("`n#, fuzzy`n") } else { [void]$sb.Append("`n") }
+                [void]$sb.Append("msgctxt `"$ctx`"`nmsgid `"$($v.Msgid)`"`nmsgstr `"$($v.Msgstr)`"`n")
             }
             return $sb.ToString()
         }
@@ -3104,6 +3100,16 @@ InModuleScope 'NeoIPC-Tools' {
             @(Get-NeoIPCMetadataTranslationUnit -Package $pkg | ForEach-Object { $_.Msgctxt }) |
                 Should -Be @('programRuleActions/paAction001/CONTENT')
         }
+        It 'offers a user role''s name for translation, but not its description, which DHIS2 shows untranslated' {
+            $role = [ordered]@{ id = 'urReports01'; code = 'NEOIPC_REPORTS'; name = 'Reports'; description = 'Reads the reports' }
+            @(Get-NeoIPCMetadataTranslationUnit -Package ([ordered]@{ userRoles = @($role) }) | ForEach-Object { $_.Msgctxt }) |
+                Should -Be @('userRoles/NEOIPC_REPORTS/NAME')
+            $po = Read-NeoIPCMetadataPoText -Text (New-LanguagePoText -Locale 'de' -Translation @{
+                    'userRoles/NEOIPC_REPORTS/NAME'        = @{ Msgid = 'Reports'; Msgstr = 'Berichte' }
+                    'userRoles/NEOIPC_REPORTS/DESCRIPTION' = @{ Msgid = 'Reads the reports'; Msgstr = 'Liest die Berichte' } })
+            $translated = Add-NeoIPCMetadataTranslationToPackage -Package ([ordered]@{ userRoles = @($role) }) -PoByLocale @{ de = $po }
+            @($translated['userRoles'][0]['translations'] | ForEach-Object { "$($_['property'])=$($_['value'])" }) | Should -Be @('NAME=Berichte')
+        }
         It 'leaves a rule, a rule variable, and an assignment without a translation, whether the catalogue or the package <Source> one' -ForEach @(
             @{ Source = 'holds' }, @{ Source = 'brings along' }
         ) {
@@ -3116,11 +3122,11 @@ InModuleScope 'NeoIPC-Tools' {
                     [ordered]@{ id = 'paAssign001'; content = '#{Variable name}'; programRuleActionType = 'ASSIGN'; programRule = [ordered]@{ id = 'prRule00001' }; translations = (& $brought 'CONTENT' '#{Variablenname}') }
                 )
             }
-            $catalogue = @{ 'programRuleActions/paAction001/CONTENT' = 'Meldung' }
+            $catalogue = @{ 'programRuleActions/paAction001/CONTENT' = @{ Msgid = 'Message'; Msgstr = 'Meldung' } }
             if ($Source -ceq 'holds') {
-                $catalogue['programRules/NEOIPC_RULE/NAME'] = 'Regelname'
-                $catalogue['programRuleVariables/NEOIPC_VAR/NAME'] = 'Variablenname'
-                $catalogue['programRuleActions/paAssign001/CONTENT'] = '#{Variablenname}'
+                $catalogue['programRules/NEOIPC_RULE/NAME'] = @{ Msgid = 'Rule name'; Msgstr = 'Regelname' }
+                $catalogue['programRuleVariables/NEOIPC_VAR/NAME'] = @{ Msgid = 'Variable name'; Msgstr = 'Variablenname' }
+                $catalogue['programRuleActions/paAssign001/CONTENT'] = @{ Msgid = '#{Variable name}'; Msgstr = '#{Variablenname}' }
             }
             $po = Read-NeoIPCMetadataPoText -Text (New-LanguagePoText -Locale 'de' -Translation $catalogue)
             $translated = Add-NeoIPCMetadataTranslationToPackage -Package $pkg -PoByLocale @{ de = $po }
@@ -3213,7 +3219,7 @@ InModuleScope 'NeoIPC-Tools' {
                 programRuleActions = @([ordered]@{ id = 'paGen000001'; content = 'Generated'; programRuleActionType = 'SHOWWARNING'; programRule = [ordered]@{ id = 'realUID0001' } })
             }
             $po = Read-NeoIPCMetadataPoText -Text (New-LanguagePoText -Locale 'de' -Translation @{
-                    'programRuleActions/NEOIPC_BSI_AGENT_1_SET_3GCR/SHOWWARNING/CONTENT' = 'Erzeugt' })
+                    'programRuleActions/NEOIPC_BSI_AGENT_1_SET_3GCR/SHOWWARNING/CONTENT' = @{ Msgid = 'Generated'; Msgstr = 'Erzeugt' } })
             $translated = Add-NeoIPCMetadataTranslationToPackage -Package $pkg -PoByLocale @{ de = $po }
             $translated['programRuleActions'][0]['translations'][0]['value'] | Should -BeExactly 'Erzeugt'
         }
@@ -3260,11 +3266,11 @@ InModuleScope 'NeoIPC-Tools' {
                 # Weblate-shaped per-locale PO -> parse -> inject into a translations-stripped copy. Returns the package.
                 $po = @{
                     de = Read-NeoIPCMetadataPoText -Text (New-LanguagePoText -Locale 'de' -Translation @{
-                            'options/NEOIPC_ASA_SCORE/1/NAME'             = 'ASA I (de)'
-                            'organisationUnitGroups/NEO_DEPARTMENT/NAME'  = 'Abteilungen'
+                            'options/NEOIPC_ASA_SCORE/1/NAME'            = @{ Msgid = 'ASA I'; Msgstr = 'ASA I (de)' }
+                            'organisationUnitGroups/NEO_DEPARTMENT/NAME' = @{ Msgid = 'Departments'; Msgstr = 'Abteilungen' }
                         })
                     es = Read-NeoIPCMetadataPoText -Text (New-LanguagePoText -Locale 'es' -Translation @{
-                            'options/NEOIPC_ASA_SCORE/1/NAME' = 'ASA I (es)'
+                            'options/NEOIPC_ASA_SCORE/1/NAME' = @{ Msgid = 'ASA I'; Msgstr = 'ASA I (es)' }
                         })
                 }
                 $clean = ConvertFrom-NeoIPCMetadataJsonText -Json (New-TranslationFixture | ConvertTo-Json -Depth 40)
@@ -3351,7 +3357,7 @@ InModuleScope 'NeoIPC-Tools' {
         }
         It 'parses a language catalogue back, skipping the header entry' {
             $entries = Read-NeoIPCMetadataPoText -Text (New-LanguagePoText -Locale 'de' -Translation @{
-                    'organisationUnitGroups/NEO_DEPARTMENT/NAME' = 'Abteilungen'
+                    'organisationUnitGroups/NEO_DEPARTMENT/NAME' = @{ Msgid = 'Departments'; Msgstr = 'Abteilungen' }
                 })
             @($entries | Where-Object { -not $_.Msgctxt }).Count | Should -Be 0          # no empty-context header entry
             ($entries | Where-Object { $_.Msgctxt -eq 'organisationUnitGroups/NEO_DEPARTMENT/NAME' }).Msgstr | Should -BeExactly 'Abteilungen'
@@ -3451,7 +3457,7 @@ InModuleScope 'NeoIPC-Tools' {
             $dir = Join-Path $TestDrive 'tr-existing'
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
             $de = Join-Path $dir 'metadata.de.po'
-            $before = New-LanguagePoText -Locale 'de' -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = 'ASA I (de)' }
+            $before = New-LanguagePoText -Locale 'de' -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = @{ Msgid = 'ASA I'; Msgstr = 'ASA I (de)' } }
             [System.IO.File]::WriteAllText($de, $before, [System.Text.UTF8Encoding]::new($false))
             Export-NeoIPCMetadataTranslation -Path $script:trExport -PoDirectory $dir
             [System.IO.File]::ReadAllText($de) | Should -BeExactly $before
@@ -3497,7 +3503,7 @@ InModuleScope 'NeoIPC-Tools' {
             $dir = Join-Path $TestDrive 'tr-import'
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
             [System.IO.File]::WriteAllText((Join-Path $dir 'metadata.de.po'),
-                (New-LanguagePoText -Locale 'de' -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = 'ASA I (de)' }),
+                (New-LanguagePoText -Locale 'de' -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = @{ Msgid = 'ASA I'; Msgstr = 'ASA I (de)' } }),
                 [System.Text.UTF8Encoding]::new($false))
             $inj = Import-NeoIPCMetadataTranslation -Path $script:trExport -PoDirectory $dir -PassThru
             $opt = @($inj['options'])[0]
@@ -3511,7 +3517,7 @@ InModuleScope 'NeoIPC-Tools' {
             Export-NeoIPCMetadataTranslation -Path $script:trExport -PoDirectory $dir
             foreach ($loc in 'de', 'pt_BR') {
                 [System.IO.File]::WriteAllText((Join-Path $dir "metadata.$loc.po"),
-                    (New-LanguagePoText -Locale $loc -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = "ASA I ($loc)" }),
+                    (New-LanguagePoText -Locale $loc -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = @{ Msgid = 'ASA I'; Msgstr = "ASA I ($loc)" } }),
                     [System.Text.UTF8Encoding]::new($false))
             }
             $inj = Import-NeoIPCMetadataTranslation -Path $script:trExport -PoDirectory $dir -PassThru
@@ -3559,7 +3565,7 @@ InModuleScope 'NeoIPC-Tools' {
             $dir = Join-Path $TestDrive 'tr-case'
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
             [System.IO.File]::WriteAllText((Join-Path $dir 'metadata.de.po'),
-                (New-LanguagePoText -Locale 'de' -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = 'ASA I (de)' }),
+                (New-LanguagePoText -Locale 'de' -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = @{ Msgid = 'ASA I'; Msgstr = 'ASA I (de)' } }),
                 [System.Text.UTF8Encoding]::new($false))
             $inj = Import-NeoIPCMetadataTranslation -Path $script:trExport -PoDirectory $dir -Locale DE -PassThru
             # -BeExactly, not -Be: Should -Be is case-INSENSITIVE, so it would accept the very 'DE' this test
@@ -3571,7 +3577,7 @@ InModuleScope 'NeoIPC-Tools' {
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
             foreach ($loc in 'de', 'fr') {
                 [System.IO.File]::WriteAllText((Join-Path $dir "metadata.$loc.po"),
-                    (New-LanguagePoText -Locale $loc -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = "ASA I ($loc)" }),
+                    (New-LanguagePoText -Locale $loc -Translation @{ 'options/NEOIPC_ASA_SCORE/1/NAME' = @{ Msgid = 'ASA I'; Msgstr = "ASA I ($loc)" } }),
                     [System.Text.UTF8Encoding]::new($false))
             }
             # 'el' is named but has no catalogue — skipped, not an error.
@@ -5738,7 +5744,8 @@ Hierarchies:
 
             Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false
 
-            Should -Invoke New-NeoIPCMetadataPackage -Times 1 -Exactly -ParameterFilter { $MetadataDirectory -eq $md }
+            # In no language, since common/ holds no translation: an absent -Language would read the package's list.
+            Should -Invoke New-NeoIPCMetadataPackage -Times 1 -Exactly -ParameterFilter { $MetadataDirectory -eq $md -and $null -ne $Language -and $Language.Count -eq 0 }
             Should -Invoke ConvertTo-NeoIPCMetadataJson -Times 1 -Exactly -ParameterFilter { $Path -eq $common }
             # Export is the assembled install base; Config is the committed common/ tree (not the other way round).
             Should -Invoke Add-NeoIPCGeneratedMetadata -Times 1 -Exactly -ParameterFilter {

@@ -15,6 +15,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The packages carry the translations of the languages that `package-languages.yml` lists, and of no other. A listed
+  language brings the texts of the forms too, which no earlier package translated, beside the names of the antimicrobial
+  substances and the infectious agents, and in a release all of these are translated. The names of a part of the options,
+  which `0.4.0-alpha` carried in German and in Spanish, go in once their language is listed.
+- The list gives each language the DHIS2 locale under which its translations are written, since DHIS2 up to 2.41 can
+  offer a language that it does not bring along only with a country. Ukrainian is `uk_UA`; an administrator adds that
+  locale once on an instance, in the Maintenance app.
 - The descriptions of `NEOIPC_SURGERY_PROCEDURE_DESCRIPTION` and `NEOIPC_SURGERY_INFECTION_SIGNS`, which the forms show
   as help text, say what to leave out of these free-text fields, as the Core Protocol's definitions do: anything that
   could identify the patient or another person, such as a name, a date, a bed or a room, or a hospital record number.

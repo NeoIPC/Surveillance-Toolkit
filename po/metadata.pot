@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-23 20:38+0100\n"
+"POT-Creation-Date: 2026-12-23 22:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -6673,18 +6673,8 @@ msgid "NeoIPC data entry"
 msgstr ""
 
 #, priority:10
-msgctxt "userRoles/NEOIPC_DATA_ENTRY/DESCRIPTION"
-msgid "Enters data in Tracker Capture and Capture; the user's organisation units and groups decide whose data, and whether it may be written."
-msgstr ""
-
-#, priority:10
 msgctxt "userRoles/NEOIPC_DELETE/NAME"
 msgid "NeoIPC delete enrollments and patients"
-msgstr ""
-
-#, priority:10
-msgctxt "userRoles/NEOIPC_DELETE/DESCRIPTION"
-msgid "Deletes an enrollment with its events, or a patient with their enrollments."
 msgstr ""
 
 #, priority:10
@@ -6693,18 +6683,8 @@ msgid "NeoIPC infectious-agent list curator"
 msgstr ""
 
 #, priority:10
-msgctxt "userRoles/NEOIPC_INFECTIOUS_AGENT_CURATOR/DESCRIPTION"
-msgid "Reads, in the Messaging app, the messages that an infectious agent was recorded; given together with membership of the curators' group."
-msgstr ""
-
-#, priority:10
 msgctxt "userRoles/NEOIPC_REOPEN/NAME"
 msgid "NeoIPC reopen completed events"
-msgstr ""
-
-#, priority:10
-msgctxt "userRoles/NEOIPC_REOPEN/DESCRIPTION"
-msgid "Reopens a completed event so that it can be corrected."
 msgstr ""
 
 #, priority:10
@@ -6713,28 +6693,13 @@ msgid "NeoIPC reporting administrator"
 msgstr ""
 
 #, priority:10
-msgctxt "userRoles/NEOIPC_REPORTING_ADMIN/DESCRIPTION"
-msgid "Maintains the reference data and the validation exceptions, and previews the Reference Report live, in NeoIPC-App; given together with NeoIPC reports."
-msgstr ""
-
-#, priority:10
 msgctxt "userRoles/NEOIPC_REPORTS/NAME"
 msgid "NeoIPC reports"
 msgstr ""
 
 #, priority:10
-msgctxt "userRoles/NEOIPC_REPORTS/DESCRIPTION"
-msgid "Reads the NeoIPC reports in NeoIPC-App."
-msgstr ""
-
-#, priority:10
 msgctxt "userRoles/NEOIPC_USER_MANAGER/NAME"
 msgid "NeoIPC user manager"
-msgstr ""
-
-#, priority:10
-msgctxt "userRoles/NEOIPC_USER_MANAGER/DESCRIPTION"
-msgid "Creates, edits, and disables the users of every site, and holds every authority of the roles it grants; for trusted central staff, on a DHIS2 release that checks the roles a user manager grants."
 msgstr ""
 
 #, priority:10

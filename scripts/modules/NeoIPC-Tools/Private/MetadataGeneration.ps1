@@ -120,12 +120,30 @@ function Get-NeoIPCPathogenOptionLabel {
     if ($tag) { '{0} [{1}]' -f $name, $tag } else { $name }
 }
 
+function Get-NeoIPCInfectiousAgentTranslationString {
+    # The English texts the infectious agents' option labels are made of (Get-NeoIPCPathogenOptionLabel), each once, in
+    # the order the list gives them: every name, the rank word of each concept that shows one, and the word for a synonym,
+    # which a synonym's label carries in place of its rank. The list's catalogue holds more, such as the reporting groups'
+    # definitions, which no option shows.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$Path = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'metadata' 'common' 'infectious-agents' 'NeoIPC-Infectious-Agents.yaml'))
+    Import-Module powershell-yaml -ErrorAction Stop
+    $tree = Get-Content -LiteralPath (Resolve-Path -LiteralPath $Path -ErrorAction Stop) -Raw | ConvertFrom-Yaml
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($concept in @(Get-NeoIPCInfectiousAgentConcept -Node $tree)) {
+        $rank = [string]$concept['ConceptType']
+        $tag = if ($concept['IsSynonym']) { 'synonym' } elseif (-not [string]::IsNullOrWhiteSpace($rank) -and $rank -ne 'Unknown') { $rank }
+        foreach ($text in [string]$concept['Name'], $tag) { if ($text -and $seen.Add($text)) { $text } }
+    }
+}
+
 function Get-NeoIPCPoTranslationMap {
     # Build a flat english(msgid) -> localized(msgstr) map from a po4a-generated YAML .po (bare msgid/msgstr, no
     # msgctxt — so Read-NeoIPCMetadataPoText, which requires a msgctxt, does not apply). Skips the header (empty
     # msgid), obsolete "#~" entries, FUZZY entries (an unconfirmed msgmerge guess — gettext/po4a ignore them too;
-    # e.g. a new "synonym" msgid fuzzy-matched onto the "synonym for {0}" translation), and any msgstr that is empty
-    # or identical to its msgid (no real translation). The map is case-sensitive (Ordinal) — rank words and organism
+    # e.g. a new "synonym" msgid fuzzy-matched onto the "synonym for {0}" translation), and any msgstr that is empty,
+    # blank, or identical to its msgid (no real translation). The map is case-sensitive (Ordinal) — rank words and organism
     # names are case-significant. Returns an empty map if the file is absent. Identical msgids are merged by gettext,
     # so a flat map is unambiguous.
     [CmdletBinding()]
@@ -165,7 +183,7 @@ function Get-NeoIPCPoTranslationMap {
 
     foreach ($e in $entries) {
         if ([string]::IsNullOrEmpty($e.Id)) { continue }                 # header
-        if ([string]::IsNullOrEmpty($e.Str) -or $e.Str -ceq $e.Id) { continue }  # untranslated / unchanged
+        if ([string]::IsNullOrWhiteSpace($e.Str) -or $e.Str -ceq $e.Id) { continue }  # untranslated / unchanged
         if (-not $map.Contains($e.Id)) { $map[$e.Id] = $e.Str }
     }
     $map
