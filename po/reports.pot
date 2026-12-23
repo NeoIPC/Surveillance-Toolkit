@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-23 17:04+0100\n"
+"POT-Creation-Date: 2026-12-24 00:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -5047,7 +5047,7 @@ msgstr ""
 #. type: Plain text
 #: reports/Partner-Report/content/_tbl-intro-secondary-bsi.Rmd:1
 #, markdown-text, no-wrap
-msgid "A secondary bloodstream infection is a BSI that is seeded from a site-specific infection (pneumonia, NEC, or SSI) at another body site, except for catheter-associated infections. @tbl-secondary-bsi-rates shows the rate at which a secondary BSI is attributed to different primary infection types based on the NeoIPC criteria (organism match within a 17-day window around the primary infection). High rates of secondary BSI may indicate delayed diagnosis, inadequate source control, or particularly virulent pathogens, and warrant careful review of clinical protocols and infection management strategies.\n"
+msgid "A secondary bloodstream infection is a BSI that is seeded from a site-specific infection (pneumonia, NEC, or SSI) at another body site, except for catheter-associated infections. @tbl-secondary-bsi-rates shows the rate at which a secondary BSI is attributed to different primary infection types based on the NeoIPC criteria (an infectious agent from a blood specimen collected in the 17-day period around the infection date, matching one from the primary infection site where one was identified there). High rates of secondary BSI may indicate delayed diagnosis, inadequate source control, or particularly virulent pathogens, and warrant careful review of clinical protocols and infection management strategies.\n"
 msgstr ""
 
 #. type: Hash Value: admission_type after_day_of_birth
@@ -6136,7 +6136,7 @@ msgstr ""
 #. type: Hash Value: problems 20 description_secondary_bsi
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The pathogen manually entered as pathogen {index} causing secondary sepsis ('{name}') cannot be assigned."
+msgid "The pathogen manually entered as pathogen {index} causing a secondary bloodstream infection ('{name}') cannot be assigned."
 msgstr ""
 
 #. type: Hash Value: problems 20 summary
@@ -6658,7 +6658,7 @@ msgstr ""
 #. type: Hash Value: problems 59 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The completed sepsis form meets neither the definition of a laboratory-confirmed bloodstream infection, since it records no infectious agent, nor that of clinical sepsis, which requires the absence of a positive blood or cerebrospinal fluid culture, intravenous antibiotic therapy for five or more days initiated, and at least two features of generalized infection (the form records {findings} of them)."
+msgid "The completed sepsis form meets neither the definition of a laboratory-confirmed bloodstream infection, since it records no infectious agent, nor that of clinical sepsis, which requires the absence of a positive blood or cerebrospinal fluid culture, systemic antibiotic therapy for five or more days initiated, and at least two features of generalized infection (the form records {findings} of them)."
 msgstr ""
 
 #. type: Hash Value: problems 59 summary
@@ -8208,7 +8208,7 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "A sepsis form that records no infectious agent cannot describe a laboratory-confirmed bloodstream infection, so it has to describe a clinical sepsis.\n"
-"The NeoIPC Surveillance Protocol defines clinical sepsis by three criteria, all of which must be met: no positive blood or cerebrospinal fluid culture, intravenous antibiotic therapy for five or more days initiated, and at least two clinical or laboratory features of generalized infection, where the laboratory findings count as one feature together, however many of them are present.\n"
+"The NeoIPC Surveillance Protocol defines clinical sepsis by three criteria, all of which must be met: no positive blood or cerebrospinal fluid culture, systemic antibiotic therapy for five or more days initiated, and at least two clinical or laboratory features of generalized infection, where the laboratory findings count as one feature together, however many of them are present.\n"
 "When a sepsis form is completed, the platform checks it against this definition and refuses to complete it if the definition is not met; it also refuses a form that records neither the absence of a positive culture nor an infectious agent, because the first infectious agent is then compulsory.\n"
 "A completed form that does not meet the definition has therefore reached the platform around these checks, for example through an import, completed before the checks existed, or changed after it was completed.\n"
 "This message appears in the validation report when a completed sepsis form records no infectious agent and does not meet all three criteria of clinical sepsis; the message gives the number of features of generalized infection the form records.\n"

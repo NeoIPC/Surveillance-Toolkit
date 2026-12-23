@@ -21,6 +21,30 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- A secondary BSI is attributed to a pneumonia, NEC, or SSI by one set of criteria, to which the data
+  dictionary refers: an infectious agent was identified from a blood specimen, the specimen was
+  collected in the 17-day period around the infection date, and the infectious agent matches one from
+  the primary infection site where one was identified there. Where none was, as always for NEC, the
+  finding from the blood meets one of the definitions of a laboratory-confirmed bloodstream infection
+  instead. The criteria asked for a match in every case, which NEC can never meet, while the data
+  dictionary gave the period alone and admitted any secondary sepsis.
+- One rule on device association holds for every device: the device was in place on the day of infection
+  or the day before, and on that day it was at least the device's day 3, the day of placement counting
+  as day 1. The two notes that asked for at least 4 calendar days of ventilation for a
+  device-associated pneumonia, and contradicted the definitions, now follow this rule.
+- The protocol states what "consecutive days" of a device means where the device is removed and placed
+  again: the count starts anew after a full calendar day without it, and a shorter gap does not
+  interrupt it, nor does the exchange of one catheter for another of the same kind. This clarifies the
+  rule and does not change it.
+- The definitions of clinical sepsis and of LCBSI caused by common commensals ask for systemic
+  antibiotic treatment, as was always meant, where they said intravenous.
+- An infection without symptoms is dated by the first positive culture or other microbiological test at
+  the primary infection site, where the infection date named the culture alone: the definitions of
+  pneumonia and SSI also accept other tests. The day the specimen was collected counts, not that of the
+  result. The definition of the infection date also covers an infection found by imaging, operation, or
+  pathology alone, and names the exception that the section on surgical site infections already made for
+  an SSI that reaches a deeper level. The definitions of device association refer to the
+  infection date, where each explained the day of infection in words of its own.
 - An INV day and an NIV day are days with more than 12 hours of the respective ventilation, where the
   definitions read "at least 12 hours": at exactly 12 hours of each a day counted as both, so the two
   counts could together exceed the patient days. A CVC day and a PVC day keep "at least 12 hours",
@@ -41,6 +65,18 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Fixed
 
+- An infant of exactly 1500 g has a birth-weight class: the heaviest one reads "≥ 1500 g", where it read
+  "> 1500 g". The section on the standardized infection rate speaks of 4 birth-weight classes, where it
+  counted 3, and the introduction sends infants of 1500 g or more and 32 weeks or more to the separate
+  protocols, where it left out those of exactly 1500 g or 32 weeks.
+- Two formulas agree with their text: the use rate of a substance or group is multiplied by 1000, where
+  the formula had 100, and the proportion of patients receiving one divides these patients by the
+  patients receiving any antibiotic, where the formula divided therapy days by patient days.
+- The formulas of the device-associated infection rates count the infections associated with the device,
+  where they counted every infection of a patient with it.
+- The definition of an increase in respiratory support reads "increase in the need for FiO₂ by ≥ 0.25"
+  and "start of", where it could be read as reaching an FiO₂ of 0.25 and had "begin of".
+- "Birth weight" is written as two words throughout.
 - The protocol document built for the default locale prints its revision date in the Gregorian
   year: `Build-NeoIPCCoreProtocol.ps1` formatted that date with the session's culture, so under a
   culture of the Buddhist calendar it carried that calendar's year. The revision date of a

@@ -5,7 +5,7 @@
 . **Absence of positive microbiological blood and/or cerebrospinal fluid culture**
 +
 **AND**
-. **Treatment with FIVE or more days of intravenous antibiotics was initiated$$*$$**
+. **Treatment with FIVE or more days of systemic antibiotics was initiated$$*$$**
 +
 **AND**
 . **Patient has at least TWO of the following clinical or laboratory features of generalized infection:**
@@ -30,4 +30,4 @@
 The day of the first dose and the day of the last dose are counted.
 Days where no dose was administered between the first and the last dose (e.g., skipped doses because of high drug levels in therapeutic drug monitoring) are counted as if a dose had been administered.
 Days after the last dose are not counted regardless of the patient's measured or assumed drug level.
-If the infant died, was discharged, or transferred before the end of the five-day course of intravenous antibiotics, this condition is met if treatment was scheduled for five days or more.
+If the infant died, was discharged, or transferred before the end of the five-day course of systemic antibiotics, this condition is met if treatment was scheduled for five days or more.

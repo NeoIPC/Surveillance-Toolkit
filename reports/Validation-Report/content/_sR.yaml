@@ -518,12 +518,12 @@ problems:
       assigned.
     # Translators:
     # `{index}` is replaced by the number of the entry into which the name was typed, among the
-    # entries for the infectious agents of a secondary sepsis, a whole number such as 1, and
+    # entries for the infectious agents of a secondary bloodstream infection, a whole number such as 1, and
     # `{name}` by the name exactly as it was typed and untranslated, or by the wording for a missing
     # value ("not available") where nothing was typed. Keep both as written.
     description_secondary_bsi: >-
-      The pathogen manually entered as pathogen {index} causing secondary
-      sepsis ('{name}') cannot be assigned.
+      The pathogen manually entered as pathogen {index} causing a secondary
+      bloodstream infection ('{name}') cannot be assigned.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1149,7 +1149,7 @@ problems:
       The completed sepsis form meets neither the definition of a
       laboratory-confirmed bloodstream infection, since it records no
       infectious agent, nor that of clinical sepsis, which requires the
-      absence of a positive blood or cerebrospinal fluid culture, intravenous
+      absence of a positive blood or cerebrospinal fluid culture, systemic
       antibiotic therapy for five or more days initiated, and at least two
       features of generalized infection (the form records {findings} of
       them).

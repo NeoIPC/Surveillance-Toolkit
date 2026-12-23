@@ -195,6 +195,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The Validation Report's message on a sepsis form without an infectious agent that does not meet the
+  definition of clinical sepsis names systemic antibiotic therapy, as the protocol's definition does,
+  where it said intravenous, and its message on an infectious agent that cannot be assigned speaks of a
+  secondary bloodstream infection, where it said secondary sepsis.
+- The Partner Report's introduction to the table of secondary bloodstream infections gives the
+  protocol's criteria: the infectious agent from the blood matches one from the primary infection site
+  where one was identified there, where the text asked for a match in every case.
 - The builders now quote every string value they hand to Quarto as a `-P` parameter, so the value reaches
   the report as the text it was given: a name or path holding `: ` once read as a nested key, one ending
   in ` #` once lost its tail, one starting with a space once lost it, and an identifier like `2024` once

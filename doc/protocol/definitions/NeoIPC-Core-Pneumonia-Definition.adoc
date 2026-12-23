@@ -22,13 +22,13 @@
 
 *New initiation of respiratory support or escalation of existing level of respiratory support that does not improve within less than two days:
 
-* Increase in need for FiO~2~ ≥ 0.25 (25 points) within 24 hours (daily minimum FiO~2~ values must be taken into account)
+* Increase in the need for FiO~2~ by ≥ 0.25 (25 points) within 24 hours (daily minimum FiO~2~ values must be taken into account)
 +
 OR
-* begin of non-invasive ventilatory support (excluding switch from invasive ventilation) 
+* start of non-invasive ventilatory support (excluding switch from invasive ventilation) 
 +
 OR
-* begin of invasive mechanical ventilation (including switch from non-invasive ventilatory support)
+* start of invasive mechanical ventilation (including switch from non-invasive ventilatory support)
 
 …that does not improve within less than 2 days: The above-mentioned condition should not improve within two days.
 

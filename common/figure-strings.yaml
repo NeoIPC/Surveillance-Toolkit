@@ -39,7 +39,7 @@ boolean_no: "No"
 # a THRESHOLD is one term, so its operator, its value and its unit are held together. What is bound is
 # therefore every space inside "< 32 weeks", "< 1500 g" and "> 120", and nothing else -- the "120 days"
 # in the first question is prose rather than a threshold, nothing is being compared to it, and a line
-# ending on that number reads perfectly normally where one ending on "Birthweight <" does not.
+# ending on that number reads perfectly normally where one ending on "Birth weight <" does not.
 #
 # It is the SAME mechanism as the soft hyphen these strings may also carry, pointed the other way. A soft
 # hyphen says a word MAY divide here; a non-breaking space says these two MAY NOT be divided. Both are
@@ -57,7 +57,7 @@ decision_admitted: "Admitted to your department within 120 days after birth?"
 # in this catalogue do and what the string this replaces had; dropping it was an accident of rewording.
 decision_not_admitted: "i.e., stillbirths, death in the delivery room, day of life > 120"
 decision_gestational_age: "Gestational age < 32 weeks?"
-decision_birthweight: "Birthweight < 1500 g?"
+decision_birthweight: "Birth weight < 1500 g?"
 # The two outcomes. Not "included"/"excluded": eligibility is a property of the patient, and the protocol
 # uses these two words throughout.
 decision_eligible: "Eligible"
@@ -70,7 +70,7 @@ decision_ineligible: "Ineligible"
 decision_title: "Eligibility decision flow"
 decision_description: >-
   Three questions decide whether an infant is eligible for the NeoIPC core module. Admitted to your
-  department within 120 days after birth, gestational age under 32 weeks, birthweight under 1500 grams —
+  department within 120 days after birth, gestational age under 32 weeks, birth weight under 1500 grams —
   an infant admitted in time and meeting either threshold is eligible, and any other answer is not.
 
 # ── The protocol's title page and its preview watermark ────────────────────────────────────────────

@@ -20,7 +20,7 @@ Because the List of Antibiotics is CC BY-NC-SA 3.0 IGO, the compiled PDF **as a 
 === What are you reading here?
 This document is the surveillance protocol for the core module of the NeoIPC surveillance which covers surveillance of nosocomial infections in Very Low Birth Weight (VLBW)/ Very Preterm (VPT) Infants.
 It is part of a toolkit for the surveillance of healthcare-associated infections (HAI) in neonatology that we developed within the NeoIPC project.
-If you want to perform surveillance of early-onset infections or of healthcare-associated infections in infants with a birth weight above 1500 g and a gestational age greater than 32 weeks, the toolkit provides additional methods that are covered in separate protocols.
+If you want to perform surveillance of early-onset infections or of healthcare-associated infections in infants with a birth weight of 1500 g or more and a gestational age of 32 weeks or more, the toolkit provides additional methods that are covered in separate protocols.
 
 This protocol provides methodological reference and support for HAI surveillance in neonatal departments or for those planning to develop an HAI surveillance programme.
 By adhering to the methods and definitions we specify here, you can ensure that the surveillance data you generate is comparable to the reference data in the NeoIPC project, even if you are not actively participating in the project.
@@ -350,7 +350,11 @@ In NeoIPC the following device associations are recorded:
 . Peripheral venous catheter (PVC) associated infections
 
 Since the establishment of a causative relationship between a device and a hospital-acquired infection is difficult and infeasible in many neonatology settings, NeoIPC focuses on a time-based association only.
-To create an association between a device and infection, the device must have been in use for a defined period prior to infection.
+An infection is associated with a device that was in place on the day of infection (the <<dd-infection-date,infection date>>) or on the day before, that day being at least the device's day 3, the day of placement counting as day 1.
+
+If a full calendar day passes without the device, its days are counted anew from day 1 when it is placed again.
+A shorter gap does not interrupt the count.
+The device here is the kind of device (CVC, PVC, INV, or NIV), not the single catheter or tube: a CVC replaced by another CVC on the same or the next day, such as an umbilical venous catheter by a PICC, continues the count.
 
 [#tbl-infection-device-relationship]
 .Example showing the relationship between infection and device for device associated infections
@@ -358,12 +362,13 @@ To create an association between a device and infection, the device must have be
 |===
 |Days |Device in Place |Device Association (if this is the day of infection) |Comments
 
-|Day 1 |CVC |No [.red]#☐# |< 3 CVC days on the day of infection
-|Day 2 |CVC |No [.red]#☐# |< 3 CVC days on the day of infection
-|Day 3 |CVC |Yes [.green]#☑# |≥ 3 CVC days on the day of infection
-|Day 4 |No device |Yes [.green]#☑# |No CVC on the day of infection but ≥ 3 CVC days on the Day 3 (the day before infection)
-|Day 5 |No device |No [.red]#☐# |No CVC on the day of infection or on day before infection
-|Day 6 |No device |No [.red]#☐# |No CVC on the day of infection or on day before infection
+|Day 1 |CVC |No [.red]#☐# |Day 1 of the CVC, the day of placement
+|Day 2 |CVC |No [.red]#☐# |Day 2 of the CVC
+|Day 3 |CVC |Yes [.green]#☑# |Day 3 of the CVC
+|Day 4 |No device |Yes [.green]#☑# |No CVC on the day of infection, but day 3 of the CVC on the day before
+|Day 5 |No device |No [.red]#☐# |No CVC on the day of infection or on the day before
+|Day 6 |No device |No [.red]#☐# |No CVC on the day of infection or on the day before
+|Day 7 |CVC |No [.red]#☐# |Day 1 of the new CVC, since at least 1 full calendar day passed without one
 |===
 
 If a patient developing a bloodstream infection meets the criteria for both, PVC and CVC association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI.
@@ -378,10 +383,14 @@ Collecting data on secondary BSI is optional; therefore, it is possible to selec
 
 To assign a secondary bloodstream infection to a pneumonia, NEC, or an SSI, the following criteria must be met:
 
-. The blood specimen is collected in the period between 3 days prior and 13 days after the day of primary infection (day of primary infection=first symptoms or first positive culture at the primary infection site).
+. An infectious agent was identified from a blood specimen.
 +
 **AND**
-. At least one organism from the blood specimen matches an organism identified from the primary infection site.
+. The blood specimen was collected in the 17-day period from 3 days before to 13 days after the <<dd-infection-date,infection date>> of the pneumonia, NEC, or SSI.
++
+**AND**
+. If an infectious agent was also identified from the primary infection site, at least one infectious agent from the blood specimen matches one identified there.
+If none was identified there, which is always so for NEC, since its form records none, the finding from the blood meets one of the definitions of a laboratory-confirmed bloodstream infection (xref:sec-def-lcbsi-caused-recognized-pathogen[LCBSI caused by a Recognized Pathogen] or xref:sec-def-lcbsi-caused-common-commensals[LCBSI caused by Common Commensals]).
 
 [#sec-def]
 == Infection Definitions
@@ -442,8 +451,8 @@ Pneumonia in neonates is an entity that is very difficult to define for surveill
 
 include::{locale-dir}/definitions/NeoIPC-Core-Pneumonia-Definition.adoc[]
 
-NOTE: To meet the criteria of device associated hospital-acquired pneumonia, patients must be ventilated for at least 4 calendar days (day 1 is the day invasive/non-invasive ventilation starts).
-The earliest date of the event is day 3 of ventilation.
+NOTE: A pneumonia is associated with a device by the rule that holds for every device (see xref:sec-collect-device-associated-infection[Device-associated Infection]).
+The earliest infection date of an INV-associated pneumonia is therefore day 3 of INV, and that of an NIV-associated pneumonia day 3 of NIV; the days of INV and NIV are counted separately.
 
 **Examples**
 
@@ -552,7 +561,7 @@ They are available on the data collection paper sheets so that you can identify 
 
 [[dd-ga]]Gestational age (GA):: The gestational age, expressed in completed weeks and days (e.g., 25 weeks and 4 days: 25+4) at the time of birth.
 Typically this refers to the gestational age as it was calculated or estimated by the mother's obstetrician but where this is not available (e.g. in unobserved pregnancies) the gestational age assessed by the treating physician (e.g. via the Ballard score) may be recorded.
-[[dd-bw]]Birthweight (BW):: The infant’s weight immediately after birth in grams.
+[[dd-bw]]Birth weight (BW):: The infant’s weight immediately after birth in grams.
 Typically this value is based on a measurement but in case the birth weight is unknown or has a highly pathological value that does not reflect the maturity of the infant (e.g. hydrops fetalis) you can enter the birth weight that is estimated by the treating physician.
 [[dd-sex]]Sex:: Typically the phenotypic sex of the patient.
 If sex cannot be determined from the patient's phenotype or genotype, or if the genotype is neither XX nor XY, it is considered undetermined for purposes of surveillance.
@@ -684,7 +693,9 @@ Do not enter anything that could identify the patient or another person, such as
 [#sec-dd-general-infection-data]
 ==== General Infection Data
 [[dd-infection-date]]Infection date:: The day the first infection symptoms appeared.
-If no symptoms occur, the day of first positive culture at the primary infection site.
+If no symptoms occur, the day on which the specimen of the first positive culture or other microbiological test at the primary infection site was collected.
+If the infection was found without either, the day of the imaging, operation, or pathological examination that showed it.
+For an SSI that reaches a deeper level during the SSI surveillance period, the day on which the criteria for the reported level were first met.
 
 [[dd-common-commensal]]Common commensal:: A type of micro-organism (e.g., coagulase-negative staphylococci), that is commonly present on epithelium-covered body surfaces (e.g., skin).
 When one or multiple of these species grow in a blood culture, a contamination is more likely than when a recognized pathogen grows.
@@ -705,13 +716,12 @@ Options for each group:
 * Not tested: the isolated organism was not tested for resistance to the specified antibiotic group(s).
 
 [[dd-secondary-bloodstream-infection]]Secondary bloodstream infection:: A BSI that is seeded from a site-specific infection at another body site (except for vascular catheter-associated infections).
-A BSI can be attributed to a site-specific infection (NEC, PN or SSI) if it occurs in a 17-day period that includes the day of infection (=first symptoms of site-specific infection), 3 days prior, and 13 days after.
+A BSI can be attributed to a site-specific infection (NEC, PN or SSI) if it meets the criteria listed in xref:sec-collect-secondary-bloodstream-infection[Secondary Bloodstream Infection].
 
 Collecting data about the secondary BSI is optional; therefore, it is possible to select “No follow-up” if you are not following patients for secondary BSI.
-For detailed information, please see Secondary bloodstream infection.
 
-* Yes: if you are following patients for secondary BSI and the patient has developed a secondary sepsis that meets the definition of NeoIPC (activates a field below where you can enter identified organisms)
-* No: if you are following patients for secondary BSI and the patient has not developed a secondary sepsis that meets the definition of NeoIPC
+* Yes: if you are following patients for secondary BSI and the patient has developed a secondary bloodstream infection that meets these criteria (activates a field below where you can enter identified infectious agents)
+* No: if you are following patients for secondary BSI and the patient has not developed a secondary bloodstream infection that meets these criteria
 * No follow-up: if you are not following patients for secondary BSI.
 
 [#sec-dd-bsi-specific-data]
@@ -740,22 +750,24 @@ The following are considered great vessels for the purpose of reporting CVCs:
 * Umbilical artery/vein
 --
 
-[[dd-cvc-associated-bsi]]CVC-associated BSI:: A primary bloodstream infection is considered <<dd-cvc,CVC>>-associated if the CVC has been in place for at least three consecutive days on the day of infection (=first symptoms or first positive diagnostic test; e.g. culture) or the day before.
+[[dd-cvc-associated-bsi]]CVC-associated BSI:: A primary bloodstream infection is considered <<dd-cvc,CVC>>-associated if the CVC has been in place for at least three consecutive days on the <<dd-infection-date,infection date>> or the day before.
+For the counting of the days, see xref:sec-collect-device-associated-infection[Device-associated Infection].
 
 [[dd-cvc-day]]CVC-day:: A day in which the patient had a <<dd-cvc,CVC>> placed for at least 12 hours cumulatively.
 
 [[dd-pvc]]Peripheral vascular catheter (PVC):: A PVC is a catheter placed into a peripheral vein and does not reach one of the great vessels mentioned under CVC.
 
-[[dd-pvc-associated-bsi]]PVC-associated BSI:: A primary bloodstream infection is considered <<dd-pvc,PVC>>-associated if the PVC has been present for at least three consecutive days on the day of infection (=first symptoms or first positive diagnostic test; e.g. culture) or the day before and does not meet the criteria for CVC-associated BSI.
+[[dd-pvc-associated-bsi]]PVC-associated BSI:: A primary bloodstream infection is considered <<dd-pvc,PVC>>-associated if the PVC has been present for at least three consecutive days on the <<dd-infection-date,infection date>> or the day before and does not meet the criteria for CVC-associated BSI.
+For the counting of the days, see xref:sec-collect-device-associated-infection[Device-associated Infection].
 That means, if a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI.
 
 [[dd-pvc-day]]PVC-day:: A day in which the patient had a <<dd-pvc,PVC>> placed for at least 12 hours cumulatively.
 
-[[dd-iv-antibiotic-initiated]]Intravenous antibiotic therapy for five or more days initiated:: Antibiotic treatment for at least five days was initiated.
+[[dd-iv-antibiotic-initiated]]Systemic antibiotic therapy for five or more days initiated:: Antibiotic treatment for at least five days was initiated.
 The day of the first dose and the day of the last dose are counted.
 Days where no dose was administered between the first and the last dose (e.g., skipped doses because of high drug levels in therapeutic drug monitoring) are counted as if a dose had been administered.
 Days after the last dose are not counted regardless of the patient's measured or assumed drug level.
-If the infant died, was discharged, or transferred before the end of the five-day course of intravenous antibiotics, this condition is met if treatment was scheduled for five days or more.
+If the infant died, was discharged, or transferred before the end of the five-day course of systemic antibiotics, this condition is met if treatment was scheduled for five days or more.
 
 [[dd-apnoea-or-oxygen-increase]]New/more frequent episodes of apnoea or increases in oxygen demand or ventilatory support:: New or increased frequency of episodes of apnea lasting more than 20 seconds, or an increase in the amount of oxygen required to maintain adequate oxygenation, or an escalation of ventilatory support, such as increased flow with high-flow therapy or intubation for invasive ventilation.
 
@@ -774,30 +786,33 @@ If the infant died, was discharged, or transferred before the end of the five-da
 --
 New initiation of respiratory support or escalation of existing level of respiratory support …:::
 +
-* Increase in need for FiO2 ≥ 0.25 (25 points) within 24 hours (daily minimum FiO2 values must be taken into account here)
+* Increase in the need for FiO~2~ by ≥ 0.25 (25 points) within 24 hours (daily minimum FiO~2~ values must be taken into account here)
 +
 OR
-* begin of non-invasive ventilatory support (excluding switch from invasive ventilation)
+* start of non-invasive ventilatory support (excluding switch from invasive ventilation)
 +
 OR
-* begin of invasive mechanical ventilation (including switch from non-invasive ventilatory support)
+* start of invasive mechanical ventilation (including switch from non-invasive ventilatory support)
 
 … that does not improve within less than 2 days::: The above-mentioned condition should not improve within two days.
 
 … after at least 2 days of stability or improvement::: A stable or improving baseline period of at least two days is required before the above condition occurs.
 
-NOTE: To meet the criteria of device associated hospital-acquired pneumonia, patients must be ventilated for at least 4 calendar days (day 1 is the day invasive/non-invasive ventilation starts). The earliest date of the event is day 3 of ventilation.
+NOTE: A pneumonia is associated with a device by the rule that holds for every device (see xref:sec-collect-device-associated-infection[Device-associated Infection]).
+The earliest infection date of an INV-associated pneumonia is therefore day 3 of INV, and that of an NIV-associated pneumonia day 3 of NIV; the days of INV and NIV are counted separately.
 --
 
 [[dd-inv]]Invasive mechanical ventilation (INV):: Ventilation via endotracheal or tracheostomy tube.
 
-[[dd-inv-associated-pneumonia]]INV-Associated Pneumonia:: A pneumonia is associated with <<dd-inv,INV>> if the patient had an endotracheal or tracheostomy tube for at least 3 consecutive days on the day of infection (=first symptoms or first positive culture) or on the day before.
+[[dd-inv-associated-pneumonia]]INV-Associated Pneumonia:: A pneumonia is associated with <<dd-inv,INV>> if the patient had an endotracheal or tracheostomy tube for at least 3 consecutive days on the <<dd-infection-date,infection date>> or on the day before.
+For the counting of the days, see xref:sec-collect-device-associated-infection[Device-associated Infection].
 
 [[dd-inv-day]]INV-Day:: A day in which the patient was ventilated invasively via endotracheal or tracheostomy tube for more than 12 hours cumulatively.
 
 [[dd-niv]]Non-invasive ventilatory support (NIV):: Ventilatory support via CPAP or High-Flow Nasal Cannula.
 
-[[dd-niv-associated-pneumonia]]NIV-Associated Pneumonia:: A pneumonia is associated with <<dd-niv,NIV>> if the patient received non-invasive ventilatory support (e.g., CPAP or High-Flow Nasal Cannula) for at least 3 consecutive days on the day of infection (=first symptoms or first positive culture) or on the day before.
+[[dd-niv-associated-pneumonia]]NIV-Associated Pneumonia:: A pneumonia is associated with <<dd-niv,NIV>> if the patient received non-invasive ventilatory support (e.g., CPAP or High-Flow Nasal Cannula) for at least 3 consecutive days on the <<dd-infection-date,infection date>> or on the day before.
+For the counting of the days, see xref:sec-collect-device-associated-infection[Device-associated Infection].
 
 [[dd-niv-day]]NIV-Day:: A day in which the patient received non-invasive ventilatory support via CPAP or High-Flow Nasal Cannula for more than 12 hours cumulatively.
 
@@ -842,7 +857,7 @@ For the core module, the rates are generally stratified into 4 groups according 
 . < 500 g
 . 500 g ‑ 999 g
 . 1000 g ‑ 1499 g
-. > 1500 g
+. ≥ 1500 g
 
 [#sec-analysis-risk-factors-protective-factors]
 === Risk Factors and Protective Factors
@@ -876,11 +891,11 @@ Currently the ATC 1st, 2nd, 4th and 5th level are used for grouping substances.
 
 Since the numbers in the individual groups usually get very small, the substance and group specific use rates are calculated by dividing the number of substance (group) days by the number of patient days and multiplying the result by 1000.
 
-stem:["Substance Group Use Rate" = "Total Therapy Days for Substance Group" / "Total Patient Days" xx 100]
+stem:["Substance Group Use Rate" = "Total Therapy Days for Substance Group" / "Total Patient Days" xx 1000]
 
 The proportion of patients receiving any specific substance(s) of a substance group is calculated as ratio between the total number of patients receiving a specific substance or group of antibiotics and the total number of patients receiving any kind of antibiotic multiplied by 100.
 
-stem:["Proportion of Patients Receiving an AB Substance or Group" = "Total Therapy Days for that Substance or Group" / "Total Patient Days" xx 100]
+stem:["Proportion of Patients Receiving an AB Substance or Group" = "Total Patients Receiving that Substance or Group" / "Total Patients Receiving Any Antibiotic" xx 100]
 
 [#sec-analysis-protective-factor-implementation]
 ==== Protective Factor Implementation
@@ -909,15 +924,15 @@ stem:["NEC Incidence Density" = "Total NEC Cases" / "Total Patient Days" xx 1000
 [#sec-analysis-device-associated-infections]
 ==== Device-associated Infections
 A device-associated infection rate is an important quality management metric and describes how many device-associated infections occur per 1000 device days.
-In this process called standardization, infections (e.g., BSI) occurring in the presence of a certain risk factor (e.g., CVC) are associated with the total number of days at risk (e.g., CVC Days) and the result is multiplied by 1000.
+In this process called standardization, the infections associated with a device (see xref:sec-collect-device-associated-infection[Device-associated Infection]), e.g., the CVC-associated BSIs, are divided by the total number of days at risk (e.g., CVC Days) and the result is multiplied by 1000.
 
-stem:["CVC-associated BSI Rate" = "Total BSI Cases in Patients With CVC" / "Total CVC Days" xx 1000]
+stem:["CVC-associated BSI Rate" = "Total CVC-associated BSI Cases" / "Total CVC Days" xx 1000]
 
-stem:["PVC-associated BSI Rate" = "Total BSI Cases in Patients With PVC" / "Total PVC Days" xx 1000]
+stem:["PVC-associated BSI Rate" = "Total PVC-associated BSI Cases" / "Total PVC Days" xx 1000]
 
-stem:["INV-associated Pneumonia Rate" = "Total Pneumonia Cases in Patients With INV" / "Total INV Days" xx 1000]
+stem:["INV-associated Pneumonia Rate" = "Total INV-associated Pneumonia Cases" / "Total INV Days" xx 1000]
 
-stem:["NIV-associated Pneumonia Rate" = "Total Pneumonia Cases in Patients With NIV" / "Total NIV Days" xx 1000]
+stem:["NIV-associated Pneumonia Rate" = "Total NIV-associated Pneumonia Cases" / "Total NIV Days" xx 1000]
 
 [#sec-analysis-surgical-site-infections]
 ==== Surgical Site Infections
@@ -932,7 +947,7 @@ stem:["Grouped SSI Rate" = "Total SSI Cases Observed After the Procedures in Thi
 
 [#sec-analysis-standardized-infection-rate]
 ==== Standardized Infection Rate
-With the infection rates described above, it is possible to observe risk factors and infections for the 3 birthweight classes in detail.
+With the infection rates described above, it is possible to observe risk factors and infections for the 4 birth-weight classes in detail.
 However, 500 g birth weight is a relatively crude stratification for neonatal infection risk, and it also does not account the fact that infants may be transferred to other departments (e.g., for surgery or to a department closer to the parents’ home) long before they would normally be discharged and that the high-risk days of the stabilization phase would accumulate in some neonatology departments while others would accumulate the low risk days of already stabilized infants.
 To account for this, NeoIPC calculates a standardized infection rate (SIR) , which compares infection frequencies between departments based on their patient population composition.
 
@@ -962,7 +977,7 @@ When the standardized infection rate is less than one, you observed less infecti
 [[abbr-asa]]ASA:: American Society of Anaesthesiologists
 [[abbr-be]]BE:: Base Excess
 [[abbr-bsi]]BSI:: Bloodstream Infection
-[[abbr-bw]]BW:: Birthweight
+[[abbr-bw]]BW:: Birth Weight
 [[abbr-cdc]]CDC:: Centers for Disease Control and Prevention
 [[abbr-cmv]]CMV:: Cytomegalovirus
 [[abbr-crp]]CRP:: C-reactive Protein
@@ -995,7 +1010,7 @@ When the standardized infection rate is less than one, you observed less infecti
 [[abbr-uvc]]UVC:: Umbilical Venous Catheter
 [[abbr-vae]]VAE:: Ventilator Associated Event
 [[abbr-vap]]VAP:: Ventilator Associated Pneumonia
-[[abbr-vlbw]]VLBW:: Very Low Birthweight
+[[abbr-vlbw]]VLBW:: Very Low Birth Weight
 [[abbr-vpt]]VPT:: Very Preterm
 [[abbr-vre]]VRE:: Vancomycin-resistant Enterococcus
 [[abbr-wbc]]WBC:: White Blood Cells
