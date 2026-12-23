@@ -11,7 +11,8 @@ function Get-NeoIPCAntibioticTranslationString {
     # order (substances, then ATC groups, AWaRe groups, group-sets, then the printed-list UI labels). For every
     # object the non-empty translatable fields are taken via Get-NeoIPCAntibioticTranslatableValues (name +
     # shortName/formName/description where present), so the surface tracks whatever the sources carry. Identical
-    # strings collapse to one entry (gettext merges identical msgids; one English term -> one translation). Returns
+    # strings collapse to one entry (gettext merges identical msgids; one English term -> one translation).
+    # -ExcludeListElement leaves the printed-list UI labels out, which the DHIS2 metadata does not show. Returns
     # an ordered List[string].
     [CmdletBinding()]
     [OutputType([System.Collections.Generic.List[string]])]
@@ -19,7 +20,8 @@ function Get-NeoIPCAntibioticTranslationString {
         [string]$SubstancePath = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'metadata' 'common' 'antibiotics' 'NeoIPC-Antibiotics.csv'),
         [string]$GroupPath = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'metadata' 'common' 'antibiotics' 'NeoIPC-Antibiotic-Groups.csv'),
         [string]$AwareGroupPath = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'metadata' 'common' 'antibiotics' 'NeoIPC-Antibiotic-AWaRe-Groups.csv'),
-        [string]$ListElementsPath = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'metadata' 'common' 'antibiotics' 'ListElements.csv')
+        [string]$ListElementsPath = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'metadata' 'common' 'antibiotics' 'ListElements.csv'),
+        [switch]$ExcludeListElement
     )
     $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $list = [System.Collections.Generic.List[string]]::new()
@@ -45,8 +47,10 @@ function Get-NeoIPCAntibioticTranslationString {
         $f = Get-NeoIPCAntibioticTranslatableValues -Name $gs.Name -Description $gs.Description
         foreach ($v in $f.Values) { & $add $v }
     }
-    $resolvedList = Resolve-Path -LiteralPath $ListElementsPath -ErrorAction Stop
-    foreach ($r in @(Import-Csv -LiteralPath $resolvedList -Encoding utf8NoBOM)) { & $add ([string]$r.value) }
+    if (-not $ExcludeListElement) {
+        $resolvedList = Resolve-Path -LiteralPath $ListElementsPath -ErrorAction Stop
+        foreach ($r in @(Import-Csv -LiteralPath $resolvedList -Encoding utf8NoBOM)) { & $add ([string]$r.value) }
+    }
     , $list
 }
 

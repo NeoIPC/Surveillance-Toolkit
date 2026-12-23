@@ -72,7 +72,11 @@ neoipcr/neoipc-app. Order: **release neoipcr + neoipc-app → then the reports**
    that section is missing, and the release publishes it as the Release body. For a reports release,
    also update `reports/compatibility.yml` (the
    neoipcr / neoipc-app versions the reports were validated against). For a protocol/metadata release,
-   make sure `compatibility.yml`'s incorporated list versions point at current list releases. For an
+   make sure `compatibility.yml`'s incorporated list versions point at current list releases. For a
+   metadata release, make sure `metadata/package-languages.yml` lists the languages the packages are to
+   carry: from this pull request until the tag exists, on `main` and on every other pull request too, and
+   for the tag itself, the `build-metadata` job fails while a listed language has a text without a finished
+   translation. It counts these texts and names the first of each catalogue. For an
    infectious-agent list release, move the entries out of `[Unreleased]` into the new section, leaving
    `[Unreleased]` empty: the list's append-only check lets the version `VERSION` names go untagged only
    while `[Unreleased]` lists no change.
@@ -84,6 +88,7 @@ neoipcr/neoipc-app. Order: **release neoipcr + neoipc-app → then the reports**
    - validates the tag shape and that its version equals the released product's `VERSION` file;
    - rejects a moved / retagged tag and enforces the monotonic-version guard;
    - for a protocol/metadata release, runs the incorporation check above;
+   - for a metadata release, stops where a language of `metadata/package-languages.yml` is not finished;
    - builds **only** that product;
    - creates the GitHub Release (body from that changelog section; flagged **pre-release** automatically
      when the version carries a semver pre-release suffix) and attaches that product's assets.

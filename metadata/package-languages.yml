@@ -1,0 +1,13 @@
+# The languages whose translations the DHIS2 metadata packages carry, beside English, in which they are written.
+#
+# A language is written as its catalogues under po/ are named (de, uk, pt_BR), and has three of them:
+#   metadata.<language>.po            the texts of the forms and of the other objects of metadata/common/
+#   antibiotics.<language>.po         the antimicrobial substances and their groups
+#   infectious_agents.<language>.po   the infectious agents
+# A language that is not listed here stays out of the packages, however much of it is translated.
+#
+# List a language once every text that the packages take from its catalogues is translated and needs no editing, so that no
+# user meets a form in two languages. Where a listed language is not finished, the build of a release stops, and so does
+# every other build from the change that raises VERSION until the release's tag exists. At any other time a build warns,
+# since a new or changed English text leaves every language unfinished until it is translated.
+languages: []

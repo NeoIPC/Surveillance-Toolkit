@@ -120,6 +120,24 @@ function Get-NeoIPCPathogenOptionLabel {
     if ($tag) { '{0} [{1}]' -f $name, $tag } else { $name }
 }
 
+function Get-NeoIPCPathogenTranslationString {
+    # The English texts the infectious agents' option labels are made of (Get-NeoIPCPathogenOptionLabel), each once, in
+    # the order the list gives them: every name, the rank word of each concept that shows one, and the word for a synonym,
+    # which a synonym's label carries in place of its rank. The list's catalogue holds more, such as the reporting groups'
+    # definitions, which no option shows.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$Path = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'metadata' 'common' 'infectious-agents' 'NeoIPC-Infectious-Agents.yaml'))
+    Import-Module powershell-yaml -ErrorAction Stop
+    $tree = Get-Content -LiteralPath (Resolve-Path -LiteralPath $Path -ErrorAction Stop) -Raw | ConvertFrom-Yaml
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($concept in @(Get-NeoIPCInfectiousAgentConcept -Node $tree)) {
+        $rank = [string]$concept['ConceptType']
+        $tag = if ($concept['IsSynonym']) { 'synonym' } elseif (-not [string]::IsNullOrWhiteSpace($rank) -and $rank -ne 'Unknown') { $rank }
+        foreach ($text in [string]$concept['Name'], $tag) { if ($text -and $seen.Add($text)) { $text } }
+    }
+}
+
 function Get-NeoIPCPoTranslationMap {
     # Build a flat english(msgid) -> localized(msgstr) map from a po4a-generated YAML .po (bare msgid/msgstr, no
     # msgctxt — so Read-NeoIPCMetadataPoText, which requires a msgctxt, does not apply). Skips the header (empty

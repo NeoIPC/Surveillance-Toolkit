@@ -30,8 +30,23 @@ pwsh ./scripts/Build-NeoIPCMetadataDistribution.ps1 -Version (Get-Content ./meta
 ```
 
 This writes them into this directory (git-ignored). Regeneration is deterministic (byte-identical for unchanged
-input). To change them, edit the `metadata/` directory (or the manifest values in the generator) — never a rendered
-blob.
+input). To change them, edit the `metadata/` directory (or the manifest values in the generator), and for a translation
+its catalogue (below) — never a rendered blob.
+
+## Languages
+
+Both packages are written in English and carry the translations of the languages that
+[`metadata/package-languages.yml`](../package-languages.yml) lists: the texts of the forms, from
+`po/metadata.<language>.po`, the names of the antimicrobial substances and their groups, from
+`po/antibiotics.<language>.po`, and those of the infectious agents, from `po/infectious_agents.<language>.po`. In a
+release, all of these are translated, so that no user meets a form in two languages; the release's build stops
+otherwise. A build between releases can lack the translations of English texts that changed since, of which it warns.
+
+Two kinds of name are English in every language: those of the option sets of the infectious agents and the
+antimicrobial substances, which only administrators see, and those of the play package's countries, hospitals, and
+departments.
+
+DHIS2 offers a user the languages registered on the instance as database locales, which the packages do not register.
 
 ## Alpha Status
 

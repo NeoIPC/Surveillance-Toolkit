@@ -125,22 +125,25 @@ function Add-NeoIPCGeneratedOptionMetadata {
         Path to the infectious-agent YAML (drives the pathogen option set). Defaults in the generator.
     .PARAMETER PoDirectory
         Directory of the po4a locale catalogues for option-label localization. Defaults to the repo po/ directory.
+    .PARAMETER Language
+        The languages to take from -PoDirectory. Default: none, since a package names its languages.
     #>
     [CmdletBinding()]
     [OutputType([System.Collections.IDictionary])]
     param(
         [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
         [string]$OntologyPath,
-        [string]$PoDirectory = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'po')
+        [string]$PoDirectory = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'po'),
+        [AllowEmptyCollection()][string[]]$Language = @()
     )
     $ontologyArgs = @{}
     if ($OntologyPath) { $ontologyArgs['Path'] = $OntologyPath }
 
     # Generate the option-domain from its directory sources — no -ExistingPackage (export-free).
-    $optionFrag    = New-NeoIPCPathogenOptionSet @ontologyArgs -PoDirectory $PoDirectory
-    $abxOptFrag    = New-NeoIPCAntimicrobialOptionSet -PoDirectory $PoDirectory
-    $abxGrpFrag    = New-NeoIPCAntibioticOptionGroup -OptionSet $abxOptFrag -PoDirectory $PoDirectory
-    $abxGrpSetFrag = New-NeoIPCAntibioticOptionGroupSet -OptionGroup $abxGrpFrag -PoDirectory $PoDirectory
+    $optionFrag    = New-NeoIPCPathogenOptionSet @ontologyArgs -PoDirectory $PoDirectory -Language $Language
+    $abxOptFrag    = New-NeoIPCAntimicrobialOptionSet -PoDirectory $PoDirectory -Language $Language
+    $abxGrpFrag    = New-NeoIPCAntibioticOptionGroup -OptionSet $abxOptFrag -PoDirectory $PoDirectory -Language $Language
+    $abxGrpSetFrag = New-NeoIPCAntibioticOptionGroupSet -OptionGroup $abxGrpFrag -PoDirectory $PoDirectory -Language $Language
 
     # The generated option sets / groups / group-sets take the PUBLIC_READ profile of sharing.yaml, like every
     # directory object that needs nothing else, and the group-sets dataDimension=true (options carry no sharing of

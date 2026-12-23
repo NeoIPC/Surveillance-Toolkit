@@ -105,8 +105,9 @@ function Get-NeoIPCAntibioticLocaleMap {
     # Load each locale's english->localized map from the bilingual antibiotic catalogues ($PoBaseName.<locale>.po
     # under $PoDirectory), skipping locales whose catalogue carries no real translation. Returns a List of
     # { Locale; Map } (empty when no -PoDirectory or none found). Shared by the option-set and group generators.
+    # -Language keeps the named languages' catalogues, compared case-exactly, an empty list none, and $null all.
     [CmdletBinding()]
-    param([AllowNull()][string]$PoDirectory, [string]$PoBaseName = 'antibiotics')
+    param([AllowNull()][string]$PoDirectory, [string]$PoBaseName = 'antibiotics', [AllowNull()][AllowEmptyCollection()][string[]]$Language)
     $maps = [System.Collections.Generic.List[object]]::new()
     if (-not $PoDirectory) { return , $maps }
     $resolvedPo = Resolve-Path -LiteralPath $PoDirectory -ErrorAction SilentlyContinue
@@ -115,6 +116,7 @@ function Get-NeoIPCAntibioticLocaleMap {
     foreach ($f in @(Get-ChildItem -LiteralPath $resolvedPo.Path -Filter "$PoBaseName.*.po" -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
         $m = $localeRe.Match($f.Name)
         if (-not $m.Success) { continue }
+        if ($null -ne $Language -and $Language -cnotcontains $m.Groups['loc'].Value) { continue }
         $map = Get-NeoIPCPoTranslationMap -Path $f.FullName
         if ($map.Count -gt 0) { $maps.Add([pscustomobject]@{ Locale = $m.Groups['loc'].Value; Map = $map }) }
     }

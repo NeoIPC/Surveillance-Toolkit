@@ -77,6 +77,7 @@ principles, the capability matrix, and the verification gates — lives in
 | `Private/MetadataAuthoring.ps1` | Read the UID-keyed directory's authored content — org units, users (+ role/org-unit assignments), org-unit-group + user-group memberships |
 | `Private/MetadataAssembly.ps1` | Stitch closure config + authored content into the final package (`Join-NeoIPCMetadataPackage`) |
 | `Private/MetadataTranslation.ps1` | The gettext-PO subsystem — translation-unit extraction, PO emit/parse/merge, inject `translations[]` |
+| `Private/MetadataPackageLanguage.ps1` | The languages a package carries — the list in `metadata/package-languages.yml`, the catalogues each needs, and the texts without a finished translation |
 | `Private/PoHeader.ps1` | The one definition of a NeoIPC gettext catalogue's header (`Write-NeoIPCPoHeader`), its languages' names, and the check that a credit names no non-human identity |
 | `Private/MetadataGeneration.ps1` | The generation **plans** — pathogen/substance/field-gating DE+PRV+rule plans, resistance + common-commensal + **virus** effective-flag/code-set computation, the per-slot capability matrix |
 | `Public/DataDictionary.ps1` + `Private/DataDictionary.ps1` | The **data-dictionary** generator (`Export-NeoIPCDataDictionary`) — flattens the assembled package into a technology-agnostic spreadsheet (patient attributes, per-stage data elements, the event dates, and every code list in full) as CSV + a multi-tab `.xlsx` (via `DocumentFormat.OpenXml`, provisioned under `lib/`) |
@@ -955,18 +956,31 @@ objects), so re-running the refresh produces a minimal, reviewable diff.
 
 ```powershell
 # Canonical refresh of the committed component, from the assembled package (the install base; -Play serves as well).
-$pkg = (New-NeoIPCMetadataPackage -MetadataDirectory ./metadata -PassThru).Package
+# The template holds English alone, so the package needs no language.
+$pkg = (New-NeoIPCMetadataPackage -MetadataDirectory ./metadata -Language @() -PassThru).Package
 Export-NeoIPCMetadataTranslation -Package $pkg -PoDirectory ./po -Validate   # regenerates po/metadata.pot only
 
 # Quick ad-hoc extract from a raw export (NOT for the committed component — stale family names):
 Export-NeoIPCMetadataTranslation -Path ./metadata.json -PoDirectory ./po
 
 # Apply: every language catalogue present under -PoDirectory back onto a package as
-# translations[] (fuzzy and empty entries skipped), emitting the importable JSON. Which
+# translations[], emitting the importable JSON. Fuzzy and empty entries are skipped, and so
+# is one that translates an earlier English than the package's. Which
 # languages exist is Weblate's decision, so they are discovered rather than listed; pass
 # -Locale to narrow to a subset.
 Import-NeoIPCMetadataTranslation -Path ./metadata.json -PoDirectory ./po -OutputPath ./metadata.translated.json
 ```
+
+**A package names its languages.** `New-NeoIPCMetadataPackage` does not take every language
+that has a catalogue but those that `metadata/package-languages.yml` lists (or `-Language`
+names), and for them all three catalogues: `metadata`, `antibiotics`, and `infectious_agents`.
+A text of a listed language without a finished translation stays English, and a warning counts
+these texts and names the first of each catalogue; `-RequireCompleteTranslation`, with which CI
+builds a release, stops instead. What counts are the package's texts, not the templates' entries:
+a text that no template has taken in yet counts too, and an entry that no package shows, such as
+a column heading of the printed antibiotic list, does not. A translation that reads like its
+English, such as a Latin name, is finished. The names of the two generated option sets and of the
+org units have no catalogue and stay English.
 
 PO emit, parse and inject are pure PowerShell (Pester-tested), mirroring how
 the reports' glossary PO is managed in `scripts/update-glossary-po.py`. `-Validate`

@@ -1228,12 +1228,19 @@ jobs:
               shell: pwsh
               run: |
                 # Render the importable DHIS2 metadata packages (install base + play) into the uploaded artifacts.
-                # Generated from the metadata/ directory alone — no DHIS2 API. NOT committed (undiffable compressed
+                # Generated from metadata/ and the catalogues of po/ — no DHIS2 API. NOT committed (undiffable compressed
                 # blobs): they ship as this build artifact, and as a Release asset on a manually-published release.
                 # The version is always explicit (the generator has no default): the metadata/VERSION file, the
                 # source of truth, which build-docs verifies against a metadata release's tag.
                 $version = (Get-Content -LiteralPath ./metadata/VERSION -Raw).Trim()
-                ./scripts/Build-NeoIPCMetadataDistribution.ps1 -OutputDirectory ./artifacts/metadata-package -Version $version
+                # A release carries finished languages alone. The build of its tag stops otherwise, and so does every
+                # build from the pull request that raises VERSION until that tag exists, since a tag that fails cannot
+                # be moved to a repaired commit. Any other build warns.
+                $releaseTag = git tag --list "metadata-v$version"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not list the release tags.' }
+                $isRelease = $env:GITHUB_REF_TYPE -ceq 'tag' -or -not $releaseTag
+                ./scripts/Build-NeoIPCMetadataDistribution.ps1 -OutputDirectory ./artifacts/metadata-package `
+                  -Version $version -RequireCompleteTranslation:$isRelease
 
             - name: Fail when the build rewrote committed metadata
               # The distribution build regenerates the generated families into metadata/common/ and rewrites every
