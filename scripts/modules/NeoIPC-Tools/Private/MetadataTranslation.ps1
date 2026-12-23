@@ -32,8 +32,9 @@
 function Get-NeoIPCMetadataTranslatableField {
     # The ordered (property, token) pairs translatable on a type: the INTERSECTION of the type map's mapped
     # Properties with $NeoIPCMetadataTranslatableProperties, so the set auto-tracks the type maps (a property
-    # that isn't structurally carried is not translated either — base value and translation stay in lockstep). None
-    # for the types in $NeoIPCMetadataUntranslatedTypes, so that extraction and injection leave them out alike.
+    # that isn't structurally carried is not translated either — base value and translation stay in lockstep), less
+    # the type's $NeoIPCMetadataTranslationIgnoredTokens. None for the types in $NeoIPCMetadataUntranslatedTypes. So
+    # extraction and injection leave both out alike.
     [CmdletBinding()]
     [OutputType([System.Collections.Generic.List[object]])]
     param([Parameter(Mandatory)][string]$Type)
@@ -43,7 +44,9 @@ function Get-NeoIPCMetadataTranslatableField {
     if (-not $map) { return , $fields }
     foreach ($prop in $map.Properties.Keys) {
         if ($script:NeoIPCMetadataTranslatableProperties.Contains($prop)) {
-            $fields.Add([ordered]@{ Property = $prop; Token = $script:NeoIPCMetadataTranslatableProperties[$prop] })
+            $token = $script:NeoIPCMetadataTranslatableProperties[$prop]
+            if ($script:NeoIPCMetadataTranslationIgnoredTokens[$Type] -ccontains $token) { continue }
+            $fields.Add([ordered]@{ Property = $prop; Token = $token })
         }
     }
     return , $fields
@@ -473,7 +476,7 @@ function Add-NeoIPCMetadataTranslationToPackage {
     foreach ($locale in $PoByLocale.Keys) {
         $map = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
         foreach ($e in $PoByLocale[$locale]) {
-            if ($e.Msgctxt -and -not $e.Fuzzy -and -not [string]::IsNullOrEmpty([string]$e.Msgstr)) { $map[[string]$e.Msgctxt] = $e }
+            if ($e.Msgctxt -and -not $e.Fuzzy -and -not [string]::IsNullOrWhiteSpace([string]$e.Msgstr)) { $map[[string]$e.Msgctxt] = $e }
         }
         $byLocale[$locale] = $map
     }

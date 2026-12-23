@@ -126,7 +126,8 @@ function Add-NeoIPCGeneratedOptionMetadata {
     .PARAMETER PoDirectory
         Directory of the po4a locale catalogues for option-label localization. Defaults to the repo po/ directory.
     .PARAMETER Language
-        The languages to take from -PoDirectory. Default: none, since a package names its languages.
+        The languages to take from -PoDirectory, each with its DHIS2 locale. Default: none, since a package names its
+        languages.
     #>
     [CmdletBinding()]
     [OutputType([System.Collections.IDictionary])]
@@ -134,7 +135,7 @@ function Add-NeoIPCGeneratedOptionMetadata {
         [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
         [string]$OntologyPath,
         [string]$PoDirectory = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'po'),
-        [AllowEmptyCollection()][string[]]$Language = @()
+        [ValidateNotNull()][System.Collections.IDictionary]$Language = [System.Collections.Specialized.OrderedDictionary]::new()
     )
     $ontologyArgs = @{}
     if ($OntologyPath) { $ontologyArgs['Path'] = $OntologyPath }

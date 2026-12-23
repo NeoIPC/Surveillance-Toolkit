@@ -564,12 +564,17 @@ function New-NeoIPCMetadataPackage {
           4. Adds the translations of the package's languages, those that package-languages.yml in MetadataDirectory
              lists or -Language names, from their gettext catalogues in PoDirectory: metadata.<language>.po for the
              directory's own objects, antibiotics.<language>.po and infectious_agents.<language>.po for the option
-             domains. A language that is not listed stays out, whatever its catalogues hold. A text without a finished
-             translation, one that is empty, needs editing, or translates an earlier English, stays English, and a
-             warning counts these texts and names the first of each catalogue; with -RequireCompleteTranslation they
-             stop the build. A listed language of which a catalogue is missing always does. Two kinds of name have no
-             catalogue and stay English: those of the two generated option sets, which only administrators see, and
-             those of the overlay's org units.
+             domains. They are written under the DHIS2 locale the list gives the language. A language that is not
+             listed stays out, whatever its catalogues hold. Two kinds of name have no catalogue and stay English:
+             those of the two generated option sets, which only administrators see, and those of the overlay's org
+             units.
+          5. Checks these translations, and warns of what it finds; with -RequireCompleteTranslation it stops instead:
+             a. a text without a finished translation, one that is absent, empty, in need of editing, or made for
+                another English text, which stays English; the finding counts these texts and names the first of each
+                catalogue;
+             b. two options of one option set that show the same name in a language, of which Tracker Capture would
+                store one for the other.
+             A listed language of which a catalogue is missing always stops the build.
         By default the assembled package is emitted as JSON (returned, or written to OutputPath). No DHIS2 API calls,
         and no dependency on the seed metadata.json.
     .PARAMETER MetadataDirectory
@@ -588,13 +593,14 @@ function New-NeoIPCMetadataPackage {
         Skip the option-domain generation step, emitting config + the materialized matrix families exactly as the
         directory carries them — for tests / partial directories. The canonical build leaves this off.
     .PARAMETER Language
-        The languages whose translations the package carries, in place of those that package-languages.yml lists; an
-        empty list gives an English package.
+        The languages whose translations the package carries, in place of those that package-languages.yml lists: a
+        table of each language, spelled as its catalogues spell it, and the DHIS2 locale to write its translations
+        under, such as @{ de = 'de'; uk = 'uk_UA' }. An empty table gives an English package.
     .PARAMETER PoDirectory
         The directory of the languages' gettext catalogues. Defaults to the repository's po/ directory.
     .PARAMETER RequireCompleteTranslation
-        Stop when a language of the package is not finished, instead of warning, with the same count and texts. A
-        release is built with it.
+        Stop, instead of warning, when a language of the package is not finished or gives two options of one option set
+        the same name. A release is built with it.
     .PARAMETER OutputPath
         Optional file to write the package JSON to (UTF-8, no BOM); if omitted the JSON string is returned
         (unless -PassThru).
@@ -621,7 +627,7 @@ function New-NeoIPCMetadataPackage {
         [Parameter(Mandatory, ParameterSetName = 'Play')][switch]$Play,
         [string]$Password = 'NeoIPC-Play1',
         [switch]$SkipGeneration,
-        [AllowEmptyCollection()][string[]]$Language,
+        [ValidateNotNull()][System.Collections.IDictionary]$Language,
         [string]$PoDirectory = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'po'),
         [switch]$RequireCompleteTranslation,
         [System.Collections.IDictionary]$Manifest,
@@ -632,12 +638,9 @@ function New-NeoIPCMetadataPackage {
     if (-not (Test-Path -LiteralPath $MetadataDirectory)) { throw "Metadata directory not found: '$MetadataDirectory'." }
     $commonDir = Join-Path $MetadataDirectory 'common'
     if (-not (Test-Path -LiteralPath $commonDir)) { throw "Common metadata directory not found: '$commonDir'." }
-    if ($PSBoundParameters.ContainsKey('Language')) {
-        [string[]]$languages = @($Language)
-        Assert-NeoIPCMetadataPackageLanguage -Language $languages -Source '-Language'
-    }
-    else { [string[]]$languages = @(Read-NeoIPCMetadataPackageLanguage -MetadataDirectory $MetadataDirectory) }
-    if ($languages.Count -gt 0) { Assert-NeoIPCMetadataPackageCatalogue -Language $languages -PoDirectory $PoDirectory }
+    $languages = if ($PSBoundParameters.ContainsKey('Language')) { ConvertTo-NeoIPCMetadataPackageLanguage -Language $Language -Source '-Language' }
+    else { Read-NeoIPCMetadataPackageLanguage -MetadataDirectory $MetadataDirectory }
+    if ($languages.Count -gt 0) { Assert-NeoIPCMetadataPackageCatalogue -Language @($languages.Keys) -PoDirectory $PoDirectory }
     # The org-unit / user overlay: -Play -> the committed synthetic test hierarchy under play/; production with
     # -OverlayPath -> an out-of-band real-data overlay; production with no overlay -> none (the install base is
     # config + groups/roles + generated families, no org-unit instances and no users — the WHO package convention).
@@ -725,18 +728,29 @@ function New-NeoIPCMetadataPackage {
         # text the templates have not taken in yet counts too.
         [object[]]$units = @(Get-NeoIPCMetadataTranslationUnit -Package $package | ForEach-Object { $_ })
         [string[]]$antibioticTexts = @(if (-not $SkipGeneration) { Get-NeoIPCAntibioticTranslationString -ExcludeListElement | ForEach-Object { $_ } })
-        [string[]]$agentTexts = @(if (-not $SkipGeneration) { Get-NeoIPCPathogenTranslationString })
-        $unfinished = @(Get-NeoIPCUnfinishedPackageTranslation -Language $languages -PoDirectory $PoDirectory -Unit $units -AntibioticText $antibioticTexts -AgentText $agentTexts)
-        if ($unfinished.Count -gt 0) {
-            $what = Format-NeoIPCUnfinishedPackageTranslation -Finding $unfinished -Total ($units.Count + $antibioticTexts.Count + $agentTexts.Count)
-            if ($RequireCompleteTranslation) { throw "The metadata package lists a language that is not finished. Finish it, or take it off the list.`n$what" }
-            Write-Warning "The metadata package lists a language that is not finished; these texts stay English.`n$what"
-        }
+        [string[]]$agentTexts = @(if (-not $SkipGeneration) { Get-NeoIPCInfectiousAgentTranslationString })
+        $unfinished = @(Get-NeoIPCUnfinishedPackageTranslation -Language @($languages.Keys) -PoDirectory $PoDirectory -Unit $units -AntibioticText $antibioticTexts -AgentText $agentTexts)
+
         # Each catalogue is read by the language's own name, not chosen by Import-NeoIPCMetadataTranslation, whose -Locale
         # ignores case and would take a metadata.DE.po along where a file system holds one beside metadata.de.po.
         $catalogues = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
-        foreach ($code in $languages) { $catalogues[$code] = Read-NeoIPCMetadataPoText -Text (Get-Content -LiteralPath (Join-Path $PoDirectory "metadata.$code.po") -Raw) }
+        foreach ($code in $languages.Keys) { $catalogues[$languages[$code]] = Read-NeoIPCMetadataPoText -Text (Get-Content -LiteralPath (Join-Path $PoDirectory "metadata.$code.po") -Raw) }
         $package = Add-NeoIPCMetadataTranslationToPackage -Package $package -PoByLocale $catalogues
+
+        # Judged on the finished package, since a missing translation shows the English name, which can be another's too.
+        $shared = @(Get-NeoIPCSharedOptionName -Package $package -Language $languages)
+        $problems = @(
+            if ($unfinished.Count -gt 0) {
+                $total = $units.Count + $antibioticTexts.Count + $agentTexts.Count
+                "The metadata package lists a language that is not finished. $(if ($RequireCompleteTranslation) { 'Finish these translations, those of the catalogues metadata and infectious_agents on Weblate and those of antibiotics in this repository, or take the language off metadata/package-languages.yml.' } else { 'These texts stay English.' })`n$(Format-NeoIPCUnfinishedPackageTranslation -Finding $unfinished -Total $total)"
+            }
+            if ($shared.Count -gt 0) {
+                $listed = $shared | ForEach-Object { "$($_.Language): $($_.OptionSet) shows '$($_.Name)' for $($_.Code -join ' and ')" }
+                "In the metadata package, two options of one option set show the same name in a language. Tracker Capture finds an option by the name it shows and would store one for the other. Give each a name of its own.`n$($listed -join "`n")"
+            }
+        )
+        if ($RequireCompleteTranslation -and $problems.Count -gt 0) { throw ($problems -join "`n") }
+        $problems | ForEach-Object { Write-Warning $_ }
     }
 
     if ($Manifest) {

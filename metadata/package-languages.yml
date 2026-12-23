@@ -1,13 +1,23 @@
-# The languages whose translations the DHIS2 metadata packages carry, beside English, in which they are written.
+# The languages whose translations the DHIS2 metadata packages carry, beside English, in which they are written: each
+# language with the DHIS2 locale under which its translations are written, such as
 #
-# A language is written as its catalogues under po/ are named (de, uk, pt_BR), and has three of them:
+#   languages:
+#     de: de
+#     uk: uk_UA
+#
+# The language is written as its catalogues under po/ are named (de, uk, pt_BR), and has three of them:
 #   metadata.<language>.po            the texts of the forms and of the other objects of metadata/common/
 #   antibiotics.<language>.po         the antimicrobial substances and their groups
 #   infectious_agents.<language>.po   the infectious agents
 # A language that is not listed here stays out of the packages, however much of it is translated.
 #
+# The locale is what a user chooses in DHIS2, which shows the translations of exactly that locale and of no other. DHIS2
+# offers German as de from the start. Ukrainian it does not, and up to DHIS2 2.41 a language is added only with a country,
+# so it is uk_UA. An administrator adds such a locale once on every instance.
+#
 # List a language once every text that the packages take from its catalogues is translated and needs no editing, so that no
-# user meets a form in two languages. Where a listed language is not finished, the build of a release stops, and so does
-# every other build from the change that raises VERSION until the release's tag exists. At any other time a build warns,
-# since a new or changed English text leaves every language unfinished until it is translated.
-languages: []
+# user meets a form in two languages. Where a listed language is not finished, or gives two options of one option set the
+# same name, the build of a release stops, and so does every other build from the change that raises VERSION until the
+# release's tag exists. At any other time a build warns, since a new or changed English text leaves every language
+# unfinished until it is translated.
+languages: {}

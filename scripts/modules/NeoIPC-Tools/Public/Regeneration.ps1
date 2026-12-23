@@ -65,7 +65,7 @@ function Update-NeoIPCGeneratedMetadataDirectory {
     # UID-preservation source: the assembled install base carries the deployed option sets (from the UID sidecar) that
     # the committed common/ tree omits and the generators reconcile against. Config is the current common/ package. No
     # translation is wanted: the common/ tree holds none.
-    $export = ConvertFrom-NeoIPCMetadataJsonText -Json (New-NeoIPCMetadataPackage -MetadataDirectory $MetadataDirectory -Language @())
+    $export = ConvertFrom-NeoIPCMetadataJsonText -Json (New-NeoIPCMetadataPackage -MetadataDirectory $MetadataDirectory -Language @{})
     $config = ConvertFrom-NeoIPCMetadataJsonText -Json (ConvertTo-NeoIPCMetadataJson -Path $common)
 
     $genArgs = @{ Config = $config; Export = $export; PathogenCount = $PathogenCount; SubstanceCount = $SubstanceCount }

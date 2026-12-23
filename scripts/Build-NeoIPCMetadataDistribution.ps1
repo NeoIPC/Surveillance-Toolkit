@@ -16,7 +16,8 @@
     Each is assembled by New-NeoIPCMetadataPackage from the repository alone (no seed export) and emitted compressed
     (single-line) with a top-level `package` manifest, whose `deployment` entry says how to deploy the package and
     why a plain metadata import is no substitute. Both carry the translations of the languages that
-    metadata/package-languages.yml lists, and of no other, from their catalogues under po/.
+    metadata/package-languages.yml lists, and of no other, from their catalogues under po/, each under the DHIS2 locale
+    the list gives it.
 
     ALPHA: this is a pre-standards artefact. The manifest is minimal and does NOT yet follow the WHO
     dhis2-package-exporter's conventions, and the sharing, whose user groups follow the exporter's three-group
@@ -37,9 +38,9 @@
     Login password set on every synthetic play user (forwarded to New-NeoIPCMetadataPackage for the play variant).
     Defaults to the module's clearly-test value; never a real secret.
 .PARAMETER RequireCompleteTranslation
-    Stop when a language that metadata/package-languages.yml lists has a text without a finished translation, instead of
-    warning; either counts these texts and names the first of each catalogue. CI passes it for a release's tag, and for
-    every build while the version of metadata/VERSION has no tag yet.
+    Stop, instead of warning, when a language that metadata/package-languages.yml lists has a text without a finished
+    translation or gives two options of one option set the same name; either way, what was found is named. CI passes it
+    for a release's tag, and for every build while the version of metadata/VERSION has no tag yet.
 .EXAMPLE
     ./scripts/Build-NeoIPCMetadataDistribution.ps1 -Version (Get-Content ./metadata/VERSION -Raw).Trim()
     Render both package artefacts into metadata/dist/ at the metadata product's current version.

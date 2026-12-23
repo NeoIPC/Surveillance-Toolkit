@@ -67,8 +67,9 @@ function New-NeoIPCPathogenOptionSet {
         Base name of the locale catalogues under -PoDirectory. Default: infectious_agents (so the files are
         infectious_agents.de.po, infectious_agents.es.po, …).
     .PARAMETER Language
-        The languages to take from -PoDirectory, spelled as its catalogues spell them; an empty list takes none.
-        Default: every language that has a catalogue there.
+        The languages to take from -PoDirectory: a table of each one, spelled as its catalogue spells it, and the DHIS2
+        locale to write its translations under, such as @{ de = 'de'; uk = 'uk_UA' }; an empty table takes none.
+        Default: every language that has a catalogue there, under the catalogue's own spelling.
     .OUTPUTS
         [ordered] hashtable with keys 'optionSets' (one object) and 'options' (one per Id-bearing node).
     #>
@@ -85,7 +86,7 @@ function New-NeoIPCPathogenOptionSet {
         [string]$ValueType = 'INTEGER_ZERO_OR_POSITIVE',
         [string]$PoDirectory,
         [string]$PoBaseName = 'infectious_agents',
-        [AllowNull()][AllowEmptyCollection()][string[]]$Language
+        [AllowNull()][System.Collections.IDictionary]$Language
     )
 
     Import-Module powershell-yaml -ErrorAction Stop
@@ -183,9 +184,13 @@ function New-NeoIPCPathogenOptionSet {
             foreach ($f in @(Get-ChildItem -LiteralPath $resolvedPo.Path -Filter "$PoBaseName.*.po" -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
                 $m = $localeRe.Match($f.Name)
                 if (-not $m.Success) { continue }
-                if ($null -ne $Language -and $Language -cnotcontains $m.Groups['loc'].Value) { continue }
+                $locale = $m.Groups['loc'].Value
+                if ($null -ne $Language) {
+                    if (@($Language.Keys) -cnotcontains $locale) { continue }
+                    $locale = [string]$Language[$locale]
+                }
                 $map = Get-NeoIPCPoTranslationMap -Path $f.FullName
-                if ($map.Count -gt 0) { $localeMaps.Add([pscustomobject]@{ Locale = $m.Groups['loc'].Value; Map = $map }) }
+                if ($map.Count -gt 0) { $localeMaps.Add([pscustomobject]@{ Locale = $locale; Map = $map }) }
             }
         }
     }

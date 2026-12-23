@@ -30,23 +30,35 @@ pwsh ./scripts/Build-NeoIPCMetadataDistribution.ps1 -Version (Get-Content ./meta
 ```
 
 This writes them into this directory (git-ignored). Regeneration is deterministic (byte-identical for unchanged
-input). To change them, edit the `metadata/` directory (or the manifest values in the generator), and for a translation
-its catalogue (below) — never a rendered blob.
+input). To change them, edit the `metadata/` directory (or the manifest values in the generator), never a rendered
+blob. A translation is changed where its catalogue is kept (below).
 
 ## Languages
 
 Both packages are written in English and carry the translations of the languages that
-[`metadata/package-languages.yml`](../package-languages.yml) lists: the texts of the forms, from
-`po/metadata.<language>.po`, the names of the antimicrobial substances and their groups, from
-`po/antibiotics.<language>.po`, and those of the infectious agents, from `po/infectious_agents.<language>.po`. In a
-release, all of these are translated, so that no user meets a form in two languages; the release's build stops
-otherwise. A build between releases can lack the translations of English texts that changed since, of which it warns.
+[`metadata/package-languages.yml`](../package-languages.yml) lists. They come from three catalogues for each language:
+
+| Catalogue | What it translates | Where a translation is changed |
+| --- | --- | --- |
+| `po/metadata.<language>.po` | the texts of the forms | on [Weblate](https://hosted.weblate.org/projects/neoipc/) |
+| `po/infectious_agents.<language>.po` | the names of the infectious agents | on Weblate |
+| `po/antibiotics.<language>.po` | the names of the antimicrobial substances and their groups | in this repository |
+
+In a release, all of these are translated, so that no user meets a form in two languages, and no two options of one
+option set have the same name; the release's build stops otherwise. A build between releases can lack the translations
+of English texts that changed since, of which it warns.
 
 Two kinds of name are English in every language: those of the option sets of the infectious agents and the
 antimicrobial substances, which only administrators see, and those of the play package's countries, hospitals, and
 departments.
 
-DHIS2 offers a user the languages registered on the instance as database locales, which the packages do not register.
+**A user finds a language only once the instance offers it.** DHIS2 shows the translations of exactly the database
+locale a user has chosen, and the packages register none. The list names the locale of each language. A new instance
+offers German, `de`, from the start. For Ukrainian, `uk_UA`, an administrator adds the language *Ukrainian* with the
+country *Ukraine* once, in the Maintenance app under *Locale*.
+
+**A language that a package lacks is not taken from an instance.** The deployment keeps the instance's own translations
+of it, except those of texts whose English the package changes.
 
 ## Alpha Status
 

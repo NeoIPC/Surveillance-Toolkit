@@ -151,7 +151,10 @@ under-counting antibiotic exposure at every level. Finish with the anti-join of 
 
 ## Step 6 — Verify and reopen
 
-1. The deployment summary's verification, and the forms in the data-entry app.
+1. The deployment summary's verification, and the forms in the data-entry app. Then the languages: DHIS2 offers a user
+   only the database locales registered on the instance (`GET /api/locales/dbLocales`), so add each locale of the
+   released `metadata/package-languages.yml` that is not among them, in the Maintenance app under *Locale*, such as
+   Ukrainian with the country Ukraine for `uk_UA`; and with a user on that locale, see that a form is translated.
 2. **The deployed HAP definition gains the `NEOIPC_HAP_IT_RATIO` criterion**: the deployed canonical definition is
    ≥4 of 9 criteria, matching the protocol. That is the fix the open bug report on the pneumonia form asks for: close
    that report, and the other data-entry bug reports whose canonical fixes this package carries, each against its own

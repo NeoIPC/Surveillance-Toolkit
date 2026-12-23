@@ -3100,6 +3100,16 @@ InModuleScope 'NeoIPC-Tools' {
             @(Get-NeoIPCMetadataTranslationUnit -Package $pkg | ForEach-Object { $_.Msgctxt }) |
                 Should -Be @('programRuleActions/paAction001/CONTENT')
         }
+        It 'offers a user role''s name for translation, but not its description, which DHIS2 shows untranslated' {
+            $role = [ordered]@{ id = 'urReports01'; code = 'NEOIPC_REPORTS'; name = 'Reports'; description = 'Reads the reports' }
+            @(Get-NeoIPCMetadataTranslationUnit -Package ([ordered]@{ userRoles = @($role) }) | ForEach-Object { $_.Msgctxt }) |
+                Should -Be @('userRoles/NEOIPC_REPORTS/NAME')
+            $po = Read-NeoIPCMetadataPoText -Text (New-LanguagePoText -Locale 'de' -Translation @{
+                    'userRoles/NEOIPC_REPORTS/NAME'        = @{ Msgid = 'Reports'; Msgstr = 'Berichte' }
+                    'userRoles/NEOIPC_REPORTS/DESCRIPTION' = @{ Msgid = 'Reads the reports'; Msgstr = 'Liest die Berichte' } })
+            $translated = Add-NeoIPCMetadataTranslationToPackage -Package ([ordered]@{ userRoles = @($role) }) -PoByLocale @{ de = $po }
+            @($translated['userRoles'][0]['translations'] | ForEach-Object { "$($_['property'])=$($_['value'])" }) | Should -Be @('NAME=Berichte')
+        }
         It 'leaves a rule, a rule variable, and an assignment without a translation, whether the catalogue or the package <Source> one' -ForEach @(
             @{ Source = 'holds' }, @{ Source = 'brings along' }
         ) {

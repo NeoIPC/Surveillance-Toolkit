@@ -54,8 +54,9 @@ function New-NeoIPCAntimicrobialOptionSet {
     .PARAMETER PoBaseName
         Base name of the locale catalogues under -PoDirectory. Default: antibiotics.
     .PARAMETER Language
-        The languages to take from -PoDirectory, spelled as its catalogues spell them; an empty list takes none.
-        Default: every language that has a catalogue there.
+        The languages to take from -PoDirectory: a table of each one, spelled as its catalogue spells it, and the DHIS2
+        locale to write its translations under, such as @{ de = 'de'; uk = 'uk_UA' }; an empty table takes none.
+        Default: every language that has a catalogue there, under the catalogue's own spelling.
     .OUTPUTS
         [ordered] hashtable with keys 'optionSets' (one object) and 'options' (one per substance).
     #>
@@ -71,7 +72,7 @@ function New-NeoIPCAntimicrobialOptionSet {
         [string]$ValueType = 'TEXT',
         [string]$PoDirectory,
         [string]$PoBaseName = 'antibiotics',
-        [AllowNull()][AllowEmptyCollection()][string[]]$Language
+        [AllowNull()][System.Collections.IDictionary]$Language
     )
 
     $substances = @(Get-NeoIPCAntibioticSubstance -Path $Path)
@@ -209,8 +210,9 @@ function New-NeoIPCAntibioticOptionGroup {
     .PARAMETER PoBaseName
         Catalogue base name inside -PoDirectory. Default 'antibiotics'.
     .PARAMETER Language
-        The languages to take from -PoDirectory, spelled as its catalogues spell them; an empty list takes none.
-        Default: every language that has a catalogue there.
+        The languages to take from -PoDirectory: a table of each one, spelled as its catalogue spells it, and the DHIS2
+        locale to write its translations under, such as @{ de = 'de'; uk = 'uk_UA' }; an empty table takes none.
+        Default: every language that has a catalogue there, under the catalogue's own spelling.
     .OUTPUTS
         [ordered] hashtable with key 'optionGroups' (37 at the canonical counts).
     #>
@@ -224,7 +226,7 @@ function New-NeoIPCAntibioticOptionGroup {
         [System.Collections.IDictionary]$ExistingPackage,
         [string]$PoDirectory,
         [string]$PoBaseName = 'antibiotics',
-        [AllowNull()][AllowEmptyCollection()][string[]]$Language
+        [AllowNull()][System.Collections.IDictionary]$Language
     )
 
     $substances = @(Get-NeoIPCAntibioticSubstance -Path $SubstancePath)
@@ -348,8 +350,9 @@ function New-NeoIPCAntibioticOptionGroupSet {
     .PARAMETER PoBaseName
         Catalogue base name inside -PoDirectory. Default 'antibiotics'.
     .PARAMETER Language
-        The languages to take from -PoDirectory, spelled as its catalogues spell them; an empty list takes none.
-        Default: every language that has a catalogue there.
+        The languages to take from -PoDirectory: a table of each one, spelled as its catalogue spells it, and the DHIS2
+        locale to write its translations under, such as @{ de = 'de'; uk = 'uk_UA' }; an empty table takes none.
+        Default: every language that has a catalogue there, under the catalogue's own spelling.
     .OUTPUTS
         [ordered] hashtable with key 'optionGroupSets' (2).
     #>
@@ -360,7 +363,7 @@ function New-NeoIPCAntibioticOptionGroupSet {
         [System.Collections.IDictionary]$ExistingPackage,
         [string]$PoDirectory,
         [string]$PoBaseName = 'antibiotics',
-        [AllowNull()][AllowEmptyCollection()][string[]]$Language
+        [AllowNull()][System.Collections.IDictionary]$Language
     )
 
     # classify generated groups: ATC-4 (5-char ATC code) vs AWaRe (WHO_AWARE_*); the generated antimicrobial option

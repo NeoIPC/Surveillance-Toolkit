@@ -957,7 +957,7 @@ objects), so re-running the refresh produces a minimal, reviewable diff.
 ```powershell
 # Canonical refresh of the committed component, from the assembled package (the install base; -Play serves as well).
 # The template holds English alone, so the package needs no language.
-$pkg = (New-NeoIPCMetadataPackage -MetadataDirectory ./metadata -Language @() -PassThru).Package
+$pkg = (New-NeoIPCMetadataPackage -MetadataDirectory ./metadata -Language @{} -PassThru).Package
 Export-NeoIPCMetadataTranslation -Package $pkg -PoDirectory ./po -Validate   # regenerates po/metadata.pot only
 
 # Quick ad-hoc extract from a raw export (NOT for the committed component — stale family names):
@@ -967,20 +967,31 @@ Export-NeoIPCMetadataTranslation -Path ./metadata.json -PoDirectory ./po
 # translations[], emitting the importable JSON. Fuzzy and empty entries are skipped, and so
 # is one that translates an earlier English than the package's. Which
 # languages exist is Weblate's decision, so they are discovered rather than listed; pass
-# -Locale to narrow to a subset.
+# -Locale to narrow to a subset. Each is written under its catalogue's own name (uk), which
+# DHIS2 may be unable to offer; a package build writes the locale it is given (uk_UA).
 Import-NeoIPCMetadataTranslation -Path ./metadata.json -PoDirectory ./po -OutputPath ./metadata.translated.json
 ```
 
 **A package names its languages.** `New-NeoIPCMetadataPackage` does not take every language
 that has a catalogue but those that `metadata/package-languages.yml` lists (or `-Language`
 names), and for them all three catalogues: `metadata`, `antibiotics`, and `infectious_agents`.
-A text of a listed language without a finished translation stays English, and a warning counts
-these texts and names the first of each catalogue; `-RequireCompleteTranslation`, with which CI
-builds a release, stops instead. What counts are the package's texts, not the templates' entries:
-a text that no template has taken in yet counts too, and an entry that no package shows, such as
-a column heading of the printed antibiotic list, does not. A translation that reads like its
-English, such as a Latin name, is finished. The names of the two generated option sets and of the
-org units have no catalogue and stay English.
+It writes each language under the DHIS2 locale the list gives it, and refuses a locale that no
+DHIS2 release up to 2.41 can register: `uk` is one, `uk_UA` is not.
+
+Two things in a package's translations draw a warning, and with `-RequireCompleteTranslation`,
+with which CI builds a release, stop the build:
+
+1. A text without a finished translation, which stays English. The finding counts these texts by
+   reason (absent, empty, in need of editing, or made for another English text) and names the
+   first of each catalogue. What counts are the package's texts, not the templates' entries: a
+   text that no template has taken in yet counts too, and an entry that no package shows, such as
+   a column heading of the printed antibiotic list, does not. A translation that reads like its
+   English, such as a Latin name, is finished.
+2. Two options of one option set that show the same name in a language. Tracker Capture finds an
+   option by the name it shows and takes the first, so it would store one for the other.
+
+The names of the two generated option sets and of the org units have no catalogue and stay
+English.
 
 PO emit, parse and inject are pure PowerShell (Pester-tested), mirroring how
 the reports' glossary PO is managed in `scripts/update-glossary-po.py`. `-Validate`

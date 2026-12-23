@@ -74,21 +74,24 @@ neoipcr/neoipc-app. Order: **release neoipcr + neoipc-app → then the reports**
    neoipcr / neoipc-app versions the reports were validated against). For a protocol/metadata release,
    make sure `compatibility.yml`'s incorporated list versions point at current list releases. For a
    metadata release, make sure `metadata/package-languages.yml` lists the languages the packages are to
-   carry: from this pull request until the tag exists, on `main` and on every other pull request too, and
-   for the tag itself, the `build-metadata` job fails while a listed language has a text without a finished
-   translation. It counts these texts and names the first of each catalogue. For an
+   carry, each with its DHIS2 locale: from this pull request until the tag exists, on `main` and on every
+   other pull request too, and for the tag itself, the `build-metadata` job fails while a listed language has
+   a text without a finished translation, or gives two options of one option set the same name. It names what
+   it finds. For an
    infectious-agent list release, move the entries out of `[Unreleased]` into the new section, leaving
    `[Unreleased]` empty: the list's append-only check lets the version `VERSION` names go untagged only
    while `[Unreleased]` lists no change.
-2. **Push the release tag** `<product>-v<that-version>`. That single push triggers the release — there
-   is no separate "publish a Release" step; CI creates the GitHub Release itself. For the infectious-agent
-   list, push it before the next change to the list merges, since until then no clone can tell the release
-   from its preparation.
+2. **Push the release tag** `<product>-v<that-version>`, on a commit of `main` whose CI has passed. That single
+   push triggers the release — there is no separate "publish a Release" step; CI creates the GitHub Release
+   itself. If the tag's build fails for a reason outside the repository, such as the network, run it again. If it
+   fails for what the commit holds, the version is spent, since a tag cannot be moved to a repaired commit: repair
+   `main`, raise the version, and release that. For the infectious-agent list, push the tag before the next change
+   to the list merges, since until then no clone can tell the release from its preparation.
 3. CI (`.github/workflows/build.yml`) then, on the `<product>-v*` tag push:
    - validates the tag shape and that its version equals the released product's `VERSION` file;
    - rejects a moved / retagged tag and enforces the monotonic-version guard;
    - for a protocol/metadata release, runs the incorporation check above;
-   - for a metadata release, stops where a language of `metadata/package-languages.yml` is not finished;
+   - for a metadata release, checks the languages of `metadata/package-languages.yml` as in step 1;
    - builds **only** that product;
    - creates the GitHub Release (body from that changelog section; flagged **pre-release** automatically
      when the version carries a semver pre-release suffix) and attaches that product's assets.
