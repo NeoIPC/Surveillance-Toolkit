@@ -335,6 +335,31 @@ cat(problem_text(73L, context, sR, warning_rule_ids = c(1L, 73L)))
         Invoke-ValidationReportSnippet $body | Should -Match $expected
     }
 
+    It 'renders rule 74''s warning sentence for each day count, by its name' {
+        $counts = [ordered]@{
+            cvc_days = 'CVC days'
+            pvc_days = 'PVC days'
+            inv_days = 'INV days'
+            niv_days = 'NIV days'
+            ab_days = 'antibiotic days'
+            human_milk_days = 'human milk days'
+            probiotic_days = 'probiotic days'
+            kangaroo_care_days = 'kangaroo care days'
+        }
+        $body = @'
+for (count in c("cvc_days", "pvc_days", "inv_days", "niv_days", "ab_days",
+                "human_milk_days", "probiotic_days", "kangaroo_care_days"))
+  cat(problem_text(74L, tibble::tibble(count = count), sR, warning_rule_ids = 74L), "\n", sep = "")
+'@
+        $lines = @((Invoke-ValidationReportSnippet $body) -split "`n" | Where-Object { $_ -match '^\*' })
+        $lines.Count | Should -Be $counts.Count
+        $index = 0
+        foreach ($label in $counts.Values) {
+            $lines[$index++] | Should -Match ('^\* Rule 74 \(warning\): The completed surveillance end form ' +
+                "does not state the number of $label\.")
+        }
+    }
+
     It 'renders rule 66''s sentence, naming the tract-opening code' {
         $body = @'
 context <- tibble::tibble(wound_class = "1", procedure_code = "KMA.DB.BB")
@@ -570,11 +595,11 @@ cat(sR$problems[["54"]]$summary)
             'or 63 reports them instead.')
     }
 
-    It 'routes rules 63 and 73 to their problem details' {
+    It 'routes rules 63, 73, and 74 to their problem details' {
         $body = @'
-cat(vapply(c(63L, 73L), problem_primary_detail, integer(1)), sep = "|")
+cat(vapply(c(63L, 73L, 74L), problem_primary_detail, integer(1)), sep = "|")
 '@
-        Invoke-ValidationReportSnippet $body | Should -BeExactly '30|39'
+        Invoke-ValidationReportSnippet $body | Should -BeExactly '30|39|42'
     }
 
     It 'includes the patient days detail wherever the substance entries detail appears' {
@@ -1393,10 +1418,11 @@ Describe 'The Validation Report''s rule sentences against the rules neoipcr defi
         # check_validation_rule_texts() is given the rule ids, so it runs without neoipcr. Each case
         # prints `ok`, or the class of the error raised and its message, on a line of its own. The ids
         # given are the ones the English string resources carry sentences for, and each case changes
-        # one side. The last four cases name rules by number whose sentences the resources must carry
+        # one side. The last five cases name rules by number whose sentences the resources must carry
         # whatever the installed neoipcr registers: the four surgical warnings, rules 66 to 69, rules
-        # 63 and 73, the two department warnings, rules 64 and 65, and the three attribution warnings,
-        # rules 70 to 72, so that a resources file missing one of their sentences fails here.
+        # 63 and 73, the two department warnings, rules 64 and 65, the three attribution warnings,
+        # rules 70 to 72, and the blank day counts, rule 74, so that a resources file missing one of
+        # their sentences fails here.
         $body = @'
 check <- function(sR, ids) tryCatch(
   {
@@ -1418,7 +1444,8 @@ no_same_days$problems[["54"]]$description_same_days <- NULL
 cat(check(sR, ids), check(extra, ids), check(sR, c(ids, 16L)), check(blank, ids),
     check(one_sentence, ids), check(bare_text, ids), check(no_same_days, ids),
     check(sR, union(ids, 66L:69L)), check(sR, union(ids, c(63L, 73L))),
-    check(sR, union(ids, c(64L, 65L))), check(sR, union(ids, 70L:72L)), sep = "\n")
+    check(sR, union(ids, c(64L, 65L))), check(sR, union(ids, 70L:72L)),
+    check(sR, union(ids, 74L)), sep = "\n")
 '@
         $lines = (Invoke-ReportSnippet -Report 'Validation-Report' -Body $body) -split "`n"
     }
@@ -1457,6 +1484,10 @@ cat(check(sR, ids), check(extra, ids), check(sR, c(ids, 16L)), check(blank, ids)
 
     It 'carries sentences for the three attribution warnings, rules 70 to 72' {
         $lines[10] | Should -BeExactly 'ok'
+    }
+
+    It 'carries a sentence for the blank day counts, rule 74' {
+        $lines[11] | Should -BeExactly 'ok'
     }
 }
 

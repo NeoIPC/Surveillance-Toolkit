@@ -11,8 +11,9 @@ does, what would.
 
 The inventory is hand-maintained. It describes the protocol at `doc/protocol/VERSION` 1.3.0-preview2
 together with the changes under [Unreleased] in its changelog, the 61 rules and the six
-reconciliations of neoipcr v0.0.0.9008 (rule ids 1 to 62, with id 16 withdrawn), and the program
-rules, compulsory flags, and option sets of `metadata/common/`. A change to any of the three has to be
+reconciliations of neoipcr v0.0.0.9008 (rule ids 1 to 62, with id 16 withdrawn), rule 74 of its
+development version, whose rules 63 to 73 are not entered yet, and the program rules, compulsory
+flags, and option sets of `metadata/common/`. A change to any of the three has to be
 reflected here: a new protocol constraint gets a row, a new rule is entered in the rows it covers, a
 new reconciliation in the gap entry it closes, and a program rule that starts or stops enforcing
 something changes the enforcement column. `docs/validation-report.md` describes how a rule threads
@@ -136,8 +137,9 @@ and 2: home 1 as the validation rules, home 2 as the reconciliations of `import_
    record the analyses cannot use as recorded, removes the record from the analyses until fixed and
    is counted in the validation summary as removed or exempted. A warning, which flags a record the
    analyses can use as it stands although it may hide a mistake the record cannot prove, leaves it
-   in the analyses and is counted as a warning or exempted; rules 43, 44, and 54 are warnings
-   (`neoipcr::validation_rule_severities()`).
+   in the analyses and is counted as a warning or exempted; so does one that flags a missing value
+   only some of the analyses need. `neoipcr::validation_rule_severities()` names the warnings, rules
+   43, 44, 54, and 74 among them.
 2. **Reconciliation by the NeoIPC coordinating centre.** The inconsistency is invisible, or not of
    the team's making, or one the client itself removes without asking once it processes the
    reopened form, and the intended state can be inferred reliably. It belongs to a class of its own
@@ -470,19 +472,24 @@ first overwritten with the last slot that holds a substance, which is then clear
 
 The data dictionary's required fields are enforced by the compulsory flag in
 `programStageDataElements.csv` and by mandatory-field program rules, which an API import bypasses.
-Post hoc only rule 18 flags a missing count (the patient days); the other eight day counts, the
-surgery form's main procedure code and description, the SSI type, the secondary-BSI item, the
-pneumonia imaging and respiratory-support booleans, a pathogen's source once a pathogen is set, and every other compulsory
-value can be absent from a completed form unseen. Rule 22 filters missing codes out before its
-grammar check; rule 19 deliberately tolerates a missing SSI type, and rule 61 judges a form without
-one against no definition; rule 26 flags a missing admission
-form only on a completed enrolment, although the form is auto-generated at enrolment.
+Post hoc the day counts of the surveillance-end form are checked: rule 18 flags missing patient days,
+on a completed form that stores no value at all too, and rule 74, a warning, each of the other eight
+counts that a completed form leaves blank (CVC, PVC, INV, NIV, antibiotic, human milk, probiotic, and
+kangaroo care days). A blank is no 0: nobody can tell whether there were no such days or they were
+not recorded, so the usage rate of that count cannot count the stay. The surgery form's main
+procedure code and description, the SSI type, the secondary-BSI item, the pneumonia imaging and
+respiratory-support booleans, an infectious agent's source once an infectious agent is set, and every
+other compulsory value can be absent from a completed form unseen. Rule 22 filters missing codes out
+before its grammar check; rule 19 deliberately tolerates a missing SSI type, and rule 61 judges a
+form without one against no definition; rule 26 flags a missing admission form only on a completed
+enrolment, although the form is auto-generated at enrolment.
 
 Proposal: one event-level completeness rule flagging a completed form that lacks a value its stage
 marks compulsory, with the form and field as context. The rule needs the compulsory flags in the
 dataset, which the import does not carry today, or a list fixed in the package that the metadata
 tests keep aligned. Who acts: the partner; the form refuses to save without the value once it is
-opened. Decided: documented only, until the import carries the compulsory flags of the data elements.
+opened. Decided: rule 74 for the day counts, one finding per blank count; the other values are
+documented only, until the import carries the compulsory flags of the data elements.
 
 ### G12 — Secondary bloodstream infection consistency
 
@@ -1025,7 +1032,7 @@ publications. None constrains a record; none is checkable.
 | Anchor | Constraint | Enforcement | Rules | Capture-time | Gap |
 |---|---|---|---|---|---|
 | `sec-collect-progress-chart` | An enrolled eligible patient is followed up with patient progress charts until death, transfer or discharge. | Partial | 43, 44, 48 | — | G24 |
-| `sec-collect-progress-chart` | Patient days, device days and antibiotic days are recorded in the progress chart, on a daily basis where possible. | Partial | 18 | the nine `NEOIPC_SURVEILLANCE_END_*_DAYS` counts compulsory | G11 |
+| `sec-collect-progress-chart` | Patient days, device days and antibiotic days are recorded in the progress chart, on a daily basis where possible. | Partial | 18, 74 | the nine `NEOIPC_SURVEILLANCE_END_*_DAYS` counts compulsory | G11 |
 | `sec-collect-progress-chart` | The patient progress chart is kept at the facility. | Not checkable | — | — |  |
 | `sec-collect-progress-chart` | A patient progress chart exists for every eligible infant throughout the surveillance period. | Not checkable | — | — |  |
 | `sec-collect-progress-chart` | One progress chart holds at most six antibiotic substances and further substances are documented on an additional chart. | Not checkable | — | `NEOIPC_SURVEILLANCE_END_AB_SUBST_01` to `_09` |  |

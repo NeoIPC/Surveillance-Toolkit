@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-24 14:54+0100\n"
+"POT-Creation-Date: 2026-12-24 20:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -6667,6 +6667,18 @@ msgstr ""
 msgid "A patient record holds no birth weight although its gestational age is recorded."
 msgstr ""
 
+#. type: Hash Value: problems 74 description
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The completed surveillance end form does not state the number of {count_label}."
+msgstr ""
+
+#. type: Hash Value: problems 74 summary
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "A completed surveillance end form leaves a day count blank."
+msgstr ""
+
 #. type: Hash Value: problems 8 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
@@ -6694,7 +6706,7 @@ msgstr ""
 #. type: Hash Value: problems_warning_note
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "A problem labelled as a warning points to data that may be correct as recorded, so the validation removes nothing because of it. The other problems remove records: the messages of rules 19, 29, 30, 33, 34, 37, 38, and 49 remove only the infection they report, with its forms, its recorded infectious agents, and its secondary bloodstream infection entries, while the patient record stays; the other messages remove the patient record itself. An enrolment that is still open stays out of the analyses until its surveillance has ended, warning or not. Please check each warning all the same."
+msgid "A problem labelled as a warning points to data that may be correct as recorded, or to a missing value that only some of the analyses need, so the validation removes nothing because of it. The other problems remove records: the messages of rules 19, 29, 30, 33, 34, 37, 38, and 49 remove only the infection they report, with its forms, its recorded infectious agents, and its secondary bloodstream infection entries, while the patient record stays; the other messages remove the patient record itself. An enrolment that is still open stays out of the analyses until its surveillance has ended, warning or not. Please check each warning all the same."
 msgstr ""
 
 #. type: Hash Value: rules_applied_all
@@ -8265,6 +8277,44 @@ msgid ""
 "If you reopened a form, complete it again after the correction (see @sec-solution-8).\n"
 "If a form does not describe a surgical procedure at all, delete it (see @sec-solution-12).\n"
 "Where you cannot find the correct code, please contact us and we will be happy to help.\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0042.Rmd:1
+#, markdown-text, no-wrap
+msgid "A Day Count Is Missing From the Surveillance End Form {#sec-problem-details-42}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0042.Rmd:6
+#, markdown-text, no-wrap
+msgid ""
+"The surveillance end form records the number of days with a central or a peripheral venous catheter, with invasive or non-invasive ventilation, with antibiotics, with human milk, with kangaroo care, and with probiotics.\n"
+"The form asks for all eight counts when it is completed, so a count can be missing only from a form that another tool wrote or that was completed before the form asked for it.\n"
+"This message appears in the validation report when a completed form leaves a count blank; there is one message per count.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0042.Rmd:9
+#, markdown-text, no-wrap
+msgid ""
+"A blank does not mean zero: it does not say whether there were no such days or whether they were not recorded.\n"
+"The rate the count enters, such as the CVC days per 100 patient days, is therefore incomplete or cannot be reported.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0042.Rmd:13
+#, markdown-text, no-wrap
+msgid ""
+"Please look up the number, for instance in the patient progress chart or the medical record.\n"
+"Then open the surveillance end form (see @sec-solution-15), reopen it for editing (see @sec-solution-9), enter the number, or 0 if there were no such days, and complete the form again (see @sec-solution-8), and the enrolment as well if you had to reopen it (see @sec-solution-4).\n"
+"If the number can no longer be established, leave the form as it is: once reopened, it cannot be completed without the count.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0042.Rmd:14
+#, markdown-text, no-wrap
+msgid "The finding is a warning: the patient and the other counts stay in the analyses.\n"
 msgstr ""
 
 #. type: Title ###

@@ -1,0 +1,14 @@
+### A Day Count Is Missing From the Surveillance End Form {#sec-problem-details-42}
+
+The surveillance end form records the number of days with a central or a peripheral venous catheter, with invasive or non-invasive ventilation, with antibiotics, with human milk, with kangaroo care, and with probiotics.
+The form asks for all eight counts when it is completed, so a count can be missing only from a form that another tool wrote or that was completed before the form asked for it.
+This message appears in the validation report when a completed form leaves a count blank; there is one message per count.
+
+A blank does not mean zero: it does not say whether there were no such days or whether they were not recorded.
+The rate the count enters, such as the CVC days per 100 patient days, is therefore incomplete or cannot be reported.
+
+Please look up the number, for instance in the patient progress chart or the medical record.
+Then open the surveillance end form (see @sec-solution-15), reopen it for editing (see @sec-solution-9), enter the number, or 0 if there were no such days, and complete the form again (see @sec-solution-8), and the enrolment as well if you had to reopen it (see @sec-solution-4).
+If the number can no longer be established, leave the form as it is: once reopened, it cannot be completed without the count.
+
+The finding is a warning: the patient and the other counts stay in the analyses.

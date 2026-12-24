@@ -57,7 +57,7 @@ One function renders every rule (`problem_text()` in `_problem_text.qmd`):
    label for each coded value `context_decorations` in `_mapping.qmd` names for the rule (rule 19's and
    rule 61's SSI type from `ssi_types`, rule 47's admission type from `admission_types`, rule 50's
    device from `devices`, which `label_maps()` assembles from the glossary's abbreviations, rule 51's
-   count from `day_counts`, rule 55's secondary-BSI item from
+   and rule 74's count from `day_counts`, rule 55's secondary-BSI item from
    `secondary_bsi_items`), with `missing_value` where the code is missing or unknown, so the
    placeholder always has a value. A rule whose sentence needs a label for a code it records gets a
    row in that table and a map in `label_maps()` beside it in `_mapping.qmd`. The string resources key
@@ -92,8 +92,9 @@ One function renders every rule (`problem_text()` in `_problem_text.qmd`):
    exists because the detail a rule cites is not derivable from the details it uses: the day-of-life and
    day-of-occurrence rules share the same pair of details but cite different members of it.
 
-A warning flags a record that may be correct as entered: neoipcr's import keeps a patient only a
-warning flags in the dataset the Partner and Reference Reports analyse, where an error removes it. The
+A warning flags a record that may be correct as entered, or that lacks a value only some of the
+analyses need: neoipcr's import keeps a patient only a warning flags in the dataset the Partner and
+Reference Reports analyse, where an error removes it. The
 Validation Report lists both alike, apart from the label, and where a warning is among the findings,
 `problems_warning_note` follows the introduction to the list to say so. The note is a string rather than
 a sentence of `_problems_intro.Rmd`, whose paragraphs are few: one changed paragraph, untranslated

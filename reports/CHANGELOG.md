@@ -145,6 +145,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   procedures of one date hold together (rule 71), and an infection that a surgical procedure form's
   window holds although no counted procedure takes it (rule 72). A new problem detail explains the
   attribution by date once and then says what each warning asks the team to look at.
+- The Validation Report warns of each day count that a completed surveillance end form leaves blank
+  (rule 74), such as the CVC days or the antibiotic days. A new problem detail says why a blank does
+  not mean 0 and how to complete the form, and the note on warnings now covers a missing value that
+  only some of the analyses need.
 - The reports say what a reference dataset leaves out. A withheld reference figure of the
   Partner Report's tables prints as an em dash footnoted as withheld, and a withheld quartile
   keeps the bounds of its interval hidden while the intervals of the quartiles that stand go on

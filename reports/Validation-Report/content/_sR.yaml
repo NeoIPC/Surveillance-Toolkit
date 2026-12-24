@@ -108,15 +108,17 @@ patient_problem_multiple_hint_title: More Than One Problem in This Patient Recor
 problem_rule_label: "Rule {rule}:"
 # Translators:
 # The label a problem found by a warning starts with, in place of the one above: a warning points to
-# data that may be correct as recorded. `{rule}` is replaced by the number of the rule, a whole number.
-# Keep it as written, with the punctuation your language puts after a label.
+# data that may be correct as recorded, or to a missing value that only some of the analyses need.
+# `{rule}` is replaced by the number of the rule, a whole number. Keep it as written, with the
+# punctuation your language puts after a label.
 problem_rule_label_warning: "Rule {rule} (warning):"
 # Translators:
 # A note after the introduction to the list of problems, shown when a problem in the list starts with
 # the label for a warning ("Rule {rule} (warning):").
 problems_warning_note: >-
   A problem labelled as a warning points to data that may be correct as
-  recorded, so the validation removes nothing because of it. The other
+  recorded, or to a missing value that only some of the analyses need, so
+  the validation removes nothing because of it. The other
   problems remove records: the messages of rules 19, 29, 30, 33, 34, 37, 38,
   and 49 remove only the infection they report, with its forms, its recorded
   infectious agents, and its secondary bloodstream infection entries, while
@@ -1406,6 +1408,20 @@ problems:
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
     summary: A patient record holds no birth weight although its gestational age is recorded.
+  "74":
+    # Translators:
+    # `{count_label}` is replaced by the name of a day count on the surveillance end form, as
+    # translated in the strings such as "CVC days", "antibiotic days", or "human milk days". Keep it
+    # as written.
+    description: >-
+      The completed surveillance end form does not state the number of
+      {count_label}.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A completed surveillance end form leaves a day count blank.
 ssi_problem_header_prefix: Surgical Site Infection event with the infection date
 ssi_types:
   superficial_incisional: superficial incisional SSI

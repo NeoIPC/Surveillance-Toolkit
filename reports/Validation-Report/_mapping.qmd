@@ -77,7 +77,8 @@ problem_info  <- tibble::tribble(
   70L, 70L, 41L, 41L,
   71L, 71L, 41L, 41L,
   72L, 72L, 41L, 41L,
-  73L, 73L, 39L, 39L
+  73L, 73L, 39L, 39L,
+  74L, 74L, 42L, 42L
 )
 problem_detail_info <- tibble::tribble(
   ~id, ~sortOrder, ~usedSolutions,
@@ -121,7 +122,8 @@ problem_detail_info <- tibble::tribble(
   38L, 38L, c(15L,9L,8L,12L),                      # The Codes of a Surgical Procedure Leave a Question Open
   39L, 39L, c(1L,17L),                             # The Patient Record Lacks the Birth Weight
   40L, 40L, NULL,                                  # A Record Stands Under a Department Other Than Its Stay's
-  41L, 41L, c(15L,9L,8L,12L)                       # The Record Cannot Say Which Operation Opened the Infected Site
+  41L, 41L, c(15L,9L,8L,12L),                      # The Record Cannot Say Which Operation Opened the Infected Site
+  42L, 42L, c(15L,9L,8L,4L)                        # A Day Count Is Missing From the Surveillance End Form
 )
 # The coded values a rule records that a sentence shows as a localized label:
 # the rule, the context field the code is read from, the placeholder the label
@@ -135,7 +137,8 @@ context_decorations <- tibble::tribble(
   50L,      "device",         "device_label",  "devices",
   51L,      "count",          "count_label",   "day_counts",
   55L,      "sec_bsi",        "sec_bsi_label", "secondary_bsi_items",
-  61L,      "infection_type", "ssi_type",      "ssi_types"
+  61L,      "infection_type", "ssi_type",      "ssi_types",
+  74L,      "count",          "count_label",   "day_counts"
 )
 # The maps the decorations look their labels up in, under the names the table
 # above gives them, each keyed on the values the rule's field holds. The string
