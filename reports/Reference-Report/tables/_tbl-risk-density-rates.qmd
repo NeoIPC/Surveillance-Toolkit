@@ -17,6 +17,7 @@ include_localised("_methods-risk-density.Rmd")
 
 ```{r}
 #| label: tbl-risk-density-rates
+#| eval: !expr 'params$includeRiskDensityRateTable'
 #| tbl-cap: !expr 'sR$`tbl-risk-density-rates`$`tbl-cap`'
 #| tbl-cap-location: top
 

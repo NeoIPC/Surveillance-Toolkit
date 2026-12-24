@@ -1,0 +1,116 @@
+# Knits the whole Reference Report over one stored dataset, as a render does
+# before Pandoc: every chunk of every included file, in order, under the
+# report's own parameters. The table tests build one chunk at a time, so what
+# happens between the chunks, or in one whose table the report does not show,
+# is seen here alone.
+#
+# It needs no Quarto. The include shortcodes and the parameters of the front
+# matter are resolved here, and a table prints a line naming its number of
+# rows, since the package gt needs for a formula in HTML is not a requirement
+# of the reports' tests. The knit runs in a process of its own: the report's
+# setup attaches packages and assigns into the global environment, where gt
+# reads the variables of a table's column widths.
+
+# `params` changes the report's defaults; `preset` names one of its
+# `presets.json` and is laid under them. The answer holds the knitted `text`,
+# or, where the report stopped, `text` as NULL and the `message` and `class` of
+# the error that stopped it.
+knit_reference_report <- function(dataset, preset = NULL, params = list()) {
+  data_file <- tempfile(fileext = ".json")
+  on.exit(unlink(data_file))
+  write_lf(as.character(jsonlite::serializeJSON(dataset)), data_file)
+  if (!is.null(preset)) {
+    presets <- jsonlite::read_json(
+      report_path("Reference-Report", "presets.json"))$presets
+    if (is.null(presets[[preset]])) {
+      rlang::abort(sprintf("the report has no preset '%s'", preset),
+                   class = "report_knit_unknown_preset")
+    }
+    params <- utils::modifyList(presets[[preset]], params)
+  }
+  params$referenceDataFile <- normalizePath(data_file, winslash = "/")
+  callr::r(knit_report_here, args = list(
+    dir = normalizePath(report_path("Reference-Report"), winslash = "/"),
+    file = "Reference-Report.qmd", changed = params),
+    env = c(callr::rcmd_safe_env(), NEOIPCR_DEV_PATH = "", LANGUAGE = "en"))
+}
+
+# The knit itself, which runs alone in the new process and so names every
+# function it takes from a package.
+knit_report_here <- function(dir, file, changed) {
+  setwd(dir)
+  expand <- function(path) {
+    lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+    target <- regmatches(
+      lines, regexec("^\\{\\{< include (\\S+) >\\}\\}$", lines))
+    unlist(Map(function(line, hit) {
+      if (length(hit) == 0L) line else c(expand(hit[[2]]), "")
+    }, lines, target), use.names = FALSE)
+  }
+  lines <- expand(file)
+  matter <- which(lines == "---")[1:2]
+  params <- yaml::yaml.load(
+    lines[seq(matter[[1]] + 1L, matter[[2]] - 1L)])$params
+  params[names(changed)] <- changed
+  assign("params", params, envir = globalenv())
+  # Quarto's inline code is written `{r} x`, knitr's `r x`.
+  body <- gsub("`{r} ", "`r ", lines[-seq_len(matter[[2]])], fixed = TRUE)
+  # Of the three packages the setup attaches beside gt and patchwork, the
+  # report's chunks read ggplot2 alone, and the tests have no other of them.
+  attached <- grep("^library\\((tidyverse|smplot2|scales),", body)
+  stopifnot(length(attached) == 3L)
+  body[attached] <- c("library(ggplot2)", "", "")
+  output <- file.path(tempdir(), "figure-")
+  knitr::opts_chunk$set(echo = FALSE, error = FALSE, dev = "pdf",
+                        fig.path = output)
+  # Quarto's name for knitr's `results`.
+  knitr::opts_hooks$set(output = function(options) {
+    if (identical(options$output, "asis")) options$results <- "asis"
+    options
+  })
+  # The package registers its own method when it loads, so it loads first.
+  loadNamespace("gt")
+  registerS3method(
+    "knit_print", "gt_tbl",
+    function(x, options, ...) {
+      knitr::asis_output(sprintf("\n[table %s: %d rows]\n", options$label,
+                                 nrow(x[["_data"]])))
+    },
+    envir = asNamespace("knitr"))
+  tryCatch({
+    text <- suppressWarnings(suppressMessages(
+      knitr::knit(text = body, quiet = TRUE, envir = globalenv())))
+    list(text = paste(enc2utf8(text), collapse = "\n"))
+  }, error = function(cnd) {
+    list(text = NULL, message = conditionMessage(cnd), class = class(cnd))
+  })
+}
+
+# The labels of the tables and figures a knitted report built, in their order.
+knitted_tables <- function(knitted) {
+  hits <- gregexpr("(?<=\\[table )[^:]+(?=: )", knitted$text, perl = TRUE)
+  regmatches(knitted$text, hits)[[1]]
+}
+
+# The tables that the dataset of a birth-weight class or a gestational-age
+# range stores as NULL, since the report of a class or range does not print
+# them (neoipcr's API-DESIGN.md, §13.11.2).
+class_edition_missing_tables <- c(
+  "antibiotic_utilization_table", "surgery_rate_table", "ssi_rate_table",
+  "infectious_agent_detection_rate_per_agent_table",
+  "infectious_agent_detection_rate_per_agent_ontology_table",
+  "abr_infection_rate_table", "abr_infection_rate_ontology_table",
+  "infectious_agent_resistance_rate_table",
+  "infectious_agent_resistance_rate_ontology_table",
+  "secondary_bsi_rate_table",
+  "infectious_agent_detection_rate_per_inf_type_table",
+  "resistance_test_rate_table")
+
+# The stored reference dataset as a class edition holds it.
+fixture_class_edition <- function() {
+  dataset <- fixture_reference_dataset()
+  dataset[class_edition_missing_tables] <- list(NULL)
+  dataset$metadata$dataset_options$birth_weight_from <- 500L
+  dataset$metadata$dataset_options$birth_weight_to <- 999L
+  dataset
+}

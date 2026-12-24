@@ -1,6 +1,7 @@
 ```{r}
 #| output: asis
 #| label: tbl-validation-summary
+#| eval: !expr 'params$includeValidationSummaryTable'
 #| tbl-cap: !expr 'sR$`tbl-validation-summary`$`tbl-cap`'
 #| tbl-cap-location: top
 

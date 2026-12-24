@@ -17,6 +17,7 @@ include_localised("_methods-resistance-test.Rmd")
 
 ```{r}
 #| label: tbl-resistance-test-rate
+#| eval: !expr 'params$includeAntibioticResistanceTestRateTable'
 #| tbl-cap: !expr 'sR$`tbl-resistance-test-rate`$`tbl-cap`'
 #| tbl-cap-location: top
 

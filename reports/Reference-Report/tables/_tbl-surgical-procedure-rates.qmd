@@ -16,7 +16,9 @@ include_localised("_methods-surgical-procedures.Rmd")
 ```
 
 ```{r}
+#| output: asis
 #| label: tbl-surgical-procedure-rates
+#| eval: !expr 'params$includeSurgicalProcedureRateTable'
 #| tbl-cap: !expr 'sR$`tbl-surgical-procedure-rates`$`tbl-cap`'
 #| tbl-cap-location: top
 

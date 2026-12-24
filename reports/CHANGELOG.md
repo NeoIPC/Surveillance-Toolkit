@@ -488,6 +488,14 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Fixed
 
+- The Reference Report of a birth-weight class or a gestational-age range renders from a dataset that
+  holds only the tables such a report prints. The report also calculated the tables it did not show,
+  and stopped at the first one missing. Asked for a table that its dataset lacks, it now either says
+  so in the table's place or stops with a message that names the table and the reason.
+- The sentence that stands in place of a table without data prints as a sentence in the Reference
+  Report's tables of antibiotic use, resistance rates, surgical procedures, and surgical site
+  infections, and in the Partner Report's table of surgical site infections. It stood in a block of
+  code there, with its markup around it.
 - The formula under a rate table stays on its page. A formula does not wrap by itself, so the one
   under the table of infectious agents ran over the edge of the page in English, and further in a
   language with longer words; a long numerator or denominator now stands in several lines.

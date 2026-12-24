@@ -1,6 +1,7 @@
 #### `{r} sR$headings$ssi_rate`
 
 ```{r}
+#| output: asis
 #| label: tbl-ssi-rate-per-100-procedures
 #| tbl-cap: !expr 'sR$`tbl-ssi-rate-per-100-procedures`$`tbl-cap`'
 #| tbl-cap-location: top

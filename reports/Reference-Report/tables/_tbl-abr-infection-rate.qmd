@@ -17,6 +17,7 @@ include_localised("_methods-abr-infection.Rmd")
 
 ```{r}
 #| label: tbl-abr-infection-rate
+#| eval: !expr 'params$includeResistantPathogenInfectionRateTable'
 #| tbl-cap: !expr 'sR$`tbl-abr-infection-rate`$`tbl-cap`'
 #| tbl-cap-location: top
 
@@ -35,13 +36,7 @@ if (is.null(tbl_data)) {
   ia_slot <- "abr_infection_rate_table"
   tbl_data <- reference_data[[ia_slot]]
 }
-if (is.null(tbl_data)) {
-  rlang::abort(
-    c(gettextf("The calculated dataset has no table %s.",
-               paste0("`", ia_slot, "`")),
-      "i" = gettext("It was calculated by a version of neoipcr that did not compute this table; calculate it again from its raw dataset.")),
-    class = "neoipcr_table_not_in_dataset")
-}
+if (is.null(tbl_data)) abort_table_not_stored(reference_data, ia_slot)
 
 # Rows keyed by node_id come from the classification engine; rows keyed by
 # their printed label come from the taxonomy that preceded it.

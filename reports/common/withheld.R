@@ -331,9 +331,12 @@ withheld_overview_counts <- function(dataset, dataset_name = NULL) {
 # record no range. Any of the four bounds, set to a value that is neither
 # missing nor empty, is a recorded range. The Partner Report's table chunks
 # give a reference that records one the lacking table the edition's reason and
-# name the absence alone otherwise.
-reference_records_range_bound <- function(dataset, dataset_name) {
-  options <- dataset$metadata[[dataset_name]]$dataset_options
+# name the absence alone otherwise. Without a name, `dataset` is the reference
+# dataset itself, whose options stand in its metadata directly.
+reference_records_range_bound <- function(dataset, dataset_name = NULL) {
+  metadata <- dataset$metadata
+  if (!is.null(dataset_name)) metadata <- metadata[[dataset_name]]
+  options <- metadata$dataset_options
   if (is.null(options)) return(FALSE)
   bounds <- c("birth_weight_from", "birth_weight_to",
               "gestational_age_from", "gestational_age_to")
@@ -341,4 +344,17 @@ reference_records_range_bound <- function(dataset, dataset_name) {
     value <- options[[bound]]
     !is.null(value) && !is.na(value) && length(value) > 0L
   }, logical(1)))
+}
+
+# Stops the Reference Report at a table that its parameters show and its
+# dataset does not hold, naming the table and why the dataset lacks it. The
+# condition class is the one with which neoipcr refuses such a table.
+abort_table_not_stored <- function(dataset, table) {
+  rlang::abort(
+    c(gettextf("The reference dataset has no table %s.",
+               paste0("`", table, "`")),
+      "i" = if (reference_records_range_bound(dataset))
+        gettext("The dataset of a birth-weight class or a gestational-age range holds only the tables that its report prints. The preset \"class-range-edition\" shows no other.") else
+        gettext("It was calculated by a version of neoipcr that did not compute this table; calculate it again from its raw dataset.")),
+    class = "neoipcr_table_not_in_dataset")
 }

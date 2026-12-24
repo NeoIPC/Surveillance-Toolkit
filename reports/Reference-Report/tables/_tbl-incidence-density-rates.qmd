@@ -17,6 +17,7 @@ include_localised("_methods-incidence-density.Rmd")
 
 ```{r}
 #| label: tbl-incidence-density-rates
+#| eval: !expr 'params$includeIncidenceDensityTable'
 #| tbl-cap: !expr 'sR$`tbl-incidence-density-rates`$`tbl-cap`'
 #| tbl-cap-location: top
 

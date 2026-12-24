@@ -1,6 +1,7 @@
 ```{r}
 #| output: asis
 #| label: tbl-patients-exposed
+#| eval: !expr 'params$includeRiskDensityRateTable'
 #| tbl-cap: !expr 'sR$`tbl-patients-exposed`$`tbl-cap`'
 #| tbl-cap-location: top
 

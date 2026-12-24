@@ -17,6 +17,7 @@ include_localised("_methods-device-associated.Rmd")
 
 ```{r}
 #| label: tbl-device-associated-incidence-density-rates
+#| eval: !expr 'params$includeDeviceAssociatedIncidenceDensityTable'
 #| tbl-cap: !expr 'sR$`tbl-device-associated-incidence-density-rates`$`tbl-cap`'
 #| tbl-cap-location: top
 

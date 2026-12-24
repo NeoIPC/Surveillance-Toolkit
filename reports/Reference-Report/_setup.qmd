@@ -704,6 +704,10 @@ dR$agentTypes <- infectious_opening_types
 dR$agentTypeClauses <- infectious_opening_clauses
 
 # ── Conditional block helpers ────────────────────────────────────
+# `.show(FALSE)` hides what stands before the next `.end()`, but the chunks
+# there still run. The chunks that build a table therefore carry the parameter
+# that shows it as their `eval` option: a dataset may lack a table that its
+# report does not print.
 .show <- function(flag) cat('::: {.content-',
   if (flag) 'visible' else 'hidden',
   ' when-meta="alwaysTrue"}\n', sep = '')
