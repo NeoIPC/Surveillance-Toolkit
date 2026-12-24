@@ -350,7 +350,7 @@ In NeoIPC the following device associations are recorded:
 . Peripheral venous catheter (PVC) associated infections
 
 Since the establishment of a causative relationship between a device and a hospital-acquired infection is difficult and infeasible in many neonatology settings, NeoIPC focuses on a time-based association only.
-An infection is associated with a device that was in place on the day of infection (the <<dd-infection-date,infection date>>) or on the day before, that day being at least the device's day 3, the day of placement counting as day 1.
+An infection is associated with a device if the device was in place on the day of infection (the <<dd-infection-date,infection date>>) or on the day before, and on that day it was at least the device's day 3, the day of placement counting as day 1.
 
 If a full calendar day passes without the device, its days are counted anew from day 1 when it is placed again.
 A shorter gap does not interrupt the count.
@@ -373,7 +373,7 @@ The device here is the kind of device (CVC, PVC, INV, or NIV), not the single ca
 
 If a patient developing a bloodstream infection meets the criteria for both, PVC and CVC association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI.
 
-If both invasive and non-invasive ventilation were used intermittently, pneumonia should be recorded as INV-associated pneumonia.
+If a patient developing a pneumonia meets the criteria for both, INV and NIV association, the pneumonia should be recorded as INV-associated pneumonia.
 
 <<<
 [#sec-collect-secondary-bloodstream-infection]
@@ -473,7 +473,7 @@ The earliest infection date of an INV-associated pneumonia is therefore day 3 of
 .Hospital-acquired pneumonia - device associated
 [%unbreakable, cols=">1,1,2"]
 |===
-|NIV/INV Day |Daily minimum FiO~2~ (oxygen concentration, %) |Comments
+|Day of INV or of NIV (the same kind throughout) |Daily minimum FiO~2~ (oxygen concentration, %) |Comments
 
 |1 |1.00 |
 |2 |1.00 |
@@ -758,8 +758,8 @@ For the counting of the days, see xref:sec-collect-device-associated-infection[D
 [[dd-pvc]]Peripheral vascular catheter (PVC):: A PVC is a catheter placed into a peripheral vein and does not reach one of the great vessels mentioned under CVC.
 
 [[dd-pvc-associated-bsi]]PVC-associated BSI:: A primary bloodstream infection is considered <<dd-pvc,PVC>>-associated if the PVC has been present for at least three consecutive days on the <<dd-infection-date,infection date>> or the day before and does not meet the criteria for CVC-associated BSI.
-For the counting of the days, see xref:sec-collect-device-associated-infection[Device-associated Infection].
 That means, if a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI.
+For the counting of the days, see xref:sec-collect-device-associated-infection[Device-associated Infection].
 
 [[dd-pvc-day]]PVC-day:: A day in which the patient had a <<dd-pvc,PVC>> placed for at least 12 hours cumulatively.
 
@@ -811,7 +811,7 @@ For the counting of the days, see xref:sec-collect-device-associated-infection[D
 
 [[dd-niv]]Non-invasive ventilatory support (NIV):: Ventilatory support via CPAP or High-Flow Nasal Cannula.
 
-[[dd-niv-associated-pneumonia]]NIV-Associated Pneumonia:: A pneumonia is associated with <<dd-niv,NIV>> if the patient received non-invasive ventilatory support (e.g., CPAP or High-Flow Nasal Cannula) for at least 3 consecutive days on the <<dd-infection-date,infection date>> or on the day before.
+[[dd-niv-associated-pneumonia]]NIV-Associated Pneumonia:: A pneumonia is associated with <<dd-niv,NIV>> if the patient received non-invasive ventilatory support (e.g., CPAP or High-Flow Nasal Cannula) for at least 3 consecutive days on the <<dd-infection-date,infection date>> or on the day before and the pneumonia does not meet the criteria for INV-associated pneumonia.
 For the counting of the days, see xref:sec-collect-device-associated-infection[Device-associated Infection].
 
 [[dd-niv-day]]NIV-Day:: A day in which the patient received non-invasive ventilatory support via CPAP or High-Flow Nasal Cannula for more than 12 hours cumulatively.

@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-24 00:50+0100\n"
+"POT-Creation-Date: 2026-12-24 01:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -5047,7 +5047,7 @@ msgstr ""
 #. type: Plain text
 #: reports/Partner-Report/content/_tbl-intro-secondary-bsi.Rmd:1
 #, markdown-text, no-wrap
-msgid "A secondary bloodstream infection is a BSI that is seeded from a site-specific infection (pneumonia, NEC, or SSI) at another body site, except for catheter-associated infections. @tbl-secondary-bsi-rates shows the rate at which a secondary BSI is attributed to different primary infection types based on the NeoIPC criteria (an infectious agent from a blood specimen collected in the 17-day period around the infection date, matching one from the primary infection site where one was identified there). High rates of secondary BSI may indicate delayed diagnosis, inadequate source control, or particularly virulent pathogens, and warrant careful review of clinical protocols and infection management strategies.\n"
+msgid "A secondary bloodstream infection is a BSI that is seeded from a site-specific infection (pneumonia, NEC, or SSI) at another body site, except for catheter-associated infections. @tbl-secondary-bsi-rates shows the rate at which a secondary BSI is attributed to different primary infection types based on the NeoIPC criteria (an infectious agent from a blood specimen collected in the 17-day period around the infection date, matching one from the primary infection site where one was identified there, and otherwise meeting a definition of a laboratory-confirmed bloodstream infection). High rates of secondary BSI may indicate delayed diagnosis, inadequate source control, or particularly virulent infectious agents, and warrant careful review of clinical protocols and infection management strategies.\n"
 msgstr ""
 
 #. type: Hash Value: admission_type after_day_of_birth
@@ -6130,19 +6130,19 @@ msgstr ""
 #. type: Hash Value: problems 20 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The pathogen manually entered as pathogen {index} ('{name}') cannot be assigned."
+msgid "The infectious agent manually entered as infectious agent {index} ('{name}') cannot be assigned."
 msgstr ""
 
 #. type: Hash Value: problems 20 description_secondary_bsi
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The pathogen manually entered as pathogen {index} causing a secondary bloodstream infection ('{name}') cannot be assigned."
+msgid "The infectious agent manually entered as infectious agent {index} causing a secondary bloodstream infection ('{name}') cannot be assigned."
 msgstr ""
 
 #. type: Hash Value: problems 20 summary
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "A manually entered pathogen cannot be assigned to a catalogued infectious agent."
+msgid "A manually entered infectious agent cannot be assigned to a catalogued one."
 msgstr ""
 
 #. type: Hash Value: problems 21 description

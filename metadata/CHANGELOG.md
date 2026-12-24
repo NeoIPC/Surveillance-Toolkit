@@ -29,13 +29,18 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   on their own, not as the passage of the operation note they come from.
 - The forms state which rule attributes a secondary BSI to a pneumonia, NEC, or SSI: an infectious agent was identified
   from a blood specimen collected from 3 days before to 13 days after the infection date of the primary infection, and
-  matches one identified at the primary site where one was; for NEC, whose form records none, no match is required. The
+  matches one identified at the primary site where one was. Where none was, as always for NEC, whose form records none,
+  the finding from the blood meets one of the definitions of a laboratory-confirmed bloodstream infection instead. The
   help texts gave the window alone, counted it from the first symptoms, and admitted any secondary sepsis. The sections
   of the pneumonia and NEC forms are named "Secondary bloodstream infection (BSI)", as the SSI form's is, without
   "/Sepsis", and the help texts of the infectious agents name the blood specimen of the secondary BSI.
 - The help texts on device association and secondary BSI count from the infection date, the label the forms give that
-  day. Each form explains it once, where the explanations differed: the day of the first symptoms or, without symptoms,
-  of the first positive culture or other microbiological test at the primary infection site.
+  day. Each form explains it once, as the protocol defines it for that infection, where the explanations differed: the
+  day of the first symptoms or, without symptoms, the day the specimen of the first positive test was collected, and for
+  NEC and SSI the day of the imaging, operation, or pathological examination that showed the infection.
+- The help text on the device association of a pneumonia counts invasive and non-invasive ventilation separately and
+  records the pneumonia as INV-associated where it meets the criteria for both, where it asked for that whenever the two
+  were used intermittently.
 - The field `NEOIPC_BSI_AB_TREATMENT` asks for systemic antibiotic therapy, in its label and its help text, as was
   always meant, where it said intravenous: a course by any systemic route counts, a topical one does not.
 - The help text on beginning or increase in respiratory support says what counts as one, as the protocol's note does.

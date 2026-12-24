@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-23 23:05+0100\n"
+"POT-Creation-Date: 2026-12-24 01:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -190,7 +190,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_BSI_DEV_ASS/DESCRIPTION"
-msgid "An infection is considered as vascular catheter-associated if the catheter has been present for at least three consecutive days on the infection date (the day of the first symptoms or, without symptoms, of the first positive culture or other microbiological test at the primary infection site) or the day before. Both, central venous catheter (CVC) association and peripheral venous catheter (PVC) association are recorded. If a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI."
+msgid "An infection is considered as vascular catheter-associated if the catheter has been present for at least three consecutive days on the infection date (the day of the first symptoms or, without symptoms, the day the specimen of the first positive culture was collected) or the day before. Both, central venous catheter (CVC) association and peripheral venous catheter (PVC) association are recorded. If a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI."
 msgstr ""
 
 #, priority:10
@@ -1030,7 +1030,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_HAP_DEVICE_ASSOCIATION/DESCRIPTION"
-msgid "A pneumonia is considered as device-associated if the patient had invasive ventilation or non-invasive ventilatory support for at least 3 consecutive days on the infection date (the day of the first symptoms or, without symptoms, of the first positive culture or other microbiological test at the primary infection site) or the day before. Ventilation via endotracheal or tracheostomy tube is considered as invasive ventilation. CPAP or High-Flow Nasal Cannula is considered as non-invasive ventilation. Note: If both invasive and non-invasive ventilation were used intermittently, a pneumonia should be recorded as INV-associated pneumonia."
+msgid "A pneumonia is considered as device-associated if the patient had invasive ventilation or non-invasive ventilatory support for at least 3 consecutive days on the infection date (the day of the first symptoms or, without symptoms, the day the specimen of the first positive culture or other microbiological test at the primary infection site was collected) or the day before. Ventilation via endotracheal or tracheostomy tube is considered as invasive ventilation. CPAP or High-Flow Nasal Cannula is considered as non-invasive ventilation. Note: The days of invasive and non-invasive ventilation are counted separately. If a pneumonia meets the criteria for both, it should be recorded as INV-associated pneumonia."
 msgstr ""
 
 #, priority:10
@@ -1750,7 +1750,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_HAP_SECONDARY_BSI/DESCRIPTION"
-msgid "A BSI that is thought to be seeded from this hospital-acquired pneumonia. A BSI can be attributed to the pneumonia if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the pneumonia. If an infectious agent was also identified from the respiratory tract, at least one infectious agent from the blood specimen must match one identified there."
+msgid "A BSI that is thought to be seeded from this hospital-acquired pneumonia. A BSI can be attributed to the pneumonia if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the pneumonia. If an infectious agent was also identified from the respiratory tract, at least one infectious agent from the blood specimen must match one identified there. If none was identified there, the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI)."
 msgstr ""
 
 #, priority:10
@@ -2470,7 +2470,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_NEC_SECONDARY_BSI/DESCRIPTION"
-msgid "A BSI that is thought to be seeded from this NEC. A BSI can be attributed to the NEC if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the NEC (the day of the first symptoms or, without symptoms, of the first positive culture or other microbiological test at the primary infection site). No match with an infectious agent from the primary infection site is required, since the NEC form records none."
+msgid "A BSI that is thought to be seeded from this NEC. A BSI can be attributed to the NEC if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the NEC (the day of the first symptoms or, without symptoms, the day of the imaging, operation, or pathological examination that showed the NEC). No match with an infectious agent from the primary infection site is required, since the NEC form records none, but the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI)."
 msgstr ""
 
 #, priority:10
@@ -3770,7 +3770,7 @@ msgstr ""
 
 #, priority:10
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI/DESCRIPTION"
-msgid "A BSI that is thought to be seeded from this SSI. A BSI can be attributed to the SSI if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the SSI (the day of the first symptoms or, without symptoms, of the first positive culture or other microbiological test at the primary infection site). If an infectious agent was also identified from the surgical site, at least one infectious agent from the blood specimen must match one identified there."
+msgid "A BSI that is thought to be seeded from this SSI. A BSI can be attributed to the SSI if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the SSI (the day of the first symptoms; without symptoms, the day the specimen of the first positive culture or other microbiological test was collected or, without either, the day of the imaging, operation, or pathological examination that showed the SSI; if the SSI reaches a deeper level, the day the criteria for that level were first met). If an infectious agent was also identified from the surgical site, at least one infectious agent from the blood specimen must match one identified there. If none was identified there, the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI)."
 msgstr ""
 
 #, priority:10
@@ -5848,7 +5848,7 @@ msgid "Secondary bloodstream infection (BSI)"
 msgstr ""
 
 msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_SEC_BSI/DESCRIPTION"
-msgid "Secondary BSI that is thought to be seeded from the NEC or its complications (e.g., peritonitis after perforation). A BSI can be attributed to the NEC if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the NEC. No match with an infectious agent from the primary infection site is required, since the NEC form records none. Follow-up for secondary BSI is not mandatory."
+msgid "Secondary BSI that is thought to be seeded from the NEC or its complications (e.g., peritonitis after perforation). A BSI can be attributed to the NEC if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the NEC. No match with an infectious agent from the primary infection site is required, since the NEC form records none, but the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI). Follow-up for secondary BSI is not mandatory."
 msgstr ""
 
 #, priority:200
@@ -5898,7 +5898,7 @@ msgid "Secondary bloodstream infection (BSI)"
 msgstr ""
 
 msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/DESCRIPTION"
-msgid "Secondary BSI that is thought to be seeded from the SSI. A BSI can be attributed to the SSI if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the SSI. If an infectious agent was also identified from the surgical site, at least one infectious agent from the blood specimen must match one identified there. Follow-up for secondary BSI is not mandatory."
+msgid "Secondary BSI that is thought to be seeded from the SSI. A BSI can be attributed to the SSI if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the SSI. If an infectious agent was also identified from the surgical site, at least one infectious agent from the blood specimen must match one identified there. If none was identified there, the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI). Follow-up for secondary BSI is not mandatory."
 msgstr ""
 
 #, priority:200

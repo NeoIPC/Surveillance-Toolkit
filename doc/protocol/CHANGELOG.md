@@ -32,6 +32,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   or the day before, and on that day it was at least the device's day 3, the day of placement counting
   as day 1. The two notes that asked for at least 4 calendar days of ventilation for a
   device-associated pneumonia, and contradicted the definitions, now follow this rule.
+- A pneumonia that meets the criteria for both INV and NIV association is recorded as INV-associated, as a
+  BSI that meets those for both CVC and PVC is recorded as CVC-associated. The protocol asked for this
+  whenever the two kinds of ventilation were used intermittently, even where neither had reached its
+  day 3.
 - The protocol states what "consecutive days" of a device means where the device is removed and placed
   again: the count starts anew after a full calendar day without it, and a shorter gap does not
   interrupt it, nor does the exchange of one catheter for another of the same kind. This clarifies the

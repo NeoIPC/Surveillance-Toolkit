@@ -403,11 +403,9 @@ device day, so the higher bound can flag legitimate records.
 The rule skips an enrolment without a completed surveillance-end form. Who acts: the partner; the
 association and the day counts are both on their forms. Decided: rule 50, with the bound at one day —
 an association whose device has zero or no days on the enrolment's completed surveillance-end form;
-the higher bound waits on the protocol authority's answer. The protocol's instruction to record a
-pneumonia under intermittent use of both ventilation modes as INV-associated stays as written:
-ventilation of either kind raises the infection risk, so the assignment is sound, and a pneumonia so
-assigned on a stay without an INV day is not expected in practice; where it occurs, the rule's
-finding stands, since one infection per zero device-days is a contradiction in the record.
+the higher bound waits on the protocol authority's answer. A pneumonia is INV-associated only where
+INV itself meets the criteria, also where NIV meets them too, so one recorded as INV-associated on a
+stay without an INV day contradicts the record, and the rule's finding stands.
 
 ### G9 — A cumulative day count exceeding the patient days
 
@@ -1077,7 +1075,7 @@ publications. None constrains a record; none is checkable.
 | `sec-collect-device-associated-infection` | Device association is purely time-based: an infection is associated with a device that was in place on the day of infection or the day before, that day being at least the device's day 3, the day of placement counting as day 1. | Partial | 50 | — | G8 |
 | `sec-collect-device-associated-infection` | A device's days are counted anew from day 1 when it is placed again after a full calendar day without it; a shorter gap does not interrupt the count, nor does the exchange of one catheter or tube for another of the same kind. | Not checkable | — | — |  |
 | `sec-collect-device-associated-infection` | A bloodstream infection meeting both PVC and CVC association criteria is recorded as CVC-associated. | Not checkable | — | — |  |
-| `sec-collect-device-associated-infection` | A pneumonia during intermittent use of both invasive and non-invasive ventilation is recorded as INV-associated. | Not checkable | — | — |  |
+| `sec-collect-device-associated-infection` | A pneumonia meeting both INV and NIV association criteria is recorded as INV-associated. | Not checkable | — | — |  |
 | `tbl-infection-device-relationship` | An infection is device-associated when the day of infection is at least day 3 of a device in place on that day, and not when it is day 1 or 2 of the device. | Partial | 50 | — | G8 |
 | `tbl-infection-device-relationship` | An infection is device-associated when no device is in place on the day of infection but the day before was at least day 3 of the device. | Partial | 50 | — | G8 |
 | `tbl-infection-device-relationship` | An infection is not device-associated when the device was in place neither on the day of infection nor on the day before. | Partial | 50 | — | G8 |
@@ -1332,7 +1330,7 @@ publications. None constrains a record; none is checkable.
 | `dd-inv-associated-pneumonia` | A pneumonia recorded as INV-associated has the patient with an endotracheal or tracheostomy tube for at least 3 consecutive days on the infection date or the day before. | Partial | 50 | — | G8 |
 | `dd-inv-day`, `dd-niv-day` | An INV-day or NIV-day is a day on which the patient received that ventilation for more than 12 hours cumulatively. | Not checkable | — | — |  |
 | `dd-inv-day`, `dd-niv-day`, `dd-inv-days`, `dd-niv-days` | *(derived)* No day is both an INV day and an NIV day, so INV days and NIV days together cannot exceed the patient days. | Covered | 51 | `NEOIPC_SURV_END_NIV_INV_DAYS_VR` | G9 |
-| `dd-niv-associated-pneumonia` | A pneumonia recorded as NIV-associated has the patient receiving non-invasive ventilatory support for at least 3 consecutive days on the infection date or the day before. | Partial | 50 | — | G8 |
+| `dd-niv-associated-pneumonia` | A pneumonia recorded as NIV-associated has the patient receiving non-invasive ventilatory support for at least 3 consecutive days on the infection date or the day before and does not meet the INV-associated criteria. | Partial | 50 | — | G8 |
 | `dd-organisms-respiratory-tract`, `dd-organism-surgical-site` | Organisms identified from the respiratory tract or the surgical site count only when identified by a culture or non-culture microbiologic test performed for clinical diagnosis or treatment, not by active surveillance culture/testing. | Not checkable | — | — |  |
 | `dd-infection-at-surgery` | Infection Present at Time of Surgery is YES only when the sign of infection identified during the procedure applies to the depth of the SSI attributed to that procedure. | Not checkable | — | `NEOIPC_SSI_INFECTION_PRESENT` compulsory |  |
 | `dd-ssi-type` | An SSI form records the SSI type (depth). | Capture time | — | `NEOIPC_SSI_INFECTION_TYPE` compulsory, option set `NEOIPC_SSI_TYPE`, `NEOIPC_SSI_NO_INFECTION_TYPE` | G11 |

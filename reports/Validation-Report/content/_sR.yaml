@@ -514,22 +514,22 @@ problems:
     # by the wording for a missing value ("not available") where nothing was typed. Keep both as
     # written.
     description: >-
-      The pathogen manually entered as pathogen {index} ('{name}') cannot be
-      assigned.
+      The infectious agent manually entered as infectious agent {index}
+      ('{name}') cannot be assigned.
     # Translators:
     # `{index}` is replaced by the number of the entry into which the name was typed, among the
     # entries for the infectious agents of a secondary bloodstream infection, a whole number such as 1, and
     # `{name}` by the name exactly as it was typed and untranslated, or by the wording for a missing
     # value ("not available") where nothing was typed. Keep both as written.
     description_secondary_bsi: >-
-      The pathogen manually entered as pathogen {index} causing a secondary
-      bloodstream infection ('{name}') cannot be assigned.
+      The infectious agent manually entered as infectious agent {index} causing
+      a secondary bloodstream infection ('{name}') cannot be assigned.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A manually entered pathogen cannot be assigned to a catalogued infectious agent.
+    summary: A manually entered infectious agent cannot be assigned to a catalogued one.
   "21":
     # Translators:
     # `{ab_substance_days}` is replaced by the sum of the days of every antibiotic substance entered
