@@ -4052,6 +4052,12 @@ msgstr ""
             $map.Contains('obsolete-key') | Should -BeFalse
             $map.Contains('synonym') | Should -BeFalse    # fuzzy msgmerge guess — skipped, like gettext
             $map.Count | Should -Be 2
+
+            $withIdentical = Get-NeoIPCPoTranslationMap -Path $po -IncludeIdentical
+            $withIdentical['Identical'] | Should -BeExactly 'Identical'
+            $withIdentical.Contains('Untranslated') | Should -BeFalse
+            $withIdentical.Contains('synonym') | Should -BeFalse
+            $withIdentical.Count | Should -Be 3
         }
         It 'Get-NeoIPCPoTranslationMap returns an empty map for an absent catalogue' {
             $map = Get-NeoIPCPoTranslationMap -Path (Join-Path $TestDrive 'no-such.po')
@@ -5885,6 +5891,20 @@ Hierarchies:
         It 'option set: sortOrder is 1-based alphabetical by name' {
             $f = New-NeoIPCAntimicrobialOptionSet -Path $script:abxCsv -ExistingPackage (New-AbxExport)
             @($f['options'] | Sort-Object { $_['sortOrder'] } | ForEach-Object { $_['name'] })[0] | Should -BeExactly 'Amikacin'
+        }
+        It 'option set: the order is the English one whatever the session''s culture' {
+            # Estonian sorts Z before T.
+            $csv = Join-Path $TestDrive 'order.csv'
+            @('id,atc_code,name,atc_group,aware_category,uid',
+                'J01AA01,J01AA01,Tigecycline,J01AA,Watch,OptAbxAA011',
+                'J01AA02,J01AA02,Zoliflodacin,J01AA,Watch,OptAbxAA021') | Set-TestFileContent -LiteralPath $csv -Encoding utf8NoBOM
+            $session = [CultureInfo]::CurrentCulture
+            try {
+                [CultureInfo]::CurrentCulture = 'et-EE'
+                $f = New-NeoIPCAntimicrobialOptionSet -Path $csv
+            }
+            finally { [CultureInfo]::CurrentCulture = $session }
+            @($f['options'] | Sort-Object { $_['sortOrder'] } | ForEach-Object { $_['name'] }) | Should -BeExactly @('Tigecycline', 'Zoliflodacin')
         }
         It 'option set: fails loud when a deployed code is absent from the source' {
             $pkg = New-AbxExport

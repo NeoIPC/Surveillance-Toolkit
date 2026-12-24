@@ -18,6 +18,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   such as a name, a date, a bed or a room, or a hospital record number. The procedure description takes
   the name or description of the procedure only, and the signs of infection are entered on their own,
   not as the passage of the operation note they come from.
+- The List of Infectious Agents is followed by the reporting groups into which the reports sort the
+  infectious agents, each with its definition, the ECDC category its figures are compared with, its
+  members, and the evidence, and by the Gram reaction and the oxygen requirement of the bacteria with
+  theirs. The names of groups, taxa, and values print in the document's language where the list's
+  catalogue translates them, and in English otherwise. The colophon and the appendix attribute every
+  source of the list, now with the List of Recommended Names for bacteria of medical importance (LoRN),
+  ECDC's HAI-Net ICU protocol, and BacDive.
 
 ### Changed
 
@@ -85,6 +92,9 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   year: `Build-NeoIPCCoreProtocol.ps1` formatted that date with the session's culture, so under a
   culture of the Buddhist calendar it carried that calendar's year. The revision date of a
   document built for a named locale prints, as before, in that locale's own format.
+- The lists of antibiotics and of infectious agents in the document built for the default locale are in
+  English alphabetical order whatever the culture of the session that builds it; they followed that
+  session's order, which in Estonian, for one, puts Z before T.
 - The Master Data Collection Sheet asks the day of life at admission. The sheet left it out as a value
   a program rule computes, but the rule assigns it only to an infant delivered in the hospital or
   admitted on the day of birth, where it is 1; for an infant transferred in later only the person

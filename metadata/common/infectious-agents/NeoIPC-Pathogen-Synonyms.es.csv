@@ -67,8 +67,8 @@ id,property,needs_translation,default,translated
 1951,SYNONYM,f,Aurantimonas altamirensis,
 2554,SYNONYM,f,Aureobacterium liquefaciens,
 1943,SYNONYM,f,Azymoprocandida lipolytica,
-2614,SYNONYM,t,B19 virus,B19-Virus
-2470,SYNONYM,t,BK polyomavirus,BK-Polyomavirus
+2614,SYNONYM,f,B19 virus,
+2470,SYNONYM,f,BK polyomavirus,
 278,SYNONYM,f,Bacillus agaradhaerens,
 320,SYNONYM,f,Bacillus agri,
 722,SYNONYM,f,Bacillus alcalophilus,
@@ -250,7 +250,7 @@ id,property,needs_translation,default,translated
 36,SYNONYM,f,Brucella suis,
 2396,SYNONYM,f,Burkholderia fungorum,
 635,SYNONYM,f,Burkholderia pickettii,
-1636,SYNONYM,t,California encephalitis virus,Kalifornisches Enzephalitisvirus
+1636,SYNONYM,f,California encephalitis virus,
 2119,SYNONYM,f,Calymmatobacterium,
 1914,SYNONYM,f,Calymmatobacterium granulomatis,
 1349,SYNONYM,f,Campylobacter butzleri,
@@ -324,7 +324,7 @@ id,property,needs_translation,default,translated
 613,SYNONYM,f,Clostridium sphenoides,
 2828,SYNONYM,f,Clostridium ventriculi,
 1285,SYNONYM,f,Clostridium villosum,
-1725,SYNONYM,t,Colorado tick fever virus,Colorado-Zeckenfieber-Virus
+1725,SYNONYM,f,Colorado tick fever virus,
 684,SYNONYM,f,Comamonas acidovorans,
 1042,SYNONYM,f,Corynebacterium camporealensis,
 1155,SYNONYM,f,Corynebacterium equi,
@@ -339,7 +339,7 @@ id,property,needs_translation,default,translated
 2929,SYNONYM,f,Corynebacterium tuscaniae,
 677,SYNONYM,f,Corynebacterium variabilis,
 1548,SYNONYM,f,Corynebacterium vitarumen,
-632,SYNONYM,t,Crimean-Congo hemorrhagic fever virus,Krim-Kongo-Fieber-Virus
+632,SYNONYM,f,Crimean-Congo hemorrhagic fever virus,
 900,SYNONYM,f,Cryptococcus aggregatus,
 2460,SYNONYM,f,Cryptococcus utilis,
 2012,SYNONYM,f,Curvularia spicifera,
@@ -352,8 +352,8 @@ id,property,needs_translation,default,translated
 1618,SYNONYM,f,Drechslera halodes,
 82,SYNONYM,f,Drechslera rostrata,
 2471,SYNONYM,f,Drechslera spicifera,
-2646,SYNONYM,t,Eastern equine encephalitis virus North American,Östliches Pferdeenzephalitis-Virus Nordamerikanisch
-2648,SYNONYM,t,Eastern equine encephalitis virus South American,Östliches Pferdeenzephalitis-Virus Südamerikanisch
+2646,SYNONYM,f,Eastern equine encephalitis virus North American,
+2648,SYNONYM,f,Eastern equine encephalitis virus South American,
 1910,SYNONYM,f,Edwardsiella anguillimortifera,
 2286,SYNONYM,f,Enterobacter aerogenes,
 2281,SYNONYM,f,Enterobacter agglomerans,
@@ -370,7 +370,7 @@ id,property,needs_translation,default,translated
 2302,SYNONYM,f,Enterococcus seriolicida,
 750,SYNONYM,f,Enterococcus solitarius,
 706,SYNONYM,f,Entomophthora coronata,
-2116,SYNONYM,t,Epstein-Barr virus,Epstein-Barr-Virus
+2116,SYNONYM,f,Epstein-Barr virus,
 1948,SYNONYM,f,Erwinia ananas,
 2587,SYNONYM,f,Erwinia cancerogena,
 2390,SYNONYM,f,Erwinia dissolvens,
@@ -437,8 +437,8 @@ id,property,needs_translation,default,translated
 2510,SYNONYM,f,Geotrichum klebahnii,
 1947,SYNONYM,f,Geotrichum penicillatum,
 1369,SYNONYM,f,Gordonia rubropertinctus,
-2601,SYNONYM,t,Group A streptococcus,Streptokokken der Gruppe A
-2602,SYNONYM,t,Group B streptococcus,Streptokokken der Gruppe B
+2601,SYNONYM,f,Group A streptococcus,
+2602,SYNONYM,f,Group B streptococcus,
 173,SYNONYM,f,Haemophilus actinomycetemcomitans,
 293,SYNONYM,f,Haemophilus aphrophilus,
 1799,SYNONYM,f,Haemophilus haemoglobinophilus,
@@ -451,37 +451,37 @@ id,property,needs_translation,default,translated
 1650,SYNONYM,f,Helminthosporium halodes,
 1441,SYNONYM,f,Helminthosporium rostratum,
 1934,SYNONYM,f,Helminthosporium spiciferum,
-1568,SYNONYM,t,Hepatitis A virus,Hepatitis-A-Virus
-2641,SYNONYM,t,Hepatitis C virus,Hepatitis-C-Virus
-2653,SYNONYM,t,Hepatitis G virus,Hepatitis-G-Virus
-2617,SYNONYM,t,Herpes simplex virus type 1,Herpes-simplex-Virus Typ 1
-2619,SYNONYM,t,Herpes simplex virus type 2,Herpes-simplex-Virus Typ 2
+1568,SYNONYM,f,Hepatitis A virus,
+2641,SYNONYM,f,Hepatitis C virus,
+2653,SYNONYM,f,Hepatitis G virus,
+2617,SYNONYM,f,Herpes simplex virus type 1,
+2619,SYNONYM,f,Herpes simplex virus type 2,
 822,SYNONYM,f,Hormiscium dermatitidis,
 510,SYNONYM,f,Hormodendrum dermatitidis,
 803,SYNONYM,f,Hormonema,
-2676,SYNONYM,t,Human T-lymphotropic virus 1,Humanes T-lymphotropes Virus 1
-2678,SYNONYM,t,Human T-lymphotropic virus 2,Humanes T-lymphotropes Virus 2
-2605,SYNONYM,t,Human cytomegalovirus,Humanes Cytomegalievirus
-2650,SYNONYM,t,Human hepatitis E virus,Humanes Hepatitis-E-Virus
-2671,SYNONYM,t,Human herpesvirus 6A,Humanes Herpesvirus 6A
-2673,SYNONYM,t,Human herpesvirus 6B,Humanes Herpesvirus 6B
-2631,SYNONYM,t,Human herpesvirus 8,Humanes Herpesvirus 8
-2662,SYNONYM,t,Human parainfluenza virus 1,Humanes Parainfluenza-Virus 1
-2664,SYNONYM,t,Human parainfluenza virus 2,Humanes Parainfluenza-Virus 2
-2666,SYNONYM,t,Human parainfluenza virus 3,Humanes Parainfluenza-Virus 3
-2668,SYNONYM,t,Human parainfluenza virus 4,Humanes Parainfluenza-Virus 4
-2613,SYNONYM,t,Human parvovirus B19,Humanes Parvovirus B19
-2652,SYNONYM,t,Human pegivirus,Humanes Pegivirus
-2643,SYNONYM,t,Human polyomavirus 1,Humanes Polyomavirus 1
-2683,SYNONYM,t,Human polyomavirus 2,Humanes Polyomavirus 2
-376,SYNONYM,t,Human respiratory syncytial virus,Humanes Respiratorisches Synzytial-Virus
-2526,SYNONYM,t,Influenza A virus,Influenza-A-Virus
-710,SYNONYM,t,Influenza B virus,Influenza-B-Virus
-1420,SYNONYM,t,Influenza C virus,Influenza-C-Virus
-2657,SYNONYM,t,Influenza D virus,Influenza-D-Virus
-2684,SYNONYM,t,JC polyomavirus,JC-Polyomavirus
-2685,SYNONYM,t,JC virus,JC-Virus
-2630,SYNONYM,t,Kaposi's sarcoma-associated herpesvirus,Kaposi-Sarkom-Herpesvirus
+2676,SYNONYM,f,Human T-lymphotropic virus 1,
+2678,SYNONYM,f,Human T-lymphotropic virus 2,
+2605,SYNONYM,f,Human cytomegalovirus,
+2650,SYNONYM,f,Human hepatitis E virus,
+2671,SYNONYM,f,Human herpesvirus 6A,
+2673,SYNONYM,f,Human herpesvirus 6B,
+2631,SYNONYM,f,Human herpesvirus 8,
+2662,SYNONYM,f,Human parainfluenza virus 1,
+2664,SYNONYM,f,Human parainfluenza virus 2,
+2666,SYNONYM,f,Human parainfluenza virus 3,
+2668,SYNONYM,f,Human parainfluenza virus 4,
+2613,SYNONYM,f,Human parvovirus B19,
+2652,SYNONYM,f,Human pegivirus,
+2643,SYNONYM,f,Human polyomavirus 1,
+2683,SYNONYM,f,Human polyomavirus 2,
+376,SYNONYM,f,Human respiratory syncytial virus,
+2526,SYNONYM,f,Influenza A virus,
+710,SYNONYM,f,Influenza B virus,
+1420,SYNONYM,f,Influenza C virus,
+2657,SYNONYM,f,Influenza D virus,
+2684,SYNONYM,f,JC polyomavirus,
+2685,SYNONYM,f,JC virus,
+2630,SYNONYM,f,Kaposi's sarcoma-associated herpesvirus,
 951,SYNONYM,f,Kingella indologenes,
 1832,SYNONYM,f,Klebsiella ornithinolytica,
 926,SYNONYM,f,Klebsiella ozaenae,
@@ -515,7 +515,7 @@ id,property,needs_translation,default,translated
 1442,SYNONYM,f,Lactobacillus salivarius,
 703,SYNONYM,f,Lactobacillus vaginalis,
 1353,SYNONYM,f,Lactobacillus vitulinus,
-981,SYNONYM,t,Lassa virus,Lassa-Virus
+981,SYNONYM,f,Lassa virus,
 1519,SYNONYM,f,Lecythophora,
 1608,SYNONYM,f,Lecythophora hoffmannii,
 1957,SYNONYM,f,Lecythophora mutabilis,
@@ -526,10 +526,10 @@ id,property,needs_translation,default,translated
 1471,SYNONYM,f,Levinea amalonatica,
 1283,SYNONYM,f,Listeria denitrificans,
 1385,SYNONYM,f,Lucibacterium harveyi,
-2070,SYNONYM,t,Lymphocytic choriomeningitis virus,Lymphozytäres-Choriomeningitis-Virus
+2070,SYNONYM,f,Lymphocytic choriomeningitis virus,
 959,SYNONYM,f,Macrosporium,
 513,SYNONYM,f,Madurella mycetomi,
-607,SYNONYM,t,Measles virus,Masernvirus
+607,SYNONYM,f,Measles virus,
 1590,SYNONYM,f,Megamonas hypermegas,
 164,SYNONYM,f,Methylobacterium zatmanii,
 508,SYNONYM,f,Micrococcus halobius,
@@ -547,7 +547,7 @@ id,property,needs_translation,default,translated
 872,SYNONYM,f,Mortierella wolfii,
 1428,SYNONYM,f,Mucor javanicus,
 990,SYNONYM,f,Mucor pusillus,
-1059,SYNONYM,t,Mumps virus,Mumpsvirus
+1059,SYNONYM,f,Mumps virus,
 1897,SYNONYM,f,Mycobacterium africanum,
 2858,SYNONYM,f,Mycobacterium bouchedurhonense,
 1159,SYNONYM,f,Mycobacterium bovis,
@@ -685,7 +685,7 @@ id,property,needs_translation,default,translated
 977,SYNONYM,f,Pullularia,
 46,SYNONYM,f,Pullularia pullulans,
 349,SYNONYM,f,Pyrenochaeta romeroi,
-2404,SYNONYM,t,Rabies virus,Tollwut-Virus
+2404,SYNONYM,f,Rabies virus,
 1969,SYNONYM,f,Ralstonia gilardii,
 85,SYNONYM,f,Ralstonia respiraculi,
 298,SYNONYM,f,Ramichloridium cerophilum,
@@ -708,12 +708,12 @@ id,property,needs_translation,default,translated
 695,SYNONYM,f,Rhodotorula pilimanae,
 313,SYNONYM,f,Rickettsia tsutsugamushi,
 1178,SYNONYM,f,Riemerella anatipestifer,
-2021,SYNONYM,t,Rift Valley fever virus,Rifttal-Fieber-Virus
+2021,SYNONYM,f,Rift Valley fever virus,
 712,SYNONYM,f,Rochalimaea elizabethae,
 1365,SYNONYM,f,Rochalimaea henselae,
 2094,SYNONYM,f,Rochalimaea quintana,
 413,SYNONYM,f,Rochalimaea vinsonii,
-223,SYNONYM,t,Rubella virus,Rötelnvirus
+223,SYNONYM,f,Rubella virus,
 883,SYNONYM,f,Ruminococcus hansenii,
 1087,SYNONYM,f,Ruminococcus productus,
 2608,SYNONYM,f,SARS-CoV-2,
@@ -747,7 +747,7 @@ id,property,needs_translation,default,translated
 534,SYNONYM,f,Serpulina,
 1847,SYNONYM,f,Serpulina pilosicoli,
 1186,SYNONYM,f,Serratia marinorubra,
-1979,SYNONYM,t,Simian virus 40,Simian-Virus 40
+1979,SYNONYM,f,Simian virus 40,
 76,SYNONYM,f,Simonsiella crassa,
 65,SYNONYM,f,Sphingobacterium heparinum,
 2088,SYNONYM,f,Sphingobacterium mizutae,
@@ -755,7 +755,7 @@ id,property,needs_translation,default,translated
 2204,SYNONYM,f,Sporothrix cyanescens,
 1105,SYNONYM,f,Sporotrichum beurmannii,
 856,SYNONYM,f,Sporotrichum schenckii,
-2687,SYNONYM,t,St. Louis encephalitis virus,St.-Louis-Enzephalitis-Virus
+2687,SYNONYM,f,St. Louis encephalitis virus,
 2006,SYNONYM,f,Staphylococcus carnosus utilis,
 2556,SYNONYM,f,Staphylococcus caseolyticus,
 546,SYNONYM,f,Staphylococcus cohnii cohnii,
@@ -824,7 +824,7 @@ id,property,needs_translation,default,translated
 1601,SYNONYM,f,Turicella,
 901,SYNONYM,f,Turicella otitidis,
 1578,SYNONYM,f,Ulocladium,
-876,SYNONYM,t,Varicella-zoster virus,Varizella-Zoster-Virus
+876,SYNONYM,f,Varicella-zoster virus,
 1169,SYNONYM,f,Veillonella alcalescens,
 5,SYNONYM,f,Vibrio carchariae,
 1954,SYNONYM,f,Vibrio damsela,

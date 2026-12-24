@@ -526,18 +526,28 @@ function Resolve-NeoIPCReportingGroupPlacement {
     @{ Findings = $findings; Resolved = $resolved }
 }
 
-function Get-NeoIPCReportingGroupLeaf {
-    # The leaf groups of a list of groups, depth first, each as @{ Key; Group; Location; Category }, where Category is
-    # the leaf's EcdcCategory, its own or that of the nearest group above it with one.
+function Get-NeoIPCReportingGroupNode {
+    # Every group of a list of groups, depth first, each as @{ Key; Group; Location; Category; Parent; Depth }, where
+    # Category is the group's EcdcCategory, its own or that of the nearest group above it with one, Parent the group
+    # above it, $null for a group of the list itself, and Depth the number of groups above it.
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([AllowNull()]$Groups, [string]$Category)
+    param([AllowNull()]$Groups, [string]$Category, [System.Collections.IDictionary]$Parent, [int]$Depth = 0)
     foreach ($group in @($Groups)) {
         if ($group -isnot [System.Collections.IDictionary]) { continue }
         $own = if ($group.Contains('EcdcCategory')) { [string]$group['EcdcCategory'] } else { $Category }
-        if ($group.Contains('Children')) { Get-NeoIPCReportingGroupLeaf -Groups $group['Children'] -Category $own }
-        elseif ($group.Contains('Members')) { @{ Key = [string]$group['Key']; Group = $group; Location = "group '$($group['Key'])'"; Category = $own } }
+        @{ Key = [string]$group['Key']; Group = $group; Location = "group '$($group['Key'])'"; Category = $own; Parent = $Parent; Depth = $Depth }
+        if ($group.Contains('Children')) { Get-NeoIPCReportingGroupNode -Groups $group['Children'] -Category $own -Parent $group -Depth ($Depth + 1) }
     }
+}
+
+function Get-NeoIPCReportingGroupLeaf {
+    # The leaf groups of a list of groups, those with Members and no Children, as Get-NeoIPCReportingGroupNode gives
+    # them.
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([AllowNull()]$Groups)
+    Get-NeoIPCReportingGroupNode -Groups $Groups | Where-Object { $_.Group.Contains('Members') -and -not $_.Group.Contains('Children') }
 }
 
 function Get-NeoIPCReportingGroupPlacement {

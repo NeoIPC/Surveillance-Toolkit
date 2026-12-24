@@ -138,7 +138,7 @@ Two data directories compile content from upstream sources whose terms are stric
 
 The two directories land on different Creative Commons terms because their upstream licences differ. The infectious-agent list is **no-derivatives** — its MycoBank source is CC BY-NC-ND, incorporated with permission. The antibiotic list is a **derivative** of the WHO AWaRe classification (CC BY-NC-SA 3.0 IGO); ShareAlike requires a derivative to keep the same licence, so it is CC BY-NC-SA 3.0 IGO (the ATC codes and group names it also carries are reproduced unchanged from the WHOCC ATC/DDD index, not adapted, and its substance names are display forms of International Nonproprietary Names). We apply the licence the upstream terms require, no stricter.
 
-Factual extracts of the infectious-agent list fall outside its directory's terms: outputs that carry nothing but its `Id`s, names and synonyms, ranks and lineage, source records, and the statuses NeoIPC assigns, such as the Core Protocol's list of infectious agents and neoipcr's tables. Those NeoIPC publishes must attribute the list's sources. Its [`LICENSE.md`](metadata/common/infectious-agents/LICENSE.md) § *Scope* says why.
+Factual extracts of the infectious-agent list fall outside its directory's terms: outputs that carry nothing but its `Id`s, names and synonyms, ranks and lineage, source records, the statuses, reporting groups, and attributes NeoIPC assigns, and the definitions of the groups with the evidence cited for them, such as the Core Protocol's list of infectious agents and neoipcr's tables. Those NeoIPC publishes must attribute the list's sources. Its [`LICENSE.md`](metadata/common/infectious-agents/LICENSE.md) § *Scope* says why.
 
 ### Logos and Marks
 

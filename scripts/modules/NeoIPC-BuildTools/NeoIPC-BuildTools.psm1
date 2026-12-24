@@ -593,7 +593,9 @@ function New-AntibioticsList {
         }
         [PSCustomObject][ordered]@{ Id = $_.id; Substance = $substance; AtcCode = $_.atc_code; AtcUrl = $atcUrl; AWaReCategory = $awareCategory; AWaReName = $awareName; AWaReUrl = $awareUrl }
     } |
-    Sort-Object -Culture $TargetCulture -Property 'Substance' |
+    # Sort-Object takes the invariant culture's empty name for no culture and sorts by the session's, so English stands
+    # in for it.
+    Sort-Object -Culture ($TargetCulture.Name ? $TargetCulture.Name : 'en-GB') -Property 'Substance' |
     ForEach-Object -Begin {
         if ($AsciiDoc) {
             Write-Output '[cols="4,3,^2"]'
@@ -844,8 +846,9 @@ function New-PathogenList {
         })
     }
 
+    # English stands in for the invariant culture, as in New-AntibioticsList.
     $infectiousAgentList |
-    Sort-Object -Property Name -Culture $TargetCulture.Name |
+    Sort-Object -Property Name -Culture ($TargetCulture.Name ? $TargetCulture.Name : 'en-GB') |
     ForEach-Object -Begin {
         if ($AsciiDoc) {
             Write-Output '[.small,cols="5,3,3,3"]'

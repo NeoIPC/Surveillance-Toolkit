@@ -145,10 +145,11 @@ function Get-NeoIPCPoTranslationMap {
     # e.g. a new "synonym" msgid fuzzy-matched onto the "synonym for {0}" translation), and any msgstr that is empty,
     # blank, or identical to its msgid (no real translation). The map is case-sensitive (Ordinal) — rank words and organism
     # names are case-significant. Returns an empty map if the file is absent. Identical msgids are merged by gettext,
-    # so a flat map is unambiguous.
+    # so a flat map is unambiguous. With IncludeIdentical, a msgstr identical to its msgid is kept, for a caller that
+    # tells a text translated as itself, as most taxon names are, from one without a translation.
     [CmdletBinding()]
     [OutputType([System.Collections.IDictionary])]
-    param([Parameter(Mandatory)][string]$Path)
+    param([Parameter(Mandatory)][string]$Path, [switch]$IncludeIdentical)
 
     $map = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
     if (-not (Test-Path -LiteralPath $Path)) { return $map }
@@ -183,7 +184,8 @@ function Get-NeoIPCPoTranslationMap {
 
     foreach ($e in $entries) {
         if ([string]::IsNullOrEmpty($e.Id)) { continue }                 # header
-        if ([string]::IsNullOrWhiteSpace($e.Str) -or $e.Str -ceq $e.Id) { continue }  # untranslated / unchanged
+        if ([string]::IsNullOrWhiteSpace($e.Str)) { continue }           # untranslated
+        if ($e.Str -ceq $e.Id -and -not $IncludeIdentical) { continue }  # unchanged
         if (-not $map.Contains($e.Id)) { $map[$e.Id] = $e.Str }
     }
     $map

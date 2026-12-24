@@ -199,6 +199,26 @@ InModuleScope 'NeoIPC-BuildTools' {
         }
     }
 
+    Describe 'The order of the printed lists' {
+        It 'keeps the English order of <Command> for the invariant culture, whatever the session''s culture' -ForEach @(
+            @{ Command = 'New-AntibioticsList' }
+            @{ Command = 'New-PathogenList' }
+        ) {
+            # On the committed lists, whose names Estonian, with Z before T, orders otherwise.
+            $metadata = Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', '..', '..', 'metadata'
+            $session = [CultureInfo]::CurrentCulture
+            try {
+                [CultureInfo]::CurrentCulture = 'en-GB'
+                $english = @(& $Command -TargetCulture ([CultureInfo]::InvariantCulture) -MetadataPath $metadata -AsciiDoc)
+                [CultureInfo]::CurrentCulture = 'et-EE'
+                $estonian = @(& $Command -TargetCulture ([CultureInfo]::InvariantCulture) -MetadataPath $metadata -AsciiDoc)
+            }
+            finally { [CultureInfo]::CurrentCulture = $session }
+            $english.Count | Should -BeGreaterThan 100
+            ($estonian -join "`n") | Should -BeExactly ($english -join "`n")
+        }
+    }
+
     Describe 'Get-Po4aOutputPath' {
         BeforeAll {
             # A config in the shape of po/documentation.po4a.cfg: a langs line, an [options] line whose

@@ -82,6 +82,8 @@
         'Add-NeoIPCInfectiousAgentUid'
         'Get-NeoIPCInfectiousAgentCodeSet'
         'Export-NeoIPCInfectiousAgentCodeSet'
+        # ReportingGroupDefinition
+        'Build-NeoIPCReportingGroupDefinition'
         # Metadata pipeline
         'ConvertFrom-NeoIPCMetadataJson'
         'ConvertTo-NeoIPCMetadataJson'

@@ -12,6 +12,8 @@
 
     - the antibiotics list, localized from its gettext catalogue, and the infectious-agents list, localized
       from the CSV translations beside its frozen CSVs;
+    - the definitions of the reporting groups, from the reporting classification and the infectious-agent
+      list, localized from the list's gettext catalogue;
     - the collection sheets, derived from the canonical metadata;
     - the drawn figures, whose hand-maintained skeletons are localized by measurement.
 
@@ -43,6 +45,8 @@ param(
     )
 
 Import-Module -Name (Join-Path -Resolve -Path $PSScriptRoot -ChildPath 'modules' -AdditionalChildPath 'NeoIPC-BuildTools') -Force -Verbose:$false
+$toolsModuleDir = Join-Path -Resolve -Path $PSScriptRoot -ChildPath 'modules' -AdditionalChildPath 'NeoIPC-Tools'
+Import-Module -Name $toolsModuleDir -Force -Verbose:$false
 
 if ($Clean -or $Html -or $Pdf -or $Docx) { $All = $false } else { $All = $true }
 
@@ -68,6 +72,7 @@ $sheetGenerator = Join-Path -Resolve -Path $PSScriptRoot -ChildPath 'build-colle
 $python = Find-Python
 
 $infectiousAgentsFileName = 'NeoIPC-Infectious-Agents.adoc'
+$reportingGroupsFileName = 'NeoIPC-Infectious-Agent-Reporting-Groups.adoc'
 $antibioticsFileName = 'NeoIPC-Antibiotics.adoc'
 $protocolFileName = 'NeoIPC-Core-Protocol.adoc'
 $docBookFileName = [System.IO.Path]::ChangeExtension($protocolFileName, 'xml')
@@ -143,9 +148,10 @@ Write-Host ("Building the protocol for {0} culture(s): {1}" -f $TargetCultures.C
 if ($Clean) {
     $artifactsFolder | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Remove-Item -Recurse -Force -Verbose:($VerbosePreference -eq 'Continue')
     $TargetCultures | ForEach-Object {
-        # -Subdirectory on both lists, matching where the build now writes them.
+        # -Subdirectory on the lists and the reporting groups, matching where the build writes them.
         Get-LocalisedPath $protocolDir $antibioticsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         Get-LocalisedPath $protocolDir $infectiousAgentsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
+        Get-LocalisedPath $protocolDir $reportingGroupsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         Get-LocalisedPath $protocolDir $docBookFileName $_ | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         # Everything in a culture's image directory is generated or copied there, so the whole directory
         # goes -- except the two logo rasters this repository authors, which live in the invariant
@@ -321,6 +327,25 @@ foreach ($targetCulture in $targetCultures)
         Write-Verbose "Generating list of infectious agents"
         $lines = New-PathogenList -TargetCulture $targetCulture -MetadataPath $metadataFolder -AsciiDoc
         [System.IO.File]::WriteAllText($infectiousAgentsListFile, (($lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    }
+    $reportingGroupsFile = Get-LocalisedPath $protocolDir $reportingGroupsFileName $targetCulture -Subdirectory
+    # The generator's helpers are spread over NeoIPC-Tools, so every source file of the module is an input.
+    $reportingGroupsInputs = @(
+        (Join-Path $infectiousAgentsDir 'NeoIPC-Infectious-Agent-Reporting-Groups.yaml')
+        (Join-Path $infectiousAgentsDir 'NeoIPC-Infectious-Agents.yaml')
+        (Join-Path $toolsModuleDir 'NeoIPC-Tools.psm1')
+        Get-ChildItem -Path (Join-Path $toolsModuleDir 'Private'), (Join-Path $toolsModuleDir 'Public') -Filter '*.ps1' -File | Select-Object -ExpandProperty FullName
+    ) + @(Get-LocalisedPath $poDir 'infectious_agents.po' $targetCulture -All -Existing)
+    Build-Target $reportingGroupsFile $reportingGroupsInputs {
+        Write-Verbose "Generating the definitions of the reporting groups"
+        $built = Build-NeoIPCReportingGroupDefinition -OutputPath $reportingGroupsFile -TargetCulture $targetCulture
+        if ($targetCulture.Name) {
+            # Every label the document shows in English, named, so that no localized protocol passes for more
+            # translated than it is. A translation identical to the English label is a translation.
+            Write-Host ("Reporting groups for '{0}': {1} labels translated as in English, {2} left in English for want of a translation{3}" -f
+                $targetCulture.Name, $built.IdenticalLabels.Count, $built.UntranslatedLabels.Count,
+                ($built.UntranslatedLabels ? ": '$($built.UntranslatedLabels -join "', '")'" : ''))
+        }
     }
     # The seven collection sheets, derived from the canonical metadata rather than transformed from a
     # hand-maintained resource file -- and, in the same run, the figures that ARE drawn rather than

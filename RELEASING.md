@@ -39,8 +39,9 @@ concept and synonym tables (`NeoIPC-Pathogen-Concepts.csv`, `NeoIPC-Pathogen-Syn
 two only the protocol reads (`NeoIPC-Owned-Pathogen-Concepts.csv`, `ListElements.csv`) — so the
 infectious-agent check tracks both sources, and a change to either forces a list re-release before
 either product ships it. It tracks the reporting classification
-(`NeoIPC-Infectious-Agent-Reporting-Groups.yaml`) too, which the list's release bundles, so the version a
-product incorporates names one classification. For the antibiotics list it is the
+(`NeoIPC-Infectious-Agent-Reporting-Groups.yaml`) too, which the protocol prints after its list, with
+the types and record addresses of the members from the canonical YAML, and which the list's release
+bundles, so the version a product incorporates names one classification. For the antibiotics list it is the
 antibiotics/groups/AWaRe/list-element CSVs.
 **Translations are out of scope** — the `.<lang>.csv` sidecars that the protocol's pathogen list reads
 and the `.po` catalogues that every other rendering of the lists is translated from both change independently

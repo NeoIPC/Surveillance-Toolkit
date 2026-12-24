@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-24 01:49+0100\n"
+"POT-Creation-Date: 2026-12-24 03:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -37,7 +37,7 @@ msgstr ""
 
 #. type: #sec-licence
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:14
-msgid "The *<<sec-agent-list>>* lists organism names and their taxonomic classification, compiled from the CDC https://www.cdc.gov/nhsn/index.html[NHSN Organism List], the https://lpsn.dsmz.de/[List of Prokaryotic names with Standing in Nomenclature (LPSN)], https://www.mycobank.org/[MycoBank] and the https://ictv.global/taxonomy/[International Committee on Taxonomy of Viruses (ICTV)]. It reproduces only taxonomic facts, which are not subject to copyright, and is provided under this protocol's CC BY 4.0 licence with attribution to those sources. (The full infectious-agent ontology in the source repository, which incorporates more than nomenclature, is separately licensed CC BY-NC-ND 4.0.)"
+msgid "The *<<sec-agent-list>>* lists the names of infectious agents and their taxonomic classification, the reporting groups into which the NeoIPC Surveillance sorts them, and the Gram reaction and oxygen requirement of the bacteria. It is compiled from the CDC https://www.cdc.gov/nhsn/index.html[NHSN Organism List], the https://lpsn.dsmz.de/[List of Prokaryotic names with Standing in Nomenclature (LPSN)], the https://doi.org/10.1099/ijsem.0.006943[List of Recommended Names for bacteria of medical importance (LoRN)], https://www.mycobank.org/[MycoBank], the https://ictv.global/taxonomy/[International Committee on Taxonomy of Viruses (ICTV)], the https://doi.org/10.2900/7455254[HAI-Net ICU protocol] of the European Centre for Disease Prevention and Control (ECDC), whose categories the reporting groups follow, and https://bacdive.dsmz.de/[BacDive] (licence: CC BY 4.0). Of these sources it reproduces only facts and the names of ECDC's categories, and it cites its evidence by identifier; the groups and their definitions are NeoIPC's own. It is provided under this protocol's CC BY 4.0 licence with attribution to those sources. (The full infectious-agent ontology in the source repository, which incorporates more than nomenclature, is separately licensed CC BY-NC-ND 4.0.)"
 msgstr ""
 
 #. type: #sec-licence
@@ -3208,7 +3208,93 @@ msgstr ""
 
 #. type: #sec-agent-list
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:1054
-msgid "_Organism names and taxonomy compiled from NHSN, LPSN, MycoBank and ICTV (taxonomic facts) — see <<sec-licence>>._"
+msgid "_Names and taxonomy of the infectious agents compiled from NHSN, LPSN, LoRN, MycoBank, and ICTV; reporting groups after ECDC's categories, with evidence from the literature and BacDive — see <<sec-licence>>._"
+msgstr ""
+
+#. type: Attribute :agents-group-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1058
+msgid "Group"
+msgstr ""
+
+#. type: Attribute :agents-group-above-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1060
+msgid "Group Above"
+msgstr ""
+
+#. type: Attribute :agents-ecdc-category-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1062
+msgid "ECDC Category"
+msgstr ""
+
+#. type: Attribute :agents-definition-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1064
+msgid "Definition (Evidence)"
+msgstr ""
+
+#. type: Attribute :agents-evidence-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1066
+msgid "Evidence"
+msgstr ""
+
+#. type: Attribute :agents-name-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1068
+msgid "Name"
+msgstr ""
+
+#. type: Attribute :agents-type-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1070
+msgid "Type"
+msgstr ""
+
+#. type: Title ===
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1073
+#, no-wrap
+msgid "Reporting Groups"
+msgstr ""
+
+#. type: #sec-agent-groups
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1077
+msgid "The reports of the NeoIPC Surveillance sort the infectious agents into groups.  The groups follow the categories of Annex 1 of the https://doi.org/10.2900/7455254[HAI-Net ICU protocol] of the European Centre for Disease Prevention and Control (ECDC), its protocol for the surveillance of healthcare-associated infections in intensive care units, and divide some of these categories further."
+msgstr ""
+
+#. type: #sec-agent-groups
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1083
+msgid "The table _<<tbl-agent-groups>>_ defines the groups and names the ECDC category that the figures of each are compared with.  The table _<<tbl-agent-group-members>>_ lists the members of each group that is not divided further.  An infectious agent that is not listed itself belongs to the group of the nearest listed taxon or group of infectious agents above it, and a synonym belongs to the group of the current name.  An infectious agent recorded as not listed or as unidentifiable belongs to no group.  The evidence is cited by its digital object identifier (DOI), which begins with \"10.\", or by its PubMed identifier (PMID)."
+msgstr ""
+
+#. type: Block title
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1084
+#, no-wrap
+msgid "Reporting groups of the infectious agents"
+msgstr ""
+
+#. type: Block title
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1088
+#, no-wrap
+msgid "Members of the reporting groups"
+msgstr ""
+
+#. type: Title ===
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1093
+#, no-wrap
+msgid "Gram Reaction and Oxygen Requirement of the Bacteria"
+msgstr ""
+
+#. type: #sec-agent-attributes
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1098
+msgid "Independently of its group, every bacterium is assigned a Gram reaction and an oxygen requirement.  A bacterium that is not listed itself takes those of the nearest listed taxon or group of infectious agents above it, and a synonym takes those of the current name.  An oxygen requirement is given as not determined where no single value describes the bacteria concerned or where the sources state none."
+msgstr ""
+
+#. type: Block title
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1099
+#, no-wrap
+msgid "Gram reaction of the bacteria"
+msgstr ""
+
+#. type: Block title
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1103
+#, no-wrap
+msgid "Oxygen requirement of the bacteria"
 msgstr ""
 
 #. type: delimited block * 4

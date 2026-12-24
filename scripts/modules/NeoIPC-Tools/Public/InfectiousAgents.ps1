@@ -342,24 +342,13 @@ function Export-NeoIPCInfectiousAgentCodeSet {
     $listPath = [System.IO.Path]::GetFullPath((Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'list' -Existing))
     if (-not (Test-Path -LiteralPath $listPath -PathType Leaf)) { throw "The list '$listPath' is no file." }
     $classificationFile = [System.IO.Path]::GetFullPath((Resolve-NeoIPCReportingClassificationPath -ListPath $listPath -ClassificationPath $ClassificationPath))
-    $target = [System.IO.Path]::GetFullPath((Resolve-NeoIPCFileSystemPath -Path $OutputPath -Noun 'output path'))
-    $comparison = if ($IsLinux) { [System.StringComparison]::Ordinal } else { [System.StringComparison]::OrdinalIgnoreCase }
-    foreach ($source in @(@{ File = $listPath; Noun = 'list' }, @{ File = $classificationFile; Noun = 'classification' })) {
-        if ([string]::Equals($source.File, $target, $comparison)) {
-            throw "The output path '$OutputPath' is the $($source.Noun) the code sets are read from; name another file."
-        }
-    }
+    # The paths are compared before the files are read, and what the output holds once their hashes are known.
+    $sources = @(@{ File = $listPath; Noun = 'list' }, @{ File = $classificationFile; Noun = 'classification' })
+    Confirm-NeoIPCOutputPath -OutputPath $OutputPath -Source $sources -Product 'the code sets are'
     $sets = Get-NeoIPCInfectiousAgentCodeSet -Path $Path -ClassificationPath $classificationFile
-    # A link to a file read, or a path through a linked directory, names that file by another path, which no
-    # comparison of paths tells from another file; what it holds does, since every such alias reads back its very bytes.
-    if ([System.IO.File]::Exists($target)) {
-        $held = [System.Convert]::ToHexStringLower([System.Security.Cryptography.SHA256]::HashData([System.IO.File]::ReadAllBytes($target)))
-        foreach ($read in @(@{ Sha256 = $sets.Sha256; Noun = 'list' }, @{ Sha256 = $sets.ClassificationSha256; Noun = 'classification' })) {
-            if ($held -ceq $read.Sha256) {
-                throw "The output path '$OutputPath' holds the very bytes of the $($read.Noun) the code sets are read from, as a link to it does; name another file."
-            }
-        }
-    }
+    $sources[0].Sha256 = $sets.Sha256
+    $sources[1].Sha256 = $sets.ClassificationSha256
+    Confirm-NeoIPCOutputPath -OutputPath $OutputPath -Source $sources -Product 'the code sets are'
     $json = ($sets | ConvertTo-Json -Depth 100) + "`n"
     if ($PSCmdlet.ShouldProcess($OutputPath, 'Write the infectious-agent code sets')) {
         Write-NeoIPCTextFile -Path $OutputPath -Text $json

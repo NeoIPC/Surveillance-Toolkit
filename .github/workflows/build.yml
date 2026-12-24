@@ -687,8 +687,9 @@ jobs:
                 # UID, and the protocol compiles the pathogen CSVs
                 # (New-PathogenList) — the legacy concept and synonym tables plus the two only the protocol
                 # reads. Both sources are tracked, so a change to EITHER forces a list re-release before
-                # either product ships it. The reporting classification is tracked too: the list's release
-                # bundles it, so the version a product incorporates names one classification. Translations
+                # either product ships it. The reporting classification is tracked too: the protocol prints it,
+                # with its members' types and addresses from the YAML (Build-NeoIPCReportingGroupDefinition), and
+                # the list's release bundles it, so the version a product incorporates names one classification. Translations
                 # (*.de.csv etc.) stay out of scope.
                 check_list infectious-agents \
                   metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml \
@@ -828,7 +829,8 @@ jobs:
               # Generates the localized NeoIPC-Infectious-Agents.<lang>.yaml and
               # NeoIPC-Infectious-Agent-Reporting-Groups.<lang>.yaml overlays bundled into the infectious agent list
               # release. The protocol build does not read them: it compiles the list of infectious agents from the CSVs
-              # (see the incorporation check above), so a protocol tag skips this step.
+              # (see the incorporation check above), and the reporting groups from the canonical YAML and the
+              # catalogues themselves, so a protocol tag skips this step.
               if: github.ref_type != 'tag' || steps.rel.outputs.product == 'infectious-agents'
               shell: bash
               # PERL_UNICODE=SDA must match scripts/Invoke-Localization.ps1: it decodes @ARGV/open() as UTF-8 so
@@ -839,6 +841,12 @@ jobs:
               # hides drift instead of surfacing it. This is what Invoke-Localization.ps1 -Render does.
               run: PERL_UNICODE=SDA PERLLIB=tools/po4a/lib tools/po4a/po4a --verbose --no-update po/infectious_agents.po4a.cfg
 
+            - name: Install powershell-yaml
+              # NeoIPC-Tools reads the reporting classification with it, for the check below and for the protocol build.
+              if: github.ref_type != 'tag' || steps.rel.outputs.product == 'protocol' || steps.rel.outputs.product == 'infectious-agents'
+              shell: pwsh
+              run: Install-Module -Name powershell-yaml -RequiredVersion 0.4.12 -Force -Scope CurrentUser -SkipPublisherCheck
+
             - name: Check that the classification's translations change only its labels
               # A localized classification may differ from the canonical one only in the labels the catalogue offers:
               # a member's or an assignment's name that a translation changed would no longer name its ontology node.
@@ -847,7 +855,6 @@ jobs:
               if: github.ref_type != 'tag' || steps.rel.outputs.product == 'infectious-agents'
               shell: pwsh
               run: |
-                Install-Module -Name powershell-yaml -RequiredVersion 0.4.12 -Force -Scope CurrentUser -SkipPublisherCheck
                 Import-Module ./scripts/modules/NeoIPC-Tools
                 $directory = 'metadata/common/infectious-agents'
                 $translations = @(Get-ChildItem -Path $directory -Filter 'NeoIPC-Infectious-Agent-Reporting-Groups.*.yaml')

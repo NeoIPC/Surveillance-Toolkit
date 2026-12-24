@@ -124,6 +124,63 @@ function Resolve-NeoIPCFileSystemPath {
 }
 
 
+function Confirm-NeoIPCOutputPath {
+    <#
+    .SYNOPSIS
+        Refuse an output path that is one of the files the output is made from.
+
+    .DESCRIPTION
+        Compares the output path with each source's, ignoring letter case where the file system does, and what an
+        existing output file holds with each source's SHA-256, where it is given: a link to a source, or a path
+        through a linked directory, names it by another path, which no comparison of paths tells from another file,
+        while every such alias reads back its very bytes. An identical copy of a source is refused with it. Returns
+        nothing for a path that may be written.
+
+    .PARAMETER OutputPath
+        The path to be written, as the caller was given it, which the messages name.
+
+    .PARAMETER Source
+        The files read, each as @{ File; Noun; Sha256 }: its file-system path, what it is, as the messages name it,
+        and, optionally, the SHA-256 of its bytes in lower-case hexadecimal.
+
+    .PARAMETER Product
+        What is made from the files, with its verb, as the messages name it, such as 'the code sets are'.
+
+    .EXAMPLE
+        Confirm-NeoIPCOutputPath -OutputPath $OutputPath -Source @{ File = $list.Path; Noun = 'list' } -Product 'the code sets are'
+
+        Refuses an output path that names the list.
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory)]
+        [string]$OutputPath,
+
+        [Parameter(Mandatory)]
+        [hashtable[]]$Source,
+
+        [Parameter(Mandatory)]
+        [string]$Product
+    )
+
+    $target = [System.IO.Path]::GetFullPath((Resolve-NeoIPCFileSystemPath -Path $OutputPath -Noun 'output path'))
+    $comparison = if ($IsLinux) { [System.StringComparison]::Ordinal } else { [System.StringComparison]::OrdinalIgnoreCase }
+    foreach ($read in $Source) {
+        if ([string]::Equals([System.IO.Path]::GetFullPath($read.File), $target, $comparison)) {
+            throw "The output path '$OutputPath' is the $($read.Noun) $Product read from; name another file."
+        }
+    }
+    if (-not [System.IO.File]::Exists($target)) { return }
+    $held = [System.Convert]::ToHexStringLower([System.Security.Cryptography.SHA256]::HashData([System.IO.File]::ReadAllBytes($target)))
+    foreach ($read in $Source) {
+        if ($held -ceq $read.Sha256) {
+            throw "The output path '$OutputPath' holds the very bytes of the $($read.Noun) $Product read from, as a link to it does; name another file."
+        }
+    }
+}
+
+
 function Get-NeoIPCMethodException {
     <#
     .SYNOPSIS

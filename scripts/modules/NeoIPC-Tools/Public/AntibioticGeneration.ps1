@@ -132,9 +132,10 @@ function New-NeoIPCAntimicrobialOptionSet {
     $localeMaps = Get-NeoIPCAntibioticLocaleMap -PoDirectory $PoDirectory -PoBaseName $PoBaseName -Language $Language
 
     # Build options + the option-set's ordered option-ref list. sortOrder = 1-based alphabetical by name (the
-    # deployed convention). The invariant culture keeps the order independent of the machine's locale; it compares
-    # linguistically and ignores case, unlike an ordinal sort.
-    $ordered = @($substances | Sort-Object -Property @{ Expression = { $_.Name } } -Culture '')
+    # deployed convention). A named culture keeps the order independent of the machine's locale, where Sort-Object takes
+    # the invariant culture's empty name for no culture; it compares linguistically and ignores case, unlike an ordinal
+    # sort.
+    $ordered = @($substances | Sort-Object -Property @{ Expression = { $_.Name } } -Culture 'en-GB')
     $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     [void]$seen.Add($osUid)
     $options = [System.Collections.Generic.List[object]]::new()

@@ -10,7 +10,7 @@ The text of this protocol is © The NeoIPC Project Consortium and is licensed un
 
 * The *<<sec-ab-list>>* is a NeoIPC compilation derived from the WHO AWaRe classification of antibiotics, 2025 (WHO. https://doi.org/10.2471/B09489[The selection and use of essential medicines, 2025: WHO AWaRe (access, watch, reserve) classification of antibiotics for evaluation and monitoring of use]. Geneva: World Health Organization; 2025. Licence: CC BY-NC-SA 3.0 IGO), and every systemic substance it carries is an entry of that classification. As an adaptation of the ShareAlike-licensed AWaRe classification it is licensed under the Creative Commons https://creativecommons.org/licenses/by-nc-sa/3.0/igo/[Attribution-NonCommercial-ShareAlike 3.0 IGO (CC BY-NC-SA 3.0 IGO)] licence. The ATC codes and group names it carries are reproduced verbatim from the WHO Collaborating Centre for Drug Statistics Methodology https://www.whocc.no/[ATC/DDD index] (© World Health Organization); the substance names are International Nonproprietary Names.
 
-* The *<<sec-agent-list>>* lists organism names and their taxonomic classification, compiled from the CDC https://www.cdc.gov/nhsn/index.html[NHSN Organism List], the https://lpsn.dsmz.de/[List of Prokaryotic names with Standing in Nomenclature (LPSN)], https://www.mycobank.org/[MycoBank] and the https://ictv.global/taxonomy/[International Committee on Taxonomy of Viruses (ICTV)]. It reproduces only taxonomic facts, which are not subject to copyright, and is provided under this protocol's CC BY 4.0 licence with attribution to those sources. (The full infectious-agent ontology in the source repository, which incorporates more than nomenclature, is separately licensed CC BY-NC-ND 4.0.)
+* The *<<sec-agent-list>>* lists the names of infectious agents and their taxonomic classification, the reporting groups into which the NeoIPC Surveillance sorts them, and the Gram reaction and oxygen requirement of the bacteria. It is compiled from the CDC https://www.cdc.gov/nhsn/index.html[NHSN Organism List], the https://lpsn.dsmz.de/[List of Prokaryotic names with Standing in Nomenclature (LPSN)], the https://doi.org/10.1099/ijsem.0.006943[List of Recommended Names for bacteria of medical importance (LoRN)], https://www.mycobank.org/[MycoBank], the https://ictv.global/taxonomy/[International Committee on Taxonomy of Viruses (ICTV)], the https://doi.org/10.2900/7455254[HAI-Net ICU protocol] of the European Centre for Disease Prevention and Control (ECDC), whose categories the reporting groups follow, and https://bacdive.dsmz.de/[BacDive] (licence: CC BY 4.0). Of these sources it reproduces only facts and the names of ECDC's categories, and it cites its evidence by identifier; the groups and their definitions are NeoIPC's own. It is provided under this protocol's CC BY 4.0 licence with attribution to those sources. (The full infectious-agent ontology in the source repository, which incorporates more than nomenclature, is separately licensed CC BY-NC-ND 4.0.)
 
 Because the List of Antibiotics is CC BY-NC-SA 3.0 IGO, the compiled PDF **as a whole** may be used and shared for **non-commercial purposes only**, and any adaptation of that list must be shared under the same terms (ShareAlike).
 
@@ -1050,6 +1050,56 @@ include::{locale-dir}/NeoIPC-Antibiotics.adoc[]
 [#sec-agent-list]
 == List of Infectious Agents
 
-_Organism names and taxonomy compiled from NHSN, LPSN, MycoBank and ICTV (taxonomic facts) — see <<sec-licence>>._
+_Names and taxonomy of the infectious agents compiled from NHSN, LPSN, LoRN, MycoBank, and ICTV; reporting groups after ECDC's categories, with evidence from the literature and BacDive — see <<sec-licence>>._
 
 include::{locale-dir}/NeoIPC-Infectious-Agents.adoc[]
+
+//po4a: entry agents-group-label
+:agents-group-label: Group
+//po4a: entry agents-group-above-label
+:agents-group-above-label: Group Above
+//po4a: entry agents-ecdc-category-label
+:agents-ecdc-category-label: ECDC Category
+//po4a: entry agents-definition-label
+:agents-definition-label: Definition (Evidence)
+//po4a: entry agents-evidence-label
+:agents-evidence-label: Evidence
+//po4a: entry agents-name-label
+:agents-name-label: Name
+//po4a: entry agents-type-label
+:agents-type-label: Type
+
+[#sec-agent-groups]
+=== Reporting Groups
+
+The reports of the NeoIPC Surveillance sort the infectious agents into groups.
+The groups follow the categories of Annex 1 of the https://doi.org/10.2900/7455254[HAI-Net ICU protocol] of the European Centre for Disease Prevention and Control (ECDC), its protocol for the surveillance of healthcare-associated infections in intensive care units, and divide some of these categories further.
+
+The table _<<tbl-agent-groups>>_ defines the groups and names the ECDC category that the figures of each are compared with.
+The table _<<tbl-agent-group-members>>_ lists the members of each group that is not divided further.
+An infectious agent that is not listed itself belongs to the group of the nearest listed taxon or group of infectious agents above it, and a synonym belongs to the group of the current name.
+An infectious agent recorded as not listed or as unidentifiable belongs to no group.
+The evidence is cited by its digital object identifier (DOI), which begins with "10.", or by its PubMed identifier (PMID).
+
+.Reporting groups of the infectious agents
+[#tbl-agent-groups]
+include::{locale-dir}/NeoIPC-Infectious-Agent-Reporting-Groups.adoc[tag=groups]
+
+.Members of the reporting groups
+[#tbl-agent-group-members]
+include::{locale-dir}/NeoIPC-Infectious-Agent-Reporting-Groups.adoc[tag=members]
+
+[#sec-agent-attributes]
+=== Gram Reaction and Oxygen Requirement of the Bacteria
+
+Independently of its group, every bacterium is assigned a Gram reaction and an oxygen requirement.
+A bacterium that is not listed itself takes those of the nearest listed taxon or group of infectious agents above it, and a synonym takes those of the current name.
+An oxygen requirement is given as not determined where no single value describes the bacteria concerned or where the sources state none.
+
+.Gram reaction of the bacteria
+[#tbl-agent-gram-reaction]
+include::{locale-dir}/NeoIPC-Infectious-Agent-Reporting-Groups.adoc[tag=attribute-gram-reaction]
+
+.Oxygen requirement of the bacteria
+[#tbl-agent-oxygen-requirement]
+include::{locale-dir}/NeoIPC-Infectious-Agent-Reporting-Groups.adoc[tag=attribute-oxygen-requirement]

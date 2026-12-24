@@ -12,6 +12,7 @@ artifacts
 build
 doc/protocol/NeoIPC-Antibiotics*.adoc
 doc/protocol/NeoIPC-Infectious-Agents*.adoc
+doc/protocol/NeoIPC-Infectious-Agent-Reporting-Groups*.adoc
 doc/protocol/NeoIPC-Core-Protocol*.xml
 # One image directory per culture, assembled by the protocol build: the figures it generates for that
 # language, plus the shared artwork copied in so that every image target resolves inside one directory.
