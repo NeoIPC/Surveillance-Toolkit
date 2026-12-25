@@ -737,6 +737,10 @@ if (inherits(x, 'neoipcr_bnch_ds')) {
 
                     # Build Quarto argument list for this format
                     $quartoArgs = @('render', '--profile', $lang, $qmdFilePath, '--to', $format, '-o', $outFileName)
+                    # Quarto names an HTML report's figure files after the .qmd, not after the
+                    # output, so the reports of several departments in one folder would all show
+                    # the figures of the department rendered last.
+                    if ($format -eq 'html') { $quartoArgs += '--embed-resources' }
                     if ($outputDirPath) {
                         $quartoArgs += '--output-dir'
                         $quartoArgs += $outputDirPath

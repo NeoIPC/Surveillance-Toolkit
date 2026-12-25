@@ -600,6 +600,29 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
         }
     }
 
+    Context 'A build of the <Format> format' -ForEach @(
+        @{ Format = 'html'; Embeds = $true }
+        @{ Format = 'pdf'; Embeds = $false }
+        @{ Format = 'docx'; Embeds = $false }
+    ) {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive "out-format-$Format"
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $Out, '-OutputFormats', $Format
+            )
+        }
+
+        It 'asks Quarto to embed the figures: <Embeds>' {
+            # Quarto writes the figures of every HTML report rendered from one .qmd to files of the
+            # same names, so without this a report shows the figures of the one rendered after it.
+            $Result.Exit | Should -Be 0
+            $words = @(Get-Content -LiteralPath $QuartoLog)
+            $words[$words.IndexOf('--to') + 1] | Should -BeExactly $Format
+            $words -ccontains '--embed-resources' | Should -Be $Embeds
+        }
+    }
+
     Context 'The citation title and DOI reach the render' {
         BeforeAll {
             Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue

@@ -729,6 +729,9 @@ try {
                 $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report.${locale}.${format}"
                 $outFilePath = Join-Path $outputDirPath $outFileName
                 $quartoArgs = @('render', $qmdFileName, '--profile', $profileName, '--to', $format, '-o', $outFileName)
+                # Quarto names an HTML report's figure files after the .qmd, not after the output,
+                # so the reports in one folder would all show the figures of the one rendered last.
+                if ($format -eq 'html') { $quartoArgs += '--embed-resources' }
                 if ($titleFromEnglishProfile -and $titleMetadataPath) {
                     # Quarto skips a --profile whose file does not exist without a word,
                     # and this locale's document title lived only there, so the fallback

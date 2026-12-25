@@ -114,6 +114,29 @@ writeLines(jsonlite::serializeJSON(structure(
         }
     }
 
+    Context 'A build of the <Format> format' -ForEach @(
+        @{ Format = 'html'; Embeds = $true }
+        @{ Format = 'pdf'; Embeds = $false }
+        @{ Format = 'docx'; Embeds = $false }
+    ) {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive "out-format-$Format"
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog @(
+                '-DataFile', $Dataset, '-OutputDir', $Out, '-OutputFormats', $Format
+            )
+        }
+
+        It 'asks Quarto to embed the figures: <Embeds>' {
+            # Quarto writes the figures of every HTML report rendered from one .qmd to files of the
+            # same names, so without this a department's report shows another department's figures.
+            $Result.Exit | Should -Be 0
+            $words = @(Get-Content -LiteralPath $QuartoLog)
+            $words[$words.IndexOf('--to') + 1] | Should -BeExactly $Format
+            $words -ccontains '--embed-resources' | Should -Be $Embeds
+        }
+    }
+
     Context 'The introduction-texts switch given hides them' {
         BeforeAll {
             Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
