@@ -672,9 +672,10 @@ pneumonia I/T ratio goes with them.
 For each isolated organism the applicable resistance categories are recorded, and only those. The
 protocol restricts three of them by organism: MRSA to *Staphylococcus aureus*, VRE to enterococci,
 3GCR to gram-negative organisms; the carbapenem and colistin categories it defines by the laboratory's
-cut-off values alone, and their restriction to gram-negative organisms is the configuration's, drawn
-from the applicability fields of the flat infectious-agent CSV that also fill the "Recorded Resistances"
-column of the printed List of Infectious Agents. At capture a triple of
+cut-off values alone. Which organisms they apply to is the infectious-agent list's to say, whose flags also
+fill the "Recorded Resistances" column of the printed List of Infectious Agents: colistin to gram-negative
+organisms only, and carbapenems to gram-negative ones and, among the gram-positive, to *Lancefieldella
+parvula*, *L. rimae*, and *Ezakiella coagulans*. At capture a triple of
 program rules per pathogen slot derives the applicability from an organism-id list embedded in the
 expression, makes the applicable category mandatory and hides the others. Post hoc no rule reads a
 resistance value against the infectious agent. The Partner Report's table on the completeness of
@@ -693,23 +694,21 @@ never re-processed. The reconciliation is not included, and nothing in the packa
 neoipcr's applicability comes from the released infectious-agent list and not from the flat CSV, its
 `data-raw/sysdata.R` pinning `infectious-agents-v0.2.0-alpha` by commit and SHA-256 (neoipcr's since its commit
 `5d48216`, unreleased at this document's scope of v0.0.0.9008), and that
-applicability, with the list's flag inheritance resolved, is what the reconciliation reads. What still
-has to be squared is the printed List of Infectious Agents, whose "Recorded Resistances" column comes
-from the flat CSV. Read through `Get-NeoIPCInfectiousAgentCodeSet` in the `NeoIPC-Tools` module, which
-resolves that inheritance — these counts compare the toolkit's flat CSV against the released list through that module
-alone, and take no part of neoipcr — the two catalogues disagree at `infectious-agents-v0.2.0-alpha`: over the
-2,427 concepts the CSV lists, they give different answers on 62 readings of its five resistance fields
+applicability, with the list's flag inheritance resolved, is what the reconciliation reads. The printed
+List of Infectious Agents takes its "Recorded Resistances" column from the same list with the same
+inheritance (`Build-NeoIPCInfectiousAgentList` in the `NeoIPC-Tools` module). The protocol's releases up
+to 1.3.0-preview2 printed that column, and the "Assumed Pathogenicity" one, from a flat CSV
+(`NeoIPC-Pathogen-Concepts.csv`), which disagrees with the list at `infectious-agents-v0.2.0-alpha`: over
+the 2,427 concepts the CSV lists, they give different answers on 62 readings of its five resistance fields
 and on 24 readings of the `is_cc` field behind the "Assumed Pathogenicity" column, together 51 concepts,
 and the disagreement runs both ways. Under 3GCR and the carbapenem category the released list applies
 both to *Vibrio*, *Photobacterium*, *Grimontia*, *Listonella* and *Chryseomonas*, which the CSV does not,
 and withholds both from *Pseudomonas beteli*, which the CSV applies; under colistin it adds *Raoultella*
 and drops *Vibrio*; MRSA differs on one concept, *Staphylococcus argenteus*, which the released list
 carries as applicable and the CSV does not; VRE differs on two, *Enterococcus casseliflavus* and
-*Enterococcus gallinarum*. The list is canonical and the printed column is not, so these are the
-readings the reconciliation would act on; but a reconciliation that drops what the list does not apply
-removes values the printed protocol tells the laboratory to record, until that column is generated from
-the list. Who acts: the coordinating centre. Decided: a reconciliation by the coordinating centre, and
-the printed list's applicability generated from the released list.
+*Enterococcus gallinarum*. The list is canonical, so these are the readings the reconciliation would act
+on, and a value it drops for one of them may be one that such a release told the laboratory to record. Who
+acts: the coordinating centre. Decided: a reconciliation by the coordinating centre.
 
 ### G17 — Gestational age text and total days
 
@@ -924,10 +923,9 @@ row's enforcement column depends on them.
 
 The reconciliation that would drop a resistance value recorded for an infectious agent the category
 does not apply to is not included. The applicability neoipcr resolves for its infectious agents on its
-`main` already comes from the released infectious-agent list, unreleased at this scope, but the printed
-List of Infectious Agents still takes its
-"Recorded Resistances" column from the flat CSV and the two disagree; G16 names where and states what the
-reconciliation needs. The table on the completeness of antimicrobial susceptibility testing reads the
+`main` already comes from the released infectious-agent list, unreleased at this scope, as the printed
+List of Infectious Agents takes its "Recorded Resistances" column; G16 names where earlier releases of the
+protocol differ. The table on the completeness of antimicrobial susceptibility testing reads the
 released list on `main` too, so there such a value counts in no denominator; what it still reaches is the
 density of
 infections with resistant infectious agents and the rate of the resistance rates per infectious agent, and
@@ -1449,7 +1447,5 @@ licence statement constrains reuse, not records.
 The recordable infectious agents are those of the list; the "Assumed Pathogenicity" column is what the
 recognized-pathogen and common-commensal classification reads (G15), and the "Recorded Resistances"
 column is the applicability the per-slot program rules enforce (G16). The printed list is built from the
-frozen CSVs (`NeoIPC-Pathogen-Concepts.csv` and its synonyms file), not from the canonical
-`metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml`; the two disagree for some infectious
-agents, and G16 records where they disagree on both columns, the resistance fields and the
-`is_cc` field behind the Assumed Pathogenicity column.
+canonical `metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml`, from which the rules are
+generated too; G16 records where the protocol's releases up to 1.3.0-preview2 differ from it on both columns.

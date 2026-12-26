@@ -1052,8 +1052,6 @@ include::{locale-dir}/NeoIPC-Antibiotics.adoc[]
 
 _Names and taxonomy of the infectious agents compiled from NHSN, LPSN, LoRN, MycoBank, and ICTV; reporting groups after ECDC's categories, with evidence from the literature and BacDive — see <<sec-licence>>._
 
-include::{locale-dir}/NeoIPC-Infectious-Agents.adoc[]
-
 //po4a: entry agents-group-label
 :agents-group-label: Group
 //po4a: entry agents-group-above-label
@@ -1068,6 +1066,16 @@ include::{locale-dir}/NeoIPC-Infectious-Agents.adoc[]
 :agents-name-label: Name
 //po4a: entry agents-type-label
 :agents-type-label: Type
+//po4a: entry agents-assumed-pathogenicity-label
+:agents-assumed-pathogenicity-label: Assumed Pathogenicity
+//po4a: entry agents-common-commensal-label
+:agents-common-commensal-label: Common commensal
+//po4a: entry agents-recognized-pathogen-label
+:agents-recognized-pathogen-label: Recognized pathogen
+//po4a: entry agents-recorded-resistances-label
+:agents-recorded-resistances-label: Recorded Resistances
+
+include::{locale-dir}/NeoIPC-Infectious-Agents.adoc[]
 
 [#sec-agent-groups]
 === Reporting Groups

@@ -372,7 +372,7 @@ function Get-NeoIPCInfectiousAgentIndex {
     # Children count as its concept's) and IsBacterial says whether it sits under the top-level Bacteria; a key with
     # more than one concept is the identity check's to report. SynonymKeys holds the keys of the synonyms, which take
     # their concept's group and values, IdBearing every node with an Id, concept or synonym, as
-    # @{ Id; Location; ConceptKey }, a synonym's ConceptKey being its concept's, and NodeNames maps the Name of every
+    # @{ Id; Location; ConceptKey; Node; IsSynonym }, a synonym's ConceptKey being its concept's, and NodeNames maps the Name of every
     # node, concept or synonym, to the keys of the concepts it names, a synonym's being its concept's.
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -395,15 +395,15 @@ function Get-NeoIPCInfectiousAgentIndex {
     }
     $keyOf = { param([System.Collections.IDictionary]$Node) '{0}|{1}' -f [string]$Node['ConceptSource'], [string]$Node['ConceptId'] }
     $addIdBearing = {
-        param([System.Collections.IDictionary]$Node, [string]$ConceptKey)
+        param([System.Collections.IDictionary]$Node, [string]$ConceptKey, [bool]$IsSynonym)
         if ($Node.Contains('Id') -and $null -ne $Node['Id']) {
-            $idBearing.Add([pscustomobject]@{ Id = $Node['Id']; Location = (Get-NeoIPCInfectiousAgentNodeLocation -Node $Node); ConceptKey = $ConceptKey })
+            $idBearing.Add([pscustomobject]@{ Id = $Node['Id']; Location = (Get-NeoIPCInfectiousAgentNodeLocation -Node $Node); ConceptKey = $ConceptKey; Node = $Node; IsSynonym = $IsSynonym })
         }
     }
     $walkSynonym = {
         param([System.Collections.IDictionary]$Node, [string]$ConceptKey, [bool]$IsBacterial)
         [void]$synonymKeys.Add((& $keyOf $Node))
-        & $addIdBearing $Node $ConceptKey
+        & $addIdBearing $Node $ConceptKey $true
         & $addName ([string]$Node['Name']) $ConceptKey
         if ($Node.Contains('Synonyms')) { foreach ($synonym in @(& $items $Node['Synonyms'])) { & $walkSynonym $synonym $ConceptKey $IsBacterial } }
         if ($Node.Contains('Children')) { foreach ($child in @(& $items $Node['Children'])) { & $walk $child $ConceptKey $IsBacterial } }
@@ -413,7 +413,7 @@ function Get-NeoIPCInfectiousAgentIndex {
         $key = & $keyOf $Node
         if (-not $concepts.ContainsKey($key)) { $concepts[$key] = [System.Collections.Generic.List[hashtable]]::new() }
         $concepts[$key].Add(@{ Node = $Node; Name = [string]$Node['Name']; ParentKey = $ParentKey; IsBacterial = $IsBacterial })
-        & $addIdBearing $Node $key
+        & $addIdBearing $Node $key $false
         & $addName ([string]$Node['Name']) $key
         if ($Node.Contains('Synonyms')) { foreach ($synonym in @(& $items $Node['Synonyms'])) { & $walkSynonym $synonym $key $IsBacterial } }
         if ($Node.Contains('Children')) { foreach ($child in @(& $items $Node['Children'])) { & $walk $child $key $IsBacterial } }

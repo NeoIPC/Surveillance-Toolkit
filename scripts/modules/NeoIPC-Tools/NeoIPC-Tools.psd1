@@ -89,7 +89,8 @@
         'Add-NeoIPCInfectiousAgentUid'
         'Get-NeoIPCInfectiousAgentCodeSet'
         'Export-NeoIPCInfectiousAgentCodeSet'
-        # ReportingGroupDefinition
+        # The Core Protocol's list of infectious agents and its reporting groups
+        'Build-NeoIPCInfectiousAgentList'
         'Build-NeoIPCReportingGroupDefinition'
         # Metadata pipeline
         'ConvertFrom-NeoIPCMetadataJson'

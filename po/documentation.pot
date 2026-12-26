@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-24 03:45+0100\n"
+"POT-Creation-Date: 2026-12-24 13:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -3212,87 +3212,107 @@ msgid "_Names and taxonomy of the infectious agents compiled from NHSN, LPSN, Lo
 msgstr ""
 
 #. type: Attribute :agents-group-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1058
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1056
 msgid "Group"
 msgstr ""
 
 #. type: Attribute :agents-group-above-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1060
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1058
 msgid "Group Above"
 msgstr ""
 
 #. type: Attribute :agents-ecdc-category-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1062
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1060
 msgid "ECDC Category"
 msgstr ""
 
 #. type: Attribute :agents-definition-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1064
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1062
 msgid "Definition (Evidence)"
 msgstr ""
 
 #. type: Attribute :agents-evidence-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1066
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1064
 msgid "Evidence"
 msgstr ""
 
 #. type: Attribute :agents-name-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1068
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1066
 msgid "Name"
 msgstr ""
 
 #. type: Attribute :agents-type-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1070
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1068
 msgid "Type"
 msgstr ""
 
+#. type: Attribute :agents-assumed-pathogenicity-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1070
+msgid "Assumed Pathogenicity"
+msgstr ""
+
+#. type: Attribute :agents-common-commensal-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1072
+msgid "Common commensal"
+msgstr ""
+
+#. type: Attribute :agents-recognized-pathogen-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1074
+msgid "Recognized pathogen"
+msgstr ""
+
+#. type: Attribute :agents-recorded-resistances-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1076
+msgid "Recorded Resistances"
+msgstr ""
+
 #. type: Title ===
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1073
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1081
 #, no-wrap
 msgid "Reporting Groups"
 msgstr ""
 
 #. type: #sec-agent-groups
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1077
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1085
 msgid "The reports of the NeoIPC Surveillance sort the infectious agents into groups.  The groups follow the categories of Annex 1 of the https://doi.org/10.2900/7455254[HAI-Net ICU protocol] of the European Centre for Disease Prevention and Control (ECDC), its protocol for the surveillance of healthcare-associated infections in intensive care units, and divide some of these categories further."
 msgstr ""
 
 #. type: #sec-agent-groups
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1083
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1091
 msgid "The table _<<tbl-agent-groups>>_ defines the groups and names the ECDC category that the figures of each are compared with.  The table _<<tbl-agent-group-members>>_ lists the members of each group that is not divided further.  An infectious agent that is not listed itself belongs to the group of the nearest listed taxon or group of infectious agents above it, and a synonym belongs to the group of the current name.  An infectious agent recorded as not listed or as unidentifiable belongs to no group.  The evidence is cited by its digital object identifier (DOI), which begins with \"10.\", or by its PubMed identifier (PMID)."
 msgstr ""
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1084
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1092
 #, no-wrap
 msgid "Reporting groups of the infectious agents"
 msgstr ""
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1088
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1096
 #, no-wrap
 msgid "Members of the reporting groups"
 msgstr ""
 
 #. type: Title ===
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1093
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1101
 #, no-wrap
 msgid "Gram Reaction and Oxygen Requirement of the Bacteria"
 msgstr ""
 
 #. type: #sec-agent-attributes
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1098
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1106
 msgid "Independently of its group, every bacterium is assigned a Gram reaction and an oxygen requirement.  A bacterium that is not listed itself takes those of the nearest listed taxon or group of infectious agents above it, and a synonym takes those of the current name.  An oxygen requirement is given as not determined where no single value describes the bacteria concerned or where the sources state none."
 msgstr ""
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1099
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1107
 #, no-wrap
 msgid "Gram reaction of the bacteria"
 msgstr ""
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1103
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1111
 #, no-wrap
 msgid "Oxygen requirement of the bacteria"
 msgstr ""

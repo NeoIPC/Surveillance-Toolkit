@@ -682,23 +682,15 @@ jobs:
                   fi
                   echo "$list OK: incorporates $declared ($tag); content matches HEAD."
                 }
-                # The two consuming products read DIFFERENT pathogen sources: the metadata package reads the
-                # canonical NeoIPC-Infectious-Agents.yaml and its UID sidecar, the source of every option's
-                # UID, and the protocol compiles the pathogen CSVs
-                # (New-PathogenList) — the legacy concept and synonym tables plus the two only the protocol
-                # reads. Both sources are tracked, so a change to EITHER forces a list re-release before
-                # either product ships it. The reporting classification is tracked too: the protocol prints it,
-                # with its members' types and addresses from the YAML (Build-NeoIPCReportingGroupDefinition), and
-                # the list's release bundles it, so the version a product incorporates names one classification. Translations
-                # (*.de.csv etc.) stay out of scope.
+                # Both consuming products read the canonical NeoIPC-Infectious-Agents.yaml: the metadata package
+                # with its UID sidecar, the source of every option's UID, and the protocol with the reporting
+                # classification, both of which it prints. The list's release bundles all three, so the version a
+                # product incorporates names one list. The frozen CSVs beside it are read by neither. Translations
+                # (the .po catalogues) stay out of scope.
                 check_list infectious-agents \
                   metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml \
                   metadata/common/infectious-agents/NeoIPC-Infectious-Agents.uids.csv \
-                  metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml \
-                  metadata/common/infectious-agents/NeoIPC-Owned-Pathogen-Concepts.csv \
-                  metadata/common/infectious-agents/NeoIPC-Pathogen-Concepts.csv \
-                  metadata/common/infectious-agents/NeoIPC-Pathogen-Synonyms.csv \
-                  metadata/common/infectious-agents/ListElements.csv
+                  metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml
                 check_list antibiotics \
                   metadata/common/antibiotics/NeoIPC-Antibiotics.csv \
                   metadata/common/antibiotics/NeoIPC-Antibiotic-Groups.csv \
@@ -828,9 +820,9 @@ jobs:
             - name: Run po4a (infectious agents)
               # Generates the localized NeoIPC-Infectious-Agents.<lang>.yaml and
               # NeoIPC-Infectious-Agent-Reporting-Groups.<lang>.yaml overlays bundled into the infectious agent list
-              # release. The protocol build does not read them: it compiles the list of infectious agents from the CSVs
-              # (see the incorporation check above), and the reporting groups from the canonical YAML and the
-              # catalogues themselves, so a protocol tag skips this step.
+              # release. The protocol build does not read them: it compiles the list of infectious agents and its
+              # reporting groups from the canonical YAML and the catalogues themselves, so a protocol tag skips this
+              # step.
               if: github.ref_type != 'tag' || steps.rel.outputs.product == 'infectious-agents'
               shell: bash
               # PERL_UNICODE=SDA must match scripts/Invoke-Localization.ps1: it decodes @ARGV/open() as UTF-8 so

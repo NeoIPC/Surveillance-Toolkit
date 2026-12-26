@@ -199,19 +199,16 @@ InModuleScope 'NeoIPC-BuildTools' {
         }
     }
 
-    Describe 'The order of the printed lists' {
-        It 'keeps the English order of <Command> for the invariant culture, whatever the session''s culture' -ForEach @(
-            @{ Command = 'New-AntibioticsList' }
-            @{ Command = 'New-PathogenList' }
-        ) {
-            # On the committed lists, whose names Estonian, with Z before T, orders otherwise.
+    Describe 'The order of the printed list of antibiotics' {
+        It 'is the English one for the invariant culture, whatever the session''s culture' {
+            # On the committed list, whose names Estonian, with Z before T, orders otherwise.
             $metadata = Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..', '..', '..', 'metadata'
             $session = [CultureInfo]::CurrentCulture
             try {
                 [CultureInfo]::CurrentCulture = 'en-GB'
-                $english = @(& $Command -TargetCulture ([CultureInfo]::InvariantCulture) -MetadataPath $metadata -AsciiDoc)
+                $english = @(New-AntibioticsList -TargetCulture ([CultureInfo]::InvariantCulture) -MetadataPath $metadata -AsciiDoc)
                 [CultureInfo]::CurrentCulture = 'et-EE'
-                $estonian = @(& $Command -TargetCulture ([CultureInfo]::InvariantCulture) -MetadataPath $metadata -AsciiDoc)
+                $estonian = @(New-AntibioticsList -TargetCulture ([CultureInfo]::InvariantCulture) -MetadataPath $metadata -AsciiDoc)
             }
             finally { [CultureInfo]::CurrentCulture = $session }
             $english.Count | Should -BeGreaterThan 100

@@ -21,8 +21,7 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 ### Fixed
 
 - `NeoIPC-Pathogen-Synonyms.es.csv` no longer gives 48 synonyms, most of them of viruses, their German names as the
-  Spanish ones: they await a Spanish translation, and the Core Protocol's Spanish list prints them in English until
-  then.
+  Spanish ones.
 - `README.md` names MycoBank's web services at the address the list's reconciliation reads, written as code since it
   needs a login and has no page of its own, in place of an address that answers 503, and links ICTV's taxonomy page at
   the address its former link redirected to.
@@ -33,8 +32,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 - `NeoIPC-Pathogen-Concepts.csv` and `NeoIPC-Pathogen-Synonyms.csv` are frozen: kept byte for byte for the one
   reader outside this repository that still downloads them, a legacy reporting service (neoipcr reads the pinned
-  infectious-agents release instead), and to be removed once it stops and the Core Protocol's list of infectious
-  agents is built from the ontology.
+  infectious-agents release instead), and to be removed once it stops.
+- The CSVs' translations (`NeoIPC-Pathogen-Concepts.<lang>.csv`, `NeoIPC-Pathogen-Synonyms.<lang>.csv`),
+  `ListElements.csv` with its translations, and `NeoIPC-Owned-Pathogen-Concepts.csv` have no reader any more: the Core
+  Protocol's list of infectious agents is built from the ontology, the reporting classification, and the translation
+  catalogue.
 
 ## [0.2.0-alpha] - 2026-11-09
 

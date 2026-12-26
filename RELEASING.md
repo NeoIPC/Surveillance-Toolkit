@@ -32,20 +32,14 @@ its release, the product release **fails** — you must bump the list, release i
 `compatibility.yml` first. This makes it impossible to ship a protocol/metadata release that
 incorporates unreleased list content.
 
-The content check tracks the committed source each list's consumers actually read. Those two consumers
-read different pathogen sources — the metadata package reads the canonical
-`NeoIPC-Infectious-Agents.yaml` + its UID map, and the protocol compiles the pathogen CSVs: the legacy
-concept and synonym tables (`NeoIPC-Pathogen-Concepts.csv`, `NeoIPC-Pathogen-Synonyms.csv`) plus the
-two only the protocol reads (`NeoIPC-Owned-Pathogen-Concepts.csv`, `ListElements.csv`) — so the
-infectious-agent check tracks both sources, and a change to either forces a list re-release before
-either product ships it. It tracks the reporting classification
-(`NeoIPC-Infectious-Agent-Reporting-Groups.yaml`) too, which the protocol prints after its list, with
-the types and record addresses of the members from the canonical YAML, and which the list's release
-bundles, so the version a product incorporates names one classification. For the antibiotics list it is the
+The content check tracks the committed source each list's consumers actually read. For the
+infectious-agent list these are the canonical `NeoIPC-Infectious-Agents.yaml`, which both products read,
+its UID map, which the metadata package takes every option's UID from, and the reporting classification
+(`NeoIPC-Infectious-Agent-Reporting-Groups.yaml`), which the protocol prints with its list. The frozen
+CSVs beside them are read by neither product. For the antibiotics list it is the
 antibiotics/groups/AWaRe/list-element CSVs.
-**Translations are out of scope** — the `.<lang>.csv` sidecars that the protocol's pathogen list reads
-and the `.po` catalogues that every other rendering of the lists is translated from both change independently
-of the list content, and requiring a list re-release for every translation update before any
+**Translations are out of scope** — the `.po` catalogues that the lists are translated from change
+independently of the list content, and requiring a list re-release for every translation update before any
 protocol/metadata release would be too strict.
 
 **Consequence — release order.** The very first protocol/metadata release requires the two lists to be
