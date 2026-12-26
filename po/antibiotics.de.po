@@ -38,7 +38,7 @@ msgid "Minocycline (oral)"
 msgstr "Minocyclin (oral)"
 
 msgid "Minocycline (i. v.)"
-msgstr ""
+msgstr "Minocyclin (i. v.)"
 
 msgid "Rolitetracycline"
 msgstr "Rolitetracyclin"
@@ -62,148 +62,148 @@ msgid "Omadacycline"
 msgstr "Omadacyclin"
 
 msgid "Chloramphenicol"
-msgstr ""
+msgstr "Chloramphenicol"
 
 msgid "Thiamphenicol"
-msgstr ""
+msgstr "Thiamphenicol"
 
 msgid "Ampicillin"
-msgstr ""
+msgstr "Ampicillin"
 
 msgid "Pivampicillin"
-msgstr ""
+msgstr "Pivampicillin"
 
 msgid "Carbenicillin"
-msgstr ""
+msgstr "Carbenicillin"
 
 msgid "Amoxicillin"
-msgstr ""
+msgstr "Amoxicillin"
 
 msgid "Carindacillin"
-msgstr ""
+msgstr "Carindacillin"
 
 msgid "Bacampicillin"
-msgstr ""
+msgstr "Bacampicillin"
 
 msgid "Epicillin"
-msgstr ""
+msgstr "Epicillin"
 
 msgid "Pivmecillinam"
-msgstr ""
+msgstr "Pivmecillinam"
 
 msgid "Azlocillin"
-msgstr ""
+msgstr "Azlocillin"
 
 msgid "Mezlocillin"
-msgstr ""
+msgstr "Mezlocillin"
 
 msgid "Mecillinam"
-msgstr ""
+msgstr "Mecillinam"
 
 msgid "Piperacillin"
-msgstr ""
+msgstr "Piperacillin"
 
 msgid "Ticarcillin"
-msgstr ""
+msgstr "Ticarcillin"
 
 msgid "Metampicillin"
-msgstr ""
+msgstr "Metampicillin"
 
 msgid "Talampicillin"
-msgstr ""
+msgstr "Talampicillin"
 
 msgid "Sulbenicillin"
-msgstr ""
+msgstr "Sulbenicillin"
 
 msgid "Temocillin"
-msgstr ""
+msgstr "Temocillin"
 
 msgid "Hetacillin"
-msgstr ""
+msgstr "Hetacillin"
 
 msgid "Aspoxicillin"
-msgstr ""
+msgstr "Aspoxicillin"
 
 msgid "Benzylpenicillin"
-msgstr ""
+msgstr "Benzylpenicillin"
 
 msgid "Phenoxymethylpenicillin"
-msgstr ""
+msgstr "Phenoxymethylpenicillin"
 
 msgid "Propicillin"
-msgstr ""
+msgstr "Propicillin"
 
 msgid "Azidocillin"
-msgstr ""
+msgstr "Azidocillin"
 
 msgid "Pheneticillin"
-msgstr ""
+msgstr "Pheneticillin"
 
 msgid "Penamecillin"
-msgstr ""
+msgstr "Penamecillin"
 
 msgid "Clometocillin"
-msgstr ""
+msgstr "Clometocillin"
 
 msgid "Benzathine-benzylpenicillin"
-msgstr ""
+msgstr "Benzylpenicillin-Benzathin"
 
 msgid "Procaine-benzylpenicillin"
-msgstr ""
+msgstr "Benzylpenicillin-Procain"
 
 msgid "Dicloxacillin"
-msgstr ""
+msgstr "Dicloxacillin"
 
 msgid "Cloxacillin"
-msgstr ""
+msgstr "Cloxacillin"
 
 msgid "Meticillin"
-msgstr ""
+msgstr "Meticillin"
 
 msgid "Oxacillin"
-msgstr ""
+msgstr "Oxacillin"
 
 msgid "Flucloxacillin"
-msgstr ""
+msgstr "Flucloxacillin"
 
 msgid "Nafcillin"
-msgstr ""
+msgstr "Nafcillin"
 
 msgid "Sulbactam"
-msgstr ""
+msgstr "Sulbactam"
 
 msgid "Tazobactam"
-msgstr ""
+msgstr "Tazobactam"
 
 msgid "Ampicillin/Sulbactam"
-msgstr ""
+msgstr "Ampicillin/Sulbactam"
 
 msgid "Amoxicillin/Clavulanic-acid"
-msgstr ""
+msgstr "Amoxicillin/Clavulansäure"
 
 msgid "Ticarcillin/clavulanic acid"
-msgstr ""
+msgstr "Ticarcillin/Clavulansäure"
 
 msgid "Sultamicillin"
-msgstr ""
+msgstr "Sultamicillin"
 
 msgid "Piperacillin/Tazobactam"
-msgstr ""
+msgstr "Piperacillin/Tazobactam"
 
 msgid "Cefalexin"
-msgstr ""
+msgstr "Cefalexin"
 
 msgid "Cefaloridine"
 msgstr "Cefaloridin"
 
 msgid "Cefalotin"
-msgstr ""
+msgstr "Cefalotin"
 
 msgid "Cefazolin"
-msgstr ""
+msgstr "Cefazolin"
 
 msgid "Cefadroxil"
-msgstr ""
+msgstr "Cefadroxil"
 
 msgid "Cefazedone"
 msgstr "Cefazedon"
@@ -212,7 +212,7 @@ msgid "Cefatrizine"
 msgstr "Cefatrizin"
 
 msgid "Cefapirin"
-msgstr ""
+msgstr "Cefapirin"
 
 msgid "Cefradine"
 msgstr "Cefradin"
@@ -227,7 +227,7 @@ msgid "Ceftezole"
 msgstr "Ceftezol"
 
 msgid "Cefoxitin"
-msgstr ""
+msgstr "Cefoxitin"
 
 msgid "Cefuroxime"
 msgstr "Cefuroxim"
@@ -236,37 +236,37 @@ msgid "Cefamandole"
 msgstr "Cefamandol"
 
 msgid "Cefaclor"
-msgstr ""
+msgstr "Cefaclor"
 
 msgid "Cefotetan"
-msgstr ""
+msgstr "Cefotetan"
 
 msgid "Cefonicid"
-msgstr ""
+msgstr "Cefonicid"
 
 msgid "Cefotiam"
-msgstr ""
+msgstr "Cefotiam"
 
 msgid "Loracarbef"
-msgstr ""
+msgstr "Loracarbef"
 
 msgid "Cefmetazole"
 msgstr "Cefmetazol"
 
 msgid "Cefprozil"
-msgstr ""
+msgstr "Cefprozil"
 
 msgid "Ceforanide"
 msgstr "Ceforanid"
 
 msgid "Cefminox"
-msgstr ""
+msgstr "Cefminox"
 
 msgid "Cefbuperazone"
 msgstr "Cefbuperazon"
 
 msgid "Flomoxef"
-msgstr ""
+msgstr "Flomoxef"
 
 msgid "Cefotaxime"
 msgstr "Cefotaxim"
@@ -275,7 +275,7 @@ msgid "Ceftazidime"
 msgstr "Ceftazidim"
 
 msgid "Cefsulodin"
-msgstr ""
+msgstr "Cefsulodin"
 
 msgid "Ceftriaxone"
 msgstr "Ceftriaxon"
@@ -284,7 +284,7 @@ msgid "Cefmenoxime"
 msgstr "Cefmenoxim"
 
 msgid "Latamoxef"
-msgstr ""
+msgstr "Latamoxef"
 
 msgid "Ceftizoxime"
 msgstr "Ceftizoxim"
@@ -296,7 +296,7 @@ msgid "Cefodizime"
 msgstr "Cefodizim"
 
 msgid "Cefetamet-pivoxil"
-msgstr ""
+msgstr "Cefetametpivoxil"
 
 msgid "Cefpiramide"
 msgstr "Cefpiramid"
@@ -305,25 +305,25 @@ msgid "Cefoperazone"
 msgstr "Cefoperazon"
 
 msgid "Cefpodoxime-proxetil"
-msgstr ""
+msgstr "Cefpodoximproxetil"
 
 msgid "Ceftibuten"
-msgstr ""
+msgstr "Ceftibuten"
 
 msgid "Cefdinir"
-msgstr ""
+msgstr "Cefdinir"
 
 msgid "Cefditoren-pivoxil"
-msgstr ""
+msgstr "Cefditorenpivoxil"
 
 msgid "Cefcapene-pivoxil"
-msgstr ""
+msgstr "Cefcapenpivoxil"
 
 msgid "Cefteram-pivoxil"
-msgstr ""
+msgstr "Cefterampivoxil"
 
 msgid "Ceftazidime/Avibactam"
-msgstr ""
+msgstr "Ceftazidim/Avibactam"
 
 msgid "Cefepime"
 msgstr "Cefepim"
@@ -332,64 +332,64 @@ msgid "Cefpirome"
 msgstr "Cefpirom"
 
 msgid "Cefozopran"
-msgstr ""
+msgstr "Cefozopran"
 
 msgid "Aztreonam"
-msgstr ""
+msgstr "Aztreonam"
 
 msgid "Carumonam"
-msgstr ""
+msgstr "Carumonam"
 
 msgid "Meropenem"
-msgstr ""
+msgstr "Meropenem"
 
 msgid "Ertapenem"
-msgstr ""
+msgstr "Ertapenem"
 
 msgid "Doripenem"
-msgstr ""
+msgstr "Doripenem"
 
 msgid "Biapenem"
-msgstr ""
+msgstr "Biapenem"
 
 msgid "Tebipenem"
-msgstr ""
+msgstr "Tebipenem"
 
 msgid "Imipenem/Cilastatin"
-msgstr ""
+msgstr "Imipenem/Cilastatin"
 
 msgid "Meropenem/Vaborbactam"
-msgstr ""
+msgstr "Meropenem/Vaborbactam"
 
 msgid "Panipenem"
-msgstr ""
+msgstr "Panipenem"
 
 msgid "Imipenem/Cilastatin/Relebactam"
-msgstr ""
+msgstr "Imipenem/Cilastatin/Relebactam"
 
 msgid "Ceftobiprole-medocaril"
-msgstr ""
+msgstr "Ceftobiprolmedocaril"
 
 msgid "Ceftaroline-fosamil"
-msgstr ""
+msgstr "Ceftarolinfosamil"
 
 msgid "Faropenem"
-msgstr ""
+msgstr "Faropenem"
 
 msgid "Cefiderocol"
-msgstr ""
+msgstr "Cefiderocol"
 
 msgid "Ceftolozane/Tazobactam"
-msgstr ""
+msgstr "Ceftolozan/Tazobactam"
 
 msgid "Trimethoprim"
-msgstr ""
+msgstr "Trimethoprim"
 
 msgid "Brodimoprim"
-msgstr ""
+msgstr "Brodimoprim"
 
 msgid "Iclaprim"
-msgstr ""
+msgstr "Iclaprim"
 
 msgid "Sulfaisodimidine"
 msgstr "Sulfaisodimidin"
@@ -413,7 +413,7 @@ msgid "Sulfathiazole"
 msgstr "Sulfathiazol"
 
 msgid "Sulfathiourea"
-msgstr ""
+msgstr "Sulfathiourea"
 
 msgid "Sulfamethoxazole"
 msgstr "Sulfamethoxazol"
@@ -440,7 +440,7 @@ msgid "Sulfamethoxypyridazine"
 msgstr "Sulfamethoxypyridazin"
 
 msgid "Sulfaperin"
-msgstr ""
+msgstr "Sulfaperin"
 
 msgid "Sulfamerazine"
 msgstr "Sulfamerazin"
@@ -452,244 +452,244 @@ msgid "Sulfamazone"
 msgstr "Sulfamazon"
 
 msgid "Sulfamethoxazole/Trimethoprim"
-msgstr ""
+msgstr "Sulfamethoxazol/Trimethoprim"
 
 msgid "Sulfadiazine/Trimethoprim"
-msgstr ""
+msgstr "Sulfadiazin/Trimethoprim"
 
 msgid "Sulfametrole/Trimethoprim"
-msgstr ""
+msgstr "Sulfametrol/Trimethoprim"
 
 msgid "Sulfamoxole/Trimethoprim"
-msgstr ""
+msgstr "Sulfamoxol/Trimethoprim"
 
 msgid "Sulfadimidine/Trimethoprim"
-msgstr ""
+msgstr "Sulfadimidin/Trimethoprim"
 
 msgid "Sulfadiazine/Tetroxoprim"
-msgstr ""
+msgstr "Sulfadiazin/Tetroxoprim"
 
 msgid "Sulfamerazine/Trimethoprim"
-msgstr ""
+msgstr "Sulfamerazin/Trimethoprim"
 
 msgid "Erythromycin"
-msgstr ""
+msgstr "Erythromycin"
 
 msgid "Spiramycin"
-msgstr ""
+msgstr "Spiramycin"
 
 msgid "Midecamycin"
-msgstr ""
+msgstr "Midecamycin"
 
 msgid "Oleandomycin"
-msgstr ""
+msgstr "Oleandomycin"
 
 msgid "Roxithromycin"
-msgstr ""
+msgstr "Roxithromycin"
 
 msgid "Josamycin"
-msgstr ""
+msgstr "Josamycin"
 
 msgid "Troleandomycin"
-msgstr ""
+msgstr "Troleandomycin"
 
 msgid "Clarithromycin"
-msgstr ""
+msgstr "Clarithromycin"
 
 msgid "Azithromycin"
-msgstr ""
+msgstr "Azithromycin"
 
 msgid "Miocamycin"
-msgstr ""
+msgstr "Miocamycin"
 
 msgid "Rokitamycin"
-msgstr ""
+msgstr "Rokitamycin"
 
 msgid "Dirithromycin"
-msgstr ""
+msgstr "Dirithromycin"
 
 msgid "Flurithromycin"
-msgstr ""
+msgstr "Flurithromycin"
 
 msgid "Telithromycin"
-msgstr ""
+msgstr "Telithromycin"
 
 msgid "Solithromycin"
-msgstr ""
+msgstr "Solithromycin"
 
 msgid "Clindamycin"
-msgstr ""
+msgstr "Clindamycin"
 
 msgid "Lincomycin"
-msgstr ""
+msgstr "Lincomycin"
 
 msgid "Pristinamycin"
-msgstr ""
+msgstr "Pristinamycin"
 
 msgid "Dalfopristin/Quinupristin"
-msgstr ""
+msgstr "Dalfopristin/Quinupristin"
 
 msgid "Streptomycin (i. v.)"
-msgstr ""
+msgstr "Streptomycin (i. v.)"
 
 msgid "Streptoduocin"
-msgstr ""
+msgstr "Streptoduocin"
 
 msgid "Tobramycin"
-msgstr ""
+msgstr "Tobramycin"
 
 msgid "Gentamicin"
-msgstr ""
+msgstr "Gentamicin"
 
 msgid "Kanamycin (i. v.)"
-msgstr ""
+msgstr "Kanamycin (i. v.)"
 
 msgid "Neomycin (i. v.)"
-msgstr ""
+msgstr "Neomycin (i. v.)"
 
 msgid "Amikacin"
-msgstr ""
+msgstr "Amikacin"
 
 msgid "Netilmicin"
-msgstr ""
+msgstr "Netilmicin"
 
 msgid "Sisomicin"
-msgstr ""
+msgstr "Sisomicin"
 
 msgid "Dibekacin"
-msgstr ""
+msgstr "Dibekacin"
 
 msgid "Ribostamycin"
-msgstr ""
+msgstr "Ribostamycin"
 
 msgid "Isepamicin"
-msgstr ""
+msgstr "Isepamicin"
 
 msgid "Arbekacin"
-msgstr ""
+msgstr "Arbekacin"
 
 msgid "Bekanamycin"
-msgstr ""
+msgstr "Bekanamycin"
 
 msgid "Plazomicin"
-msgstr ""
+msgstr "Plazomicin"
 
 msgid "Ofloxacin"
-msgstr ""
+msgstr "Ofloxacin"
 
 msgid "Ciprofloxacin"
-msgstr ""
+msgstr "Ciprofloxacin"
 
 msgid "Pefloxacin"
-msgstr ""
+msgstr "Pefloxacin"
 
 msgid "Enoxacin"
-msgstr ""
+msgstr "Enoxacin"
 
 msgid "Temafloxacin"
-msgstr ""
+msgstr "Temafloxacin"
 
 msgid "Norfloxacin"
-msgstr ""
+msgstr "Norfloxacin"
 
 msgid "Lomefloxacin"
-msgstr ""
+msgstr "Lomefloxacin"
 
 msgid "Fleroxacin"
-msgstr ""
+msgstr "Fleroxacin"
 
 msgid "Sparfloxacin"
-msgstr ""
+msgstr "Sparfloxacin"
 
 msgid "Rufloxacin"
-msgstr ""
+msgstr "Rufloxacin"
 
 msgid "Grepafloxacin"
-msgstr ""
+msgstr "Grepafloxacin"
 
 msgid "Levofloxacin"
-msgstr ""
+msgstr "Levofloxacin"
 
 msgid "Trovafloxacin"
-msgstr ""
+msgstr "Trovafloxacin"
 
 msgid "Moxifloxacin"
-msgstr ""
+msgstr "Moxifloxacin"
 
 msgid "Gemifloxacin"
-msgstr ""
+msgstr "Gemifloxacin"
 
 msgid "Gatifloxacin"
-msgstr ""
+msgstr "Gatifloxacin"
 
 msgid "Prulifloxacin"
-msgstr ""
+msgstr "Prulifloxacin"
 
 msgid "Pazufloxacin"
-msgstr ""
+msgstr "Pazufloxacin"
 
 msgid "Garenoxacin"
-msgstr ""
+msgstr "Garenoxacin"
 
 msgid "Sitafloxacin"
-msgstr ""
+msgstr "Sitafloxacin"
 
 msgid "Tosufloxacin"
-msgstr ""
+msgstr "Tosufloxacin"
 
 msgid "Delafloxacin"
-msgstr ""
+msgstr "Delafloxacin"
 
 msgid "Levonadifloxacin"
-msgstr ""
+msgstr "Levonadifloxacin"
 
 msgid "Lascufloxacin"
-msgstr ""
+msgstr "Lascufloxacin"
 
 msgid "Rosoxacin"
-msgstr ""
+msgstr "Rosoxacin"
 
 msgid "Piromidic-acid"
-msgstr ""
+msgstr "Piromidsäure"
 
 msgid "Pipemidic-acid"
-msgstr ""
+msgstr "Pipemidsäure"
 
 msgid "Oxolinic-acid"
-msgstr ""
+msgstr "Oxolinsäure"
 
 msgid "Cinoxacin"
-msgstr ""
+msgstr "Cinoxacin"
 
 msgid "Flumequine"
 msgstr "Flumequin"
 
 msgid "Nemonoxacin"
-msgstr ""
+msgstr "Nemonoxacin"
 
 msgid "Vancomycin (i. v.)"
-msgstr ""
+msgstr "Vancomycin (i. v.)"
 
 msgid "Teicoplanin"
-msgstr ""
+msgstr "Teicoplanin"
 
 msgid "Telavancin"
-msgstr ""
+msgstr "Telavancin"
 
 msgid "Dalbavancin"
-msgstr ""
+msgstr "Dalbavancin"
 
 msgid "Oritavancin"
-msgstr ""
+msgstr "Oritavancin"
 
 msgid "Colistin (i. v.)"
-msgstr ""
+msgstr "Colistin (i. v.)"
 
 msgid "Polymyxin-B (i. v.)"
-msgstr ""
+msgstr "Polymyxin B (i. v.)"
 
 msgid "Fusidic-acid"
-msgstr ""
+msgstr "Fusidinsäure"
 
 msgid "Metronidazole"
 msgstr "Metronidazol"
@@ -701,217 +701,217 @@ msgid "Ornidazole"
 msgstr "Ornidazol"
 
 msgid "Nitrofurantoin"
-msgstr ""
+msgstr "Nitrofurantoin"
 
 msgid "Nifurtoinol"
-msgstr ""
+msgstr "Nifurtoinol"
 
 msgid "Furazidin"
-msgstr ""
+msgstr "Furazidin"
 
 msgid "Fosfomycin (oral)"
-msgstr ""
+msgstr "Fosfomycin (oral)"
 
 msgid "Fosfomycin (i. v.)"
-msgstr ""
+msgstr "Fosfomycin (i. v.)"
 
 msgid "Clofoctol"
-msgstr ""
+msgstr "Clofoctol"
 
 msgid "Spectinomycin"
-msgstr ""
+msgstr "Spectinomycin"
 
 msgid "Linezolid"
-msgstr ""
+msgstr "Linezolid"
 
 msgid "Daptomycin"
-msgstr ""
+msgstr "Daptomycin"
 
 msgid "Tedizolid"
-msgstr ""
+msgstr "Tedizolid"
 
 msgid "Lefamulin"
-msgstr ""
+msgstr "Lefamulin"
 
 msgid "Rifampicin"
-msgstr ""
+msgstr "Rifampicin"
 
 msgid "Secnidazole"
-msgstr ""
+msgstr "Secnidazol"
 
 msgid "Micronomicin"
-msgstr ""
+msgstr "Micronomicin"
 
 msgid "Cefoselis"
-msgstr ""
+msgstr "Cefoselis"
 
 msgid "Tetracyclines"
-msgstr ""
+msgstr "Tetracycline"
 
 msgid "Amphenicols"
-msgstr ""
+msgstr "Amphenicole"
 
 msgid "Penicillins with extended spectrum"
-msgstr ""
+msgstr "Penicilline mit erweitertem Wirkspektrum"
 
 msgid "Extended-spectrum penicillins"
-msgstr ""
+msgstr "Penicilline mit erweitertem Wirkspektrum"
 
 msgid "Beta-lactamase sensitive penicillins"
-msgstr ""
+msgstr "Beta-Lactamase-empfindliche Penicilline"
 
 msgid "Beta-lactamase resistant penicillins"
-msgstr ""
+msgstr "Beta-Lactamase-resistente Penicilline"
 
 msgid "Beta-lactamase inhibitors"
-msgstr ""
+msgstr "Beta-Lactamase-Inhibitoren"
 
 msgid "Combinations of penicillins, incl. beta-lactamase inhibitors"
-msgstr ""
+msgstr "Penicillin-Kombinationen, einschließlich Beta-Lactamase-Inhibitoren"
 
 msgid "Penicillins + beta-lactamase inhibitors"
-msgstr ""
+msgstr "Penicilline + Beta-Lactamase-Inhibitoren"
 
 msgid "First-generation cephalosporins"
-msgstr ""
+msgstr "Cephalosporine der ersten Generation"
 
 msgid "1st gen. cephalosporins"
-msgstr ""
+msgstr "Cephalosporine 1. Gen."
 
 msgid "Second-generation cephalosporins"
-msgstr ""
+msgstr "Cephalosporine der zweiten Generation"
 
 msgid "2nd gen. cephalosporins"
-msgstr ""
+msgstr "Cephalosporine 2. Gen."
 
 msgid "Third-generation cephalosporins"
-msgstr ""
+msgstr "Cephalosporine der dritten Generation"
 
 msgid "3rd gen. cephalosporins"
-msgstr ""
+msgstr "Cephalosporine 3. Gen."
 
 msgid "Fourth-generation cephalosporins"
-msgstr ""
+msgstr "Cephalosporine der vierten Generation"
 
 msgid "4th gen. cephalosporins"
-msgstr ""
+msgstr "Cephalosporine 4. Gen."
 
 msgid "Monobactams"
-msgstr ""
+msgstr "Monobactame"
 
 msgid "Carbapenems"
-msgstr ""
+msgstr "Carbapeneme"
 
 msgid "Other cephalosporins and penems"
-msgstr ""
+msgstr "Andere Cephalosporine und Peneme"
 
 msgid "Trimethoprim and derivatives"
-msgstr ""
+msgstr "Trimethoprim und Derivate"
 
 msgid "Short-acting sulfonamides"
-msgstr ""
+msgstr "Kurz wirksame Sulfonamide"
 
 msgid "Intermediate-acting sulfonamides"
-msgstr ""
+msgstr "Mittellang wirksame Sulfonamide"
 
 msgid "Long-acting sulfonamides"
-msgstr ""
+msgstr "Lang wirksame Sulfonamide"
 
 msgid "Combinations of sulfonamides and trimethoprim, incl. derivatives"
-msgstr ""
+msgstr "Kombinationen aus Sulfonamiden und Trimethoprim, einschließlich Derivaten"
 
 msgid "Combinations of sulfonamides and trimethoprim"
-msgstr ""
+msgstr "Kombinationen aus Sulfonamiden und Trimethoprim"
 
 msgid "Macrolides"
-msgstr ""
+msgstr "Makrolide"
 
 msgid "Lincosamides"
-msgstr ""
+msgstr "Lincosamide"
 
 msgid "Streptogramins"
-msgstr ""
+msgstr "Streptogramine"
 
 msgid "Streptomycins"
-msgstr ""
+msgstr "Streptomycine"
 
 msgid "Other aminoglycosides"
-msgstr ""
+msgstr "Andere Aminoglykoside"
 
 msgid "Aminoglycosides"
-msgstr ""
+msgstr "Aminoglykoside"
 
 msgid "Fluoroquinolones"
-msgstr ""
+msgstr "Fluorchinolone"
 
 msgid "Other quinolones"
-msgstr ""
+msgstr "Andere Chinolone"
 
 msgid "Glycopeptide antibacterials"
-msgstr ""
+msgstr "Antibakterielle Glykopeptide"
 
 msgid "Glycopeptides"
-msgstr ""
+msgstr "Glykopeptide"
 
 msgid "Polymyxins"
-msgstr ""
+msgstr "Polymyxine"
 
 msgid "Steroid antibacterials"
-msgstr ""
+msgstr "Steroidale antibakterielle Mittel"
 
 msgid "Imidazole derivatives"
-msgstr ""
+msgstr "Imidazolderivate"
 
 msgid "Imidazoles"
-msgstr ""
+msgstr "Imidazole"
 
 msgid "Nitrofuran derivatives"
-msgstr ""
+msgstr "Nitrofuranderivate"
 
 msgid "Other antibacterials"
-msgstr ""
+msgstr "Andere antibakterielle Mittel"
 
 msgid "Other"
-msgstr ""
+msgstr "Andere"
 
 msgid "Antibiotics"
-msgstr ""
+msgstr "Antibiotika"
 
 msgid "Nitroimidazole derivatives"
-msgstr ""
+msgstr "Nitroimidazolderivate"
 
 msgid "AWaRe Access"
-msgstr ""
+msgstr "AWaRe Access"
 
 msgid "AWaRe A"
-msgstr ""
+msgstr "AWaRe A"
 
 msgid "Access antibiotics that have activity against a wide range of commonly encountered susceptible infectious agents and a lower resistance potential than antibiotics in the other groups; selected Access antibiotics are essential first or second choice empiric treatment options for common infectious syndromes."
-msgstr ""
+msgstr "Access-Antibiotika, die gegen ein breites Spektrum häufig vorkommender empfindlicher Erreger wirksam sind und ein geringeres Resistenzpotenzial haben als die Antibiotika der anderen Gruppen; ausgewählte Access-Antibiotika sind unentbehrliche Mittel der ersten oder zweiten Wahl für die empirische Therapie häufiger Infektionssyndrome."
 
 msgid "AWaRe Watch"
-msgstr ""
+msgstr "AWaRe Watch"
 
 msgid "AWaRe W"
-msgstr ""
+msgstr "AWaRe W"
 
 msgid "Watch antibiotics that have higher resistance potential, including most of the highest priority agents among the Critically Important Antimicrobials for Human Medicine, and are key targets of stewardship programmes and monitoring."
-msgstr ""
+msgstr "Watch-Antibiotika, die ein höheres Resistenzpotenzial haben, darunter die meisten Mittel mit höchster Priorität unter den für die Humanmedizin besonders wichtigen antimikrobiellen Mitteln (Critically Important Antimicrobials for Human Medicine); sie sind Hauptziele von Stewardship-Programmen und Überwachung."
 
 msgid "AWaRe Reserve"
-msgstr ""
+msgstr "AWaRe Reserve"
 
 msgid "AWaRe R"
-msgstr ""
+msgstr "AWaRe R"
 
 msgid "Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options."
-msgstr ""
+msgstr "Reserve-Antibiotika, die bestätigten oder vermuteten Infektionen durch multiresistente Erreger vorbehalten sind und als letzte Behandlungsoption gelten sollten."
 
 msgid "ATC-5 Groups"
-msgstr ""
+msgstr "ATC-5-Gruppen"
 
 msgid "AWaRe Groups"
-msgstr ""
+msgstr "AWaRe-Gruppen"
 
 msgid ""
 "AWaRe is the WHO classification of antibiotics introduced by WHO as part of the 2017 Model List of Essential Medicines.\n"
@@ -921,9 +921,15 @@ msgid ""
 "• Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options.\n"
 "This classification can be used to give an indirect indication of the appropriateness of antibiotic use. The United Nations General Assembly's political declaration on antimicrobial resistance of 2024 aims for at least 70% of human antibiotic use worldwide to come from the Access group by 2030."
 msgstr ""
+"AWaRe ist die Antibiotika-Klassifikation der WHO, die sie im Rahmen der Modellliste unentbehrlicher Arzneimittel 2017 eingeführt hat.\n"
+"Die AWaRe-Klassifikation umfasst drei Kategorien von Antibiotika:\n"
+"• Access-Antibiotika, die gegen ein breites Spektrum häufig vorkommender empfindlicher Erreger wirksam sind und ein geringeres Resistenzpotenzial haben als die Antibiotika der anderen Gruppen; ausgewählte Access-Antibiotika sind unentbehrliche Mittel der ersten oder zweiten Wahl für die empirische Therapie häufiger Infektionssyndrome.\n"
+"• Watch-Antibiotika, die ein höheres Resistenzpotenzial haben, darunter die meisten Mittel mit höchster Priorität unter den für die Humanmedizin besonders wichtigen antimikrobiellen Mitteln (Critically Important Antimicrobials for Human Medicine); sie sind Hauptziele von Stewardship-Programmen und Überwachung.\n"
+"• Reserve-Antibiotika, die bestätigten oder vermuteten Infektionen durch multiresistente Erreger vorbehalten sind und als letzte Behandlungsoption gelten sollten.\n"
+"Diese Klassifikation kann als indirekter Hinweis auf die Angemessenheit des Antibiotikaeinsatzes dienen. Die politische Erklärung der Generalversammlung der Vereinten Nationen zur antimikrobiellen Resistenz von 2024 strebt an, dass bis 2030 weltweit mindestens 70 % des Antibiotikaeinsatzes beim Menschen auf die Access-Gruppe entfallen."
 
 msgid "ATC-Code"
-msgstr ""
+msgstr "ATC-Code"
 
 msgid "AWaRe Category"
 msgstr "AWaRe-Kategorie"

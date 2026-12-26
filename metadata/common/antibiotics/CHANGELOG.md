@@ -16,8 +16,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - A complete Ukrainian catalogue, `po/antibiotics.uk.po`: the substances after the lists of the Ministry of Health of
   Ukraine, 25 of the 34 ATC groups after the product information of registered medicines and the other nine in NeoIPC's
   own wording, and the AWaRe categories with their descriptions. It is an unofficial machine translation that no expert
-  has reviewed yet. `README.md` records each name's source and carries the disclaimer that WHO asks of a translation of
-  its classification.
+  has reviewed yet. `README.md` records each name's source.
+- The rest of the German catalogue, `po/antibiotics.de.po`: the remaining substances, the ATC groups under names
+  that NeoIPC chose, and the descriptions of the AWaRe categories.
+- `README.md` carries the disclaimer that WHO asks of a translation of its classification, in English, German, and
+  Ukrainian.
 
 ### Changed
 
