@@ -44,19 +44,63 @@ BeforeAll {
     # to the real one; the path is resolved here, before any run leads PATH with the stubs.
     $script:RealRscript = (Get-Command -Name Rscript -ErrorAction SilentlyContinue).Source
 
+    # A coloured child renders the builder's refusals in the preview error view: escape sequences
+    # and that view's own markers break phrases, and the view wraps at the child's width, which
+    # differs between platforms. The child therefore runs through a caller script that turns
+    # colour off and takes the error view back to NormalView, as the generated callers of
+    # InfectiousAgents.Tests.ps1 do; -File cannot give the builder those lines before its first
+    # error record. The caller replays the argument tokens through a script block, because an
+    # array splat would bind a parameter name as a positional value: a plain name or a name with
+    # a colon-bound $true or $false replays bare, a value replays single-quoted, and any other
+    # token beginning with a dash throws rather than risk a silent positional binding. Whatever
+    # exit code lands in the child's LASTEXITCODE goes on as the child's own — the builder's
+    # exit, or one a failing native command leaves behind; every native command the builder
+    # runs refuses a failing exit itself, so the tests read the builder's code. A run that
+    # neither exits nor throws decides by $?, read within the script block: a call refused at
+    # parameter binding leaves it false there and nowhere else.
+    $script:BuilderCaller = Join-Path $TestDrive 'Invoke-BuilderChild.ps1'
+    $callerLines = @(
+        'param($Builder, $ArgumentsFile)'
+        '$PSStyle.OutputRendering = ''PlainText'''
+        '$ErrorView = ''NormalView'''
+        '$tokens = @((Get-Content -LiteralPath $ArgumentsFile -Raw | ConvertFrom-Json))'
+        '$parts = foreach ($token in $tokens) { if ("$token" -match ''^-[A-Za-z][A-Za-z0-9-]*(:\$(true|false))?$'') { $token } elseif ("$token" -match ''^-'') { throw "cannot replay builder argument: $token" } elseif ($null -eq $token) { "''''" } else { ("''" + ($token -replace "''", "''''") + "''") } }'
+        '$call = [scriptblock]::Create("& `$Builder $($parts -join '' ''); `$script:succeeded = `$?")'
+        '& $call'
+        'if ($LASTEXITCODE) { exit $LASTEXITCODE }'
+        'if ($succeeded) { exit 0 } else { exit 1 }'
+    )
+    [System.IO.File]::WriteAllText($script:BuilderCaller, (($callerLines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+
+    # What the child wrote, as one text: escape sequences are stripped, whitespace runs
+    # collapsed, and the lines joined, so a plain line break cannot split a phrase. The caller
+    # already asks the child for plain output, so this normally changes nothing; the preview
+    # error view's margin markers would survive this join, which is why the caller, not this
+    # normalizer, keeps that decoration out.
+    $script:ChildText = {
+        param($Lines)
+        ((@($Lines) -join ' ') -replace ([char]0x1B + '\[[0-9;]*[A-Za-z]'), '' -replace '\s+', ' ')
+    }
+
     # A child pwsh whose PATH leads with the stubs, run with -File; returns the child's exit code,
     # stdout, and stderr. The fake-* environment variables tell the stubs where to log and what to
     # answer with. The caller's PATH is restored in finally, as in-process environment assignments
-    # persist. $RunScript replaces the builder file when a test must invoke it through a script of
-    # its own — the way a typed command line reaches an array parameter as an array literal, which
-    # -File's own binder does not do.
+    # persist.
+    # $EditionMap is the stand-in's slug-to-dataset map of an -EditionSet run;
+    # every render-decisions call leaves it $null, which clears the variable.
+    # $BuilderPathOverride runs another script in the builder's place; it defaults to the
+    # real one. A test gives a copy of the builder from another tree, to point it at a
+    # scratch presets.json, or a script that calls the builder with an array literal, as a
+    # typed command line does and the replayed arguments cannot.
     $script:InvokeBuilder = {
-        param($StubsDir, $QuartoLog, $RscriptLog, $DatasetForRscript, $Arguments, $RunScript)
+        param($StubsDir, $QuartoLog, $RscriptLog, $DatasetForRscript, $Arguments, $EditionMap, $BuilderPathOverride)
+        $builderToRun = if ($BuilderPathOverride) { $BuilderPathOverride } else { $BuilderPath }
         $savedPath = $env:PATH
         $savedQuartoLog = ${env:NEOIPC_FAKE_QUARTO_LOG}
         $savedRscriptLog = ${env:NEOIPC_FAKE_RSCRIPT_LOG}
         $savedDataset = ${env:NEOIPC_FAKE_RSCRIPT_DATASET}
         $savedRealRscript = ${env:NEOIPC_FAKE_RSCRIPT_REAL}
+        $savedMap = ${env:NEOIPC_FAKE_RSCRIPT_EDITION_MAP}
         try {
             $env:PATH = "$StubsDir$([System.IO.Path]::PathSeparator)$savedPath"
             ${env:NEOIPC_FAKE_QUARTO_LOG} = $QuartoLog
@@ -64,11 +108,11 @@ BeforeAll {
             ${env:NEOIPC_FAKE_RSCRIPT_REAL} = $RealRscript
             if ($DatasetForRscript) { ${env:NEOIPC_FAKE_RSCRIPT_DATASET} = $DatasetForRscript }
             else { [Environment]::SetEnvironmentVariable('NEOIPC_FAKE_RSCRIPT_DATASET', [NullString]::Value, 'Process') }
-            if ($RunScript) {
-                $stdout = & $PwshPath -NoProfile -NonInteractive -File $RunScript @Arguments 2>&1
-            } else {
-                $stdout = & $PwshPath -NoProfile -NonInteractive -File $BuilderPath @Arguments 2>&1
-            }
+            if ($EditionMap) { ${env:NEOIPC_FAKE_RSCRIPT_EDITION_MAP} = $EditionMap }
+            else { [Environment]::SetEnvironmentVariable('NEOIPC_FAKE_RSCRIPT_EDITION_MAP', [NullString]::Value, 'Process') }
+            $argumentsFile = Join-Path $TestDrive ('builder-arguments-' + [guid]::NewGuid().ToString('N') + '.json')
+            [System.IO.File]::WriteAllText($argumentsFile, (ConvertTo-Json -InputObject @($Arguments) -Compress -Depth 100))
+            $stdout = & $PwshPath -NoProfile -NonInteractive -File $BuilderCaller -Builder $builderToRun -ArgumentsFile $argumentsFile 2>&1
             [pscustomobject]@{
                 Exit  = $LASTEXITCODE
                 Lines = @($stdout | ForEach-Object { "$_" })
@@ -76,7 +120,7 @@ BeforeAll {
         }
         finally {
             $env:PATH = $savedPath
-            $restore = @{ NEOIPC_FAKE_QUARTO_LOG = $savedQuartoLog; NEOIPC_FAKE_RSCRIPT_LOG = $savedRscriptLog; NEOIPC_FAKE_RSCRIPT_DATASET = $savedDataset; NEOIPC_FAKE_RSCRIPT_REAL = $savedRealRscript }
+            $restore = @{ NEOIPC_FAKE_QUARTO_LOG = $savedQuartoLog; NEOIPC_FAKE_RSCRIPT_LOG = $savedRscriptLog; NEOIPC_FAKE_RSCRIPT_DATASET = $savedDataset; NEOIPC_FAKE_RSCRIPT_REAL = $savedRealRscript; NEOIPC_FAKE_RSCRIPT_EDITION_MAP = $savedMap }
             foreach ($name in $restore.Keys) {
                 if ($null -eq $restore[$name]) { [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process') }
                 else { [Environment]::SetEnvironmentVariable($name, $restore[$name], 'Process') }
@@ -149,7 +193,8 @@ public sealed class PromptChoiceAnswerUI : PSHostUserInterface {
     public readonly List<string> DeclineContains = new List<string>();
     public override PSHostRawUserInterface RawUI => null;
     public override string ReadLine() => "";
-    public override SecureString ReadLineAsSecureString() => new SecureString();
+    public string HiddenAnswer = "";
+    public override SecureString ReadLineAsSecureString() => throw new NotSupportedException();
     public override void Write(string value) { }
     public override void Write(ConsoleColor f, ConsoleColor b, string value) { }
     public override void WriteLine(string value) { }
@@ -158,7 +203,11 @@ public sealed class PromptChoiceAnswerUI : PSHostUserInterface {
     public override void WriteProgress(long sourceId, ProgressRecord record) { }
     public override void WriteVerboseLine(string message) { }
     public override void WriteWarningLine(string message) { }
-    public override Dictionary<string, PSObject> Prompt(string caption, string message, Collection<FieldDescription> descriptions) => throw new NotSupportedException();
+    // Read-Host -AsSecureString asks through this.
+    public override Dictionary<string, PSObject> Prompt(string caption, string message, Collection<FieldDescription> descriptions) =>
+        descriptions.All(d => d.ParameterTypeFullName == typeof(SecureString).FullName)
+            ? descriptions.ToDictionary(d => d.Name, d => PSObject.AsPSObject(new System.Net.NetworkCredential("", HiddenAnswer).SecurePassword))
+            : throw new NotSupportedException();
     public override PSCredential PromptForCredential(string c, string m, string u, string t) => throw new NotSupportedException();
     public override PSCredential PromptForCredential(string c, string m, string u, string t, PSCredentialTypes a, PSCredentialUIOptions o) => throw new NotSupportedException();
     public override int PromptForChoice(string caption, string message, Collection<ChoiceDescription> choices, int defaultChoice) {
@@ -199,11 +248,12 @@ public sealed class PromptChoiceAnswerHost : PSHost {
 
     # Runs the builder in a runspace of that host — same stub PATH and fake-*
     # environment as $InvokeBuilder — answering no at every prompt whose message
-    # carries one of $DeclineContains and yes at every other ask. Returns what the
-    # operator saw: the thrown error, the error and warning streams, and the
+    # carries one of $DeclineContains and yes at every other ask, and $HiddenAnswer at
+    # the hidden prompt for the archive's password. Returns what the operator saw: the
+    # thrown error, the error and warning streams, the notices of Write-Host, and the
     # prompt records.
     $script:InvokeBuilderAnsweredHost = {
-        param($StubsDir, $QuartoLog, $RscriptLog, $DatasetForRscript, $CallText, $DeclineContains)
+        param($StubsDir, $QuartoLog, $RscriptLog, $DatasetForRscript, $CallText, $DeclineContains, $HiddenAnswer = 'a password for the test')
         $savedPath = $env:PATH
         $savedQuartoLog = ${env:NEOIPC_FAKE_QUARTO_LOG}
         $savedRscriptLog = ${env:NEOIPC_FAKE_RSCRIPT_LOG}
@@ -211,6 +261,7 @@ public sealed class PromptChoiceAnswerHost : PSHost {
         $savedRealRscript = ${env:NEOIPC_FAKE_RSCRIPT_REAL}
         $h = [PromptChoiceAnswerHost]::new()
         foreach ($needle in $DeclineContains) { $h.AnswerUserInterface.DeclineContains.Add($needle) }
+        $h.AnswerUserInterface.HiddenAnswer = $HiddenAnswer
         $rs = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspace($h)
         $rs.Open()
         $ps = $null
@@ -230,6 +281,7 @@ public sealed class PromptChoiceAnswerHost : PSHost {
                 Thrown   = $thrown
                 Errors   = @($ps.Streams.Error | ForEach-Object { "$_" })
                 Warnings = @($ps.Streams.Warning | ForEach-Object { $_.Message })
+                Notices  = @($ps.Streams.Information | ForEach-Object { "$_" })
                 Prompts  = @($h.AnswerUserInterface.Prompts)
             }
         }
@@ -306,6 +358,103 @@ Describe 'The builder edition surface: parameter surface' {
         $scriptBlock = $completer[0].ScriptBlock
         $names = @(& $scriptBlock 'Build-ReferenceReport.ps1' 'Preset' '' $null @{})
         $names | Should -Contain 'class-range-edition'
+    }
+}
+
+Describe 'The builder refuses a conflicting preset of an edition-set build' {
+    BeforeAll {
+        # The preset-conflict refusal is the builder's call to the module's
+        # Get-NeoIPCReferenceEditionPresetConflict; the unit tests prove that
+        # function, these prove the builder reaches it. The builder resolves its
+        # presets file against its own root, so a copy of the tree whose
+        # presets.json carries a conflicting preset drives that call. The
+        # refusal sits before credentials and every child, so it runs without R.
+        $repoRoot = Join-Path $ScriptsDir '..'
+        $copyRoot = Join-Path $TestDrive 'preset-conflict-copy'
+        $copyScripts = Join-Path $copyRoot 'scripts'
+        $copyModules = Join-Path $copyScripts 'modules'
+        New-Item -ItemType Directory -Path $copyModules -Force | Out-Null
+        New-Item -ItemType Directory -Path (Join-Path $copyRoot 'reports/Reference-Report') -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $ScriptsDir 'Build-ReferenceReport.ps1') -Destination $copyScripts -Force
+        Copy-Item -Recurse -LiteralPath (Join-Path $ScriptsDir 'modules/NeoIPC-Tools') -Destination $copyModules
+        $script:CallSiteBuilder = (Resolve-Path -LiteralPath (Join-Path $copyScripts 'Build-ReferenceReport.ps1')).Path
+
+        # Two presets are added to the copy's presets file, each carrying one
+        # reserved parameter the set cannot forward. The harness changes only
+        # the presets.json input the builder reads; the builder and module code
+        # under test are copied byte for byte.
+        $copyPresets = Join-Path $copyRoot 'reports/Reference-Report/presets.json'
+        Copy-Item -LiteralPath (Join-Path $repoRoot 'reports/Reference-Report/presets.json') -Destination $copyPresets -Force
+        $presetsObj = Get-Content -LiteralPath $copyPresets -Raw | ConvertFrom-Json
+        $presetsObj.presets | Add-Member -NotePropertyName 'conflict-file' `
+            -NotePropertyValue ([pscustomobject]@{ _comment = 'call-site fixture'; File = 'one-dataset.json' })
+        $presetsObj.presets | Add-Member -NotePropertyName 'conflict-edition' `
+            -NotePropertyValue ([pscustomobject]@{ _comment = 'call-site fixture'; Edition = 'overall' })
+        $presetsObj.presets | Add-Member -NotePropertyName 'one-doi' `
+            -NotePropertyValue ([pscustomobject]@{ citationDoi = '10.5281/zenodo.1' })
+        $presetsObj | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $copyPresets -Encoding utf8NoBOM
+
+        # Stubs that log when a child runs. The message match proves the refusal
+        # fired; these logs being absent add that the build stopped before it
+        # spawned any child.
+        $script:CallSiteStubsDir = Join-Path $TestDrive 'callsite-stubs'
+        New-Item -ItemType Directory -Path $CallSiteStubsDir | Out-Null
+        @'
+#!/usr/bin/env pwsh
+#Requires -Version 7.6
+Add-Content -LiteralPath ${env:NEOIPC_FAKE_QUARTO_LOG} -Value $args
+exit 0
+'@ | Set-Content -LiteralPath (Join-Path $CallSiteStubsDir 'quarto.ps1') -Encoding utf8NoBOM
+        @'
+#!/usr/bin/env pwsh
+#Requires -Version 7.6
+Add-Content -LiteralPath ${env:NEOIPC_FAKE_RSCRIPT_LOG} -Value $args
+exit 0
+'@ | Set-Content -LiteralPath (Join-Path $CallSiteStubsDir 'Rscript.ps1') -Encoding utf8NoBOM
+    }
+
+    It 'refuses an -EditionSet build whose -Preset carries a reserved parameter, before any child' {
+        $quartoLog = Join-Path $TestDrive 'callsite-file-quarto.txt'
+        $rscriptLog = Join-Path $TestDrive 'callsite-file-rscript.txt'
+        $result = & $InvokeBuilder $CallSiteStubsDir $quartoLog $rscriptLog $null `
+            @('-EditionSet', '-Preset', 'conflict-file') $null $CallSiteBuilder
+        $result.Exit | Should -Not -Be 0
+        $joined = & $ChildText $result.Lines
+        $joined | Should -Match 'the preset carries -File'
+        Test-Path -LiteralPath $rscriptLog | Should -BeFalse
+        Test-Path -LiteralPath $quartoLog | Should -BeFalse
+    }
+
+    It 'names the reserved parameter it found, not a blanket refusal' {
+        $quartoLog = Join-Path $TestDrive 'callsite-edition-quarto.txt'
+        $rscriptLog = Join-Path $TestDrive 'callsite-edition-rscript.txt'
+        $result = & $InvokeBuilder $CallSiteStubsDir $quartoLog $rscriptLog $null `
+            @('-EditionSet', '-Preset', 'conflict-edition') $null $CallSiteBuilder
+        $result.Exit | Should -Not -Be 0
+        $joined = & $ChildText $result.Lines
+        $joined | Should -Match 'the preset carries -Edition'
+        $joined | Should -Not -Match 'the preset carries -File'
+        Test-Path -LiteralPath $rscriptLog | Should -BeFalse
+        Test-Path -LiteralPath $quartoLog | Should -BeFalse
+    }
+
+    It 'prints no DOI of a preset in the reports of a set, while a single report takes it' {
+        # A preview names no child call, so the renders run against the stand-ins: the generation
+        # writes nothing, which leaves the floor and the dataset's edition unread.
+        foreach ($set in $true, $false) {
+            $quartoLog = Join-Path $TestDrive "callsite-doi-$set-quarto.txt"
+            $arguments = @('-Token', $SyntheticToken, '-Preset', 'one-doi', '-OutputDir', (Join-Path $TestDrive "out-doi-$set"))
+            if ($set) { $arguments += '-EditionSet' }
+            $qmdDir = Join-Path (Split-Path -Parent (Split-Path -Parent $CallSiteBuilder)) 'reports/Reference-Report'
+            Get-ChildItem -LiteralPath (Join-Path $ScriptsDir '../reports/Reference-Report') -File |
+                Where-Object Name -In 'Reference-Report.qmd', '_quarto.yml', '_quarto-en.yml' |
+                Copy-Item -Destination $qmdDir -Force
+            $result = & $InvokeBuilder $CallSiteStubsDir $quartoLog (Join-Path $TestDrive 'callsite-doi-rscript.txt') $null $arguments $null $CallSiteBuilder
+            $result.Exit | Should -Be 0 -Because (& $ChildText $result.Lines)
+            $lines = @(Get-Content -LiteralPath $quartoLog)
+            @($lines | Where-Object { $_ -ceq 'render' }) | Should -HaveCount ($set ? 5 : 1)
+            @($lines | Where-Object { $_ -like 'citationDoi:*' }) | Should -HaveCount ($set ? 0 : 1)
+        }
     }
 }
 
@@ -506,7 +655,7 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
                 Replace('__OUT', $Out.Replace("'", "''"))
             $script:MixedWrapper = Join-Path $TestDrive 'invoke-mixed-ci.ps1'
             [System.IO.File]::WriteAllText($MixedWrapper, $wrapperText)
-            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @() $MixedWrapper
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @() $null $MixedWrapper
         }
 
         It 'ends the build with a message naming the stand-alone rule' {
@@ -720,7 +869,7 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
             $script:Out = Join-Path $TestDrive 'out-citation'
             $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
                 '-DataFile', $Dataset5, '-OutputDir', $Out, '-CitationDoi', '10.5281/neoipc.1234567',
-                '-CitationEdition', 'December 2026'
+                '-CitationEdition', 'January 2027', '-CitationYear', '2027'
             )
         }
 
@@ -733,7 +882,12 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
         It 'forwards the edition label the release names the edition by' {
             $params = & $QuartoParams $QuartoLog
             @($params | Where-Object { $_ -like 'citationEdition:*' }) |
-                Should -BeExactly 'citationEdition:''December 2026'''
+                Should -BeExactly 'citationEdition:''January 2027'''
+        }
+
+        It 'forwards the year of publication as a number' {
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -like 'citationYear:*' }) | Should -BeExactly 'citationYear:2027'
         }
 
         It 'forwards the title the render''s own Quarto profile carries' {
@@ -1096,6 +1250,8 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
                 'clause rather than with an empty one')
             @($params | Where-Object { $_ -like 'citationEdition:*' }).Count | Should -Be 0 -Because (
                 'a build that names no edition must hand the render no edition label')
+            @($params | Where-Object { $_ -like 'citationYear:*' }).Count | Should -Be 0 -Because (
+                'a build that names no year leaves it to the report, which reads the analysis period')
         }
 
         It 'hands no title metadata to a render whose own profile carries the title' {
@@ -1203,5 +1359,1327 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
             $report.generatedDataFile.filePath | Should -Not -BeNullOrEmpty
             Test-Path -LiteralPath $report.generatedDataFile.filePath | Should -BeTrue -Because 'the report names this path as what the build acquired, and the operator needs the dataset behind a below-floor count'
         }
+    }
+}
+
+Describe 'The builder edition set: -EditionSet' -Skip:(-not $script:RscriptAvailable) {
+    BeforeAll {
+        # Stubs of the render decisions' shape, plus an Rscript stub that answers the
+        # edition-set generation call: a child called with --edition slug=path pairs
+        # writes each path as its slug's fixture dataset, so the floor gate decodes a
+        # real serialized file per edition. The map file gives a slug's dataset as
+        # '<slug><TAB><file>' lines; a slug it does not list gets the default.
+        $script:StubsDir = Join-Path $TestDrive 'set-stubs'
+        New-Item -ItemType Directory -Path $StubsDir | Out-Null
+        @'
+#!/usr/bin/env pwsh
+#Requires -Version 7.6
+Add-Content -LiteralPath ${env:NEOIPC_FAKE_QUARTO_LOG} -Value $args
+exit 0
+'@ | Set-Content -LiteralPath (Join-Path $StubsDir 'quarto.ps1') -Encoding utf8NoBOM
+        @'
+#!/usr/bin/env pwsh
+#Requires -Version 7.6
+Add-Content -LiteralPath ${env:NEOIPC_FAKE_RSCRIPT_LOG} -Value $args
+if ($args -ccontains '-e') {
+    & $env:NEOIPC_FAKE_RSCRIPT_REAL @args
+    exit $LASTEXITCODE
+}
+$fileIndex = [Array]::IndexOf($args, '--file')
+if ($fileIndex -ge 0 -and $fileIndex + 1 -lt $args.Count) {
+    Copy-Item -LiteralPath ${env:NEOIPC_FAKE_RSCRIPT_DATASET} -Destination $args[$fileIndex + 1] -Force
+}
+$map = @{}
+if (${env:NEOIPC_FAKE_RSCRIPT_EDITION_MAP}) {
+    foreach ($line in (Get-Content -LiteralPath ${env:NEOIPC_FAKE_RSCRIPT_EDITION_MAP})) {
+        $parts = $line -split "`t", 2
+        if ($parts.Count -eq 2) { $map[$parts[0]] = $parts[1] }
+    }
+}
+for ($i = 0; $i -lt $args.Count; $i++) {
+    if ($args[$i] -eq '--edition' -and $i + 1 -lt $args.Count) {
+        $spec = "$($args[$i + 1])"
+        $eq = $spec.IndexOf('=')
+        if ($eq -gt 0) {
+            $slug = $spec.Substring(0, $eq)
+            $dest = $spec.Substring($eq + 1)
+            $src = if ($map.ContainsKey($slug)) { $map[$slug] } else { ${env:NEOIPC_FAKE_RSCRIPT_DATASET} }
+            Copy-Item -LiteralPath $src -Destination $dest -Force
+        }
+    }
+    if ($args[$i] -eq '--backup-dataset' -and $i + 1 -lt $args.Count) {
+        Set-Content -LiteralPath "$($args[$i + 1])" -Value 'archive'
+    }
+    if ($args[$i] -eq '--unwithheld-twin' -and $i + 1 -lt $args.Count) {
+        $dest = "$($args[$i + 1])" -replace '^[^=]+=', ''
+        [void][System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($dest))
+        Set-Content -LiteralPath $dest -Value 'twin'
+    }
+}
+exit 0
+'@ | Set-Content -LiteralPath (Join-Path $StubsDir 'Rscript.ps1') -Encoding utf8NoBOM
+
+        $script:QuartoLog = Join-Path $TestDrive 'set-quarto-args.txt'
+        $script:RscriptLog = Join-Path $TestDrive 'set-rscript-args.txt'
+
+        $gen = Join-Path $TestDrive 'set-make-datasets.R'
+        @'
+args <- commandArgs(trailingOnly = TRUE)
+writeLines(jsonlite::serializeJSON(structure(list(n_departments = 5L),
+             class = c("neoipcr_ref_ds", "neoipcr_rep_ds", "list"))), args[[1]])
+writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
+             class = c("neoipcr_ref_ds", "neoipcr_rep_ds", "list"))), args[[2]])
+'@ | Set-Content -LiteralPath $gen -Encoding utf8NoBOM
+        $script:Dataset5 = Join-Path $TestDrive 'set-dataset-5.json'
+        $script:Dataset4 = Join-Path $TestDrive 'set-dataset-4.json'
+        & Rscript --vanilla $gen $Dataset5 $Dataset4
+        if ($LASTEXITCODE -ne 0) {
+            throw "The R fixture writer failed with exit code $LASTEXITCODE."
+        }
+
+        # The preset parameters the edition renders must apply, read through the same
+        # function the builder calls, so the assertions follow presets.json rather
+        # than a marker copied out of it. The module stands loaded as it does in an
+        # operator's shell; the builder resolves the function in its own child.
+        if (-not (Get-Command -Name Get-NeoIPCReportPreset -ErrorAction SilentlyContinue)) {
+            Import-Module (Join-Path $PSScriptRoot '..' 'NeoIPC-Tools.psd1') -Force
+        }
+        $script:PresetsFile = Join-Path (Join-Path $ScriptsDir '..') 'reports/Reference-Report/presets.json'
+
+        # The published slugs, read from reports/common/reference-editions.R
+        # itself rather than copied out: the builder's list and the assertions
+        # below hold only while they agree with what the R child names, and a
+        # slug entering one side alone must turn these tests red. The real
+        # Rscript answers here, not a stub: this is the R side's own table.
+        $editionsRFile = (Resolve-Path -LiteralPath (
+            Join-Path (Join-Path $ScriptsDir '..') 'reports/common/reference-editions.R')).Path
+        $script:PublishedEditionSlugs = @(
+            & $script:RealRscript --vanilla -e "source('$($editionsRFile -replace '\\', '/')'); cat(reference_edition_slugs(), sep = '\n')"
+        )
+        if ($LASTEXITCODE -ne 0 -or -not $script:PublishedEditionSlugs) {
+            throw "The edition slugs could not be read from reference-editions.R (exit code $LASTEXITCODE)."
+        }
+        $script:ClassEditionSlugs = @($script:PublishedEditionSlugs | Where-Object { $_ -ne 'overall' })
+
+        # The lines of one child call among the logged calls: each Rscript call begins
+        # with '--vanilla', each quarto render call with the 'render' word as its first
+        # logged argument.
+        $script:CallGroups = {
+            param($LogPath, $Marker)
+            if (-not (Test-Path -LiteralPath $LogPath)) { return @() }
+            $lines = Get-Content -LiteralPath $LogPath
+            $groups = @()
+            $current = $null
+            foreach ($line in $lines) {
+                if ($line -eq $Marker) {
+                    if ($null -ne $current) { $groups += ,@($current) }
+                    $current = New-Object System.Collections.Generic.List[string]
+                }
+                if ($null -ne $current) { $current.Add($line) }
+            }
+            if ($null -ne $current) { $groups += ,@($current) }
+            $groups
+        }
+
+        # The stubs with another ending of one of them, in place of its success.
+        $script:StubsEnding = {
+            param([string]$File, [string]$Ending)
+            $stubs = Join-Path $TestDrive "stubs-$([guid]::NewGuid().ToString('N'))"
+            Copy-Item -Recurse -LiteralPath $StubsDir -Destination $stubs
+            $stub = Join-Path $stubs $File
+            $text = (Get-Content -LiteralPath $stub -Raw) -replace 'exit 0\s*$', ''
+            Set-Content -LiteralPath $stub -Value "$text$Ending" -Encoding utf8NoBOM
+            $stubs
+        }
+
+        # A script to run in the builder's place: it calls the builder in a session with the given
+        # preference for errors, with arguments that are written as they would be typed.
+        $script:SessionWith = {
+            param([string]$Preference, [string]$TypedArguments)
+            $path = Join-Path $TestDrive "session-$([guid]::NewGuid().ToString('N')).ps1"
+            Set-Content -LiteralPath $path -Encoding utf8NoBOM -Value @(
+                "`$global:ErrorActionPreference = '$Preference'"
+                "& $(& $Quote $BuilderPath) $TypedArguments"
+                'if (-not $?) { ''The caller goes on.''; exit 1 }'
+            )
+            $path
+        }
+
+        $script:DatasetsIn = {
+            param([string]$Folder)
+            @(Get-ChildItem -LiteralPath $Folder -File -Filter '*.json' -ErrorAction SilentlyContinue |
+                Where-Object Name -NotLike '*-Build.json').FullName
+        }
+    }
+
+    Context 'An online build with -EditionSet' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-set'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $Out, '-JsonReport',
+                '-ReportingPeriodFrom', '2024-01-01', '-ReportingPeriodTo', '2026-10-31'
+            ) $null
+        }
+
+        It 'generates the whole edition set in one R process' {
+            Test-Path -LiteralPath $RscriptLog | Should -BeTrue
+            # The floor gate's department counts are Rscript calls too; the generation call is
+            # the one that runs Generate-ReferenceData.R.
+            $calls = & $CallGroups $RscriptLog '--vanilla'
+            $generation = @($calls | Where-Object {
+                @($_ | Where-Object { $_ -like '*Generate-ReferenceData.R' }).Count -gt 0
+            })
+            $generation.Count | Should -Be 1 -Because 'one import over the whole range stands behind every edition'
+            $specPattern = '^(' + (($script:PublishedEditionSlugs | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')='
+            @(($generation[0] | Where-Object { $_ -match $specPattern })) |
+                Should -HaveCount $script:PublishedEditionSlugs.Count -Because 'the child gets one name=path spec per edition, overall among them'
+            $generation[0] | Should -Not -Contain '--file' -Because 'the set names its datasets by the --edition specs alone, so the child never takes a second output path'
+        }
+
+        It 'names every edition the set publishes, overall among them' {
+            $calls = & $CallGroups $RscriptLog '--vanilla'
+            $generation = @($calls | Where-Object {
+                @($_ | Where-Object { $_ -like '*Generate-ReferenceData.R' }).Count -gt 0
+            })
+            $specPattern = '^(' + (($script:PublishedEditionSlugs | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')='
+            $specs = @($generation[0] | Where-Object { $_ -match $specPattern })
+            @($specs | ForEach-Object { $_.Split('=')[0] } | Sort-Object) |
+                Should -BeExactly @($script:PublishedEditionSlugs | Sort-Object) -Because 'the builder names exactly the editions the R side publishes, no more and none missing'
+        }
+
+        It 'renders every edition from its own dataset' {
+            $Result.Exit | Should -Be 0
+            $calls = & $CallGroups $QuartoLog 'render'
+            $calls.Count | Should -Be $script:PublishedEditionSlugs.Count
+            $dataFiles = @()
+            foreach ($call in $calls) {
+                $dataFiles += @($call | Where-Object { $_ -like 'referenceDataFile:*' } | ForEach-Object { & $ReadQuartoParamValue $_ })
+            }
+            $dataFiles.Count | Should -Be $script:PublishedEditionSlugs.Count
+            @($dataFiles | Select-Object -Unique).Count | Should -Be $script:PublishedEditionSlugs.Count -Because 'no edition renders from another edition''s dataset'
+            foreach ($call in $calls) {
+                $oIndex = $call.IndexOf('-o')
+                $outName = $call[$oIndex + 1]
+                $dataFile = & $ReadQuartoParamValue @($call | Where-Object { $_ -like 'referenceDataFile:*' })[0]
+                $slug = $null
+                foreach ($classSlug in $script:ClassEditionSlugs) {
+                    if ($outName -like ('*.' + $classSlug + '.en.pdf')) { $slug = $classSlug }
+                }
+                if ($slug) {
+                    $dataFile | Should -Match ('\.' + [regex]::Escape($slug) + '\.json$') -Because "the render of $slug reads the dataset that carries its slug"
+                } else {
+                    $dataFile | Should -Match '_NeoIPC-Surveillance-Reference-Report\.json$' -Because 'the overall render reads the unslugged dataset'
+                }
+            }
+        }
+
+        It 'applies every class and range preset parameter to the four edition renders and not to the overall render' {
+            $preset = Get-NeoIPCReportPreset -PresetsFilePath $PresetsFile -Name 'class-range-edition'
+            $pairs = @($preset.GetEnumerator() | ForEach-Object { "$($_.Key):$($_.Value)" })
+            $pairs.Count | Should -Not -Be 0 -Because 'the preset the edition renders apply has parameters to hand over'
+            $calls = & $CallGroups $QuartoLog 'render'
+            $editionNamePattern = '\.(' + (($script:ClassEditionSlugs | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\.en\.pdf$'
+            $editionCalls = @($calls | Where-Object {
+                $i = $_.IndexOf('-o'); $i -ge 0 -and $_[$i + 1] -match $editionNamePattern
+            })
+            $editionCalls.Count | Should -Be $script:ClassEditionSlugs.Count
+            $overallCalls = @($calls | Where-Object {
+                $i = $_.IndexOf('-o'); $i -ge 0 -and $_[$i + 1] -match '_NeoIPC-Surveillance-Reference-Report\.en\.pdf$'
+            })
+            $overallCalls.Count | Should -Be 1
+            foreach ($pair in $pairs) {
+                foreach ($call in $editionCalls) {
+                    $call | Should -Contain $pair -Because "the edition render of '$($call[$call.IndexOf('-o') + 1])' switches the preset's tables off"
+                }
+                $overallCalls[0] | Should -Not -Contain $pair -Because 'the overall render keeps the full report, preset parameters off'
+            }
+        }
+
+        It 'names each edition render output with its slug and keeps the overall output unslugged' {
+            $calls = & $CallGroups $QuartoLog 'render'
+            foreach ($slug in $script:ClassEditionSlugs) {
+                @($calls | Where-Object { $i = $_.IndexOf('-o'); $i -ge 0 -and $_[$i + 1] -like "*.$slug.en.pdf" }) |
+                    Should -Not -BeNullOrEmpty -Because "the render of $slug names its output with the slug"
+            }
+            @($calls | Where-Object { $i = $_.IndexOf('-o'); $i -ge 0 -and $_[$i + 1] -match '_NeoIPC-Surveillance-Reference-Report\.en\.pdf$' }) |
+                Should -HaveCount 1 -Because 'the overall render keeps the unslugged output name, with no slug before the language'
+        }
+
+        It 'keeps every edition dataset of the set as an output, none intermediate' {
+            $report = & $ReadBuildReport $Out
+            $report.status | Should -BeExactly 'success'
+            $report.generatedDataFile.intermediate | Should -BeFalse
+            $report.editions.PSObject.Properties.Name | Should -Contain 'overall'
+            $report.editions.overall.contributingDepartments | Should -Be 5 -Because 'the overall edition''s count, the value its hard stop reads, stands in the build report'
+            # The overall dataset keeps the name a single build has always
+            # written; a class or range edition's name carries its slug. The
+            # names are pinned in their literal shape, not re-derived from the
+            # value under test.
+            $overallDataset = $report.editions.overall.datasetFilePath
+            $overallDataset | Should -BeExactly $report.generatedDataFile.filePath -Because 'the overall edition of the set is the dataset the build has always generated'
+            $overallDataset | Should -Match '_NeoIPC-Surveillance-Reference-Report\.json$' -Because 'the overall dataset name carries the report stem and no slug'
+            Test-Path -LiteralPath $overallDataset | Should -BeTrue -Because 'the stub writes each dataset path the generation call names, so its presence proves the spec carried the overall name'
+            $seen = @($overallDataset)
+            foreach ($slug in $script:ClassEditionSlugs) {
+                $report.editions.PSObject.Properties.Name | Should -Contain $slug
+                $dataset = $report.editions.$slug.datasetFilePath
+                $dataset | Should -Not -BeNullOrEmpty
+                $dataset | Should -Match ('_NeoIPC-Surveillance-Reference-Report\.' + [regex]::Escape($slug) + '\.json$') -Because "the dataset name of '$slug' carries the report stem and its slug directly, not a value re-derived here"
+                Test-Path -LiteralPath $dataset | Should -BeTrue -Because 'each edition dataset stands beside the overall one for the upload'
+                $seen += $dataset
+                $report.editions.$slug.contributingDepartments | Should -Be 5
+            }
+            @($seen | Select-Object -Unique).Count | Should -Be $script:PublishedEditionSlugs.Count -Because 'no edition shares another edition''s dataset'
+            foreach ($datasetPath in $seen) {
+                @($report.outputFilePaths) | Should -Contain $datasetPath -Because 'every edition dataset stands among the build outputs, none intermediate'
+            }
+            Test-Path -LiteralPath $report.generatedDataFile.filePath | Should -BeTrue
+        }
+    }
+
+    Context 'An edition set build with an explicit -Preset' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-set-preset'
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $Out, '-JsonReport',
+                '-Preset', 'minimal',
+                '-ReportingPeriodFrom', '2024-01-01', '-ReportingPeriodTo', '2026-10-31'
+            ) $null
+        }
+
+        It 'hands the explicit preset parameters to every edition render, the overall render among them' {
+            $Result.Exit | Should -Be 0
+            $preset = Get-NeoIPCReportPreset -PresetsFilePath $PresetsFile -Name 'minimal'
+            $preset.Count | Should -Not -Be 0 -Because 'the preset named for the set build has parameters to hand over'
+            $calls = & $CallGroups $QuartoLog 'render'
+            $calls.Count | Should -Be $script:PublishedEditionSlugs.Count
+            foreach ($parameter in $preset.GetEnumerator()) {
+                foreach ($call in $calls) {
+                    $pair = @($call | Where-Object { $_ -like "$($parameter.Key):*" })
+                    $pair | Should -HaveCount 1 -Because 'an explicit -Preset of a set build reaches every render, the overall render among them'
+                    & $ReadQuartoParamValue $pair[0] | Should -Be $parameter.Value
+                }
+            }
+        }
+
+        It 'still applies every class and range preset parameter to the four edition renders' {
+            $preset = Get-NeoIPCReportPreset -PresetsFilePath $PresetsFile -Name 'class-range-edition'
+            $pairs = @($preset.GetEnumerator() | ForEach-Object { "$($_.Key):$($_.Value)" })
+            $calls = & $CallGroups $QuartoLog 'render'
+            $editionNamePattern = '\.(' + (($script:ClassEditionSlugs | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\.en\.pdf$'
+            $editionCalls = @($calls | Where-Object {
+                $i = $_.IndexOf('-o'); $i -ge 0 -and $_[$i + 1] -match $editionNamePattern
+            })
+            $editionCalls.Count | Should -Be $script:ClassEditionSlugs.Count
+            foreach ($pair in $pairs) {
+                foreach ($call in $editionCalls) {
+                    $call | Should -Contain $pair -Because 'the class preset stands beneath the explicit one, not in its place'
+                }
+            }
+        }
+    }
+
+    Context 'An edition set build that switches elements on and off' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            # The full preset switches tables on, and so does the element; both name tables that
+            # the dataset of a class or range does not hold.
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', (Join-Path $TestDrive 'out-set-elements'),
+                '-Preset', 'full', '-EnableElements', 'SurgicalSiteInfectionRates', '-DisableElements', 'RiskDensityRates'
+            ) $null
+            $script:Calls = & $CallGroups $QuartoLog 'render'
+            $script:Overall = @($Calls | Where-Object { $_[$_.IndexOf('-o') + 1] -match '_NeoIPC-Surveillance-Reference-Report\.en\.pdf$' })
+            $script:Others = @($Calls | Where-Object { $_[$_.IndexOf('-o') + 1] -notmatch '_NeoIPC-Surveillance-Reference-Report\.en\.pdf$' })
+        }
+
+        It 'renders the whole set' {
+            $Result.Exit | Should -Be 0
+            $Overall | Should -HaveCount 1
+            $Others | Should -HaveCount $script:ClassEditionSlugs.Count
+        }
+
+        It 'switches the elements on in the overall report' {
+            foreach ($key in @((Get-NeoIPCReportPreset -PresetsFilePath $PresetsFile -Name 'full').Keys) + 'includeSsiRateTable') {
+                $pair = @($Overall[0] | Where-Object { $_ -like "${key}:*" })
+                $pair | Should -HaveCount 1
+                & $ReadQuartoParamValue $pair[0] | Should -BeTrue
+            }
+        }
+
+        It 'switches none on in the report of a class or range' {
+            foreach ($call in $Others) {
+                @($call | Where-Object { $_ -match '^include\w+(Table|Figure):' -and (& $ReadQuartoParamValue $_) }) |
+                    Should -BeNullOrEmpty -Because 'the dataset of a class or range holds no table beyond those its report prints'
+                $call | Should -Contain 'includeSsiRateTable:false' -Because 'the edition preset keeps the table off that the call switches on'
+            }
+        }
+
+        It 'switches the disabled element off in every report' {
+            foreach ($call in $Calls) {
+                $call | Should -Contain 'includeRiskDensityRateTable:false'
+            }
+        }
+    }
+
+    Context 'An edition set build with a DOI for each report' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-set-dois'
+            # One edition has none, which the call has to say.
+            $script:Dois = [ordered]@{}
+            foreach ($slug in $script:PublishedEditionSlugs) { $Dois[$slug] = "10.5281/zenodo.$($Dois.Count + 1)" }
+            $Dois['28-31-weeks'] = ''
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $Out, '-JsonReport',
+                '-CitationEdition', 'January 2027', '-CitationYear', '2027',
+                '-EditionCitationDoi', (($Dois.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ',')
+            ) $null
+        }
+
+        It 'hands every render the edition''s label and its year of publication' {
+            $calls = & $CallGroups $QuartoLog 'render'
+            $calls.Count | Should -Be $script:PublishedEditionSlugs.Count
+            foreach ($call in $calls) {
+                $call | Should -Contain 'citationEdition:''January 2027'''
+                $call | Should -Contain 'citationYear:2027'
+            }
+        }
+
+        It 'hands each render its own DOI, and none to the edition without one' {
+            $Result.Exit | Should -Be 0
+            $calls = & $CallGroups $QuartoLog 'render'
+            $calls.Count | Should -Be $script:PublishedEditionSlugs.Count
+            foreach ($call in $calls) {
+                $outName = $call[$call.IndexOf('-o') + 1]
+                $slug = @($script:ClassEditionSlugs | Where-Object { $outName -like "*.$_.en.pdf" }) + 'overall' | Select-Object -First 1
+                $printed = @($call | Where-Object { $_ -like 'citationDoi:*' } | ForEach-Object { & $ReadQuartoParamValue $_ })
+                if ($Dois[$slug]) { $printed | Should -BeExactly $Dois[$slug] } else { $printed | Should -BeNullOrEmpty }
+            }
+        }
+
+        It 'lists each DOI with its edition in the build report' {
+            $report = & $ReadBuildReport $Out
+            foreach ($slug in $script:PublishedEditionSlugs) {
+                $report.editions.$slug.citationDoi | Should -BeExactly $Dois[$slug]
+            }
+        }
+    }
+
+    Context 'An edition set build with the unwithheld twins' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-set-twins'
+            # A blank and an apostrophe, which the audit's command has to survive.
+            $script:Twins = Join-Path $TestDrive "the audit's twins"
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $Out, '-JsonReport', '-UnwithheldTwinDir', $Twins
+            ) $null
+            $script:Report = & $ReadBuildReport $Out
+        }
+
+        It 'asks the one import for a twin of every edition, in the folder named for them' {
+            $Result.Exit | Should -Be 0
+            $generation = @(& $CallGroups $RscriptLog '--vanilla' | Where-Object { $_ -like '*Generate-ReferenceData.R' })
+            $generation | Should -HaveCount 1
+            $specs = @(for ($i = 0; $i -lt $generation[0].Count; $i++) {
+                if ($generation[0][$i] -eq '--unwithheld-twin') { $generation[0][$i + 1] }
+            })
+            @($specs | ForEach-Object { $_.Split('=')[0] }) | Should -BeExactly $script:PublishedEditionSlugs
+            foreach ($spec in $specs) {
+                $path = $spec -replace '^[^=]+=', ''
+                Split-Path -Parent $path | Should -Be $Twins
+                $path | Should -Match '\.UNWITHHELD-TWIN\.json$' -Because 'the name has to say what the file is wherever it is copied to'
+            }
+        }
+
+        It 'keeps the twins out of the outputs, the output directory, and the renders' {
+            $Report.status | Should -BeExactly 'success'
+            @($Report.outputFilePaths) -match 'UNWITHHELD' | Should -BeNullOrEmpty -Because 'the outputs are what a build made for publication'
+            @(Get-ChildItem -LiteralPath $Out -Recurse -File | Where-Object Name -Match 'UNWITHHELD') | Should -BeNullOrEmpty
+            Get-Content -LiteralPath $QuartoLog -Raw | Should -Not -Match 'UNWITHHELD'
+        }
+
+        It 'names each twin in the build report as what it is' {
+            $Report.unwithheldTwins.purpose | Should -Match 'Never publish or upload them'
+            @($Report.unwithheldTwins.filePaths.PSObject.Properties.Name) | Should -BeExactly $script:PublishedEditionSlugs
+            foreach ($path in $Report.unwithheldTwins.filePaths.PSObject.Properties.Value) {
+                Test-Path -LiteralPath $path | Should -BeTrue
+            }
+        }
+
+        It 'prints an audit command that reads each dataset beside its twin and writes into the twins'' folder' {
+            $command = $Report.unwithheldTwins.auditCommand
+            & $ChildText $Result.Lines | Should -Match ([regex]::Escape($command))
+            $parsed = [System.Management.Automation.Language.Parser]::ParseInput($command, [ref]$null, [ref]$null)
+            $words = @($parsed.Find({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true).CommandElements |
+                ForEach-Object { if ($_ -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $_.Value } else { $_.Extent.Text } })
+            Test-Path -LiteralPath $words[2] | Should -BeTrue -Because 'the command names the audit script'
+            Test-Path -LiteralPath $words[$words.IndexOf('--identities') + 1] | Should -BeTrue
+            $editions = @(for ($i = 0; $i -lt $words.Count; $i++) { if ($words[$i] -eq '--edition') { $words[$i + 1] } })
+            $editions | Should -BeExactly @($script:PublishedEditionSlugs | ForEach-Object {
+                "$_=$($Report.editions.$_.datasetFilePath),$($Report.unwithheldTwins.filePaths.$_)"
+            })
+            Split-Path -Parent $words[$words.IndexOf('--output') + 1] | Should -Be $Twins -Because 'the findings name withheld figures as the twins do'
+        }
+    }
+
+    Context 'A folder for the twins that cannot be theirs' {
+        It 'refuses <What> before any child runs' -ForEach @(
+            @{ What = 'the output directory itself'; Folder = 'out-twins-refused'; Set = $true; Message = 'lies in the output directory' }
+            @{ What = 'a folder within the output directory'; Folder = 'out-twins-refused/audit/twins'; Set = $true; Message = 'lies in the output directory' }
+            @{ What = 'a folder for a build without a set'; Folder = 'twins'; Set = $false; Message = 'no other build writes any' }
+            @{ What = 'a link into the output directory'; Folder = 'twins-link/audit'; Set = $true; Message = 'lies in the output directory' }
+            @{ What = 'a link in the output directory that leads out of it'; Folder = 'out-twins-refused/leads-out'; Set = $true; Message = 'lies in the output directory' }
+            @{ What = 'the path of a file'; Folder = 'twins-file'; Set = $true; Message = 'twins-file' }
+            if ($IsWindows) {
+                @{ What = 'a folder within the output directory whose path has another root'; Folder = 'out-twins-refused/spelled'; Set = $true; Message = 'lies in the output directory'; Prefix = '\\?\' }
+            }
+        ) {
+            $link = Join-Path $TestDrive 'twins-link'
+            if (-not (Test-Path -LiteralPath $link)) {
+                $target = New-Item -ItemType Directory -Force -Path (Join-Path $TestDrive 'out-twins-refused/inner')
+                # A symbolic link needs a privilege on Windows that a junction does without.
+                $linkType = $IsWindows ? 'Junction' : 'SymbolicLink'
+                New-Item -ItemType $linkType -Path $link -Target $target.FullName | Out-Null
+                $elsewhere = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'twins-elsewhere')
+                New-Item -ItemType $linkType -Path (Join-Path $TestDrive 'out-twins-refused/leads-out') -Target $elsewhere.FullName | Out-Null
+                Set-Content -LiteralPath (Join-Path $TestDrive 'twins-file') -Value 'no folder'
+            }
+            Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
+            $twinDir = "$Prefix$([System.IO.Path]::GetFullPath((Join-Path $TestDrive $Folder)))"
+            $arguments = @('-Token', $SyntheticToken, '-OutputDir', (Join-Path $TestDrive 'out-twins-refused'), '-UnwithheldTwinDir', $twinDir)
+            if ($Set) { $arguments += '-EditionSet' }
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 $arguments $null
+            $result.Exit | Should -Not -Be 0
+            & $ChildText $result.Lines | Should -Match ([regex]::Escape($Message))
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+        }
+
+        It 'previews a build whose folder does not exist yet, and makes none' {
+            $twins = Join-Path $TestDrive 'twins-previewed'
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-WhatIf', '-OutputDir', (Join-Path $TestDrive 'out-previewed'),
+                '-UnwithheldTwinDir', $twins) $null
+            $result.Exit | Should -Be 0 -Because (& $ChildText $result.Lines)
+            Test-Path -LiteralPath $twins | Should -BeFalse
+        }
+
+        It 'refuses an output directory at whose comma the audit would cut a path short' {
+            Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', (Join-Path $TestDrive 'out,comma'),
+                '-UnwithheldTwinDir', (Join-Path $TestDrive 'twins')) $null
+            $result.Exit | Should -Not -Be 0
+            & $ChildText $result.Lines | Should -Match 'carries a comma'
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+        }
+
+        It 'names the twins that a stopped build left behind' {
+            # The child writes the first twin and is then stopped, so it cannot clean up.
+            $stubs = Join-Path $TestDrive 'stopped-stubs'
+            Copy-Item -Recurse -LiteralPath $StubsDir -Destination $stubs
+            @'
+#!/usr/bin/env pwsh
+#Requires -Version 7.6
+$dest = "$($args[[Array]::IndexOf($args, '--unwithheld-twin') + 1])" -replace '^[^=]+=', ''
+Set-Content -LiteralPath $dest -Value 'twin'
+exit 1
+'@ | Set-Content -LiteralPath (Join-Path $stubs 'Rscript.ps1') -Encoding utf8NoBOM
+            $result = & $InvokeBuilder $stubs $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', (Join-Path $TestDrive 'out-stopped'),
+                '-UnwithheldTwinDir', (Join-Path $TestDrive 'twins-stopped')) $null
+            $result.Exit | Should -Not -Be 0
+            & $ChildText $result.Lines | Should -Match 'left files that hold withheld figures.*overall\.UNWITHHELD-TWIN\.json'
+        }
+
+        It 'takes a folder beside the output directory whose name begins like it' {
+            $out = Join-Path $TestDrive 'out-twins'
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $out, '-UnwithheldTwinDir', "$out-audit") $null
+            $result.Exit | Should -Be 0
+        }
+    }
+
+    Context 'A single report of a class or range' {
+        BeforeAll {
+            # Datasets as neoipcr stores them, each from its bounds, its departments, and how it was
+            # calculated: one that an earlier release made from the class's patients alone has neither
+            # a withheld index nor the record of a whole-range import.
+            $generator = Join-Path $TestDrive 'make-bounded.R'
+            @'
+for (spec in strsplit(commandArgs(trailingOnly = TRUE), "|", fixed = TRUE)) {
+  options <- as.list(as.integer(strsplit(spec[[2]], "-")[[1]]))
+  if (length(options)) names(options) <- paste0(spec[[3]], c("_from", "_to"))
+  metadata <- list(dataset_options = options)
+  if (spec[[5]] == "twin") metadata$edition_withholding <- "unwithheld"
+  if (length(options) && spec[[5]] != "earlier")
+    metadata$effective_analysis_period_is_whole_range_import <- TRUE
+  dataset <- list(n_departments = as.integer(spec[[4]]), metadata = metadata)
+  if (spec[[5]] != "earlier") dataset$withheld <- data.frame(cell = integer())
+  writeLines(jsonlite::serializeJSON(structure(
+    dataset, class = c("neoipcr_ref_ds", "neoipcr_rep_ds", "list"))), spec[[1]])
+}
+'@ | Set-Content -LiteralPath $generator -Encoding utf8NoBOM
+            $cases = @{
+                Published = '500-999|birth_weight|5|withheld'
+                Range     = '24-27|gestational_age|5|withheld'
+                Other     = '500-1099|birth_weight|5|withheld'
+                Earlier   = '500-999|birth_weight|5|earlier'
+                Twin      = '500-999|birth_weight|5|twin'
+                Few       = '500-999|birth_weight|4|withheld'
+                Overall   = '||5|withheld'
+            }
+            $script:Bounded = @{}
+            $specs = foreach ($name in $cases.Keys) {
+                $Bounded[$name] = Join-Path $TestDrive "bounded-$name.json"
+                "$($Bounded[$name])|$($cases[$name])"
+            }
+            & $RealRscript --vanilla $generator $specs
+            if ($LASTEXITCODE -ne 0) { throw 'The bounded datasets could not be written.' }
+            $script:RenderSingle = {
+                param($Arguments, $Dataset, $Stubs = $StubsDir)
+                Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+                $out = Join-Path $TestDrive "out-single-$([guid]::NewGuid().ToString('N'))"
+                $result = & $InvokeBuilder $Stubs $QuartoLog $RscriptLog $Dataset ($Arguments + @('-OutputDir', $out, '-JsonReport')) $null
+                $calls = @(& $CallGroups $QuartoLog 'render')
+                [pscustomobject]@{
+                    Exit = $result.Exit
+                    Text = & $ChildText $result.Lines
+                    Calls = $calls.Count
+                    Words = $calls ? $calls[0] : @()
+                    Output = $calls ? $calls[0][$calls[0].IndexOf('-o') + 1] : $null
+                    Generation = @(& $CallGroups $RscriptLog '--vanilla' | Where-Object { $_ -like '*Generate-ReferenceData.R' })[0]
+                    Report = & $ReadBuildReport $out
+                    Datasets = & $DatasetsIn $out
+                }
+            }
+        }
+
+        It 'renders a stored dataset of a published class as the set does, and names it in the output' {
+            $render = & $RenderSingle @('-DataFile', $Bounded.Published) $null
+            $render.Exit | Should -Be 0
+            $render.Calls | Should -Be 1
+            $render.Output | Should -Match '_NeoIPC-Surveillance-Reference-Report\.500-999-g\.en\.pdf$'
+            foreach ($key in (Get-NeoIPCReportPreset -PresetsFilePath $PresetsFile -Name 'class-range-edition').Keys) {
+                $render.Words | Should -Contain "${key}:false"
+            }
+            $render.Text | Should -Not -Match 'Do not publish'
+        }
+
+        It 'renders one of the overall report as before' {
+            $render = & $RenderSingle @('-DataFile', $Bounded.Overall, '-EnableElements', 'SecondaryBloodstreamInfectionRates') $null
+            $render.Output | Should -Match '_NeoIPC-Surveillance-Reference-Report\.en\.pdf$'
+            $render.Words | Should -Contain 'includeSecondaryBsiRateTable:true'
+            @($render.Words) -like 'includeSsiRateTable:*' | Should -BeNullOrEmpty
+        }
+
+        It 'switches nothing on in it by <Arguments>, and says so' -ForEach @(
+            @{ Arguments = @('-EnableElements', 'SecondaryBloodstreamInfectionRates') }
+            @{ Arguments = @('-Preset', 'full') }
+        ) {
+            $render = & $RenderSingle (@('-DataFile', $Bounded.Published) + $Arguments) $null
+            $render.Exit | Should -Be 0
+            $render.Words | Should -Not -Contain 'includeSecondaryBsiRateTable:true'
+            $render.Text | Should -Match 'no table that -EnableElements or -Preset switches on is added to it'
+        }
+
+        It 'says that <What> is not for publication, in its name and the build report too' -ForEach @(
+            @{ What = 'a stored dataset with bounds of its own'; Dataset = 'Other'; Arguments = @() }
+            @{ What = 'a stored class dataset without any withholding'; Dataset = 'Earlier'; Arguments = @() }
+            @{ What = 'an online build with bounds of its own'; Dataset = 'Other'; Arguments = @('-BirthWeightFrom', '500', '-BirthWeightTo', '1099') }
+        ) {
+            $render = if ($Arguments) {
+                & $RenderSingle (@('-Token', $SyntheticToken, '-OutputFormats', 'pdf') + $Arguments) $Bounded[$Dataset]
+            } else {
+                & $RenderSingle @('-DataFile', $Bounded[$Dataset]) $null
+            }
+            $render.Exit | Should -Be 0
+            $render.Output | Should -Match '_NeoIPC-Surveillance-Reference-Report\.NOT-FOR-PUBLICATION\.en\.pdf$'
+            $render.Words | Should -Contain 'includeSsiRateTable:false' -Because 'its dataset lacks the same tables'
+            [regex]::Matches($render.Text, 'Do not publish this report or its dataset').Count |
+                Should -Be 2 -Because 'the caution stands before the render and again below the list of outputs'
+            $render.Report.notForPublication | Should -Match 'Do not publish this report or its dataset'
+            if ($Arguments) {
+                $render.Generation[$render.Generation.IndexOf('--file') + 1] | Should -Match '\.NOT-FOR-PUBLICATION\.json$'
+                & $ReadQuartoParamValue @($render.Words | Where-Object { $_ -like 'referenceDataFile:*' })[0] |
+                    Should -Match '\.NOT-FOR-PUBLICATION\.json$' -Because 'however many departments contribute, its dataset never loses the mark'
+            }
+        }
+
+        It 'builds the <Slug> report online with the bounds handed to the data step, and names it' -ForEach @(
+            @{ Slug = '500-999-g'; Dataset = 'Published'; Bounds = @{ BirthWeightFrom = '500'; BirthWeightTo = '999' } }
+            @{ Slug = '24-27-weeks'; Dataset = 'Range'; Bounds = @{ GestationWeeksFrom = '24'; GestationWeeksTo = '27' } }
+        ) {
+            $arguments = @('-Token', $SyntheticToken) + @($Bounds.Keys | ForEach-Object { "-$_"; $Bounds[$_] })
+            $render = & $RenderSingle $arguments $Bounded[$Dataset]
+            $render.Exit | Should -Be 0
+            $render.Words | Should -Contain 'includeSsiRateTable:false'
+            foreach ($name in $Bounds.Keys) {
+                $option = "--$($name.Substring(0, 1).ToLowerInvariant())$($name.Substring(1))"
+                $render.Generation[$render.Generation.IndexOf($option) + 1] | Should -BeExactly $Bounds[$name]
+            }
+            $render.Generation[$render.Generation.IndexOf('--file') + 1] | Should -Match "_NeoIPC-Surveillance-Reference-Report\.$Slug\.NOT-FOR-PUBLICATION\.json$" -Because 'the dataset is marked until its departments are counted'
+            & $ReadQuartoParamValue @($render.Words | Where-Object { $_ -like 'referenceDataFile:*' })[0] |
+                Should -Match "_NeoIPC-Surveillance-Reference-Report\.$Slug\.json$"
+            $render.Output | Should -Match "_NeoIPC-Surveillance-Reference-Report\.$Slug\.en\.pdf$"
+            $render.Text | Should -Not -Match 'Do not publish'
+            $render.Report.PSObject.Properties.Name | Should -Not -Contain 'notForPublication'
+        }
+
+        It 'stops where the dataset is that of <Dataset> and not the one asked for' -ForEach @(
+            @{ Dataset = 'Overall'; Weeks = '24', '27' }
+            @{ Dataset = 'Published'; Weeks = '24', '27' }
+            @{ Dataset = 'Other'; Weeks = '24', '27' }
+            @{ Dataset = 'Range'; Weeks = '24', '28' }
+        ) {
+            $render = & $RenderSingle @('-Token', $SyntheticToken, '-GestationWeeksFrom', $Weeks[0], '-GestationWeeksTo', $Weeks[1]) $Bounded[$Dataset]
+            $render.Exit | Should -Not -Be 0
+            $render.Calls | Should -Be 0
+            $render.Text | Should -Match 'not the one asked for'
+            $render.Datasets | Should -HaveCount 1
+            $render.Datasets | Should -Match '\.NOT-FOR-PUBLICATION\.json$'
+        }
+
+        It 'stops an online build of <What> below the floor, and leaves its dataset marked' -ForEach @(
+            @{ What = 'a class'; Arguments = @('-BirthWeightFrom', '500', '-BirthWeightTo', '999'); Format = 'pdf' }
+            @{ What = 'a class whose dataset alone is asked for'; Arguments = @('-BirthWeightFrom', '500', '-BirthWeightTo', '999'); Format = 'json' }
+            @{ What = 'the overall report'; Arguments = @(); Format = 'pdf' }
+        ) {
+            $render = & $RenderSingle (@('-Token', $SyntheticToken, '-OutputFormats', $Format) + $Arguments) $Bounded.Few
+            $render.Exit | Should -Not -Be 0
+            $render.Calls | Should -Be 0
+            $render.Report.status | Should -BeExactly 'cancelled'
+            $render.Report.notForPublication | Should -Match 'do not publish the dataset'
+            @($render.Report.outputFilePaths) | Should -BeNullOrEmpty
+            $render.Datasets | Should -HaveCount 1
+            $render.Datasets | Should -Match '\.NOT-FOR-PUBLICATION\.json$'
+            $render.Report.generatedDataFile.filePath | Should -Be $render.Datasets
+            $render.Text | Should -Match "datasets that are none of its outputs\. [^:]*: $([regex]::Escape($render.Datasets))"
+            @($render.Report.leftBehind) | Should -BeExactly $render.Datasets
+        }
+
+        It 'names the dataset that nobody asked for where the render fails' {
+            $render = & $RenderSingle @('-Token', $SyntheticToken) $Bounded.Overall (& $StubsEnding 'quarto.ps1' 'exit 1')
+            $render.Exit | Should -Not -Be 0
+            $render.Report.status | Should -BeExactly 'failed'
+            $render.Datasets | Should -HaveCount 1
+            $render.Datasets | Should -Match '_NeoIPC-Surveillance-Reference-Report\.json$'
+            $render.Text | Should -Match "datasets that are none of its outputs\. [^:]*: $([regex]::Escape($render.Datasets))"
+            @($render.Report.leftBehind) | Should -BeExactly $render.Datasets
+        }
+
+        It 'never names the caller''s own file as one to delete, whatever ends the build' {
+            foreach ($own in @{ Dataset = 'Other'; Stubs = & $StubsEnding 'quarto.ps1' 'exit 1' }, @{ Dataset = 'Few'; Stubs = $StubsDir }) {
+                $file = Join-Path $TestDrive "own-$($own.Dataset).NOT-FOR-PUBLICATION.json"
+                Copy-Item -LiteralPath $Bounded[$own.Dataset] -Destination $file
+                $render = & $RenderSingle @('-DataFile', $file) $null $own.Stubs
+                $render.Exit | Should -Not -Be 0
+                # With the path, since the error of a failed build quotes the build's own source.
+                $render.Text | Should -Not -Match "looked at them: [^']*$([regex]::Escape($file))"
+                $render.Report.PSObject.Properties.Name | Should -Not -Contain 'leftBehind'
+                Test-Path -LiteralPath $file | Should -BeTrue
+            }
+        }
+
+        It 'gives a dataset that is asked for the name of its report' {
+            $render = & $RenderSingle @('-Token', $SyntheticToken, '-OutputFormats', 'json', '-BirthWeightFrom', '500', '-BirthWeightTo', '999') $Bounded.Published
+            $render.Exit | Should -Be 0
+            $render.Datasets | Should -HaveCount 1
+            $render.Datasets | Should -Match '_NeoIPC-Surveillance-Reference-Report\.500-999-g\.json$'
+            @($render.Report.outputFilePaths) | Should -Contain $render.Datasets
+            $render.Report.generatedDataFile.filePath | Should -Be $render.Datasets
+        }
+
+        It 'renders nothing from an unwithheld twin, whatever tables are switched off' {
+            $render = & $RenderSingle @('-DataFile', $Bounded.Twin, '-DisableElements', 'NosocomialInfections') $null
+            $render.Exit | Should -Not -Be 0
+            $render.Calls | Should -Be 0
+            $render.Text | Should -Match 'is an unwithheld twin'
+        }
+
+        It 'names the previewed report by the bounds of the call: <Bounds>' -ForEach @(
+            @{ Bounds = @('-BirthWeightFrom', '500'); Name = '.NOT-FOR-PUBLICATION' }
+            @{ Bounds = @('-BirthWeightFrom', '500', '-BirthWeightTo', '999', '-GestationWeeksFrom', '24'); Name = '.NOT-FOR-PUBLICATION' }
+            @{ Bounds = @('-BirthWeightFrom', '500', '-BirthWeightTo', '999'); Name = '.500-999-g' }
+        ) {
+            $render = & $RenderSingle (@('-Token', $SyntheticToken, '-WhatIf') + $Bounds) $null
+            $render.Exit | Should -Be 0
+            $render.Text | Should -Match "Reference-Report$([regex]::Escape($Name))\.en\.pdf"
+        }
+    }
+
+    Context 'One render of a set declined at the prompt' {
+        It 'records which report was skipped' {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive 'out-set-render-declined'
+            $result = & $InvokeBuilderAnsweredHost $StubsDir $QuartoLog $RscriptLog $Dataset5 (
+                "& $(& $Quote $BuilderPath) -Token $SyntheticToken -EditionSet -OutputDir $(& $Quote $out) -Confirm -JsonReport"
+            ) @('(24-27-weeks edition)')
+            @($result.Prompts | Where-Object { $_ -like 'no msg:*' }) | Should -HaveCount 1
+            @($result.Prompts) -match 'NOT-FOR-PUBLICATION' | Should -BeNullOrEmpty -Because 'the datasets take their reports'' names without a further question'
+            $report = & $ReadBuildReport $out
+            $report.status | Should -BeExactly 'success'
+            @($report.skippedLocales) | Should -HaveCount 1
+            $report.skippedLocales[0].edition | Should -BeExactly '24-27-weeks'
+            @(& $CallGroups $QuartoLog 'render') | Should -HaveCount 4
+        }
+    }
+
+    Context 'The generation of the data declined at the prompt' {
+        It 'ends the build before any render and names no dataset' {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive 'out-generation-declined'
+            $result = & $InvokeBuilderAnsweredHost $StubsDir $QuartoLog $RscriptLog $Dataset5 (
+                "& $(& $Quote $BuilderPath) -Token $SyntheticToken -EditionSet -OutputDir $(& $Quote $out) -Confirm -JsonReport"
+            ) @('Generate reference data JSON')
+            @($result.Prompts | Where-Object { $_ -like 'no msg:*' }) | Should -HaveCount 1
+            @($result.Prompts | Where-Object { $_ -like '*Render pdf*' }) | Should -BeNullOrEmpty
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+            $report = & $ReadBuildReport $out
+            $report.status | Should -BeExactly 'cancelled'
+            $report.PSObject.Properties.Name | Should -Not -Contain 'editions'
+        }
+    }
+
+    Context 'A DOI given in the wrong place, or a value that cannot be right' {
+        It 'refuses <What> before any child runs' -ForEach @(
+            @{ What = 'a year of publication with two digits'; Arguments = @('-CitationYear', '27'); Message = 'CitationYear' }
+            @{ What = 'one DOI for the whole set'; Arguments = @('-EditionSet', '-CitationDoi', '10.5281/zenodo.1'); Message = 'all five reports' }
+            @{ What = 'the DOIs of a set for a single report'; Arguments = @('-EditionCitationDoi', 'overall=10.5281/zenodo.1'); Message = 'takes its own with -CitationDoi' }
+            @{ What = 'a set whose list leaves editions out'; Arguments = @('-EditionSet', '-EditionCitationDoi', 'overall=10.5281/zenodo.1'); Message = 'No DOI is given for' }
+            @{ What = 'the empty list of a variable that is not set'; Arguments = @('-EditionSet', '-EditionCitationDoi', ''); Message = 'EditionCitationDoi' }
+            @{ What = 'an empty folder for the twins'; Arguments = @('-EditionSet', '-UnwithheldTwinDir', ''); Message = 'UnwithheldTwinDir' }
+        ) {
+            Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 (@(
+                '-Token', $SyntheticToken, '-OutputDir', (Join-Path $TestDrive 'out-doi-refused')) + $Arguments) $null
+            $result.Exit | Should -Not -Be 0
+            & $ChildText $result.Lines | Should -Match ([regex]::Escape($Message))
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+        }
+    }
+
+    Context 'An edition set build with one edition below the floor' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-set-floor'
+            $map = Join-Path $TestDrive 'edition-map.tsv'
+            "28-31-weeks`t$Dataset4" | Set-Content -LiteralPath $map -Encoding utf8NoBOM
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $Out, '-JsonReport',
+                '-UnwithheldTwinDir', (Join-Path $TestDrive 'twins-set-floor'),
+                '-ReportingPeriodFrom', '2024-01-01', '-ReportingPeriodTo', '2026-10-31'
+            ) $map
+            $script:Report = & $ReadBuildReport $Out
+        }
+
+        It 'renders it all the same, and says before the renders and at the end that it is not for publication' {
+            $Result.Exit | Should -Be 0
+            & $CallGroups $QuartoLog 'render' | Should -HaveCount $script:PublishedEditionSlugs.Count -Because 'a rehearsal looks at every report of the set'
+            $text = & $ChildText $Result.Lines
+            [regex]::Matches($text, 'contribute to the 28-31-weeks edition \(found 4\)\. No Reference Report is published from so few').Count | Should -Be 2
+        }
+
+        It 'says so in the names of the report and of its dataset, and in no other name' {
+            $marked = '_NeoIPC-Surveillance-Reference-Report\.28-31-weeks\.NOT-FOR-PUBLICATION\.'
+            $calls = & $CallGroups $QuartoLog 'render'
+            $render = @($calls | Where-Object { $_[$_.IndexOf('-o') + 1] -match $marked })
+            $render | Should -HaveCount 1
+            & $ReadQuartoParamValue @($render[0] | Where-Object { $_ -like 'referenceDataFile:*' })[0] |
+                Should -Match "${marked}json$" -Because 'the report renders from the dataset under its new name'
+            @(Get-ChildItem -LiteralPath $Out -File | Where-Object Name -Match '28-31-weeks').Name |
+                Should -Match "${marked}json$" -Because 'no copy of the dataset is left under the published name'
+            @($Report.outputFilePaths) -match 'NOT-FOR-PUBLICATION' | Should -HaveCount 2
+            foreach ($slug in $script:PublishedEditionSlugs | Where-Object { $_ -ne '28-31-weeks' }) {
+                $Report.editions.$slug.datasetFilePath | Should -Not -Match 'NOT-FOR-PUBLICATION'
+                Test-Path -LiteralPath $Report.editions.$slug.datasetFilePath | Should -BeTrue
+            }
+        }
+
+        It 'records the count and the reason in the build report' {
+            $Report.status | Should -BeExactly 'success'
+            $Report.editions.'28-31-weeks'.contributingDepartments | Should -Be 4
+            $Report.editions.'28-31-weeks'.notForPublication | Should -Match 'Do not publish this report or its dataset'
+            Test-Path -LiteralPath $Report.editions.'28-31-weeks'.datasetFilePath | Should -BeTrue
+            $Report.editions.overall.contributingDepartments | Should -Be 5 -Because 'the sound overall count stands beside the one that fell below the floor'
+            $Report.editions.overall.PSObject.Properties.Name | Should -Not -Contain 'notForPublication'
+        }
+
+        It 'leaves it out of the audit, which reads the reports that are published together' {
+            $Report.unwithheldTwins.auditCommand | Should -Not -Match '28-31-weeks='
+            [regex]::Matches($Report.unwithheldTwins.auditCommand, '--edition ').Count | Should -Be 4
+            $Report.unwithheldTwins.filePaths.'28-31-weeks' | Should -Not -BeNullOrEmpty -Because 'its twin was written and holds withheld figures like the others'
+        }
+    }
+
+    Context 'The archive of the patients'' records' {
+        BeforeAll {
+            $script:BuildWithBackup = {
+                param([string]$Name, [string]$MoreArguments, [string]$HiddenAnswer = 'a password for the test')
+                Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+                $out = Join-Path $TestDrive $Name
+                $result = & $InvokeBuilderAnsweredHost $StubsDir $QuartoLog $RscriptLog $Dataset5 (
+                    "& $(& $Quote $BuilderPath) -Token $SyntheticToken -OutputDir $(& $Quote $out) -BackupDataset -JsonReport $MoreArguments"
+                ) @() $HiddenAnswer
+                [pscustomobject]@{ Out = $out; Result = $result; Report = (Test-Path -LiteralPath $out) ? (& $ReadBuildReport $out) : $null }
+            }
+        }
+
+        It 'goes into <What>, and never among the outputs' -ForEach @(
+            @{ What = 'the folder named for it'; Folder = 'archive'; Arguments = "-EditionSet -UnwithheldTwinDir 'TESTDRIVE/twins-backup' -BackupDir 'TESTDRIVE/archive'" }
+            @{ What = 'the twins'' folder without one'; Folder = 'twins-backup-alone'; Arguments = "-EditionSet -UnwithheldTwinDir 'TESTDRIVE/twins-backup-alone'" }
+            @{ What = 'the folder named for it by a single build'; Folder = 'archive-single'; Arguments = "-BackupDir 'TESTDRIVE/archive-single'" }
+        ) {
+            $build = & $BuildWithBackup "out-backup-$Folder" ($Arguments -replace 'TESTDRIVE', "$TestDrive")
+            $build.Result.Thrown | Should -BeNullOrEmpty
+            $build.Result.Errors | Should -BeNullOrEmpty
+            $build.Report.status | Should -BeExactly 'success'
+            $archive = @(Get-ChildItem -LiteralPath (Join-Path $TestDrive $Folder) -Filter '*.dataset.json.7z')
+            $archive | Should -HaveCount 1
+            $build.Report.backup.filePath | Should -Be $archive[0].FullName
+            @($build.Report.outputFilePaths) -match '\.7z$' | Should -BeNullOrEmpty
+            @(Get-ChildItem -LiteralPath $build.Out -Recurse -Filter '*.7z') | Should -BeNullOrEmpty
+            @($build.Result.Notices) -like "*'$($archive[0].FullName)'. Never publish it." |
+                Should -HaveCount 1 -Because 'the build ends by naming the file with every patient''s records'
+        }
+
+        It 'refuses <What> for its password before any child runs' -ForEach @(
+            @{ What = 'an empty answer'; Answer = ''; Message = 'needs a password.' }
+            @{ What = 'an answer of blanks'; Answer = " `t "; Message = 'needs a password.' }
+            if ($IsWindows) {
+                @{ What = 'an answer with a quotation mark'; Answer = 'typed"here'; Message = 'cannot contain a quotation mark (")' }
+                @{ What = 'an answer with a percent sign'; Answer = 'typed%here'; Message = 'a percent sign (%)' }
+                @{ What = 'an answer with a line break'; Answer = "typed`r`nhere"; Message = 'or a line break' }
+                @{ What = 'an answer that ends in a backslash'; Answer = 'typedhere\'; Message = 'or end in a backslash (\)' }
+            }
+        ) {
+            $build = & $BuildWithBackup 'out-no-password' "-BackupDir '$TestDrive/archive-no-password'" $Answer
+            $build.Result.Thrown | Should -Match ([regex]::Escape($Message))
+            $build.Result.Thrown | Should -Not -Match 'typed'
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+            Test-Path -LiteralPath $QuartoLog | Should -BeFalse
+        }
+
+        It 'refuses <What> before any child runs' -ForEach @(
+            @{ What = 'a set without a folder for it'; Arguments = @('-EditionSet', '-BackupDataset'); Message = 'Name a folder for the archive with -BackupDir' }
+            @{ What = 'a single build without a folder for it'; Arguments = @('-BackupDataset'); Message = 'Name a folder for the archive with -BackupDir' }
+            @{ What = 'a folder in the output directory'; Arguments = @('-BackupDataset', '-BackupDir', 'TESTDRIVE/out-backup-refused/archive'); Message = 'lies in the output directory' }
+            @{ What = 'a folder without an archive'; Arguments = @('-BackupDir', 'TESTDRIVE/archive'); Message = 'which this build does not write' }
+            if ($IsWindows) {
+                @{ What = 'a folder in the output directory whose path has another root'; Arguments = @('-BackupDataset', '-BackupDir', '\\?\TESTDRIVE\out-backup-refused\spelled'); Message = 'lies in the output directory' }
+            }
+        ) {
+            Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 (@(
+                '-Token', $SyntheticToken, '-OutputDir', (Join-Path $TestDrive 'out-backup-refused')
+            ) + @($Arguments -replace 'TESTDRIVE', "$TestDrive")) $null
+            $result.Exit | Should -Not -Be 0
+            & $ChildText $result.Lines | Should -Match ([regex]::Escape($Message))
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+        }
+    }
+
+    Context 'The folders of a build named as a caller types them' {
+        It 'writes into folders <What>' -ForEach @(
+            @{ What = 'relative to the caller''s location'; Typed = 'here/'; Folder = 'caller/here' }
+            @{ What = 'in the home folder'; Typed = '~/'; Folder = 'home' }
+            @{ What = 'on a drive of PowerShell''s own'; Typed = 'Own:/'; Folder = 'drive' }
+        ) {
+            # The runspace shares .NET's current directory with this process, so a path that is
+            # resolved against that one lands outside the test's folders.
+            foreach ($name in 'caller', 'home', 'drive') {
+                New-Item -ItemType Directory -Force -Path (Join-Path $TestDrive "typed/$name") | Out-Null
+            }
+            $root = (Resolve-Path -LiteralPath (Join-Path $TestDrive 'typed')).ProviderPath
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $result = & $InvokeBuilderAnsweredHost $StubsDir $QuartoLog $RscriptLog $Dataset5 (@(
+                "(Get-PSProvider -PSProvider FileSystem).Home = $(& $Quote (Join-Path $root 'home'))"
+                "New-PSDrive -Name Own -PSProvider FileSystem -Root $(& $Quote (Join-Path $root 'drive')) | Out-Null"
+                "Set-Location -LiteralPath $(& $Quote (Join-Path $root 'caller'))"
+                "& $(& $Quote $BuilderPath) -Token $SyntheticToken -EditionSet -BackupDataset -JsonReport -OutputDir '${Typed}out' -UnwithheldTwinDir '${Typed}twins' -BackupDir '${Typed}archive'"
+            ) -join "`n") @()
+            $result.Thrown | Should -BeNullOrEmpty
+            $result.Errors | Should -BeNullOrEmpty
+            $folder = Join-Path $root $Folder
+            (& $ReadBuildReport (Join-Path $folder 'out')).status | Should -BeExactly 'success'
+            @(Get-ChildItem -LiteralPath (Join-Path $folder 'twins') -File) | Should -HaveCount $script:PublishedEditionSlugs.Count
+            @(Get-ChildItem -LiteralPath (Join-Path $folder 'archive') -File) | Should -HaveCount 1
+        }
+
+        It 'refuses a path of another provider for the archive before any child runs' {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-OutputDir', (Join-Path $TestDrive 'out-provider'), '-BackupDataset', '-BackupDir', 'Env:/archive') $null
+            $result.Exit | Should -Not -Be 0
+            & $ChildText $result.Lines | Should -Match 'names no folder of the file system'
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+        }
+    }
+
+    Context 'An edition set build the overall floor cancels' {
+        BeforeAll {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $script:Out = Join-Path $TestDrive 'out-set-overall-floor'
+            $map = Join-Path $TestDrive 'edition-map-overall.tsv'
+            "overall`t$Dataset4" | Set-Content -LiteralPath $map -Encoding utf8NoBOM
+            $script:Result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $Out, '-JsonReport',
+                '-UnwithheldTwinDir', (Join-Path $TestDrive 'twins-overall-floor'),
+                '-ReportingPeriodFrom', '2024-01-01', '-ReportingPeriodTo', '2026-10-31'
+            ) $map
+        }
+
+        It 'asks for no audit, and names the datasets and the twins as left behind' {
+            $report = & $ReadBuildReport $Out
+            $text = & $ChildText $Result.Lines
+            $text | Should -Not -Match 'Audit-WithheldRecoveries'
+            $report.PSObject.Properties.Name | Should -Not -Contain 'unwithheldTwins'
+            $left = @(& $DatasetsIn $Out) + @((Get-ChildItem -LiteralPath (Join-Path $TestDrive 'twins-overall-floor') -File).FullName)
+            $left | Should -HaveCount (2 * $script:PublishedEditionSlugs.Count)
+            @($report.leftBehind | Sort-Object) | Should -BeExactly @($left | Sort-Object)
+            foreach ($file in $left) { $text | Should -Match ([regex]::Escape($file)) }
+        }
+
+        It 'never reaches the render' {
+            $Result.Exit | Should -Be 1
+            Test-Path -LiteralPath $QuartoLog | Should -BeFalse -Because 'the overall floor keeps its hard stop in a set build: nothing publishes without the overall reference'
+            # The exit code alone would also follow a build that never got to
+            # the floor at all, a parameter-binding failure included; only the
+            # floor's own warning can be what stopped this build.
+            @((& $ChildText $Result.Lines) | Where-Object { $_ -match 'renders no Reference Report' }) |
+                Should -Not -BeNullOrEmpty -Because 'the build ends on the overall floor warning, not on an earlier failure that merely exits non-zero'
+        }
+
+        It 'records every edition''s count in the cancelled build report' {
+            $report = & $ReadBuildReport $Out
+            $report.status | Should -BeExactly 'cancelled'
+            $report.editions.overall.notForPublication | Should -Match 'do not publish the dataset'
+            $report.editions.overall.contributingDepartments | Should -Be 4 -Because 'the overall count that cancelled the build stands in the report the operator reads'
+            foreach ($slug in $script:ClassEditionSlugs) {
+                $report.editions.$slug.contributingDepartments |
+                    Should -Be 5 -Because 'the counts read before the cancellation stay in the report, so the operator sees which class editions were sound'
+            }
+        }
+
+        It 'leaves every dataset marked as not for publication' {
+            $datasets = @(Get-ChildItem -LiteralPath $Out -File -Filter '*.json' | Where-Object Name -NotLike '*-Build.json').FullName
+            $datasets | Should -HaveCount $script:PublishedEditionSlugs.Count
+            $datasets | Should -Match '\.NOT-FOR-PUBLICATION\.json$'
+            $report = & $ReadBuildReport $Out
+            @($report.editions.PSObject.Properties.Value.datasetFilePath | Sort-Object) | Should -BeExactly @($datasets | Sort-Object)
+        }
+    }
+
+    Context 'An edition set build that ends between the writing of its datasets and the renders' {
+        It 'leaves every dataset marked, and names it, where <What>' -ForEach @(
+            @{ What = 'the data step is stopped'; Ending = 'exit 1'; Broken = $null }
+            @{ What = 'the departments of one dataset cannot be read'; Ending = 'exit 0'; Broken = '1000-1499-g' }
+        ) {
+            $stubs = & $StubsEnding 'Rscript.ps1' $Ending
+            $map = $null
+            if ($Broken) {
+                $noDataset = Join-Path $TestDrive 'no-dataset.json'
+                'not json at all' | Set-Content -LiteralPath $noDataset -Encoding utf8NoBOM
+                $map = Join-Path $TestDrive 'edition-map-broken.tsv'
+                "$Broken`t$noDataset" | Set-Content -LiteralPath $map -Encoding utf8NoBOM
+            }
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive "out-ended-$([guid]::NewGuid().ToString('N'))"
+            $result = & $InvokeBuilder $stubs $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $out, '-JsonReport') $map
+            $result.Exit | Should -Not -Be 0
+            Test-Path -LiteralPath $QuartoLog | Should -BeFalse
+            $report = & $ReadBuildReport $out
+            $report.status | Should -BeExactly 'failed'
+            $datasets = & $DatasetsIn $out
+            $datasets | Should -HaveCount $script:PublishedEditionSlugs.Count
+            $datasets | Should -Match '\.NOT-FOR-PUBLICATION\.json$'
+            $text = & $ChildText $result.Lines
+            $text | Should -Match 'datasets that are none of its outputs'
+            foreach ($dataset in $datasets) { $text | Should -Match ([regex]::Escape($dataset)) }
+            @($report.leftBehind | Sort-Object) | Should -BeExactly @($datasets | Sort-Object)
+        }
+
+        It 'stops where a dataset cannot take the name of its report' {
+            # A file of that name lies there already.
+            $stubs = & $StubsEnding 'Rscript.ps1' @'
+foreach ($spec in $args -match '^1000-1499-g=') {
+    Set-Content -LiteralPath ($spec -replace '^[^=]+=' -replace '\.NOT-FOR-PUBLICATION') -Value 'an earlier file'
+}
+exit 0
+'@
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive 'out-no-rename'
+            $result = & $InvokeBuilder $stubs $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $out, '-JsonReport') $null
+            $result.Exit | Should -Not -Be 0
+            Test-Path -LiteralPath $QuartoLog | Should -BeFalse
+            $report = & $ReadBuildReport $out
+            $report.status | Should -BeExactly 'failed'
+            @($report.leftBehind) -match '\.1000-1499-g\.NOT-FOR-PUBLICATION\.json$' | Should -HaveCount 1
+            @($report.outputFilePaths) -match '1000-1499-g' | Should -BeNullOrEmpty
+        }
+
+        It 'names what it leaves behind also in a session that stops at errors' {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive 'out-session-stop'
+            $twins = Join-Path $TestDrive 'twins-session-stop'
+            $session = & $SessionWith 'Stop' "-Token $SyntheticToken -EditionSet -OutputDir $(& $Quote $out) -UnwithheldTwinDir $(& $Quote $twins)"
+            $result = & $InvokeBuilder (& $StubsEnding 'Rscript.ps1' 'exit 1') $QuartoLog $RscriptLog $Dataset5 @() $null $session
+            $result.Exit | Should -Not -Be 0
+            $text = & $ChildText $result.Lines
+            foreach ($file in @(& $DatasetsIn $out) + @((Get-ChildItem -LiteralPath $twins -File).FullName)) {
+                $text | Should -Match ([regex]::Escape($file))
+            }
+            & $DatasetsIn $out | Should -HaveCount $script:PublishedEditionSlugs.Count
+        }
+    }
+
+    Context 'A refusal, whatever the caller does with errors' {
+        It 'stops <What> before any child runs, where errors are <By>' -ForEach @(
+            foreach ($by in 'shown', 'silenced by the call', 'silenced by the session') {
+                @{ By = $by; What = 'one DOI for the whole set'; Typed = '-CitationDoi 10.5281/zenodo.1' }
+                @{ By = $by; What = 'a list of DOIs that leaves editions out'; Typed = "-EditionCitationDoi 'overall=10.5281/zenodo.1'" }
+                @{ By = $by; What = 'an unknown preset'; Typed = '-Preset nonsense' }
+                @{ By = $by; What = 'a value that the data step would read as an option'; Typed = '@{ CitationEdition = ''--includeNonCorePatients'' }' }
+                @{ By = $by; What = 'a folder for the twins in the output directory'; Typed = '-UnwithheldTwinDir OUT/twins' }
+                @{ By = $by; What = 'a folder on a drive that does not exist'; Typed = '-UnwithheldTwinDir NoSuchDrive:/twins' }
+                @{ By = $by; What = 'a folder below a file'; Typed = '-UnwithheldTwinDir FILE/twins' }
+                @{ By = $by; What = 'a host of white space'; Typed = "-Dhis2Hostname ' '" }
+            }
+        ) {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive 'out-silenced'
+            $typedArguments = "-Token $SyntheticToken -EditionSet -OutputDir $(& $Quote $out) $($Typed -creplace 'OUT', (& $Quote $out).Trim("'") -creplace 'FILE', (& $Quote $Dataset5).Trim("'"))"
+            if ($By -like '*call') { $typedArguments += ' -ErrorAction SilentlyContinue' }
+            $session = & $SessionWith ($By -like '*session' ? 'SilentlyContinue' : 'Continue') $typedArguments
+            if ($Typed.StartsWith('@{')) {
+                # A command line hands no parameter a value that starts with a dash, but a splat does.
+                $text = (Get-Content -LiteralPath $session -Raw).Replace($Typed, '@more')
+                Set-Content -LiteralPath $session -Value "`$more = $Typed`n$text" -Encoding utf8NoBOM
+            }
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @() $null $session
+            $result.Exit | Should -Not -Be 0
+            # A session that silences errors goes on after any that a script of it throws.
+            if ($By -notlike '*session') { & $ChildText $result.Lines | Should -Not -Match 'The caller goes on' }
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+            Test-Path -LiteralPath $QuartoLog | Should -BeFalse
+        }
+    }
+
+    Context 'A folder with the rights that a share gives' {
+        It '<What>' -ForEach @(
+            # On Unix, a folder whose parent may only be entered can be asked whether it is a link.
+            @{ What = 'takes a folder for the twins below one that may be entered but not listed'; Limited = 'shut'; Rights = '(RD)'; Mode = '311'; Twins = 'shut/mine'; Refused = $null; Says = $null }
+            if ($IsWindows) {
+                @{ What = 'takes a folder for the twins that lets nothing be deleted, and says what stays there'; Limited = 'kept'; Rights = '(OI)(CI)(DE,DC)'; Mode = $null; Twins = 'kept'; Refused = $null; Says = 'stays, since its folder lets nothing be deleted' }
+            }
+            @{ What = 'takes an output directory with a folder in it that may not be listed'; Limited = 'out/closed'; Rights = '(RD)'; Mode = '000'; Twins = 'twins'; Refused = $null; Says = $null }
+            @{ What = 'refuses an output directory that takes no file'; Limited = 'out'; Rights = '(WD)'; Mode = '555'; Twins = 'twins'; Refused = 'takes no file'; Says = $null }
+            if ($IsWindows) {
+                @{ What = 'refuses an output directory where a dataset could not take the name of its report'; Limited = 'out'; Rights = '(OI)(CI)(DE,DC)'; Mode = $null; Twins = 'twins'; Refused = 'lets it not be renamed'; Says = $null }
+            }
+        ) {
+            $root = (New-Item -ItemType Directory -Path (Join-Path $TestDrive "rights-$([guid]::NewGuid().ToString('N'))")).FullName
+            foreach ($folder in 'out', $Twins, $Limited) { New-Item -ItemType Directory -Force -Path (Join-Path $root $folder) | Out-Null }
+            $target = Join-Path $root $Limited
+            $user = if ($IsWindows) { "*$([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value)" }
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            try {
+                if ($IsWindows) { icacls $target /deny "${user}:$Rights" | Out-Null } else { chmod $Mode $target }
+                $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                    '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', (Join-Path $root 'out'),
+                    '-UnwithheldTwinDir', (Join-Path $root $Twins)) $null
+            } finally {
+                if ($IsWindows) { icacls $target /remove:d $user /T | Out-Null } else { chmod 755 $target }
+            }
+            $text = & $ChildText $result.Lines
+            if ($Refused) {
+                # The administrator of a Unix system writes everywhere.
+                if ($IsWindows -or (id -u) -ne '0') {
+                    $result.Exit | Should -Not -Be 0
+                    $text | Should -Match $Refused
+                    Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+                }
+            } else {
+                $result.Exit | Should -Be 0 -Because $text
+                @(Get-ChildItem -LiteralPath (Join-Path $root $Twins) -File -Filter '*.UNWITHHELD-TWIN.json') |
+                    Should -HaveCount $script:PublishedEditionSlugs.Count
+                if ($Says) { $text | Should -Match $Says }
+            }
+        }
+
+        It 'renders a stored dataset into an output directory that lets nothing be renamed, where it renames nothing' -Skip:(-not $IsWindows) {
+            $out = (New-Item -ItemType Directory -Path (Join-Path $TestDrive "stored-$([guid]::NewGuid().ToString('N'))")).FullName
+            $user = "*$([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value)"
+            try {
+                icacls $out /deny "${user}:(OI)(CI)(DE,DC)" | Out-Null
+                $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @('-DataFile', $Dataset5, '-OutputDir', $out) $null
+            } finally {
+                icacls $out /remove:d $user /T | Out-Null
+            }
+            $result.Exit | Should -Be 0 -Because (& $ChildText $result.Lines)
+        }
+    }
+
+    Context 'A fresh checkout, which has no folder of the default output directory' {
+        It 'builds <What>' -ForEach @(
+            @{ What = 'a set with a folder for its twins'; Private = 'twins'; Typed = '-EditionSet -UnwithheldTwinDir' }
+            @{ What = 'a single report with a folder for the archive'; Private = 'archive'; Typed = '-BackupDataset -BackupDir' }
+            @{ What = 'a set with neither'; Private = ''; Typed = '-EditionSet' }
+        ) {
+            $checkout = Join-Path $TestDrive "checkout-$([guid]::NewGuid().ToString('N'))"
+            $report = New-Item -ItemType Directory -Path (Join-Path $checkout 'reports/Reference-Report')
+            $scripts = New-Item -ItemType Directory -Path (Join-Path $checkout 'scripts/modules')
+            Copy-Item -Recurse -LiteralPath (Join-Path $ScriptsDir 'modules/NeoIPC-Tools') -Destination $scripts
+            Copy-Item -LiteralPath $BuilderPath -Destination $scripts.Parent
+            Copy-Item -Recurse -LiteralPath (Join-Path $ScriptsDir '../reports/common') -Destination $report.Parent
+            Get-ChildItem -LiteralPath (Join-Path $ScriptsDir '../reports/Reference-Report') -File | Copy-Item -Destination $report
+            $folder = $Private ? (Join-Path $checkout $Private) : $null
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $result = & $InvokeBuilderAnsweredHost $StubsDir $QuartoLog $RscriptLog $Dataset5 (
+                "& $(& $Quote (Join-Path $scripts.Parent 'Build-ReferenceReport.ps1')) -Token $SyntheticToken -JsonReport $Typed $($folder ? (& $Quote $folder) : '')"
+            ) @()
+            $result.Thrown | Should -BeNullOrEmpty
+            $result.Errors | Should -BeNullOrEmpty
+            (& $ReadBuildReport (Join-Path $report '_output')).status | Should -BeExactly 'success'
+            if ($folder) { @(Get-ChildItem -LiteralPath $folder -File) | Should -Not -BeNullOrEmpty }
+        }
+    }
+
+    Context 'An output directory below a file, which cannot be made' {
+        It 'ends <What> before any child runs' -ForEach @(
+            @{ What = 'the build of a set'; Stored = $false }
+            @{ What = 'the render of a stored dataset'; Stored = $true }
+        ) {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $Dataset5 'out'
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-OutputDir', $out
+                if ($Stored) { '-DataFile', $Dataset5 } else { '-Token', $SyntheticToken, '-EditionSet' }
+            ) $null
+            $result.Exit | Should -Not -Be 0
+            & $ChildText $result.Lines | Should -Match ([regex]::Escape($out))
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+            Test-Path -LiteralPath $QuartoLog | Should -BeFalse
+        }
+    }
+
+    Context 'A dataset that cannot be removed after the render' {
+        It 'is named as left behind, where the call <What>' -Skip:(-not $IsWindows) -ForEach @(
+            @{ What = 'shows errors'; Preference = 'Continue' }
+            @{ What = 'stops at errors'; Preference = 'Stop' }
+        ) {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive "out-held-$Preference"
+            # A reader that lets the file be read and not deleted, as a viewer may; it lives as long as the build.
+            $stubs = & $StubsEnding 'quarto.ps1' @"
+`$dataset = Get-ChildItem -LiteralPath $(& $Quote $out) -File -Filter '*.json'
+`$global:heldByTest = [System.IO.File]::Open(`$dataset.FullName, 'Open', 'Read', 'Read')
+exit 0
+"@
+            $result = & $InvokeBuilder $stubs $QuartoLog $RscriptLog $Dataset5 @() $null (
+                & $SessionWith 'Continue' "-Token $SyntheticToken -OutputDir $(& $Quote $out) -JsonReport -ErrorAction $Preference")
+            $text = & $ChildText $result.Lines
+            $dataset = & $DatasetsIn $out
+            $dataset | Should -HaveCount 1
+            $result.Exit | Should -Be 0 -Because $text
+            $text | Should -Match 'cannot be removed'
+            $text | Should -Match 'datasets that are none of its outputs'
+            $report = & $ReadBuildReport $out
+            $report.status | Should -BeExactly 'success'
+            @($report.leftBehind) | Should -BeExactly $dataset
+        }
+    }
+
+    Context 'An edition set build refuses inputs that fight the whole-range import' {
+        It 'refuses an import bound by -<_>' -ForEach 'BirthWeightFrom', 'BirthWeightTo', 'GestationWeeksFrom', 'GestationWeeksTo' {
+            Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
+            $Out = Join-Path $TestDrive 'out-set-bound'
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 @(
+                '-Token', $SyntheticToken, '-EditionSet', '-OutputDir', $Out, "-$_", '25'
+            ) $null
+            $result.Exit | Should -Not -Be 0
+            @((& $ChildText $result.Lines) | Where-Object { $_ -match 'whole-range import' }) |
+                Should -Not -BeNullOrEmpty -Because 'the refusal says why: the set calculates every edition from one whole-range import'
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+        }
+
+        It 'refuses the DataFile parameter set' {
+            Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
+            $Out = Join-Path $TestDrive 'out-set-datafile'
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-EditionSet', '-OutputDir', $Out
+            ) $null
+            $result.Exit | Should -Not -Be 0
+            @((& $ChildText $result.Lines) | Where-Object { $_ -match 'renders one existing dataset' }) |
+                Should -Not -BeNullOrEmpty -Because 'the refusal says why: the set mode acquires the whole-range import itself'
+            Test-Path -LiteralPath $QuartoLog | Should -BeFalse
+        }
+
+        It 'refuses a parameter value that reads as an option to the child' {
+            Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
+            $Out = Join-Path $TestDrive 'out-set-dashvalue'
+            # The route is an in-process splat of a free-text parameter: the
+            # command-line binder never hands a value that starts like an
+            # option to a parameter, and a ValidateSet parameter refuses it at
+            # binding too, so the guard has to stand where a plain string
+            # parameter carries it into the child's arguments. The stubs stand
+            # behind the in-process call as they do behind $InvokeBuilder's
+            # child, so a run that reached a child would hit the stubs, never
+            # a real Rscript.
+            $savedPath = $env:PATH
+            $savedQuartoLog = ${env:NEOIPC_FAKE_QUARTO_LOG}
+            $savedRscriptLog = ${env:NEOIPC_FAKE_RSCRIPT_LOG}
+            $savedDataset = ${env:NEOIPC_FAKE_RSCRIPT_DATASET}
+            $savedRealRscript = ${env:NEOIPC_FAKE_RSCRIPT_REAL}
+            try {
+                $env:PATH = "$StubsDir$([System.IO.Path]::PathSeparator)$savedPath"
+                ${env:NEOIPC_FAKE_QUARTO_LOG} = $QuartoLog
+                ${env:NEOIPC_FAKE_RSCRIPT_LOG} = $RscriptLog
+                ${env:NEOIPC_FAKE_RSCRIPT_REAL} = $RealRscript
+                ${env:NEOIPC_FAKE_RSCRIPT_DATASET} = $Dataset5
+                $params = @{
+                    Token = $SyntheticToken
+                    EditionSet = $true
+                    OutputDir = $Out
+                    ValidationExceptionFile = '--edition=overall=sneak.json'
+                }
+                # The refusal is a throw before the script-level catch, so a
+                # child run turns it into the child's error text and non-zero
+                # exit while an in-process run lets it escape to the caller;
+                # the caller asserts on the thrown refusal either way.
+                $thrown = $null
+                $lines = @()
+                try {
+                    $lines = @((& $BuilderPath @params 2>&1) | ForEach-Object { "$_" })
+                } catch {
+                    $thrown = $_
+                }
+            } finally {
+                $env:PATH = $savedPath
+                ${env:NEOIPC_FAKE_QUARTO_LOG} = $savedQuartoLog
+                ${env:NEOIPC_FAKE_RSCRIPT_LOG} = $savedRscriptLog
+                ${env:NEOIPC_FAKE_RSCRIPT_DATASET} = $savedDataset
+                ${env:NEOIPC_FAKE_RSCRIPT_REAL} = $savedRealRscript
+            }
+            $refusalLines = @($lines + @(if ($null -ne $thrown) { $thrown.Exception.Message }))
+            @($refusalLines | Where-Object { $_ -match 'starting with a dash' }) |
+                Should -Not -BeNullOrEmpty -Because 'the refusal says why: the child would read the value as one more option token, an edition specification no caller named'
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse -Because 'the refusal ends the build before the child runs'
+        }
+    }
+}
+
+Describe 'The harness child-text normalizer' {
+    # Every message assertion reads the child through this normalizer, so it takes one direct
+    # test: the phrase below is whole only while both the escape stripping and the joining work.
+    It 'keeps a phrase whole across an escape sequence and a line break' {
+        $esc = [char]0x1B
+        & $ChildText @('first the' + $esc + '[38;5;9m phrase', 'continues here') |
+            Should -Match 'the phrase continues'
     }
 }

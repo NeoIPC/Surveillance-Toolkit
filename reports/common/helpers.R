@@ -906,10 +906,6 @@ unused_validation_exceptions_markdown <- function(state, usage, sR) {
 get_dataset_options <- function(
     reportingPeriodFrom,
     reportingPeriodTo,
-    birthWeightFrom,
-    birthWeightTo,
-    gestationWeeksFrom,
-    gestationWeeksTo,
     reportingCountries,
     departmentFilter,
     testUnitFilter,
@@ -939,10 +935,6 @@ get_dataset_options <- function(
     include_event = "full",
     surveillance_end_from = surveillance_end_from,
     surveillance_end_to = surveillance_end_to,
-    birth_weight_from = birthWeightFrom,
-    birth_weight_to = birthWeightTo,
-    gestational_age_from = gestationWeeksFrom,
-    gestational_age_to = gestationWeeksTo,
     country_filter = if (!is.null(reportingCountries))
       unlist(strsplit(reportingCountries, ",")),
     department_filter = if (!is.null(departmentFilter))

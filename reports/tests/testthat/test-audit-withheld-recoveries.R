@@ -2611,7 +2611,10 @@ test_that("the example file declares the identities that close on the five publi
   class_tables <- c("incidence_density_rate_table",
                     "dev_ass_incidence_density_rate_table",
                     "usage_density_rate_table", "patients_exposed_table")
-  published <- c("overall", "bw500-999", "bw1000-1499", "ga24-27", "ga28-31")
+  # The names are those that the build gives its datasets, so that the command
+  # it prints for the audit finds these identities.
+  source(report_path("common", "reference-editions.R"), local = env)
+  published <- env$reference_edition_slugs()
   factors <- c("cvc", "pvc", "inv", "niv", "ab", "human_milk", "probiotic",
                "kangaroo_care")
   within <- c("days-inv-from-vs", "days-niv-from-vs",
@@ -2644,11 +2647,11 @@ test_that("the example file declares the identities that close on the five publi
            part = "total", keys = character()))
   }
   bw <- identities[[1]]
-  expect_identical(bw$target$edition, "bw500-999")
-  expect_identical(bw$components[[1]]$edition, "bw1000-1499")
+  expect_identical(bw$target$edition, "500-999-g")
+  expect_identical(bw$components[[1]]$edition, "1000-1499-g")
   ga <- identities[[2]]
-  expect_identical(ga$target$edition, "ga24-27")
-  expect_identical(ga$components[[1]]$edition, "ga28-31")
+  expect_identical(ga$target$edition, "24-27-weeks")
+  expect_identical(ga$components[[1]]$edition, "28-31-weeks")
 })
 
 test_that("the example's identities within one report recover each figure withheld alone", {
@@ -2687,7 +2690,7 @@ test_that("the example's identities give the withheld figures back from the five
   # warning on identities that check nothing would name the others.
   identities <- Filter(function(identity) {
     identity$target$table == "n_patients" &&
-      identity$target$edition %in% c("bw500-999", "ga24-27")
+      identity$target$edition %in% c("500-999-g", "24-27-weeks")
   }, get("audit_identities", envir = env))
   ga_fx <- function(...) {
     counts <- c(...)
@@ -2728,14 +2731,14 @@ test_that("the example's identities give the withheld figures back from the five
                        ga_figure = ga_fx("164.5" = 9, "171.5" = 2,
                                          "178.5" = 4, "185.5" = 2,
                                          "199.5" = 2, "206.5" = 6)),
-    "bw500-999" = audit_fx_edition(
-      "bw500-999", bw_routes$published, bw_twin,
+    "500-999-g" = audit_fx_edition(
+      "500-999-g", bw_routes$published, bw_twin,
       rbind(bw_routes$published$withheld, audit_fx_index(bw_marks[[2]]))),
-    "bw1000-1499" = fx_built("bw1000-1499", 8,
+    "1000-1499-g" = fx_built("1000-1499-g", 8,
                              ga_figure = ga_fx("171.5" = 2, "178.5" = 1)),
-    "ga24-27" = fx_built("ga24-27", 8,
+    "24-27-weeks" = fx_built("24-27-weeks", 8,
                          list(audit_fx_mark("n_patients", cell = 1L))),
-    "ga28-31" = fx_built("ga28-31", 17))
+    "28-31-weeks" = fx_built("28-31-weeks", 17))
   cnd <- NULL
   findings <- withCallingHandlers(
     audit_fx_run(editions, identities),
@@ -2759,18 +2762,18 @@ test_that("the example's identities give the withheld figures back from the five
   expect_identical(
     sort(recovered$identity),
     c("bw-rest-empty-n-patients", "ga-rest-empty-n-patients"))
-  bw <- recovered[recovered$edition == "bw500-999" &
+  bw <- recovered[recovered$edition == "500-999-g" &
                     recovered$table == "n_patients", ]
   expect_identical(bw$true_value, 17)
   expect_identical(
     bw$given_by,
-    paste("overall: n_patients$total", "bw1000-1499: n_patients$total",
+    paste("overall: n_patients$total", "1000-1499-g: n_patients$total",
           sep = " - "))
-  ga <- recovered[recovered$edition == "ga24-27", ]
+  ga <- recovered[recovered$edition == "24-27-weeks", ]
   expect_identical(ga$true_value, 8)
   expect_identical(
     ga$given_by,
-    paste("overall: n_patients$total", "ga28-31: n_patients$total",
+    paste("overall: n_patients$total", "28-31-weeks: n_patients$total",
           sep = " - "))
   # The withheld bar at 178.5 days of the birth-weight edition's own
   # gestational-age figure stands outside every declared identity: its value
@@ -2791,7 +2794,7 @@ test_that("a class's withheld number of patients is recovered from any contribut
   identities <- get("audit_identities", envir = env)
   # The run holds this one edition, so the identities of the others are left
   # out, which the run would only name as unsupplied.
-  identities <- Filter(\(i) startsWith(i$name, "bw500-999-contributors-"),
+  identities <- Filter(\(i) startsWith(i$name, "500-999-g-contributors-"),
                        identities)
   slot_keys <- c(audit_fx_slot_keys,
                  list(table_contributors = c("table", "abr", "row")))
@@ -2809,8 +2812,8 @@ test_that("a class's withheld number of patients is recovered from any contribut
                                    c(table = table), cell = cell),
       silent, seq_along(silent) + 1L, USE.NAMES = FALSE))
     findings <- audit_recoveries(
-      list("bw500-999" = audit_fx_edition(
-        "bw500-999", audit_fx_publish(twin, marks, slot_keys = slot_keys),
+      list("500-999-g" = audit_fx_edition(
+        "500-999-g", audit_fx_publish(twin, marks, slot_keys = slot_keys),
         twin, do.call(audit_fx_index, marks))),
       identities, slot_keys = slot_keys, layout_columns = audit_fx_layout,
       figure_axis_pieces = audit_fx_axis_pieces)
@@ -2820,7 +2823,7 @@ test_that("a class's withheld number of patients is recovered from any contribut
   for (kept in tables) {
     row <- found(setdiff(tables, kept))
     expect_identical(row$status, "recovered", info = kept)
-    expect_identical(row$identity, paste0("bw500-999-contributors-", kept))
+    expect_identical(row$identity, paste0("500-999-g-contributors-", kept))
   }
   expect_identical(found(tables)$status, "not-given-back")
 })
@@ -2837,8 +2840,8 @@ test_that("the class count from the overall bars answers on its own, and only on
   # refuted in the datasets, and the run must then report the withheld
   # count as not given back rather than name a wrong one.
   bars <- list(
-    name = "ga24-27-n-patients-from-bars",
-    target = list(edition = "ga24-27", table = "n_patients",
+    name = "24-27-weeks-n-patients-from-bars",
+    target = list(edition = "24-27-weeks", table = "n_patients",
                   part = "total", keys = character()),
     total = list(edition = "overall", table = "n_patients",
                  part = "total", keys = character()),
@@ -2866,13 +2869,13 @@ test_that("the class count from the overall bars answers on its own, and only on
   editions <- list(
     overall = audit_fx_edition("overall", overall_twin, overall_twin,
                                audit_fx_index()),
-    "ga24-27" = audit_fx_pair(
-      "ga24-27", list(n_patients = audit_fx_patients(8)),
+    "24-27-weeks" = audit_fx_pair(
+      "24-27-weeks", list(n_patients = audit_fx_patients(8)),
       list(audit_fx_mark("n_patients", cell = 1L))))
   findings <- audit_fx_run(editions, list(bars))
   recovered <- findings[findings$status == "recovered", ]
   expect_identical(nrow(recovered), 1L)
-  expect_identical(recovered$identity, "ga24-27-n-patients-from-bars")
+  expect_identical(recovered$identity, "24-27-weeks-n-patients-from-bars")
   expect_identical(recovered$true_value, 8)
   expect_identical(recovered$candidate, 8)
   # The citation names the bars as read: the held ones from their rows, and
@@ -2880,8 +2883,8 @@ test_that("the class count from the overall bars answers on its own, and only on
   # holds no row at either.
   expect_match(recovered$given_by, "gestational_age_cat=101.5]", fixed = TRUE)
   expect_match(recovered$given_by, "gestational_age_cat=290.5]", fixed = TRUE)
-  editions[["ga24-27"]] <- audit_fx_pair(
-    "ga24-27", list(n_patients = audit_fx_patients(9)),
+  editions[["24-27-weeks"]] <- audit_fx_pair(
+    "24-27-weeks", list(n_patients = audit_fx_patients(9)),
     list(audit_fx_mark("n_patients", cell = 1L)))
   findings <- audit_fx_run(editions, list(bars))
   expect_identical(nrow(findings[findings$status == "recovered", ]), 0L)

@@ -7,7 +7,9 @@
 # PRINTED in the datasets handed to the audit: a coordinate a mark covers is
 # not printed, and an identity with an unprintable component never fires —
 # the reader cannot subtract a blank either. The edition names must be the
-# `--edition` names of the run. A target names the one figure the sum
+# `--edition` names of the run; those below are the ones that
+# `Build-ReferenceReport.ps1 -EditionSet` gives its datasets and prints in the
+# audit's command. A target names the one figure the sum
 # recovers: its edition above all, since a sum over one edition's printed
 # figures recovers that edition's withheld figure and no other edition's; its
 # `part` names that figure's measure, never the empty part that would stand
@@ -115,27 +117,27 @@
 audit_identities <- list(
   list(
     name = "bw-rest-empty-n-patients",
-    target = list(edition = "bw500-999", table = "n_patients", part = "total",
+    target = list(edition = "500-999-g", table = "n_patients", part = "total",
                   keys = character()),
     total = list(edition = "overall", table = "n_patients", part = "total",
                  keys = character()),
     components = list(
-      list(edition = "bw1000-1499", table = "n_patients", part = "total",
+      list(edition = "1000-1499-g", table = "n_patients", part = "total",
            keys = character()))),
   list(
     name = "ga-rest-empty-n-patients",
-    target = list(edition = "ga24-27", table = "n_patients", part = "total",
+    target = list(edition = "24-27-weeks", table = "n_patients", part = "total",
                   keys = character()),
     total = list(edition = "overall", table = "n_patients", part = "total",
                  keys = character()),
     components = list(
-      list(edition = "ga28-31", table = "n_patients", part = "total",
+      list(edition = "28-31-weeks", table = "n_patients", part = "total",
            keys = character()))))
   # Kinds 2 and 3 stand described in the header without instances here, for
   # the reason each description gives.
 
 audit_identities <- c(audit_identities, unlist(
-  lapply(c("bw500-999", "bw1000-1499", "ga24-27", "ga28-31"),
+  lapply(c("500-999-g", "1000-1499-g", "24-27-weeks", "28-31-weeks"),
          function(edition) {
     lapply(c("incidence_density_rate_table",
              "dev_ass_incidence_density_rate_table",
@@ -153,7 +155,7 @@ audit_identities <- c(audit_identities, unlist(
   }), recursive = FALSE))
 
 audit_identities <- c(audit_identities, unlist(
-  lapply(c("overall", "bw500-999", "bw1000-1499", "ga24-27", "ga28-31"),
+  lapply(c("overall", "500-999-g", "1000-1499-g", "24-27-weeks", "28-31-weeks"),
          function(edition) {
     days <- function(factor) {
       list(edition = edition, table = "usage_density_rate_table", part = "n",

@@ -8,8 +8,7 @@
     editions render from.
 
 .DESCRIPTION
-    Covers Get-NeoIPCReportPreset and Get-NeoIPCReferenceDatasetDepartmentCount of
-    Public/ReportEdition.ps1, and the class-range-edition entry of
+    Covers the functions of Public/ReportEdition.ps1 and the class-range-edition entry of
     reports/Reference-Report/presets.json. The floor of 5 contributing departments a
     Reference Report edition may publish under is decided by the edition's design; this
     file pins what the helpers read, the builder decides whether to stop on it.
@@ -284,6 +283,250 @@ writeLines(jsonlite::serializeJSON(5L), args[[6]])
     }
 }
 
+Describe 'Get-NeoIPCReferenceDatasetEdition' {
+    $script:RscriptAvailable = [bool](Get-Command -Name Rscript -ErrorAction SilentlyContinue)
+
+    BeforeAll {
+        $script:EditionTable = Join-Path $RepoRoot 'reports/common/reference-editions.R'
+        $gen = Join-Path $TestDrive 'make-edition-datasets.R'
+        @'
+args <- commandArgs(trailingOnly = TRUE)
+write <- function(path, ..., withheld = data.frame(cell = integer()), stamp = NULL) {
+  writeLines(jsonlite::serializeJSON(structure(
+    list(n_departments = 26L, withheld = withheld,
+         metadata = list(dataset_options = list(...), edition_withholding = stamp,
+                         effective_analysis_period_is_whole_range_import = TRUE)),
+    class = c("neoipcr_ref_ds", "neoipcr_rep_ds", "list"))), path)
+}
+write(args[[1]], include_test_data = FALSE)
+write(args[[2]], gestational_age_from = 28L, gestational_age_to = 31L)
+write(args[[3]], birth_weight_from = 500L, birth_weight_to = 1499L)
+write(args[[4]], gestational_age_from = 28L, gestational_age_to = 31L, withheld = NULL)
+write(args[[5]], gestational_age_from = 28L, gestational_age_to = 31L, stamp = "unwithheld")
+'@ | Set-Content -LiteralPath $gen -Encoding utf8NoBOM
+        $script:OverallDataset = Join-Path $TestDrive 'edition-overall.json'
+        $script:RangeDataset = Join-Path $TestDrive 'edition-range.json'
+        $script:OtherDataset = Join-Path $TestDrive 'edition-other.json'
+        $script:EarlierDataset = Join-Path $TestDrive 'edition-earlier.json'
+        $script:TwinDataset = Join-Path $TestDrive 'edition-twin.json'
+        $script:NoDataset = Join-Path $TestDrive 'edition-none.json'
+        'not json at all' | Set-Content -LiteralPath $NoDataset -Encoding utf8NoBOM
+        if (Get-Command -Name Rscript -ErrorAction SilentlyContinue) {
+            & Rscript --vanilla $gen $OverallDataset $RangeDataset $OtherDataset $EarlierDataset $TwinDataset
+            if ($LASTEXITCODE -ne 0) {
+                throw "The R fixture writer failed with exit code $LASTEXITCODE."
+            }
+        }
+    }
+
+    It 'names the published report whose bounds the dataset stores' -Skip:(-not $script:RscriptAvailable) {
+        Get-NeoIPCReferenceDatasetEdition -DatasetFilePath $OverallDataset -EditionTableFilePath $EditionTable | Should -BeExactly 'overall'
+        Get-NeoIPCReferenceDatasetEdition -DatasetFilePath $RangeDataset -EditionTableFilePath $EditionTable | Should -BeExactly '28-31-weeks'
+    }
+
+    It 'tells bounds that no published report has from those of one' -Skip:(-not $script:RscriptAvailable) {
+        Get-NeoIPCReferenceDatasetEdition -DatasetFilePath $OtherDataset -EditionTableFilePath $EditionTable | Should -BeExactly 'other'
+    }
+
+    It 'takes neither a dataset without any withholding nor a twin for the published report of its bounds' -Skip:(-not $script:RscriptAvailable) {
+        Get-NeoIPCReferenceDatasetEdition -DatasetFilePath $EarlierDataset -EditionTableFilePath $EditionTable | Should -BeExactly 'other'
+        Get-NeoIPCReferenceDatasetEdition -DatasetFilePath $TwinDataset -EditionTableFilePath $EditionTable | Should -BeExactly 'unwithheld'
+    }
+
+    It 'stops with an error that names the file on what is no serialized dataset' -Skip:(-not $script:RscriptAvailable) {
+        { Get-NeoIPCReferenceDatasetEdition -DatasetFilePath $NoDataset -EditionTableFilePath $EditionTable } |
+            Should -Throw "*'edition-none.json'*"
+        # Also where a failing native command throws by itself, as the caller's session may have it.
+        $savedNative = $PSNativeCommandUseErrorActionPreference
+        $savedEap = $ErrorActionPreference
+        try {
+            $Global:PSNativeCommandUseErrorActionPreference = $true
+            $Global:ErrorActionPreference = 'Stop'
+            { Get-NeoIPCReferenceDatasetEdition -DatasetFilePath $NoDataset -EditionTableFilePath $EditionTable } |
+                Should -Throw "*'edition-none.json'*"
+        } finally {
+            $Global:PSNativeCommandUseErrorActionPreference = $savedNative
+            $Global:ErrorActionPreference = $savedEap
+        }
+    }
+
+    It 'names a file that does not exist' {
+        { Get-NeoIPCReferenceDatasetEdition -DatasetFilePath (Join-Path $TestDrive 'absent.json') -EditionTableFilePath $EditionTable } |
+            Should -Throw "*absent.json*does not exist*"
+    }
+}
+
+Describe 'Test-NeoIPCPathWithin' {
+    BeforeAll {
+        $script:Outer = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'outer/inner')).Parent.FullName
+        # A symbolic link needs a privilege on Windows that a junction does without.
+        $linkType = $IsWindows ? 'Junction' : 'SymbolicLink'
+        $script:Link = Join-Path $TestDrive 'link'
+        New-Item -ItemType $linkType -Path $Link -Target (Join-Path $Outer 'inner') | Out-Null
+        $script:LinkToLink = Join-Path $TestDrive 'link-to-link'
+        New-Item -ItemType $linkType -Path $LinkToLink -Target $Link | Out-Null
+        # Its target is a folder of its own, on a path that leads through a link.
+        $null = New-Item -ItemType Directory -Path (Join-Path $Outer 'inner/deeper')
+        $script:LinkThroughLink = Join-Path $TestDrive 'link-through-link'
+        New-Item -ItemType $linkType -Path $LinkThroughLink -Target (Join-Path $Link 'deeper') | Out-Null
+    }
+
+    It 'finds the directory itself and whatever lies below it, there or not' {
+        foreach ($path in $Outer, "$Outer$([System.IO.Path]::DirectorySeparatorChar)", (Join-Path $Outer 'inner'), (Join-Path $Outer 'not/there/yet')) {
+            Test-NeoIPCPathWithin -Path $path -Directory $Outer | Should -BeTrue -Because $path
+        }
+    }
+
+    It 'follows links on either path' {
+        foreach ($path in $Link, $LinkToLink, $LinkThroughLink, (Join-Path $LinkToLink 'not/there/yet')) {
+            Test-NeoIPCPathWithin -Path $path -Directory $Outer | Should -BeTrue -Because $path
+        }
+        Test-NeoIPCPathWithin -Path (Join-Path $Outer 'inner/twins') -Directory $LinkToLink | Should -BeTrue
+    }
+
+    It 'finds a folder that a link in the directory leads to, by that link and by a link to it, and not by its own path' {
+        $linkType = $IsWindows ? 'Junction' : 'SymbolicLink'
+        $elsewhere = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'elsewhere')).FullName
+        $leadsOut = Join-Path $Outer 'leads-out'
+        New-Item -ItemType $linkType -Path $leadsOut -Target $elsewhere | Out-Null
+        $leadsThere = Join-Path $TestDrive 'leads-there'
+        New-Item -ItemType $linkType -Path $leadsThere -Target $leadsOut | Out-Null
+        foreach ($path in $leadsOut, (Join-Path $leadsOut 'twins'), $leadsThere, (Join-Path $leadsThere 'twins')) {
+            Test-NeoIPCPathWithin -Path $path -Directory $Outer | Should -BeTrue -Because $path
+        }
+        Test-NeoIPCPathWithin -Path $elsewhere -Directory $Outer | Should -BeFalse
+    }
+
+    It 'takes a folder as it is written where its rights keep it from being asked' -Skip:(-not $IsWindows) {
+        $closed = Join-Path $TestDrive 'closed-link'
+        New-Item -ItemType Junction -Path $closed -Target (Join-Path $Outer 'inner') | Out-Null
+        $user = "*$([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value)"
+        try {
+            icacls $closed /deny "${user}:(R)" /L | Out-Null
+            Test-NeoIPCPathWithin -Path (Join-Path $closed 'twins') -Directory $Outer | Should -BeFalse
+            Test-NeoIPCPathWithin -Path (Join-Path $closed 'twins') -Directory $closed | Should -BeTrue
+        } finally {
+            icacls $closed /remove:d $user /L | Out-Null
+        }
+    }
+
+    # Unix takes no such link for a folder, so the path counts as it is written there, and the folder cannot be made.
+    It 'refuses a path through <What>' -Skip:(-not $IsWindows) -ForEach @(
+        @{ What = 'a link that leads to itself'; Links = @{ self = 'self' } }
+        @{ What = 'two links that lead to each other'; Links = @{ there = 'back'; back = 'there' } }
+    ) {
+        # A thread of its own, since a search without an end would hold up the whole run.
+        $job = $null
+        try {
+            foreach ($link in $Links.GetEnumerator()) {
+                cmd /c mklink /J (Join-Path $TestDrive $link.Key) (Join-Path $TestDrive $link.Value) | Out-Null
+            }
+            $module = Join-Path $PSScriptRoot '..'
+            $looped = Join-Path $TestDrive "$(@($Links.Keys)[0])/twins"
+            $job = Start-ThreadJob {
+                Import-Module $using:module
+                try { Test-NeoIPCPathWithin -Path $using:looped -Directory $using:Outer } catch { "$_" }
+                try { Test-NeoIPCPathWithin -Path $using:Outer -Directory $using:looped } catch { "$_" }
+            }
+            $job | Wait-Job -Timeout 60 | Should -Not -BeNullOrEmpty -Because 'the search has an end'
+            $said = @($job | Receive-Job)
+            $said | Should -HaveCount 2
+            $said | Should -BeLike "The link '*' leads back to itself*"
+        } finally {
+            if ($job) { $job | Remove-Job -Force }
+            foreach ($link in $Links.Keys) { [System.IO.Directory]::Delete((Join-Path $TestDrive $link)) }
+        }
+    }
+
+    It 'takes neither the parent, a folder whose name begins alike, nor one named with dots for a part of it' {
+        foreach ($path in (Split-Path -Parent $Outer), "$Outer-audit", (Join-Path $TestDrive '..outer')) {
+            Test-NeoIPCPathWithin -Path $path -Directory $Outer | Should -BeFalse -Because $path
+        }
+        Test-NeoIPCPathWithin -Path (Join-Path $Outer '..twins') -Directory $Outer | Should -BeTrue
+    }
+}
+
+Describe 'Test-NeoIPCFolderWithin' {
+    BeforeAll {
+        $script:Published = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'published/below/further')).Parent.Parent.FullName
+        $script:Beside = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'published-audit')).FullName
+    }
+
+    It 'finds the directory itself and a folder at any depth of it, and leaves no file behind' {
+        foreach ($path in $Published, (Join-Path $Published 'below'), (Join-Path $Published 'below/further')) {
+            Test-NeoIPCFolderWithin -Path $path -Directory $Published | Should -BeTrue -Because $path
+        }
+        foreach ($path in $Beside, (Split-Path -Parent $Published)) {
+            Test-NeoIPCFolderWithin -Path $path -Directory $Published | Should -BeFalse -Because $path
+        }
+        @(Get-ChildItem -LiteralPath $TestDrive -Recurse -Force -Filter '*probe*') | Should -BeNullOrEmpty
+    }
+
+    It 'finds it where the two paths have different roots, which the paths do not tell' -Skip:(-not $IsWindows) {
+        $path = "\\?\$(Join-Path $Published 'below')"
+        Test-NeoIPCPathWithin -Path $path -Directory $Published | Should -BeFalse
+        Test-NeoIPCFolderWithin -Path $path -Directory $Published | Should -BeTrue
+        Test-NeoIPCFolderWithin -Path "\\?\$Beside" -Directory $Published | Should -BeFalse
+    }
+
+    It 'finds a folder whose own path begins below the directory' {
+        # As a drive or a share does that is made for a folder there; a link stands in for one.
+        $path = Join-Path $TestDrive 'begins-below'
+        New-Item -ItemType ($IsWindows ? 'Junction' : 'SymbolicLink') -Path $path -Target (Join-Path $Published 'below') | Out-Null
+        Test-NeoIPCFolderWithin -Path $path -Directory $Published | Should -BeTrue
+    }
+
+    It 'finds it there also <What>' -Skip:(-not $IsWindows) -ForEach @(
+        @{ What = 'where it may not be listed'; Shut = 'shut'; Below = 'shut' }
+        @{ What = 'below a folder that may not be listed'; Shut = 'shut-above'; Below = 'shut-above/drop' }
+    ) {
+        $path = (New-Item -ItemType Directory -Force -Path (Join-Path $Published $Below)).FullName
+        $target = Join-Path $Published $Shut
+        $user = "*$([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value)"
+        try {
+            icacls $target /deny "${user}:(RD)" | Out-Null
+            Test-NeoIPCFolderWithin -Path "\\?\$path" -Directory $Published | Should -BeTrue
+            Test-NeoIPCFolderWithin -Path "\\?\$Beside" -Directory $Published | Should -BeFalse
+        } finally {
+            icacls $target /remove:d $user | Out-Null
+        }
+        @(Get-ChildItem -LiteralPath $TestDrive -Recurse -Force -Filter '*probe*') | Should -BeNullOrEmpty
+    }
+
+    It 'names a folder that takes no file' {
+        { Test-NeoIPCFolderWithin -Path (Join-Path $TestDrive 'not-there') -Directory $Published } |
+            Should -Throw "*not-there' takes no file*"
+    }
+}
+
+Describe 'Assert-NeoIPCFolderWritable' {
+    BeforeAll {
+        $script:Folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'takes-files')).FullName
+    }
+
+    It 'takes a folder with every right, and leaves no file behind' {
+        { Assert-NeoIPCFolderWritable -Path $Folder } | Should -Not -Throw
+        { Assert-NeoIPCFolderWritable -Path $Folder -Renaming } | Should -Not -Throw
+        Get-ChildItem -LiteralPath $Folder -Force | Should -BeNullOrEmpty
+    }
+
+    It 'names a folder that takes no file' {
+        { Assert-NeoIPCFolderWritable -Path (Join-Path $TestDrive 'not-there') } | Should -Throw "*not-there' takes no file*"
+    }
+
+    It 'refuses a folder that lets nothing be renamed only where the caller renames, and names the file that stays' -Skip:(-not $IsWindows) {
+        $user = "*$([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value)"
+        try {
+            icacls $Folder /deny "${user}:(OI)(CI)(DE,DC)" | Out-Null
+            { Assert-NeoIPCFolderWritable -Path $Folder -WarningVariable script:said -WarningAction SilentlyContinue } | Should -Not -Throw
+            "$said" | Should -BeLike "*stays, since its folder lets nothing be deleted*"
+            { Assert-NeoIPCFolderWritable -Path $Folder -Renaming -WarningAction SilentlyContinue } | Should -Throw '*lets it not be renamed*'
+        } finally {
+            icacls $Folder /remove:d $user /T | Out-Null
+        }
+    }
+}
+
 Describe 'The Reference Report edition preset' {
     It 'carries a class-range-edition preset' {
         $presets = ((Get-Content -LiteralPath $ReferencePresetsPath -Raw) | ConvertFrom-Json).presets
@@ -329,5 +572,91 @@ Describe 'The Reference Report edition preset' {
         $edition = ((Get-Content -LiteralPath $ReferencePresetsPath -Raw) | ConvertFrom-Json).presets.'class-range-edition'
         @($edition.PSObject.Properties.Name) | Should -Not -Contain 'includeSecondaryBsiRateTable' -Because 'the document default already keeps it off'
         @($edition.PSObject.Properties.Name) | Should -Not -Contain 'includeAntibioticUtilisationTable' -Because 'the edition stays off where the document default is off; only the overall report enables it, by parameter'
+    }
+}
+
+Describe 'Resolve-NeoIPCReferenceEditionDoi' {
+    BeforeAll {
+        $script:Slugs = @('overall', '500-999-g', '24-27-weeks')
+        $script:Complete = @('24-27-weeks=10.5281/zenodo.3', 'overall=10.5281/zenodo.1', '500-999-g=10.5281/zenodo.2')
+    }
+
+    It 'gives each edition its DOI in the order of the set, whether the entries come as an array or joined by commas' {
+        foreach ($value in $Complete, @($Complete -join ','), @(($Complete -join ', '))) {
+            $dois = Resolve-NeoIPCReferenceEditionDoi -Value $value -Slug $Slugs
+            @($dois.Keys) | Should -BeExactly $Slugs
+            @($dois.Values) | Should -BeExactly @('10.5281/zenodo.1', '10.5281/zenodo.2', '10.5281/zenodo.3')
+        }
+    }
+
+    It 'takes an edition without a DOI only where the call says so' {
+        $dois = Resolve-NeoIPCReferenceEditionDoi -Value 'overall=10.5281/zenodo.1', '500-999-g=', '24-27-weeks=10.5281/zenodo.3' -Slug $Slugs
+        $dois['500-999-g'] | Should -BeExactly ''
+        { Resolve-NeoIPCReferenceEditionDoi -Value $Complete[0, 1] -Slug $Slugs } |
+            Should -Throw '*No DOI is given for: 500-999-g.*' -Because 'a report would print without its DOI and nobody would notice'
+    }
+
+    It 'keeps a comma that belongs to a DOI' {
+        $dois = Resolve-NeoIPCReferenceEditionDoi -Value 'overall=10.1000/a,b,500-999-g=10.1000/c' -Slug 'overall', '500-999-g'
+        $dois['overall'] | Should -BeExactly '10.1000/a,b'
+        $dois['500-999-g'] | Should -BeExactly '10.1000/c'
+    }
+
+    It 'refuses <What>' -ForEach @(
+        @{ What = 'an edition the set does not hold'; Entry = '999-g=10.5281/zenodo.9'; Message = "*'999-g' is no edition of the set.*" }
+        @{ What = 'an edition in another case'; Entry = 'Overall=10.5281/zenodo.9'; Message = "*'Overall' is no edition of the set.*" }
+        @{ What = 'an edition given twice'; Entry = 'overall=10.5281/zenodo.9'; Message = "*'overall' is given two DOIs.*" }
+        @{ What = 'an entry without an edition'; Entry = '10.5281/zenodo.9'; Message = '*is not of the form slug=doi.*' }
+    ) {
+        { Resolve-NeoIPCReferenceEditionDoi -Value (@($Complete) + $Entry) -Slug $Slugs } | Should -Throw $Message
+    }
+
+    It 'refuses the value <Doi>, which the citation would print after its own "doi:"' -ForEach @(
+        @{ Doi = 'https://doi.org/10.5281/zenodo.1' }
+        @{ Doi = 'doi:10.5281/zenodo.1' }
+        @{ Doi = 'zenodo.1' }
+        @{ Doi = '10.5281/zenodo.1,' }
+    ) {
+        { Resolve-NeoIPCReferenceEditionDoi -Value "overall=$Doi" -Slug 'overall' } | Should -Throw '*is no bare DOI*'
+    }
+
+    It 'refuses one DOI for two reports' {
+        { Resolve-NeoIPCReferenceEditionDoi -Value 'overall=10.5281/zenodo.1', '500-999-g=10.5281/ZENODO.1' -Slug 'overall', '500-999-g' } |
+            Should -Throw '*is given to two editions*'
+    }
+}
+
+Describe 'Get-NeoIPCReferenceEditionPresetConflict' {
+    It 'names every parameter an edition-set build cannot forward' {
+        $preset = @{
+            BirthWeightFrom = 500
+            BirthWeightTo = 999
+            GestationWeeksFrom = 28
+            GestationWeeksTo = 31
+            Edition = 'overall=out.json'
+            file = 'single.json'
+        }
+        $conflicts = @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $preset)
+        @($conflicts | Sort-Object) | Should -BeExactly @($preset.Keys | Sort-Object) -Because 'the bound import, the edition specification, and the single --file output are each named, the file key in the spelling the preset carries it'
+    }
+
+    It 'names a key whose value would reach the child as another option' {
+        $preset = @{ includeValidationSummaryTable = $false; departmentFilter = '--edition=overall=bad.json' }
+        $conflicts = @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $preset)
+        $conflicts | Should -BeExactly 'departmentFilter' -Because 'the value starting with -- would reach the child as an option token of its own, whatever key carried it'
+        $shortForm = @{ departmentFilter = '-t' }
+        @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $shortForm) |
+            Should -BeExactly 'departmentFilter' -Because 'a value starting with a single dash leaves the preceding option valueless and binds as a short option of its own, the child parser reading a following token that starts with a dash as no value'
+    }
+
+    It 'names nothing for a preset an edition-set build can forward whole' {
+        $preset = Get-NeoIPCReportPreset -PresetsFilePath $ReferencePresetsPath -Name 'class-range-edition'
+        @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $preset) |
+            Should -BeNullOrEmpty -Because 'the class and range preset holds only table switches, none of them an option the child reads as its own'
+    }
+
+    It 'names a bound-import key whatever case the preset spells it in' {
+        $conflicts = @(Get-NeoIPCReferenceEditionPresetConflict -PresetParameters @{ birthweightfrom = 500 })
+        $conflicts | Should -BeExactly 'birthweightfrom' -Because 'PowerShell hashtables match keys case-insensitively, and a spelling the child would not bind is refused with them, the conservative direction'
     }
 }

@@ -586,6 +586,7 @@ $Command -Json '$($Payload.Replace("'", "''"))' -Auth @{ AuthType = 'Token'; Tok
                 # runspace of its own with that preference and nothing around it, where an alias, which outranks the
                 # module's function, stops it at Resolve-NeoIPCAuth, its next step that reaches DHIS2; the valid host shows
                 # that the step is reached. Should a build go on all the same, the host it falls back to does not resolve.
+                # The error is the resolver's own, and not what a script makes of it on its way out.
                 [Environment]::SetEnvironmentVariable('NEOIPC_DHIS2_HOST', 'fallback.invalid', 'Process')
                 $path = Join-Path $script:NeoIPCRepoRoot 'scripts' $Script
                 foreach ($case in @(@{ Hostname = ' '; Reached = $false }, @{ Hostname = 'dhis2.example.org'; Reached = $true })) {
@@ -600,10 +601,12 @@ $global:NeoIPCReachedAuth = $false
 function global:Stop-AtAuth { $global:NeoIPCReachedAuth = $true; exit }
 Set-Alias -Name Resolve-NeoIPCAuth -Value Stop-AtAuth -Scope Global
 & $Path @Arguments -Dhis2Hostname $Hostname 6>$null
+"$($global:Error[0])"
 $global:NeoIPCReachedAuth
 '@).AddArgument($path).AddArgument($Arguments).AddArgument($case.Hostname)
                         $answer = @($ps.Invoke())
                         $answer[-1] | Should -Be $case.Reached -Because "-Dhis2Hostname '$($case.Hostname)' is given"
+                        if (-not $case.Reached) { $answer[-2] | Should -BeLike '*holds only white space*' }
                     }
                     finally { $ps.Dispose() }
                 }

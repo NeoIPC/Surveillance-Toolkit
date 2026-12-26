@@ -20,3 +20,11 @@ fixture_import_exposure_patients <- function() {
   path <- report_path("tests", "fixtures", "import-exposure-patients.json")
   jsonlite::unserializeJSON(readChar(path, file.info(path)$size))
 }
+
+# neoipcr's own invented network with each department three times, for the tests
+# of a birth-weight class or gestational-age range: the exposure cohort above has
+# no patient in any. `tools/generate-repeated-network-import.R` writes it.
+fixture_import_repeated_network <- function() {
+  path <- report_path("tests", "fixtures", "import-repeated-network.json")
+  jsonlite::unserializeJSON(readChar(path, file.info(path)$size))
+}

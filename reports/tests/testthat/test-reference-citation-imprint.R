@@ -1,6 +1,7 @@
 # The Reference Report's citation: the page-1 imprint's citation row, set in
-# the AMA Manual of Style's form — no period after the DOI, the year of the
-# analysis period's end (the current year where the dataset names no end), the
+# the AMA Manual of Style's form — no period after the DOI, the year of
+# publication the build names (without one, that of the analysis period's end, or
+# the current year where the dataset names no end), the
 # narrowed ranges after the title in the header's own words, the edition label
 # there in the overall edition — and the citation left out when the build
 # handed in no usable title, a title, DOI, or edition label that is not one
@@ -175,6 +176,51 @@ test_that("the citation falls back to the current year without a period end", {
                      "*. NeoIPC Surveillance Network; ",
                      format(Sys.Date(), "%Y"), ". doi:", citation_doi)
   expect_identical(sum(out == expected), 1L)
+})
+
+test_that("the citation prints the year of publication that the build names", {
+  # The analysis period ends in 2024 and the edition appears in January 2025. A
+  # number arrives from Quarto as an integer or a double, and both print alike.
+  for (year in list(2025L, 2025)) {
+    out <- run_citation_case(list(citationTitle = citation_title,
+                                  citationDoi = citation_doi,
+                                  citationEdition = "January 2025",
+                                  citationYear = year))
+    expected <- paste0(":   NeoIPC Surveillance Network. *", citation_title,
+                       ": January 2025*. NeoIPC Surveillance Network; 2025. doi:",
+                       citation_doi)
+    expect_identical(sum(out == expected), 1L)
+  }
+  # A class or range prints no label, so the year alone dates its citation.
+  out <- run_citation_case(list(citationTitle = citation_title,
+                                citationYear = 2025L),
+                           narrowed = TRUE)
+  expect_identical(
+    sum(endsWith(out, "*. NeoIPC Surveillance Network; 2025.")), 1L)
+  # The year in which the period ends is a year of publication like any other.
+  out <- run_citation_case(list(citationTitle = citation_title,
+                                citationYear = 2024L))
+  expect_identical(
+    sum(endsWith(out, "*. NeoIPC Surveillance Network; 2024.")), 1L)
+  # A dataset without a period end has nothing to hold the year against.
+  out <- run_citation_case(list(citationTitle = citation_title,
+                                citationYear = 2023L),
+                           period_end = NULL)
+  expect_identical(
+    sum(endsWith(out, "*. NeoIPC Surveillance Network; 2023.")), 1L)
+})
+
+test_that("a year that cannot be the year of publication is refused, naming the value", {
+  for (year in list(2023L, 2024.5, NA_integer_, "2025", c(2025L, 2026L))) {
+    err <- expect_error(
+      run_citation_case(list(citationTitle = citation_title,
+                             citationYear = year)),
+      class = "neoipcr_citation_year_refused")
+    msg <- conditionMessage(err)
+    expect_match(msg, "citationYear", fixed = TRUE)
+    expect_match(msg, "2024-11-29", fixed = TRUE)
+    expect_match(msg, trimws(utils::capture.output(str(year))), fixed = TRUE)
+  }
 })
 
 test_that("no title from the build leaves the citation out of the imprint", {

@@ -63,6 +63,131 @@ function Get-NeoIPCReportPreset {
 
 <#
 .SYNOPSIS
+Name the preset parameters an edition-set build cannot forward.
+
+.DESCRIPTION
+An edition-set build passes its preset's parameters to the data-generation child as --key value
+arguments, the way it passes explicitly named parameters, so a preset must not carry a parameter
+the child would read as its own: an import bound by birth weight or gestational age (which the
+set cannot cut its editions from whole), an edition parameter the child would take for another
+edition specification, a file parameter the child would take for a single --file output, or a
+parameter value starting with a dash: the child's parser takes no such word as a value, so it
+would arrive as an option of its own. The key comparison is case-insensitive as PowerShell hashtables are; a spelling the child would not
+bind at all is named too, the conservative direction. The call returns the offending parameter
+names, empty when the preset can be forwarded, so the caller can refuse with its own words.
+
+.PARAMETER PresetParameters
+The parameters of one preset, as Get-NeoIPCReportPreset returns them.
+
+.OUTPUTS
+[System.String[]] The parameter names the edition-set build cannot forward, empty when the preset
+can be forwarded whole.
+
+.EXAMPLE
+$conflicts = Get-NeoIPCReferenceEditionPresetConflict -PresetParameters $presetParameters
+
+Names the parameters of one preset that an edition-set build would refuse to forward.
+#>
+function Get-NeoIPCReferenceEditionPresetConflict {
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable]$PresetParameters
+    )
+
+    $reservedKeys = @(
+        'BirthWeightFrom', 'BirthWeightTo', 'GestationWeeksFrom', 'GestationWeeksTo',
+        'Edition', 'File'
+    )
+    $conflicts = [System.Collections.Generic.List[string]]::new()
+    foreach ($key in $PresetParameters.Keys) {
+        if ($reservedKeys -contains $key) {
+            $conflicts.Add($key)
+            continue
+        }
+        # The child's parser takes no word that starts with a dash as a value,
+        # so such a value arrives as an option of its own, whatever key
+        # carried it. Only string values can start so.
+        if ($PresetParameters[$key] -is [string] -and $PresetParameters[$key].StartsWith('-')) {
+            $conflicts.Add($key)
+        }
+    }
+    return @($conflicts)
+}
+
+<#
+.SYNOPSIS
+Read the digital object identifiers given for the reports of an edition set.
+
+.DESCRIPTION
+Each report of an edition set is deposited under a digital object identifier (DOI) of its own, which
+its citation prints. This reads them from entries of the form slug=doi, given as an array or, since
+pwsh -File hands an array over as one string, joined by commas. Every edition of the set must be
+named once, so that no report prints without its DOI unnoticed: an edition that has none is given as
+'slug=', with nothing behind the sign. An unknown or repeated edition, a value that is no bare DOI,
+and one DOI given to two editions end the call with an error.
+
+.PARAMETER Value
+The entries, as slug=doi.
+
+.PARAMETER Slug
+The slugs of the editions that the set holds.
+
+.OUTPUTS
+[System.Collections.Specialized.OrderedDictionary] The DOI of each edition by its slug, in the order
+of -Slug, an empty string for an edition without one.
+
+.EXAMPLE
+$dois = Resolve-NeoIPCReferenceEditionDoi -Value 'overall=10.5281/zenodo.1', '500-999-g=' -Slug 'overall', '500-999-g'
+
+Gives the overall report its DOI and states that the other one has none.
+#>
+function Resolve-NeoIPCReferenceEditionDoi {
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [Parameter(Mandatory)]
+        [string[]]$Value,
+
+        [Parameter(Mandatory)]
+        [string[]]$Slug
+    )
+
+    $given = @{}
+    # A comma separates two entries only where a further slug= follows, since a DOI may hold one.
+    $entries = @($Value | ForEach-Object { $_ -split ',(?=[^,=]+=)' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    foreach ($entry in $entries) {
+        $name, $doi = $entry -split '=', 2 | ForEach-Object { $_.Trim() }
+        if ($null -eq $doi) {
+            throw "'$entry' is not of the form slug=doi. Name each edition with its DOI, as in 'overall=10.5281/zenodo.1234567'."
+        }
+        if ($Slug -cnotcontains $name) {
+            throw "'$name' is no edition of the set. Its editions: $($Slug -join ', ')."
+        }
+        if ($given.ContainsKey($name)) {
+            throw "The edition '$name' is given two DOIs."
+        }
+        if ($doi -and $doi -notmatch '^10\.\d{4,9}/\S*[^\s,;.]$') {
+            throw "'$doi', given for the edition '$name', is no bare DOI, which starts with '10.', carries neither 'doi:' nor an address before it, and ends in no comma, semicolon, or full stop."
+        }
+        if ($doi -and $given.Values -contains $doi) {
+            throw "The DOI '$doi' is given to two editions; each report is deposited under its own."
+        }
+        $given[$name] = $doi
+    }
+    $missing = @($Slug | Where-Object { -not $given.ContainsKey($_) })
+    if ($missing) {
+        throw "No DOI is given for: $($missing -join ', '). Name every edition of the set; one without a DOI is given as '$($missing[0])='."
+    }
+
+    $dois = [ordered]@{}
+    foreach ($name in $Slug) { $dois[$name] = $given[$name] }
+    return $dois
+}
+
+<#
+.SYNOPSIS
 Read the number of departments a serialized reference dataset was built from.
 
 .DESCRIPTION
@@ -158,4 +283,237 @@ function Get-NeoIPCReferenceDatasetDepartmentCount {
         throw "The dataset file '$(Split-Path -Leaf $DatasetFilePath)' gave no whole-number department count (R printed: '$text')."
     }
     return [int]$count
+}
+
+<#
+.SYNOPSIS
+Tell which report a serialized reference dataset belongs to.
+
+.DESCRIPTION
+Reads the birth-weight and gestational-age bounds that a serialized NeoIPC reference dataset
+carries in its options and compares them with those of the published reports, whose one table,
+reports/common/reference-editions.R, does the comparison. The dataset is decoded in R, as
+Get-NeoIPCReferenceDatasetDepartmentCount decodes it and for the same reason, so Rscript must
+be on PATH and its R must carry jsonlite.
+
+.PARAMETER DatasetFilePath
+The dataset's JSON file, path of an existing file.
+
+.PARAMETER EditionTableFilePath
+The path of reports/common/reference-editions.R.
+
+.OUTPUTS
+[System.String] The slug of a published report, 'overall' for a dataset without bounds, 'other' for
+a class or range that is no published report, by its bounds or because nothing was withheld in its
+calculation, or 'unwithheld' for a twin that exists for the audit of the withheld figures alone.
+
+.EXAMPLE
+$edition = Get-NeoIPCReferenceDatasetEdition -DatasetFilePath reference.json -EditionTableFilePath reports/common/reference-editions.R
+
+Reads whether the dataset is the overall report's, and whose it is otherwise.
+#>
+function Get-NeoIPCReferenceDatasetEdition {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string]$DatasetFilePath,
+
+        [Parameter(Mandatory)]
+        [string]$EditionTableFilePath
+    )
+
+    foreach ($path in $DatasetFilePath, $EditionTableFilePath) {
+        if (-not (Test-Path -LiteralPath $path)) {
+            throw "The file '$path' does not exist."
+        }
+    }
+    $reader = 'a <- commandArgs(trailingOnly = TRUE); source(a[[1]]); cat(reference_edition_slug_of(jsonlite::unserializeJSON(readLines(a[[2]], warn = FALSE))))'
+    # The exit code is judged below, so a global native-command error preference must not
+    # throw over it; the assignment is local to this function's scope.
+    $PSNativeCommandUseErrorActionPreference = $false
+    $reported = @(& (Get-Command -Name Rscript -ErrorAction Stop).Source --vanilla -e $reader $EditionTableFilePath $DatasetFilePath 2>&1)
+    $exitCode = $LASTEXITCODE
+    $slug = (@($reported | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) -join '').Trim()
+    if ($exitCode -ne 0 -or -not $slug) {
+        throw "The report that the dataset file '$(Split-Path -Leaf $DatasetFilePath)' belongs to cannot be read (R reported: $(($reported | ForEach-Object { "$_" }) -join ' '))."
+    }
+    return $slug
+}
+
+<#
+.SYNOPSIS
+Tell whether a path lies in a directory, whatever links lead there.
+
+.DESCRIPTION
+Compares two paths, following every symbolic link and junction on them, so that a folder that is
+reached through a link counts as what it is. A path that leads into the directory and out of it again
+through a link there counts as lying in it, too, since whoever copies the directory's content takes
+along what the link leads to. Neither path need exist: what does not exist yet is taken as it is
+written, and so is a folder that may not be asked. A path whose links lead back to one another is
+refused. The directory itself counts as lying in it. Two spellings of one root, such as a mapped drive
+and its network path, count as two places; of folders that exist, Test-NeoIPCFolderWithin tells it in
+any spelling.
+
+.PARAMETER Path
+The full path asked about.
+
+.PARAMETER Directory
+The full path of the directory.
+
+.OUTPUTS
+[System.Boolean] Whether the path is the directory or lies below it.
+
+.EXAMPLE
+Test-NeoIPCPathWithin -Path $twinDirPath -Directory $outputDirPath
+
+Tells whether the first folder lies in the second, also where one of them leads through a link.
+#>
+function Test-NeoIPCPathWithin {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [Parameter(Mandatory)]
+        [string]$Directory
+    )
+
+    # Every place that a path passes through, each link's own place and then those of its target, and the
+    # place it ends at last. $Following holds the links on whose targets it is under way.
+    $placesOf = {
+        param([string]$FullPath, [string[]]$Following)
+        $place = [System.IO.Path]::GetPathRoot($FullPath)
+        $place
+        foreach ($segment in $FullPath.Substring($place.Length) -split '[\\/]' | Where-Object { $_ }) {
+            $place = [System.IO.Path]::Combine($place, $segment)
+            $place
+            # One link at a time, for the places in between, and since Windows refuses to follow links to
+            # the last target below a folder that may be entered but not listed, as on many a shared drive.
+            # A folder that lets nobody ask whether it is a link counts as it is written.
+            $target = try {
+                if ([System.IO.Directory]::Exists($place)) { [System.IO.Directory]::ResolveLinkTarget($place, $false) }
+            } catch { $null }
+            if ($target) {
+                if ($Following -ccontains $place) {
+                    throw "The link '$place' leads back to itself, so no folder can be reached through it."
+                }
+                $passed = @(& $placesOf $target.FullName ($Following + $place))
+                $passed
+                $place = $passed[-1]
+            }
+        }
+    }
+    $directoryPlace = @(& $placesOf $Directory)[-1]
+    foreach ($place in & $placesOf $Path) {
+        $relative = [System.IO.Path]::GetRelativePath($directoryPlace, $place)
+        if (-not [System.IO.Path]::IsPathRooted($relative) -and ($relative -split '[\\/]')[0] -ne '..') { return $true }
+    }
+    return $false
+}
+
+<#
+.SYNOPSIS
+Tell whether a folder lies in another one, however the two paths are spelled.
+
+.DESCRIPTION
+Finds a folder also where its path has another root than that of the directory, as with a mapped drive, a
+network path, or the \\?\ prefix, which no comparison of the paths tells. It writes an empty file with a
+name of its own into each of the two, and removes both, or warns that one stays where its folder lets
+nothing be deleted. It looks for the folder's file in the directory and every folder below it, and asks for
+the directory's file in the folder and every folder above it. The second way needs no folder to be listed,
+and the first finds the target of a drive or a share that begins below the directory. Only where such a one
+begins in a folder that may not be listed does neither find it.
+
+Both folders have to exist. The directory itself counts as lying in it. Links below the directory are not
+followed; Test-NeoIPCPathWithin follows those on a path.
+
+.PARAMETER Path
+The full path of the folder asked about, which has to take a file.
+
+.PARAMETER Directory
+The full path of the directory, which has to take a file.
+
+.OUTPUTS
+[System.Boolean] Whether the folder is the directory or lies below it.
+
+.EXAMPLE
+Test-NeoIPCFolderWithin -Path '\\server\share\reports\twins' -Directory 'R:\reports'
+
+Tells whether the first folder lies in the second, where R: is that share.
+#>
+function Test-NeoIPCFolderWithin {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [Parameter(Mandatory)]
+        [string]$Directory
+    )
+
+    $probes = [System.Collections.Generic.List[string]]::new()
+    try {
+        $probes.Add((Write-NeoIPCProbeFile -Folder $Path))
+        $name = [System.IO.Path]::GetFileName($probes[0])
+        if (Get-ChildItem -LiteralPath $Directory -Filter $name -File -Recurse -Force -ErrorAction SilentlyContinue |
+                Select-Object -First 1) {
+            return $true
+        }
+        $probes.Add((Write-NeoIPCProbeFile -Folder $Directory))
+        $name = [System.IO.Path]::GetFileName($probes[1])
+        for ($above = $Path; $above; $above = [System.IO.Path]::GetDirectoryName($above)) {
+            if ([System.IO.File]::Exists([System.IO.Path]::Combine($above, $name))) { return $true }
+        }
+        return $false
+    } finally {
+        foreach ($probe in $probes) { Clear-NeoIPCProbeFile -Path $probe }
+    }
+}
+
+<#
+.SYNOPSIS
+Refuse a folder that would not take a build's files.
+
+.DESCRIPTION
+Writes an empty file with a name of its own into the folder and removes it, or warns that it stays where the
+folder lets nothing be deleted. A build that asks before a long import does not lose its result to a folder
+without the rights for it.
+
+.PARAMETER Path
+The full path of the folder, which has to exist.
+
+.PARAMETER Renaming
+Refuse also a folder that takes a file and lets it not be renamed.
+
+.EXAMPLE
+Assert-NeoIPCFolderWritable -Path $outputDirPath -Renaming
+
+Ends in an error where the folder takes no file, or none that can be renamed there.
+#>
+function Assert-NeoIPCFolderWritable {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [switch]$Renaming
+    )
+
+    $probe = Write-NeoIPCProbeFile -Folder $Path
+    try {
+        if ($Renaming) {
+            $renamed = "$probe-renamed"
+            try {
+                [System.IO.File]::Move($probe, $renamed)
+                $probe = $renamed
+            } catch {
+                throw "The folder '$Path' takes a file, but lets it not be renamed: $($_.Exception.GetBaseException().Message)"
+            }
+        }
+    } finally {
+        Clear-NeoIPCProbeFile -Path $probe
+    }
 }

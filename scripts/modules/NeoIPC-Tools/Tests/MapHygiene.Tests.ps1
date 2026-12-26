@@ -286,6 +286,8 @@ Public/RecordedOptionCodes.ps1|Remove-NeoIPCUnlistedOption|endpoint|splat
 Public/RecordedOptionCodes.ps1|Update-NeoIPCRecordedOptionCode|endpoint|splat
 Public/Regeneration.ps1|Update-NeoIPCGeneratedMetadataDirectory|genArgs|splat
 Public/ReportEdition.ps1|Get-NeoIPCReportPreset|parameters|shape
+Public/ReportEdition.ps1|Resolve-NeoIPCReferenceEditionDoi|dois|handle
+Public/ReportEdition.ps1|Resolve-NeoIPCReferenceEditionDoi|given|handle
 Public/ReportHelpers.ps1|Invoke-WithNeoIPCAuth|saved|handle
 Public/Tracker.ps1|Read-EnrolmentInfo|dates|query
 Public/Tracker.ps1|Read-EnrolmentInfo|endpoint|splat
@@ -441,6 +443,7 @@ Public/ReportEdition.ps1|Get-NeoIPCReferenceDatasetDepartmentCount|exitCode|numb
 Public/ReportEdition.ps1|Get-NeoIPCReferenceDatasetDepartmentCount|exitCode|number
 Public/ReportEdition.ps1|Get-NeoIPCReferenceDatasetDepartmentCount|exitCode|number
 Public/ReportEdition.ps1|Get-NeoIPCReferenceDatasetDepartmentCount|exitCode|number
+Public/ReportEdition.ps1|Get-NeoIPCReferenceDatasetEdition|exitCode|number
 Public/ReportHelpers.ps1|Invoke-QuartoRender|exitCode|number
 Public/ReportHelpers.ps1|Invoke-QuartoRender|exitCode|number
 Public/ReportHelpers.ps1|Invoke-Rscript|exitCode|number

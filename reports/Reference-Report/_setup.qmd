@@ -22,6 +22,7 @@ source("../common/interval-flags.R")
 source("../common/withheld.R")
 source("../common/antibiotic-table-shape.R")
 source("../common/legacy-dataset.R")
+source("../common/reference-editions.R")
 configure_logging(report = "reference-report")
 
 labels_bw <- function(x) {
@@ -240,7 +241,15 @@ if (!is.null(params$referenceDataFile)) {
     readChar(
         params$referenceDataFile,
         file.info(params$referenceDataFile)$size)))
+  refuse_unwithheld_dataset(reference_data)
 } else {
+  # The bounds of a class or range narrow the calculation and not the import.
+  reference_edition <- reference_edition_from_bounds(
+    birth_weight_from = params$birthWeightFrom,
+    birth_weight_to = params$birthWeightTo,
+    gestational_age_from = params$gestationWeeksFrom,
+    gestational_age_to = params$gestationWeeksTo)
+  if (!is.null(reference_edition)) require_withholding_neoipcr()
   reference_data <- with_error_trace(
     neoipcr::import_dhis2(
       connection_options = get_connection_options(
@@ -249,16 +258,15 @@ if (!is.null(params$referenceDataFile)) {
       dataset_options = get_dataset_options(
         reportingPeriodFrom = params$reportingPeriodFrom,
         reportingPeriodTo = params$reportingPeriodTo,
-        birthWeightFrom = params$birthWeightFrom,
-        birthWeightTo = params$birthWeightTo,
-        gestationWeeksFrom = params$gestationWeeksFrom,
-        gestationWeeksTo = params$gestationWeeksTo,
         reportingCountries = params$reportingCountries,
         departmentFilter = params$departmentFilter,
         testUnitFilter = params$testUnitFilter,
         defaultPatientFilter = params$defaultPatientFilter,
         validationExceptionFile = params$validationExceptionFile)) |>
-      neoipcr::calculate_reference_data())
+      neoipcr::calculate_reference_data(edition = reference_edition))
+}
+if (reference_edition_slug_of(reference_data) == "other") {
+  rlang::warn(unpublished_edition_caution())
 }
 
 # The threshold the sparse footnotes name is the one the calculation stored
@@ -413,10 +421,9 @@ if (withheld_is_withheld(reference_data, "n_departments", part = "n")) {
     "to read."))
 } else if (reference_data$n_departments < 5L) {
   rlang::warn(sprintf(
-    paste0("Reference data contains only %d department(s). ",
-           "Publishing reference reports based on fewer than 5 departments ",
-           "is not recommended due to organizational data protection ",
-           "concerns."),
+    paste0("Reference data contains only %d department(s). No Reference ",
+           "Report is published from fewer than 5: do not publish this one ",
+           "or its dataset."),
     reference_data$n_departments))
 }
 ```
@@ -875,10 +882,11 @@ citation_publisher <- "NeoIPC Surveillance Network"
 # after the DOI. The title is the report's, which the build hands in (no documented
 # route reaches a Quarto profile's merged metadata from here), with the edition's
 # narrowed ranges after it in the header's own words; the overall edition carries
-# the edition label the build gave it. AMA's year is that of publication, and an
-# edition publishes for the year its analysis period ends in, so the citation's year
-# is the period's end year, falling back to the current date when the dataset names
-# no period end. The DOI and the edition label ride only when the render was given
+# the edition label the build gave it. AMA's year is that of publication, which the
+# dataset does not know and the day of the render does not give, since a stored
+# dataset renders again later: the build names it. Without it, the citation prints the
+# year in which the analysis period ends, or the current one when the dataset names no
+# period end. The DOI and the edition label ride only when the render was given
 # one. Without a title from the build, the citation is left out.
 citation_text <- NULL
 # A Quarto -P value is YAML-parsed from the text after the first ':' or '=', so a title
@@ -916,8 +924,8 @@ if (!is.null(citation_title)) {
     if (bw_narrowed) dR$birthweightFilter,
     if (ga_narrowed) dR$gestationalAgeFilter)
   # The narrowed editions carry their narrowed ranges after the title; the
-  # overall edition carries the edition label the build gave it ("December
-  # 2026"), and without one the title stands alone.
+  # overall edition carries the edition label the build gave it ("January
+  # 2027"), and without one the title stands alone.
   cite_title <- if (length(range_terms) > 0L) {
     paste0(citation_title, ": ", paste(range_terms, collapse = sR$headerList$and))
   } else if (!is.null(citation_edition)) {
@@ -925,8 +933,20 @@ if (!is.null(citation_title)) {
   } else {
     citation_title
   }
-  eap <- reference_data$metadata$effective_analysis_period
-  year <- if (!is.null(eap$to)) format(eap$to, "%Y") else format(Sys.Date(), "%Y")
+  period_end <- reference_data$metadata$effective_analysis_period$to
+  year <- params$citationYear
+  if (is.null(year)) {
+    year <- format(if (is.null(period_end)) Sys.Date() else period_end, "%Y")
+  } else if (!rlang::is_integerish(year, n = 1L, finite = TRUE) ||
+             (!is.null(period_end) && year < as.integer(format(period_end, "%Y")))) {
+    # A report cannot appear before the period it reports on has ended.
+    rlang::abort(
+      paste0("The render parameter `citationYear` must be the year of publication, a whole ",
+             "number not before the year in which the analysis period ends",
+             if (!is.null(period_end)) paste0(" (", format(period_end), ")"),
+             ". It holds: ", paste(utils::capture.output(str(year)), collapse = " ")),
+      class = "neoipcr_citation_year_refused")
+  }
   doi_clause <- if (!is.null(citation_doi)) paste0(" doi:", citation_doi) else ""
   citation_text <- paste0(
     citation_author, ". *", cite_title, "*. ",

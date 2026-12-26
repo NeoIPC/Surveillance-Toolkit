@@ -56,6 +56,9 @@ install_render_setup <- function(report, ci) {
   # environment like the files above. The Reference Report has no such file.
   if (identical(report, "Partner-Report"))
     source("metric-states.R")
+  # Only the Reference Report has editions.
+  if (identical(report, "Reference-Report"))
+    source("../common/reference-editions.R")
   localeObj <<- list(language = "en")
   locale_gt <<- "en"
   ci_config <<- ci
