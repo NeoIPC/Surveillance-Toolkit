@@ -148,6 +148,8 @@ dataset_options <- neoipcr::dhis2_dataset_options(
   include_event = "full",
   include_dhis2_ids = c("departments","patients","enrollments","events"),
   include_incomplete = c("enrollments","events"),
+  # The import returns a cancelled enrolment only when asked; the validation covers it too.
+  include_cancelled_enrollments = TRUE,
   include_test_data = isTRUE(params$includeTestData),
   include_ineligible_patients = TRUE,
   include_unenrolled_patients = TRUE,

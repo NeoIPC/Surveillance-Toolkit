@@ -29,30 +29,34 @@ connection_options <- get_connection_options(
   scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
   port = params$dhis2Port, path = params$dhis2Path)
 
+dataset_options <- neoipcr::dhis2_dataset_options(
+  department_filter = department_code,
+  include_patient = "full",
+  patient_columns = c("id", "sex", "birth_weight", "gestational_age",
+                       "delivery_mode", "siblings"),
+  include_enrollment = "full",
+  include_event = "full",
+  include_country = "full",
+  include_hospital = "full",
+  include_department = "full",
+  include_user = "pseudo",
+  include_timestamps = TRUE,
+  include_notes = c("enrollments", "events"),
+  include_test_data = TRUE,
+  include_invalid_patients = TRUE,
+  include_ineligible_patients = TRUE,
+  include_incomplete = c("enrollments", "events"),
+  # The import returns a cancelled enrolment only when asked; an Article 15 copy must show it.
+  include_cancelled_enrollments = TRUE,
+  # A copy of the stored record under GDPR Article 15 shows every value as stored.
+  reconcile = FALSE,
+  translate = TRUE,
+  locale = locale
+)
+
 ds <- with_error_trace(neoipcr::import_dhis2(
   connection_options = connection_options,
-  dataset_options = neoipcr::dhis2_dataset_options(
-    department_filter = department_code,
-    include_patient = "full",
-    patient_columns = c("id", "sex", "birth_weight", "gestational_age",
-                         "delivery_mode", "siblings"),
-    include_enrollment = "full",
-    include_event = "full",
-    include_country = "full",
-    include_hospital = "full",
-    include_department = "full",
-    include_user = "pseudo",
-    include_timestamps = TRUE,
-    include_notes = c("enrollments", "events"),
-    include_test_data = TRUE,
-    include_invalid_patients = TRUE,
-    include_ineligible_patients = TRUE,
-    include_incomplete = c("enrollments", "events"),
-    # A copy of the stored record under GDPR Article 15 shows every value as stored.
-    reconcile = FALSE,
-    translate = TRUE,
-    locale = locale
-  )))
+  dataset_options = dataset_options))
 ```
 
 ```{r}

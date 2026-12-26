@@ -71,35 +71,53 @@ knitr::kable(demo_df, col.names = NULL)
 cat("\n\n## ", sR$admission_sc, "\n\n")
 
 if (nrow(enrollment) > 0) {
-  enr <- enrollment[1, ]
-  enr_df <- tibble::tibble(
-    Field = c(sR$field$enrolled_at),
-    Value = c(format_date_named(enr$enrolledAt, sR))
-  )
+  # The copy answers the whole person: every stay of theirs renders under a
+  # heading of its own, each with its own admission form reached through the
+  # form's event, so a value can never stand at the wrong stay. A cancelled
+  # stay is named as such in words, beside the stays that ended.
+  enrollment <- enrollment |> dplyr::arrange(.data$enrolledAt)
+  forms_by_stay <- admission |>
+    dplyr::inner_join(
+      events |> dplyr::select("event_key", "enrollment_key"),
+      dplyr::join_by("event_key"))
 
-  if (nrow(admission) > 0) {
-    adm <- admission[1, ]
-    adm_fields <- c()
-    adm_values <- c()
-    if ("type" %in% names(adm) && !is.na(adm$type)) {
-      type_code <- as.character(adm$type)
-      type_key <- switch(type_code, "1" = "delivery_room", "2" = "day_of_birth",
-                         "3" = "after_day_of_birth", type_code)
-      type_label <- sR$admission_type[[type_key]] %||% type_code
-      adm_fields <- c(adm_fields, sR$field$admission_type)
-      adm_values <- c(adm_values, type_label)
+  for (stay_index in seq_len(nrow(enrollment))) {
+    enr <- enrollment[stay_index, ]
+    cat("\n### ", format_date_named(enr$enrolledAt, sR), "\n\n", sep = "")
+    if (identical(as.character(enr$status), "CANCELLED")) {
+      cat(sR$stay_cancelled_notice, "\n\n", sep = "")
     }
-    if ("dol" %in% names(adm) && !is.na(adm$dol)) {
-      adm_fields <- c(adm_fields, sR$field$day_of_life)
-      adm_values <- c(adm_values, as.character(adm$dol))
+    enr_df <- tibble::tibble(
+      Field = c(sR$field$enrolled_at),
+      Value = c(format_date_named(enr$enrolledAt, sR))
+    )
+
+    adm <- forms_by_stay |>
+      dplyr::filter(.data$enrollment_key == enr$enrollment_key)
+    if (nrow(adm) > 0) {
+      adm <- adm[1, ]
+      adm_fields <- c()
+      adm_values <- c()
+      if ("type" %in% names(adm) && !is.na(adm$type)) {
+        type_code <- as.character(adm$type)
+        type_key <- switch(type_code, "1" = "delivery_room", "2" = "day_of_birth",
+                           "3" = "after_day_of_birth", type_code)
+        type_label <- sR$admission_type[[type_key]] %||% type_code
+        adm_fields <- c(adm_fields, sR$field$admission_type)
+        adm_values <- c(adm_values, type_label)
+      }
+      if ("dol" %in% names(adm) && !is.na(adm$dol)) {
+        adm_fields <- c(adm_fields, sR$field$day_of_life)
+        adm_values <- c(adm_values, as.character(adm$dol))
+      }
+      if (length(adm_fields) > 0) {
+        enr_df <- dplyr::bind_rows(enr_df,
+          tibble::tibble(Field = adm_fields, Value = adm_values))
+      }
     }
-    if (length(adm_fields) > 0) {
-      enr_df <- dplyr::bind_rows(enr_df,
-        tibble::tibble(Field = adm_fields, Value = adm_values))
-    }
+
+    print(knitr::kable(enr_df, col.names = NULL))
   }
-
-  knitr::kable(enr_df, col.names = NULL)
 }
 ```
 
@@ -315,83 +333,99 @@ if (nrow(surgery) == 0) {
 
 cat("\n\n## ", sR$surveillance_end_sc, "\n\n")
 
-se <- surveillance_end[1, ]
-se_event <- events |> dplyr::filter(event_key == se$event_key)
+# Every stay of theirs that ended under surveillance has its own end form,
+# and the copy of the whole record renders all of them: each form stands
+# under a heading of the stay it ends, and its device and substance values
+# are read from that form alone.
+se_forms <- surveillance_end |>
+  dplyr::inner_join(
+    events |> dplyr::select("event_key", "enrollment_key", "occurredAt"),
+    dplyr::join_by("event_key")) |>
+  dplyr::inner_join(
+    enrollment |> dplyr::select("enrollment_key", "enrolledAt"),
+    dplyr::join_by("enrollment_key")) |>
+  dplyr::arrange(.data$enrolledAt)
 
 format_days_value <- function(n) paste0(n, sR$unit_separator, sR$days)
 
-# Summary table: date, reason, patient days
-se_fields <- c(sR$field$surveillance_end_date)
-se_values <- c(format_date_named(se_event$occurredAt, sR))
+for (se_index in seq_len(nrow(se_forms))) {
+  se <- se_forms[se_index, ]
+  cat("\n### ", format_date_named(se$enrolledAt, sR), "\n\n", sep = "")
 
-if ("reason" %in% names(se) && !is.na(se$reason)) {
-  reason_code <- as.character(se$reason)
-  reason_key <- switch(reason_code, "1" = "discharge_or_transfer", "2" = "death", reason_code)
-  reason_label <- sR$surveillance_end_reason[[reason_key]] %||% reason_code
-  se_fields <- c(se_fields, sR$field$surveillance_end_reason)
-  se_values <- c(se_values, reason_label)
-}
+  # Summary table: date, reason, patient days
+  se_fields <- c(sR$field$surveillance_end_date)
+  se_values <- c(format_date_named(se$occurredAt, sR))
 
-if ("patient_days" %in% names(se) && !is.na(se$patient_days)) {
-  se_fields <- c(se_fields, sR$patient_days)
-  se_values <- c(se_values, format_days_value(se$patient_days))
-}
+  if ("reason" %in% names(se) && !is.na(se$reason)) {
+    reason_code <- as.character(se$reason)
+    reason_key <- switch(reason_code, "1" = "discharge_or_transfer", "2" = "death", reason_code)
+    reason_label <- sR$surveillance_end_reason[[reason_key]] %||% reason_code
+    se_fields <- c(se_fields, sR$field$surveillance_end_reason)
+    se_values <- c(se_values, reason_label)
+  }
 
-# Individual device days
-if ("cvc_days" %in% names(se) && !is.na(se$cvc_days)) {
-  se_fields <- c(se_fields, sR$device$cvc)
-  se_values <- c(se_values, format_days_value(se$cvc_days))
-}
-if ("pvc_days" %in% names(se) && !is.na(se$pvc_days)) {
-  se_fields <- c(se_fields, sR$device$pvc)
-  se_values <- c(se_values, format_days_value(se$pvc_days))
-}
-if ("inv_days" %in% names(se) && !is.na(se$inv_days)) {
-  se_fields <- c(se_fields, sR$device$inv)
-  se_values <- c(se_values, format_days_value(se$inv_days))
-}
-if ("niv_days" %in% names(se) && !is.na(se$niv_days)) {
-  se_fields <- c(se_fields, sR$device$niv)
-  se_values <- c(se_values, format_days_value(se$niv_days))
-}
+  if ("patient_days" %in% names(se) && !is.na(se$patient_days)) {
+    se_fields <- c(se_fields, sR$patient_days)
+    se_values <- c(se_values, format_days_value(se$patient_days))
+  }
 
-# Individual protective factor days
-if ("human_milk_days" %in% names(se) && !is.na(se$human_milk_days)) {
-  se_fields <- c(se_fields, sR$human_milk_sc)
-  se_values <- c(se_values, format_days_value(se$human_milk_days))
-}
-if ("kangaroo_care_days" %in% names(se) && !is.na(se$kangaroo_care_days)) {
-  se_fields <- c(se_fields, sR$kangaroo_care_sc)
-  se_values <- c(se_values, format_days_value(se$kangaroo_care_days))
-}
-if ("probiotic_days" %in% names(se) && !is.na(se$probiotic_days)) {
-  se_fields <- c(se_fields, sR$probiotics_sc)
-  se_values <- c(se_values, format_days_value(se$probiotic_days))
-}
+  # Individual device days
+  if ("cvc_days" %in% names(se) && !is.na(se$cvc_days)) {
+    se_fields <- c(se_fields, sR$device$cvc)
+    se_values <- c(se_values, format_days_value(se$cvc_days))
+  }
+  if ("pvc_days" %in% names(se) && !is.na(se$pvc_days)) {
+    se_fields <- c(se_fields, sR$device$pvc)
+    se_values <- c(se_values, format_days_value(se$pvc_days))
+  }
+  if ("inv_days" %in% names(se) && !is.na(se$inv_days)) {
+    se_fields <- c(se_fields, sR$device$inv)
+    se_values <- c(se_values, format_days_value(se$inv_days))
+  }
+  if ("niv_days" %in% names(se) && !is.na(se$niv_days)) {
+    se_fields <- c(se_fields, sR$device$niv)
+    se_values <- c(se_values, format_days_value(se$niv_days))
+  }
 
-knitr::kable(tibble::tibble(Field = se_fields, Value = se_values),
-  col.names = NULL)
+  # Individual protective factor days
+  if ("human_milk_days" %in% names(se) && !is.na(se$human_milk_days)) {
+    se_fields <- c(se_fields, sR$human_milk_sc)
+    se_values <- c(se_values, format_days_value(se$human_milk_days))
+  }
+  if ("kangaroo_care_days" %in% names(se) && !is.na(se$kangaroo_care_days)) {
+    se_fields <- c(se_fields, sR$kangaroo_care_sc)
+    se_values <- c(se_values, format_days_value(se$kangaroo_care_days))
+  }
+  if ("probiotic_days" %in% names(se) && !is.na(se$probiotic_days)) {
+    se_fields <- c(se_fields, sR$probiotics_sc)
+    se_values <- c(se_values, format_days_value(se$probiotic_days))
+  }
 
-# Antibiotics subsection with substance sub-list
-if ("ab_days" %in% names(se) && !is.na(se$ab_days)) {
-  cat("\n\n### ", sR$antibiotics_sc, "\n\n")
-  cat("- **", sR$field$antibiotic_days, ":** ",
-    format_days_value(se$ab_days), "\n", sep = "")
+  print(knitr::kable(tibble::tibble(Field = se_fields, Value = se_values),
+    col.names = NULL))
 
-  subst <- substance_days |>
-    dplyr::filter(!is.na(substance_code), !is.na(days))
+  # Antibiotics subsection with substance sub-list
+  if ("ab_days" %in% names(se) && !is.na(se$ab_days)) {
+    cat("\n\n#### ", sR$antibiotics_sc, "\n\n")
+    cat("- **", sR$field$antibiotic_days, ":** ",
+      format_days_value(se$ab_days), "\n", sep = "")
 
-  if (nrow(subst) > 0) {
-    substance_names <- ds$metadata$options |>
-      dplyr::filter(optionSet_code == "NEOIPC_ANTIMICROBIAL_SUBSTANCES") |>
-      dplyr::select(code, displayName)
+    subst <- substance_days |>
+      dplyr::filter(.data$event_key == se$event_key,
+        !is.na(.data$substance_code), !is.na(.data$days))
 
-    subst_named <- subst |>
-      dplyr::left_join(substance_names, by = c("substance_code" = "code")) |>
-      dplyr::mutate(name = dplyr::coalesce(displayName, substance_code))
-    for (j in seq_len(nrow(subst_named))) {
-      cat("  - ", subst_named$name[j], ": ",
-        format_days_value(subst_named$days[j]), "\n", sep = "")
+    if (nrow(subst) > 0) {
+      substance_names <- ds$metadata$options |>
+        dplyr::filter(optionSet_code == "NEOIPC_ANTIMICROBIAL_SUBSTANCES") |>
+        dplyr::select(code, displayName)
+
+      subst_named <- subst |>
+        dplyr::left_join(substance_names, by = c("substance_code" = "code")) |>
+        dplyr::mutate(name = dplyr::coalesce(displayName, substance_code))
+      for (j in seq_len(nrow(subst_named))) {
+        cat("  - ", subst_named$name[j], ": ",
+          format_days_value(subst_named$days[j]), "\n", sep = "")
+      }
     }
   }
 }

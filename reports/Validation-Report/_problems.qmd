@@ -39,7 +39,8 @@ if (nrow(problems) > 0) {
     dplyr::select(
       "enrollment_key",
       "enrollment_id" = "enrollment",
-      "enrollment_date" = "enrolledAt")
+      "enrollment_date" = "enrolledAt",
+      "enrollment_status" = "status")
 
   event_lookup <- data$events |>
     dplyr::select(
@@ -212,7 +213,8 @@ if (exists("problem_results")) {
           dplyr::arrange(.data$enrollment_date)
 
         enrolments_by_id <- enrolment_problems |>
-          dplyr::select("enrollment_id", "enrollment_date") |>
+          dplyr::select("enrollment_id", "enrollment_date",
+            "enrollment_status") |>
           dplyr::distinct() |>
           dplyr::arrange(.data$enrollment_date, .data$enrollment_id)
 
@@ -248,6 +250,14 @@ if (exists("problem_results")) {
             },
             collapse = ""),
             ep_header_level))
+
+          # The validation covers cancelled stays too, so a problem can be
+          # listed under one; the listing names such a stay as cancelled in
+          # words, beside the stays still running. The dataset carries the
+          # status as a factor, so the comparison reads its label.
+          if (identical(as.character(enrolments_by_id[ep_index,
+              "enrollment_status"] |> dplyr::pull()), "CANCELLED"))
+            cat("\n", sR$stay_cancelled_notice, "\n\n", sep = "")
 
           event_problems <- enrolment_problems |>
             dplyr::filter(.data$enrollment_id == ep_id &

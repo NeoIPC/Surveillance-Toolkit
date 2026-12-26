@@ -705,6 +705,11 @@ patient_days: "Patient-days"
 # translation unchanged; only the position of the percent sign is yours.
 percent_value: "{value}%"
 si: "Severe infection"
+# Says in words, for a reader who does not know DHIS2's statuses, that a
+# stay in the record was cancelled; it stands under the stay's own heading.
+# Translators: "stay" is a patient's time under surveillance at one
+# department, from admission to the end of that surveillance.
+stay_cancelled_notice: "This stay was cancelled."
 surgical_procedures: "Surgical Procedures"
 # The eight procedure groups the surgical-procedure tables list, keyed by the group code
 # `get_procedure_group()` returns. §13.9.2 defines the groups by body site in a fixed order; the tables

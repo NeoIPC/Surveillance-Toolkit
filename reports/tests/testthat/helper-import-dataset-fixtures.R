@@ -16,7 +16,30 @@
 # the engine's calculations consume exactly what an import returns, and a
 # hand-built shape hides a rename the calculations would trip on.
 
+# `fixtures/pdr-cancelled-stays.json` and `fixtures/vr-cancelled-stays.json`,
+# read below, hold the same synthetic record imported twice through the real
+# `neoipcr::import_dhis2()` over httr2's mocked responses — once with the
+# Patient Data Report's own dataset options, once with the Validation
+# Report's — captured by `generate-cancelled-stays-import.R` beside the
+# fixtures at the commit `neoipcr-commit` names. The record carries a
+# completed stay beside a cancelled stay whose admission form stays open and
+# a cancelled stay without any form, and a patient held by a cancelled stay
+# alone; it drives the two reports' cancelled-stay render tests. Each report
+# needs its own file: the Validation Report's render refuses a run where a
+# rule skipped, and the Patient Data Report's options carry no multiple-birth
+# column, whose absence skips rule 56.
+
 fixture_import_exposure_patients <- function() {
   path <- report_path("tests", "fixtures", "import-exposure-patients.json")
+  jsonlite::unserializeJSON(readChar(path, file.info(path)$size))
+}
+
+fixture_import_pdr_cancelled_stays <- function() {
+  path <- report_path("tests", "fixtures", "pdr-cancelled-stays.json")
+  jsonlite::unserializeJSON(readChar(path, file.info(path)$size))
+}
+
+fixture_import_vr_cancelled_stays <- function() {
+  path <- report_path("tests", "fixtures", "vr-cancelled-stays.json")
   jsonlite::unserializeJSON(readChar(path, file.info(path)$size))
 }

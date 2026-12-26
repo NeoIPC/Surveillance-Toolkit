@@ -153,20 +153,31 @@ setup_definition <- function(report, name, src = NULL, optional = FALSE) {
   eval(e[[1]], envir = globalenv())
 }
 
-# One labelled chunk of a report's _setup.qmd, whole, evaluated in the global
-# environment as the render evaluates it: purl turns each chunk's label into
-# the `## ----` separator heading that opens its region, and one labelled
-# chunk fills the region up to the next separator — which this refuses when
-# the label turns up other than exactly once, or opens a region without code.
-# The label is matched literally, and a chunk option moved into the fence
-# header reaches the separator and fails the refusal loudly rather than
-# matching wrongly. The stored-path tests read the reports' own stored reads
-# this way, because those reads are a branch, not a name: `setup_definition`
-# reads assignments assigned exactly once at the top level, and a stored path
-# assigns its name on two branches.
-setup_chunk <- function(report, label) {
-  src <- knitr::purl(report_path(report, "_setup.qmd"), quiet = TRUE,
+# One labelled chunk of a report's `_setup.qmd`, whole, evaluated in the global
+# environment as the render evaluates it. `file` names the file the chunk is
+# read out of, for a report whose labelled chunks live beside `_setup.qmd`; the
+# file's own separator convention must be the same. The path is resolved from
+# the test directory; a test that drives several chunks of one report under the
+# report's own working directory purls that file there once and reads its
+# regions with `eval_chunk_region` directly.
+setup_chunk <- function(report, label, file = "_setup.qmd") {
+  src <- knitr::purl(report_path(report, file), quiet = TRUE,
                      output = tempfile(fileext = ".R"))
+  eval_chunk_region(src, label)
+}
+
+# The region one label opens in a purled file, evaluated in the global
+# environment as the render evaluates it: purl turns each labelled chunk's
+# label into the `## ----` separator heading that opens its region, and the
+# region fills up to the next separator — which this refuses when the label
+# turns up other than exactly once, or opens a region without code. The label
+# is matched literally, and a chunk option moved into the fence header reaches
+# the separator and fails the refusal loudly rather than matching wrongly. The
+# stored-path tests read the reports' own stored reads this way, because those
+# reads are a branch, not a name: `setup_definition` reads assignments assigned
+# exactly once at the top level, and a stored path assigns its name on two
+# branches.
+eval_chunk_region <- function(src, label) {
   lines <- readLines(src, warn = FALSE)
   seps <- which(startsWith(lines, "## ----"))
   starts <- which(startsWith(lines, paste0("## ----", label, "----")))
