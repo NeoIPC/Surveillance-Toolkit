@@ -112,8 +112,8 @@ which cannot fire at all.
 | Capture time | 38 |
 | Interface only | 9 |
 | Not covered | 7 |
-| Not checkable | 118 |
-| All | 281 |
+| Not checkable | 119 |
+| All | 282 |
 
 The counts are of the rows in the tables below, so they can be recomputed from the file. A row may
 merge statements that share an anchor and an enforcement, and the sections that hold only process
@@ -326,19 +326,17 @@ enrolment's date; two enrolments on one day are rule 17's overlap, not a readmis
 
 `sec-collect-progress-chart`, `sec-collect-pseudonymization-table`, `dd-surveillance-end-reason`.
 
-A patient who leaves the department for up to two days (for surgery, say) is not treated as
-discharged; only an absence of more than 48 hours ends the surveillance and starts a new enrolment on
-return. Rule 17 flags overlapping enrolments, and its intervals include both end days, so a
+A patient who leaves the department for up to two days (for surgery or an examination elsewhere, say)
+is not treated as discharged; only an absence of more than 48 hours or a discharge home ends the
+surveillance and starts a new enrolment on return. Rule 17 flags overlapping enrolments, and its intervals include both end days, so a
 re-enrolment on the day of the previous surveillance end is already flagged; a re-enrolment one or two
 days after the previous end, exactly the short absence the protocol says not to split, is flagged by
-nothing. The reason value that section names for the longer absence, "transfer", does not exist as
-such: the data dictionary (`dd-surveillance-end-reason`) offers "Discharge or transfer" and "Death",
-and the option set mirrors it, so that half of the statement cannot be checked.
+nothing. The reason value that section names for the longer absence, "Discharge/Transfer", covers a
+discharge as well, so that half of the statement cannot be checked.
 
 Proposal: an enrolment-level plausibility rule flagging an enrolment that starts one or two days
 after the same patient's previous surveillance end, exemptible like rules 43 and 44 since dates
-cannot resolve 48 hours exactly. Whether the dictionary should split the merged value or the
-collection section quote it is a question for the protocol authority. Who acts: the partner, who merges the two enrolments or
+cannot resolve 48 hours exactly and the dataset does not tell a discharge home from a transfer. Who acts: the partner, who merges the two enrolments or
 confirms the absence through an exception. Decided: documented only.
 
 ### G6 — Records after death
@@ -888,11 +886,6 @@ changed here; the protocol is normative and a conflict between it and the code i
   open enrolment should instead count as still ongoing is for the authority to say. That reading
   would flag every later enrolment of the patient as overlapping it, so an abandoned enrolment that
   never got its surveillance-end form would flag every later stay.
-- **The readmission type** is named "transferred to your centre ≥ 24h postnatal" in
-  `sec-collect-progress-chart`, an hours criterion, while `dd-admission-type` and the option set
-  define it as "the day after birth or later", a calendar-day criterion, with the middle value "on the
-  day of birth"; the two readings diverge around midnight, and the collection section should quote
-  the dictionary's value.
 - **"Within 120 days of birth"** admits day of life 121 on a literal reading, which the examples
   table excludes (G2).
 - **The SSI follow-up overview** states 30 or 90 days by implant alone (`sec-collect`,
@@ -906,18 +899,12 @@ changed here; the protocol is normative and a conflict between it and the code i
 - **The NEC section** says the dataset records whether the patient has an intestinal perforation
   (`sec-def-necrotizing-enterocolitis`); no element of that name exists, and the nearest, the
   pneumoperitoneum imaging finding, is itself a definition criterion. The authority should say whether
-  that is the referent, add the element, or drop the sentence. The same section's symptom-based
-  criteria admit a spontaneous intestinal perforation (pneumoperitoneum with distension) that the
-  prose says not to record as NEC.
+  that is the referent, add the element, or drop the sentence.
 - **The admission date** is defined as the day of admission to the hospital (`dd-admission-date`),
   while patient days count the stay in the department (`dd-patient-days`); the two diverge for an
   infant admitted to the unit after a stay elsewhere in the hospital, and rules 3 and 18 hold the
   admission date and the patient days to the enrolment date. The dictionary also leaves open whether
   the days of a short absence of up to two days count as patient days; rule 18 counts them.
-- **The surveillance-end reason** that `sec-collect-progress-chart` names for a long absence,
-  "transfer", is not a distinct value in the protocol's own dictionary, which offers "Discharge or
-  transfer" and "Death", nor in the option set that mirrors it; the collection section should quote
-  the merged value or the dictionary should split it (G5).
 - **The NeoIPC-ID's scope** is platform-wide in one place and department-wide in another (G21).
 - **The 72-hour cut-off** is applied as days of life 1 to 3 (G23).
 
@@ -1052,10 +1039,10 @@ publications. None constrains a record; none is checkable.
 | `sec-collect-progress-chart` | One progress chart holds at most six antibiotic substances and further substances are documented on an additional chart. | Not checkable | — | `NEOIPC_SURVEILLANCE_END_AB_SUBST_01` to `_09` |  |
 | `sec-collect-progress-chart` | A patient's surveillance-end data is the sum of the data in the patient progress charts (the charts are not submitted; rules 18 and 21 check the entered totals, not the charts). | Not checkable | — | `NEOIPC_SURV_END_*_DAYS_VR`, `NEOIPC_SURV_END_PATIENT_DAYS_SET` |  |
 | `sec-collect-progress-chart` | Surveillance-end data is entered in the online reporting platform under the "surveillance end" event. | Partial | 6, 25, 43, 44 | `NEOIPC_STG_SURV_END` | G24 |
-| `sec-collect-progress-chart` | A patient who leaves the department for up to two days (e.g. for surgery) is not treated as transferred or discharged. | Partial | 17 | — | G5 |
+| `sec-collect-progress-chart` | A patient who leaves the department for up to two days (e.g. for surgery or an examination elsewhere), but is not discharged home, is not treated as transferred or discharged. | Partial | 17 | — | G5 |
 | `sec-collect-progress-chart` | The data for days spent outside the department during a short absence is recorded when the patient returns. | Not checkable | — | — |  |
-| `sec-collect-progress-chart` | When more than 48 hours pass between transfer and re-admission, data collection ends with "transfer" as the surveillance-end reason. | Not covered | — | option set `NEOIPC_SURVEILLANCE_END_REASON` (no distinct transfer value) | G5 |
-| `sec-collect-progress-chart` | A readmission after a more-than-48-hour absence is recorded as a new admission with admission type "transferred to your centre ≥ 24h postnatal". | Covered | 47 | `NEOIPC_ADMISSION_TYPE` compulsory, `NEOIPC_ADM_DOL_1` | G4 |
+| `sec-collect-progress-chart` | When more than 48 hours pass between transfer and re-admission, data collection ends with "Discharge/Transfer" as the surveillance-end reason. | Not covered | — | option set `NEOIPC_SURVEILLANCE_END_REASON` (no distinct transfer value) | G5 |
+| `sec-collect-progress-chart` | A readmission after a more-than-48-hour absence is recorded as a new admission with admission type "Transferred/readmitted to your hospital the day after birth or later". | Covered | 47 | `NEOIPC_ADMISSION_TYPE` compulsory, `NEOIPC_ADM_DOL_1` | G4 |
 
 ### 3.3 Surgical Procedure Data Collection (`sec-collect-surgical-procedure-data-collection`)
 
@@ -1165,11 +1152,12 @@ publications. None constrains a record; none is checkable.
 | `sec-def-necrotizing-enterocolitis` | Intestinal perforation is recorded in the NEC dataset but is not a surveillance definition criterion, so its presence is neither required for nor by itself sufficient for recording an NEC. | Not checkable | — | — (no data element records it) |  |
 | `sec-def-necrotizing-enterocolitis` | An NEC meets either a combination of radiological findings and clinical signs or a diagnosis based on surgical and/or pathological evidence. | Covered | 60 | `NEOIPC_NEC_VR`, `NEOIPC_NEC_SET_FINDING_COUNTS`, `NEOIPC_NEC_IMG_CLIN_FINDINGS_CRIT_FULFILLED_TRUE`, `NEOIPC_NEC_SURG_FINDINGS_CRIT_FULFILLED_TRUE` | G15 |
 | `sec-def-necrotizing-enterocolitis` | An NEC record states whether the patient has an intestinal perforation. | Not checkable | — | — (no data element records it) |  |
-| `sec-def-necrotizing-enterocolitis` | A case with surgical evidence of intestinal perforation but no evidence of primary necrosis or pneumatosis intestinalis (e.g. spontaneous bowel perforation) is not recorded as NEC. | Not checkable | — | `NEOIPC_NEC_VR` |  |
+| `sec-def-necrotizing-enterocolitis` | A case with surgical evidence of intestinal perforation but no evidence of primary necrosis or pneumatosis intestinalis (e.g. spontaneous intestinal perforation or iatrogenic injury) is not recorded as NEC, nor is an intestinal perforation diagnosed without surgery that has another recognized cause and no evidence of pneumatosis intestinalis. | Not checkable | — | `NEOIPC_NEC_VR` |  |
 | `sec-def-necrotizing-enterocolitis` | An NEC meets either the symptom-based definition or the surgical definition. | Covered | 60 | `NEOIPC_NEC_VR`, `NEOIPC_NEC_IMG_CLIN_FINDINGS_CRIT_FULFILLED_TRUE`, `NEOIPC_NEC_SURG_FINDINGS_CRIT_FULFILLED_TRUE` | G15 |
 | `def-nec-symptom` | A symptom-based NEC has at least one of the listed radiological signs. | Covered | 60 | `NEOIPC_NEC_VR`, `NEOIPC_NEC_SET_FINDING_COUNTS` | G15 |
 | `def-nec-symptom` | A radiological sign for NEC is obtained by X-ray, CT, MRI or ultrasound. | Not checkable | — | — |  |
 | `def-nec-symptom` | A symptom-based NEC has at least one of the listed clinical signs. | Covered | 60 | `NEOIPC_NEC_VR`, `NEOIPC_NEC_SET_FINDING_COUNTS` | G15 |
+| `def-nec-symptom` | The clinical signs of a symptom-based NEC have no other recognized cause. | Not checkable | — | — (the description of the section `NEOIPC_NEC_STG_SECT_CLIN_SIGNS_SYMPTOMS` asks for it) |  |
 | `def-nec-surgical` | A surgical NEC has at least one surgical or pathological finding of extensive bowel necrosis or pneumatosis intestinalis. | Covered | 60 | `NEOIPC_NEC_VR`, `NEOIPC_NEC_SURG_FINDINGS_CRIT_FULFILLED_TRUE`, `NEOIPC_NEC_SET_FINDING_COUNTS`, `NEOIPC_NEC_EXTENSIVE_BOWEL_NECROSIS_VAL_TRUE`, `NEOIPC_NEC_PNEUMAT_INT_SURG_VAL_TRUE` | G15 |
 | `def-nec-surgical` | Extensive bowel necrosis qualifies as a surgical NEC finding only when more than 2 cm of bowel is affected. | Not checkable | — | — |  |
 
@@ -1180,7 +1168,7 @@ publications. None constrains a record; none is checkable.
 | `sec-def-pneumonia` | An escalation of respiratory support includes an increase in FiO2 need of at least 0.25 within 24 hours, judged on daily minimum FiO2 values. | Not checkable | — | — |  |
 | `sec-def-pneumonia` | Beginning non-invasive ventilatory support counts as new initiation of respiratory support, except when it is a switch from invasive ventilation. | Not checkable | — | — |  |
 | `sec-def-pneumonia` | Beginning invasive mechanical ventilation counts as escalation of respiratory support, including a switch from non-invasive support. | Not checkable | — | — |  |
-| `sec-def-pneumonia` | The respiratory-support initiation or escalation of a pneumonia does not improve within two days. | Not checkable | — | — |  |
+| `sec-def-pneumonia` | The respiratory-support initiation or escalation of a pneumonia lasts at least 2 days, until the end of the calendar day after the one it began on, or had not improved when the infant died, was discharged, or was transferred before. | Not checkable | — | — |  |
 | `sec-def-pneumonia` | A stable or improving baseline of at least two days precedes the respiratory-support initiation or escalation of a pneumonia. | Not checkable | — | — |  |
 | `sec-def-pneumonia` | A pneumonia organism counts only when identified from the respiratory tract by a testing method performed for clinical diagnosis or treatment, not by active surveillance culture/testing. | Not checkable | — | `NEOIPC_HAP_MICROBIOLOGICAL_TEST_RESULT` compulsory |  |
 | `sec-def-pneumonia`, `dd-organisms-lower-rt`, `dd-organisms-upper-rt` | A fungal or bacterial pneumonia pathogen counts only when identified from secretions of the lower respiratory tract; a viral one from the upper or lower tract. | Interface only | — | `NEOIPC_HAP_LOW_RESP_TRACT_SAMPLE_POS_INFER_TRUE`, `NEOIPC_HAP_LOW_RESP_TRACT_SAMPLE_POS_INFER_FALSE`, `NEOIPC_HAP_SET_VIRUS`, `NEOIPC_HAP_VIRUS_DETECTED_OR_LOW_RESP_SAMPLE_POS` (assignments that feed the definition count; nothing refuses a bacterium recorded from an upper-tract sample), option set `NEOIPC_HAP_RESPIRATORY_TRACT_SAMPLE_SOURCES` | G15 |
@@ -1275,7 +1263,7 @@ publications. None constrains a record; none is checkable.
 | Anchor | Constraint | Enforcement | Rules | Capture-time | Gap |
 |---|---|---|---|---|---|
 | `dd-surveillance-end-date` | The surveillance end form records the surveillance end date as the day data collection and follow-up for the patient stopped. | Partial | 4, 12, 13, 14, 15, 18, 25, 43, 44 | DHIS2: the event date is required | G24 |
-| `dd-surveillance-end-reason` | Surveillance end reason is one of "Discharge or transfer" and "Death". | Covered | 75 | `NEOIPC_SURVEILLANCE_END_REASON` compulsory, option set `NEOIPC_SURVEILLANCE_END_REASON` | G11 |
+| `dd-surveillance-end-reason` | Surveillance end reason is one of "Discharge/Transfer" and "Death". | Covered | 75 | `NEOIPC_SURVEILLANCE_END_REASON` compulsory, option set `NEOIPC_SURVEILLANCE_END_REASON` | G11 |
 | `dd-patient-days` | Patient days count every day of the stay in the department including both the day of admission and the day of discharge/transfer/death, with no minimum duration of stay. | Covered | 18 | `NEOIPC_SURV_END_PATIENT_DAYS_SET`, `NEOIPC_SURVEILLANCE_END_PATIENT_DAYS` compulsory |  |
 | `dd-patient-days` | *(derived)* Patient days is at least 1, at most the number of calendar days from admission date to surveillance end date inclusive, and no other cumulative day count exceeds it. | Covered | 4, 18, 51 | the nine `NEOIPC_SURV_END_*_DAYS_VR` rules | G9 |
 | `dd-cvc-days`, `dd-pvc-days`, `dd-inv-days`, `dd-niv-days` | CVC and PVC days count each day on which the catheter was in place for at least 12 hours; INV and NIV days count each day on which the ventilation was given for more than 12 hours. | Not checkable | — | the four counts compulsory; `NEOIPC_SURV_END_CVC_DAYS_VR`, `NEOIPC_SURV_END_PVC_DAYS_VR`, `NEOIPC_SURV_END_INV_DAYS_VR`, `NEOIPC_SURV_END_NIV_DAYS_VR`, `NEOIPC_SURV_END_NIV_INV_DAYS_VR` |  |

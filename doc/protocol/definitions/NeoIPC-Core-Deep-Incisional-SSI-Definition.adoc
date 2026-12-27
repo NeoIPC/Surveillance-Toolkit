@@ -24,4 +24,4 @@ Patient has at least one of the following signs or symptoms: Temperature instabi
 
 ^#^Follow-up of 90 days applies when an implant was left in place.
 
-*The term physician for the purpose of application of the NHSN SSI criteria may be interpreted to mean a surgeon, infectious disease physician, emergency physician, another physician on the case, or physician’s designee (nurse practitioner or physician’s assistant).
+*The term physician for the purpose of application of the NeoIPC SSI criteria may be interpreted to mean a surgeon, infectious disease physician, emergency physician, another physician on the case, or physician’s designee (nurse practitioner or physician’s assistant).
