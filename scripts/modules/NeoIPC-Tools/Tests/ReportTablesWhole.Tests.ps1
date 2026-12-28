@@ -25,9 +25,10 @@ BeforeAll {
     $script:Piece = Join-Path $script:ReportsRoot 'filters' 'keep-tables-whole.tex'
 
     # A longtable as gt writes it, each row of which writes its page to the log.
-    # With -Group, a heading stands above every so many of them, marked as the filter marks it.
+    # With -Group, a heading stands above every so many of them, marked as the filter marks it. With -Branch,
+    # every so many of them are a branch of a tree, marked the same way and without a heading.
     function script:Get-TableSource {
-        param([string]$Name, [int]$Rows, [int]$Lines = 1, [switch]$Foot, [int]$Group, [switch]$Unmarked)
+        param([string]$Name, [int]$Rows, [int]$Lines = 1, [switch]$Foot, [int]$Group, [int]$Branch, [switch]$Unmarked)
 
         $cell = @('line') * $Lines -join '\newline '
         $mark = $Unmarked ? '' : '\noalign{\neoipcgroup}'
@@ -40,7 +41,7 @@ BeforeAll {
                 if ($Group -and $row % $Group -eq 1) {
                     "\midrule\addlinespace[2.5pt]$mark \multicolumn{2}{l}{Group} \\[2.5pt] \midrule"
                 }
-                "\marked{$Name}{$row}r$row & $cell \\"
+                ($Branch -and $row -gt 1 -and $row % $Branch -eq 1 ? $mark : '') + "\marked{$Name}{$row}r$row & $cell \\"
             }
             '\bottomrule'
             '\end{longtable}'
@@ -64,6 +65,8 @@ BeforeAll {
         @{ Name = 'lowgroups'; Above = 140; Rows = 40; Group = 10 }
         @{ Name = 'onegroup'; Above = 60; Rows = 40; Group = 39 }
         @{ Name = 'unmarked'; Above = 60; Rows = 40; Group = 10; Unmarked = $true }
+        @{ Name = 'branches'; Above = 60; Rows = 42; Branch = 7 }
+        @{ Name = 'unmarkedbranches'; Above = 60; Rows = 42; Branch = 7; Unmarked = $true }
     )
     # A table of nearly a page's height with groups and a foot, for each height of the text above it, in steps
     # lower than the foot and over more than the height of a group: at some of them, one group more has room
@@ -178,9 +181,27 @@ Describe 'A table in LaTeX' {
         $byGroup | Should -Be @("$($text[0].Page)", "$($text[0].Page)", "$($text[0].Page + 1)", "$($text[0].Page + 1)")
     }
 
-    It 'is as high with the marks above its groups as without them' {
-        $script:With.Heights.unmarked | Should -Not -BeNullOrEmpty
-        $script:With.Heights.groups | Should -Be $script:With.Heights.unmarked
+    It 'is divided between two branches where its rows stand as a tree' {
+        $text, $rows = $script:With.Pages.branches.Where({ $_.Row -eq 0 }, 'Split')
+        $rows.Row | Should -Be (1..42)
+        $pages = $rows | Group-Object { [int][math]::Floor(($_.Row - 1) / 7) } |
+            ForEach-Object { @($_.Group.Page | Select-Object -Unique) -join '+' }
+        $pages | Should -HaveCount 6
+        $pages[0] | Should -Be "$($text[0].Page)"
+        $pages | Select-Object -Unique | Should -Be @("$($text[0].Page)", "$($text[0].Page + 1)")
+        # No branch more has room on the first page than the piece leaves there.
+        $before, $after = foreach ($run in $script:Without, $script:With) {
+            $first = $run.Pages.branches[0].Page
+            $run.Pages.branches.Where({ $_.Page -eq $first }).Count - 1
+        }
+        $before - $after | Should -BeGreaterOrEqual 0
+        $before - $after | Should -BeLessThan 7
+    }
+
+    It 'is as high with the marks as without them: <_>' -ForEach 'groups', 'branches' {
+        $unmarked = $script:With.Heights[$_ -eq 'groups' ? 'unmarked' : 'unmarkedbranches']
+        $unmarked | Should -Not -BeNullOrEmpty
+        $script:With.Heights[$_] | Should -Be $unmarked
     }
 
     It 'tears no group where a foot stands beneath the part on the first page' {
@@ -236,7 +257,7 @@ Describe 'A table in LaTeX' {
 }
 
 Describe 'The filter that keeps tables whole' {
-    It 'puts the piece into the preamble of a PDF' {
+    It 'puts the piece into the preamble of a PDF, and marks where it may divide a table' {
         if (-not (Get-Command quarto -ErrorAction SilentlyContinue)) {
             Set-ItResult -Skipped -Because 'Quarto is not installed; only a render runs the filter'
             return
@@ -253,17 +274,39 @@ Describe 'The filter that keeps tables whole' {
             '\bottomrule'
             '\end{longtable}'
         ) -join "`n"
+        # A tree of rows as gt writes it: 3.75 pt for each of its first five levels, and an en space, which the
+        # reports put before the label, for each level more. A row under a head that is repeated is none of it.
+        $en = [char]0x2002
+        $tree = @(
+            '\begin{longtable}{ll}'
+            "\toprule \hspace*{7.5pt} A & B \\ $rule\endhead"
+            'Total & x \\ '
+            '\hspace*{3.75pt} Bacteria & x \\ '
+            '{\bfseries \hspace*{18.75pt} Order} & x \\ '
+            "{\itshape \hspace*{18.75pt} ${en}Family} & x \\ "
+            "{\itshape \hspace*{18.75pt} ${en}${en}Species 1} & x \\ "
+            "{\itshape \hspace*{18.75pt} ${en}${en}Species 2} & x \\ "
+            "{\itshape \hspace*{18.75pt} ${en}Second family} & x \\ "
+            '\hspace*{3.75pt} Fungi & x \\ '
+            # The room before a figure is none of the row's depth.
+            'Unknown & \hspace*{18.75pt} x \\ '
+            '\bottomrule'
+            '\end{longtable}'
+        ) -join "`n"
         [System.IO.File]::WriteAllText($path,
-            "---`ntitle: Small`nfilters:`n  - `"$filter`"`n---`n`nText.`n`n``````{=latex}`n$table`n```````n")
+            "---`ntitle: Small`nfilters:`n  - `"$filter`"`n---`n`nText.`n`n``````{=latex}`n$table`n```````n`n``````{=latex}`n$tree`n```````n")
         $said = & quarto render $path --to latex 2>&1 | Out-String
         $LASTEXITCODE | Should -Be 0 -Because $said
         $tex = [System.IO.File]::ReadAllText((Join-Path $TestDrive 'small.tex'))
         $body = $tex.IndexOf('\begin{document}')
         $preamble = $tex.Substring(0, $body)
         $preamble | Should -Match ([regex]::Escape('\def\LT@start{\neoipc@keep@table@whole'))
-        [regex]::Matches($tex.Substring($body), 'neoipcgroup') | Should -HaveCount 1
+        [regex]::Matches($tex.Substring($body), 'neoipcgroup') | Should -HaveCount 4
         # Beneath the rule, which closes the table on the page before.
         $tex | Should -Match ([regex]::Escape("r1 & x \\`n$rule\noalign{\neoipcgroup}`n\multicolumn"))
+        # Where a branch of the tree ends, by its points as by its en spaces.
+        @([regex]::Matches($tex, '\\noalign\{\\neoipcgroup\}[^\n]*?([\w ]+)\}? &').ForEach({ $_.Groups[1].Value.Trim() })) |
+            Should -Be 'Second family', 'Fungi', 'Unknown'
     }
 
     It 'is named by every report that repairs gt''s footnotes' {

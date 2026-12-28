@@ -12,12 +12,13 @@
 %
 % Where the new page would leave more than half of the present one empty, a table
 % whose rows stand in groups is divided between two of them instead, after as
-% many as the page has room for.
+% many as the page has room for, and one whose rows stand as a tree, such as the
+% infectious agents down to the species, between two branches.
 \usepackage{longtable}
 \makeatletter
-% The place between the rule above a group and the group's heading, which the
-% filter marks: a penalty of a number that nothing else has, small enough to
-% change no other page break.
+% The place between the rule above a group and the group's heading, or between
+% two branches, which the filter marks: a penalty of a number that nothing else
+% has, small enough to change no other page break.
 \newcommand*\neoipcgroup{\penalty 37\relax}
 % The heights of a table's head and foot, on its first page and on its last.
 \newcommand*\neoipc@height@of@head{%

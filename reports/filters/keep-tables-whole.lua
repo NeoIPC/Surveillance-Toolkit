@@ -1,6 +1,7 @@
 -- Hands LaTeX the piece that keeps a table on one page where it fits on one, and
--- marks the places between a table's groups of rows, where the piece may divide
--- it; keep-tables-whole.tex, beside this file, says when.
+-- marks the places between a table's groups of rows, or between the branches of
+-- a table whose rows stand as a tree, where the piece may divide it;
+-- keep-tables-whole.tex, beside this file, says when.
 if not FORMAT:match("latex") then
   return {}
 end
@@ -10,16 +11,68 @@ function Meta()
   quarto.doc.include_file("in-header", "keep-tables-whole.tex")
 end
 
+-- What the piece looks for.
+local MARK = "\\noalign{\\neoipcgroup}"
+
 -- The rule above the heading of a group of rows, and the start of the heading,
 -- a cell across all columns, as gt writes them.
 local RULE = "(\\midrule\\addlinespace%[2%.5pt%])"
 local HEADING = "(%s*\\multicolumn%{%d+%}%{>%{\\raggedright\\arraybackslash%}m%{)"
 
+-- gt's indent of a row's label, and the points of it that make one level.
+local INDENT = "\\hspace%*{([%d%.]+)pt}"
+local POINTS_PER_LEVEL = 3.75
+
+-- U+2002 EN SPACE, which the reports' `ia_indent_labels()` puts before a label
+-- once for each level beyond the five that gt indents.
+local ENSPACE = "\226\128\130"
+
+--- How deep a row stands in the tree of its table: 0 for a label that nothing
+--- indents.
+--- @param row string a row's line of LaTeX
+--- @return number
+local function level_of(row)
+  local label = row:match("^(.-)&") or row
+  local _, beyond = label:gsub(ENSPACE, "")
+  return (tonumber(label:match(INDENT)) or 0) / POINTS_PER_LEVEL + beyond
+end
+
+--- Mark the place above every row that stands less deep than the one before it:
+--- a branch of the tree ends there, and no row stands apart from the first one
+--- beneath it.
+--- @param text string the LaTeX of a table, in which gt writes a row on a line
+--- @return string
+--- @return integer how many places it marks
+local function mark_branches(text)
+  local lines = {}
+  local count = 0
+  local in_body = false
+  local above = nil
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    if line:find("\\endhead", 1, true) then
+      in_body, above = true, nil
+    elseif line:find("\\bottomrule", 1, true)
+      or line:find("\\end{longtable", 1, true) then
+      in_body = false
+    elseif in_body and line:find("&", 1, true) and line:find("\\\\%s*$") then
+      local level = level_of(line)
+      if above and level < above then
+        line = MARK .. line
+        count = count + 1
+      end
+      above = level
+    end
+    lines[#lines + 1] = line
+  end
+  return table.concat(lines, "\n"), count
+end
+
 --- Mark the place above the heading of every group of rows but the first, whose
 --- rule belongs to the table's head. It lies beneath the rule, which so closes
 --- the part of a divided table on the one page, while the rule of the repeated
 --- head opens the part on the next. It lies beneath the rule's space as well,
---- since booktabs would set more of it before anything else than that space.
+--- since booktabs would set more of it before anything else than that space. A
+--- table without such headings has its marks between the branches of its rows.
 ---
 --- @param el pandoc.RawBlock
 --- @return pandoc.RawBlock|nil the rewritten block, or nil where nothing is
@@ -27,7 +80,12 @@ function RawBlock(el)
   if el.format ~= "latex" and el.format ~= "tex" then
     return nil
   end
-  local text, count = el.text:gsub(RULE .. HEADING, "%1\\noalign{\\neoipcgroup}%2")
+  local text, count = el.text:gsub(RULE .. HEADING, function(rule, heading)
+    return rule .. MARK .. heading
+  end)
+  if count == 0 then
+    text, count = mark_branches(el.text)
+  end
   if count == 0 then
     return nil
   end

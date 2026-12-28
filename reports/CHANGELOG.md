@@ -354,8 +354,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   coarse and smaller bitmap. The funding statement stands beside its middle.
 - In the PDFs of both reports, a table that fits on a page stands on one: it begins on the next page where
   the current one has not enough room for it. Where that would leave more than half a page empty, a table with
-  groups of rows, such as those of resistances, is divided between two of its groups instead. A table longer
-  than a page divides as before, and so does one directly beneath a heading, in a report that hides its texts.
+  groups of rows, such as those of resistances, is divided between two of its groups instead, and one whose
+  rows stand as a tree, such as that of the infectious agents down to the species, between two branches. A
+  table longer than a page divides as before, and so does one directly beneath a heading, in a report that
+  hides its texts.
 - The table of the records that the validation rules flagged names each rule and gives its number in
   parentheses, such as "Infection repeated within 14 days (49)". It gave the number alone. Each name links to
   the rule's section on the public page of the validation rules, in a released report to the page as it stood
