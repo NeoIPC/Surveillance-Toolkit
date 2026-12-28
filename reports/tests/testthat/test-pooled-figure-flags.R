@@ -32,13 +32,8 @@ with_flag <- function(flag, spec) {
     table[[name(flag)]] <- seq_len(nrow(table)) %in% flagged
     table[[name("pooled")]][flagged] <-
       ifelse(is_share[flagged], flagged_share, flagged_other)
-    if (length(spec$interval) == 0L) {
-      # A mean, which the engine stores without an interval and says so.
-      table[[name("no_interval")]][standing] <- TRUE
-    } else {
-      table[[name("ci_lower")]][standing] <- 14
-      table[[name("ci_upper")]][standing] <- 97
-    }
+    table[[name("ci_lower")]][standing] <- 14
+    table[[name("ci_upper")]][standing] <- 97
     table
   }
 }

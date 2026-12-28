@@ -12,7 +12,8 @@
       "includeResistantPathogenInfectionRateTable": true,
       "includeOrganismResistanceRateTable": true,
       "includeAntibioticResistanceTestRateTable": true,
-      "includeSecondaryBsiRateTable": true
+      "includeSecondaryBsiRateTable": true,
+      "includeInfectiousAgentSpeciesTable": true
     },
     "class-range-edition": {
       "includeValidationSummaryTable": false,

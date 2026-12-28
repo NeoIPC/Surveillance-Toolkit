@@ -548,8 +548,9 @@ test_that("the agent tree merges the pooled, type, and quartile intervals", {
     list(infectious_agent_detection_rate_per_agent_table = agent_tree_fixture()),
     label = "tbl-agent-per-infection-rate")
   norm <- function(cells) gsub("[[:space:]]+|<br>", " ", cells)
+  # The first row is a rate, whose whole limits from 10 on print as such.
   expect_equal(norm(body_cells(tbl, header_en$pooled))[1],
-               "55.0 (48.0\u201362.0)")
+               "55.0 (48\u201362)")
   expect_equal(norm(body_cells(tbl, header_en$pooled))[3], "10.0")
   expect_equal(norm(body_cells(tbl, "SSI"))[2], "30.0 (22.0\u201339.0)")
   expect_equal(norm(body_cells(tbl, header_en$q3))[2], "52.0 (44.0\u2013open)")
@@ -649,7 +650,7 @@ test_that("the resistance table merges the stored intervals and flags", {
     label = "tbl-abr-infection-rate")
   norm <- function(cells) gsub("[[:space:]]+|<br>", " ", cells)
   expect_equal(norm(body_cells(tbl, header_en$pooled))[1],
-               "55.0 (48.0\u201362.0)")
+               "55.0 (48\u201362)")
   expect_equal(norm(body_cells(tbl, header_en$pooled))[2], "10.0")
   expect_equal(norm(body_cells(tbl, header_en$q3))[1],
                "60.0 (50.0\u2013open)")
@@ -1011,19 +1012,22 @@ test_that("the patients-exposed table merges the share's stored intervals", {
   expect_equal(engine_workings_shown(tbl), character(0))
 })
 
-# The mean days keeps footnotes of its own: its flag tests the equivalent
-# number of exposed patients behind the mean, and the text names the mean. The
-# stored shape carries no interval on the mean, so that is what renders; the
-# interval form stands for a mean row flagged with an interval of its own.
-test_that("the patients-exposed table notes a sparse mean without an interval", {
+# The mean days keep a sparse-data footnote of their own: its flag tests the
+# equivalent number of exposed patients behind the mean, and the text names the
+# mean. A sparse mean without an interval says that alone, as a share does.
+test_that("the patients-exposed table notes a mean without an interval once", {
   fixture <- pe_fixture()
   fixture$sparse_data <- c(FALSE, TRUE, FALSE, FALSE)
+  fixture$no_interval <- c(FALSE, TRUE, FALSE, FALSE)
   tbl <- render_case("Reference-Report", "all", "reference_data",
     list(patients_exposed_table = fixture),
     "tbl-patients-exposed")
+  expect_equal(
+    cell_footnotes(tbl, "pooled_days"),
+    c("1" = paste("Its uncertainty cannot be estimated from the data, so it",
+                  "has no confidence interval.")))
   text <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(text, "the mean is uncertain.", fixed = TRUE)
-  expect_false(grepl("as its confidence interval shows", text, fixed = TRUE))
+  expect_no_match(text, "the mean is uncertain", fixed = TRUE)
 })
 
 test_that("the patients-exposed table notes a sparse mean with its interval", {
@@ -1040,29 +1044,6 @@ test_that("the patients-exposed table notes a sparse mean with its interval", {
     text,
     "the mean is uncertain, as its confidence interval shows.",
     fixed = TRUE)
-})
-
-# A sparse mean row stands in the interval-free form the engine stores for
-# every mean; its absent interval is by the design of the measure, not a data
-# limit, so the row never takes the no-interval note.
-test_that("the patients-exposed table gives a sparse mean no no-interval note", {
-  fixture <- pe_fixture()
-  fixture$sparse_data <- c(FALSE, TRUE, FALSE, FALSE)
-  fixture$no_interval <- c(FALSE, TRUE, FALSE, FALSE)
-  tbl <- render_case("Reference-Report", "all", "reference_data",
-    list(patients_exposed_table = fixture),
-    "tbl-patients-exposed")
-  text <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(text, "the mean is uncertain.", fixed = TRUE)
-  expect_no_match(text, "cannot be estimated", fixed = TRUE)
-  notes <- tbl$`_footnotes`
-  mean_body_notes <- notes[notes$locname == "data" &
-                             notes$colname == "count_days" &
-                             grepl("the mean is uncertain",
-                                   as.character(notes$footnotes), fixed = TRUE), ]
-  expect_equal(nrow(mean_body_notes), 1L)
-  expect_equal(as.character(mean_body_notes$footnotes),
-               "The equivalent of fewer than 16 independent exposed patients; the mean is uncertain.")
 })
 
 # The infectious-agent resistance table, engine rows: the rate and the

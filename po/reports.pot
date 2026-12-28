@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-28 21:39+0100\n"
+"POT-Creation-Date: 2026-12-28 23:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -1345,6 +1345,12 @@ msgstr ""
 msgid "Infectious Agents"
 msgstr ""
 
+#. type: Hash Value: headings infectious_agents_down_to_species
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Infectious Agents Down to the Species"
+msgstr ""
+
 #. type: Hash Value: headings infectious_agents_in_nosocomial_infections
 #: reports/common.yaml:1
 #, no-wrap
@@ -1579,6 +1585,12 @@ msgstr ""
 msgid "The table shows how many of the infections were tested microbiologically and in how many of the tested ones an infectious agent was found, the positive share. For primary sepsis/BSI, the form currently does not record whether a blood culture was taken, so the positive share is over every episode, clinical sepsis included. Higher shares for sepsis/BSI may reflect extensive microbiological workup."
 msgstr ""
 
+#. type: Hash Value: methods infectious_agent_species
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The table gives the infectious agents at every rank of their classification, down to the species. Each row below the Total gives the share of infections with an infectious agent of that row, among all infections with an identified infectious agent. An infection counts at every rank that its infectious agent belongs to, so the rows do not add up to 100%."
+msgstr ""
+
 #. type: Hash Value: methods organism_resistance
 #: reports/common.yaml:1
 #, no-wrap
@@ -1654,7 +1666,7 @@ msgstr ""
 #. type: Hash Value: methods risk_density
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Exposure density rates measure the number of days a risk or protective factor was present per 100 patient-days. A catheter day or a day of ventilatory support requires the device or the support for at least 12 hours on that calendar day. A human milk day requires that the patient's enteral feeding exclusively consists of human milk (including donor milk and fortified breast milk). Probiotic days require an oral probiotic containing Lactobacillus spp. or Bifidobacterium spp. A kangaroo care day is recorded when the patient received intensive skin-to-skin contact for at least 2 hours on a given calendar day. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive, including days where doses were skipped, but not days after the last dose. Antibiotics are counted in two ways. The patient-days with treatment count a day once, however many antibiotics were given. The days of therapy count each antibiotic by itself, so that a day with two antibiotics counts twice. They are given for the WHO's AWaRe categories of 2025, per 100 patient-days and, for Access, as a share of all days of therapy."
+msgid "Exposure density rates measure the number of days a risk or protective factor was present per 100 patient-days. A catheter day or a day of ventilatory support requires the device or the support for at least 12 hours on that calendar day. A human milk day requires that the patient's enteral feeding exclusively consists of human milk (including donor milk and fortified breast milk). Probiotic days require an oral probiotic containing Lactobacillus spp. or Bifidobacterium spp. A kangaroo care day is recorded when the patient received intensive skin-to-skin contact for at least 2 hours on a given calendar day. Antibiotic days are counted from the first dose to the last dose of a therapy inclusive, including days where doses were skipped, but not days after the last dose. Antibiotics are counted in two ways. The patient-days with treatment count a day once, however many antibiotics were given. The days of therapy count each antibiotic by itself, so that a day with two antibiotics counts twice. They are given for the WHO's AWaRe categories of 2025, per 100 patient-days and, for Access, Watch, and Reserve, as a share of all days of therapy."
 msgstr ""
 
 #. type: Hash Value: methods risk_density_stored
@@ -1867,6 +1879,12 @@ msgstr ""
 msgid "Above the genus, a row marked n.o.s. counts the infectious agents recorded at its node that no row beneath it counts."
 msgstr ""
 
+#. type: Hash Value: resistant_in_few_departments
+#: reports/common.yaml:1
+#, no-wrap
+msgid "In 1 or 2 departments"
+msgstr ""
+
 #. type: Hash Value: severe_infection_counts_omitted
 #: reports/common.yaml:1
 #, no-wrap
@@ -1937,6 +1955,30 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "The equivalent of fewer than {threshold} independent {units} in the denominator; the share is uncertain."
+msgstr ""
+
+#. type: Hash Value: ssi_interval_note
+#: reports/common.yaml:1
+#, no-wrap
+msgid "A confidence interval needs at least {infections} surgical site infections in the figure, from a network with at least {departments} departments and {procedures} procedures."
+msgstr ""
+
+#. type: Hash Value: ssi_interval_note_short
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Fewer than {infections} surgical site infections stand in this figure, or its network has fewer than {departments} departments or {procedures} procedures."
+msgstr ""
+
+#. type: Hash Value: ssi_rate_interval_note
+#: reports/common.yaml:1
+#, no-wrap
+msgid "A confidence interval needs at least {departments} departments and {procedures} procedures."
+msgstr ""
+
+#. type: Hash Value: ssi_rate_interval_note_short
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Fewer than {departments} departments or fewer than {procedures} procedures contribute to this figure."
 msgstr ""
 
 #. type: Hash Value: stay_cancelled_notice
@@ -2129,6 +2171,18 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "{column}: The infections with an infectious agent of the row; in the Total, the number of infectious agents."
+msgstr ""
+
+#. type: Hash Value: tbl-agent-per-infection-rate not_shown
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Further infectious agents, not shown"
+msgstr ""
+
+#. type: Hash Value: tbl-agent-per-infection-rate not_shown_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{row}: The infections with an infectious agent that fewer than {departments} departments found."
 msgstr ""
 
 #. type: Hash Value: tbl-agent-per-infection-rate pooled_footnote
@@ -2617,6 +2671,12 @@ msgstr ""
 msgid "{column}: Tested is the share of the type's infections whose test is recorded positive or negative: the microbiological test of a pneumonia, the culture of an SSI at the depth of its type. The share in the rate columns is that of the tested infections whose test recorded an infectious agent, “Unidentifiable” and “Not listed” and a code the released list lacks included."
 msgstr ""
 
+#. type: Hash Value: tbl-infectious-agent-species tbl-cap
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Infectious Agents Detected in Microbiologically Confirmed Nosocomial Infections, Down to the Species"
+msgstr ""
+
 #. type: Hash Value: tbl-organism-resistance-rate n_footnote
 #: reports/common.yaml:1
 #, no-wrap
@@ -3073,6 +3133,12 @@ msgstr ""
 msgid "{column}: The Exposure Density Rate calculated across all infants from all departments in the reference data."
 msgstr ""
 
+#. type: Hash Value: tbl-risk-density-rates reserve_share
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Reserve, share of all days of therapy"
+msgstr ""
+
 #. type: Hash Value: tbl-risk-density-rates share_footnote
 #: reports/common.yaml:1
 #, no-wrap
@@ -3101,6 +3167,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Any ventilatory support"
+msgstr ""
+
+#. type: Hash Value: tbl-risk-density-rates watch_share
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Watch, share of all days of therapy"
 msgstr ""
 
 #. type: Hash Value: tbl-secondary-bsi-rates followed_up_footnote
@@ -3295,6 +3367,18 @@ msgstr ""
 msgid "patients with at least one surgical procedure of the group"
 msgstr ""
 
+#. type: Hash Value: tbl-surgical-procedure-rates joined_groups
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Other procedures"
+msgstr ""
+
+#. type: Hash Value: tbl-surgical-procedure-rates joined_groups_note
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{row}: {groups}."
+msgstr ""
+
 #. type: Hash Value: tbl-surgical-procedure-rates no_data
 #: reports/common.yaml:1
 #, no-wrap
@@ -3400,13 +3484,13 @@ msgstr ""
 #. type: Hash Value: tbl-validation-summary exempted_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{column}: Records that the rule flagged and an exception list kept. The rows “All rules” also count the admission and the patient record that each belongs to. Another rule can still have removed them."
+msgid "{column}: Records that the rule flagged and an exception list kept. The rows “All rules” count those that are in the analysis, since another rule can still remove a record."
 msgstr ""
 
-#. type: Hash Value: tbl-validation-summary exempted_footnote_infection_alone
+#. type: Hash Value: tbl-validation-summary exempted_footnote_earlier
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{column}: Records that the rule flagged and an exception list kept. The rows “All rules” also count the admission and the patient record that each belongs to, except where the rule removes the infection alone. Another rule can still have removed them."
+msgid "{column}: Records that the rule flagged and an exception list kept. The rows “All rules” also count the admission and the patient record that each belongs to. Another rule can still have removed them."
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary forms
@@ -3490,13 +3574,13 @@ msgstr ""
 #. type: Hash Value: tbl-validation-summary removed_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{column}: Records that the rule flagged and that are not in the analysis. The rows “All rules” also count the admission and the patient record that each belongs to."
+msgid "{column}: Records that the rule flagged and that are not in the analysis. The rows “All rules” count everything that the validation removed, with all admissions and forms of the patients removed."
 msgstr ""
 
-#. type: Hash Value: tbl-validation-summary removed_footnote_infection_alone
+#. type: Hash Value: tbl-validation-summary removed_footnote_earlier
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{column}: Records that the rule flagged and that are not in the analysis. The rows “All rules” also count the admission and the patient record that each belongs to, except where the rule removes the infection alone."
+msgid "{column}: Records that the rule flagged and that are not in the analysis. The rows “All rules” also count the admission and the patient record that each belongs to."
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary rule_footnote
@@ -3986,6 +4070,12 @@ msgid "{column}: Records that the rule flagged and that are not in the analysis.
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary warned_footnote
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{column}: Records flagged by a rule that is only a warning. They may be correct as entered. The rows “All rules” count those that are in the analysis, since another rule can still remove a record."
+msgstr ""
+
+#. type: Hash Value: tbl-validation-summary warned_footnote_earlier
 #: reports/common.yaml:1
 #, no-wrap
 msgid "{column}: Records flagged by a rule that is only a warning. They may be correct as entered. The rows “All rules” also count the admission and the patient record that each belongs to. Another rule can still have removed them."
@@ -5377,6 +5467,12 @@ msgstr ""
 msgid "{column}: The infections in your department per 1000 patient-days with at least one infectious agent recorded resistant in this category."
 msgstr ""
 
+#. type: Hash Value: tbl-abr-infection-rate reference_not_shown_footnote
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Fewer than {departments} departments in the reference found an infectious agent of the row to which its resistance category applies."
+msgstr ""
+
 #. type: Hash Value: tbl-agent-per-infection-rate n_footnote
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
@@ -5399,6 +5495,12 @@ msgstr ""
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "{column}: The Agent-per-Infection Rate for your department."
+msgstr ""
+
+#. type: Hash Value: tbl-agent-per-infection-rate reference_not_shown_footnote
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Fewer than {departments} departments in the reference found an infectious agent of the row."
 msgstr ""
 
 #. type: Hash Value: tbl-antibiotic-utilization n_footnote
@@ -5615,6 +5717,12 @@ msgstr ""
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "The kinds of operations in a department bear on its infection rates."
+msgstr ""
+
+#. type: Hash Value: tbl-surgical-procedure-rates joined_group_note
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The reference gives this group within “{row}”."
 msgstr ""
 
 #. type: Hash Value: tbl-surgical-procedure-rates operations_rate_footnote

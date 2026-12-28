@@ -36,12 +36,8 @@ pe_data <- if (!is.null(reference_data$patients_exposed_table)) {
 # The dataset table arrives long, one row per factor and measure; the table
 # gives each measure its own columns over the eight factors. The count of
 # departments behind the quartiles is dropped: beside the quartiles it would
-# print a bare number that no text of the table explains. The pooled mean
-# prints without an interval — the engine stores the mean's own bounds as
-# missing, an interval for it would treat a department's exposed patients as
-# independent of one another — but the mean's quartiles carry the order-
-# statistic intervals the engine estimates for them, and the table prints
-# those beside the quartile figures, as it does for the share's quartiles.
+# print a bare number that no text of the table explains. The mean prints with
+# its interval as the share does, and so do the quartiles of both.
 if (is.null(pe_data)) {
   no_data_table(sR$`tbl-patients-exposed`$no_data)
 } else {
@@ -60,8 +56,6 @@ if (is.null(pe_data)) {
       values_from = -c("factor", "measure"),
       names_glue = "{.value}_{measure}") |>
     dplyr::select(-tidyselect::starts_with("quartile_departments")) |>
-    dplyr::select(-tidyselect::any_of(c(
-      "ci_lower_mean_days", "ci_upper_mean_days"))) |>
     dplyr::rename(
       count_exp = "n_patients_exposed",
       pooled_exp = "pooled_patients_exposed",
@@ -78,6 +72,8 @@ if (is.null(pe_data)) {
       q3_ci_upper_exp = "q3_ci_upper_patients_exposed",
       count_days = "n_mean_days",
       pooled_days = "pooled_mean_days",
+      ci_lower_days = "ci_lower_mean_days",
+      ci_upper_days = "ci_upper_mean_days",
       q1_days = "q1_mean_days",
       q2_days = "q2_mean_days",
       q3_days = "q3_mean_days")
@@ -85,17 +81,20 @@ if (is.null(pe_data)) {
   ci_pattern_text <- ci_pattern_text_inline
 
   # The interval texts the merged cells print, per measure on its own
-  # columns: the pooled mean carries none, and the wide table names each
-  # flag column by its measure. Read as the engine stores it, an open lower
-  # limit prints as the minimum of its own measure, 0 for the exposed share
-  # and 1 for the mean days, an open upper as open; a table stored before
-  # the interval engine has neither open flags nor a row without bounds,
-  # and its texts are the plain intervals.
+  # columns, and the wide table names each flag column by its measure. Read as
+  # the engine stores it, an open lower limit prints as the minimum of its own
+  # measure, 0 for the exposed share and 1 for the mean days, an open upper as
+  # open; a table stored before the interval engine has neither open flags nor
+  # a row without bounds, and its texts are the plain intervals.
   fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data$pooled_ci_text_exp <- interval_display(
     tbl_data$ci_lower_exp, tbl_data$ci_upper_exp, FALSE, FALSE,
     minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
     whole = whole_percent_rows(tbl_data, suffix = "_patients_exposed"))
+  tbl_data$pooled_ci_text_days <- interval_display(
+    tbl_data$ci_lower_days, tbl_data$ci_upper_days, FALSE, FALSE,
+    minimum = 1, open_text = sR$interval_open, fmt = fmt_ci,
+    reference_ratio = TRUE)
   tbl_data$q1_ci_text_exp <- interval_display(
     tbl_data$q1_ci_lower_exp, tbl_data$q1_ci_upper_exp,
     stored_flag(tbl_data, "q1_ci_lower_open_patients_exposed"),
@@ -199,6 +198,17 @@ if (is.null(pe_data)) {
     tbl <- tbl |> gt::cols_hide(
       columns = tidyselect::any_of(c("ci_lower_exp", "ci_upper_exp")))
   }
+  # The mean's, likewise.
+  if (include_pooled_ci) {
+    tbl <- tbl |>
+      gt::cols_merge(
+        columns = c(pooled_days, pooled_ci_text_days),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data$pooled_days) &
+          !is.na(tbl$`_data`$pooled_ci_text_days))
+  }
+  tbl <- tbl |> gt::cols_hide(columns = tidyselect::all_of(c(
+    "ci_lower_days", "ci_upper_days", "pooled_ci_text_days")))
 
   # Each quartile on its own rows, so that an open side or a hidden quartile
   # takes one cell down and not three.
@@ -252,14 +262,14 @@ if (is.null(pe_data)) {
       "q1_ci_text_days", "q2_ci_text_days", "q3_ci_text_days")))
   }
 
-  # A quartile of the share holds "(100.0–100.0)" on a line of its own. The mean
-  # prints without an interval and needs less than the share beside it.
+  # A quartile of the share holds "(100.0–100.0)" on a line of its own, and each
+  # interval of the mean days "(10.2–14.1)".
   tbl <- tbl |>
     cols_width(
       stub() ~ pct(16),
-      count_exp ~ pct(7), pooled_exp ~ pct(11),
+      count_exp ~ pct(7), pooled_exp ~ pct(10.4),
       q1_exp ~ pct(9.2), q2_exp ~ pct(9.2), q3_exp ~ pct(9.2),
-      count_days ~ pct(7), pooled_days ~ pct(7.4),
+      count_days ~ pct(7), pooled_days ~ pct(8),
       q1_days ~ pct(8), q2_days ~ pct(8), q3_days ~ pct(8)) |>
     tab_footnote(
       footnote = interpolate_translation(
@@ -347,43 +357,38 @@ if (is.null(pe_data)) {
         stored_flag(tbl_data, "few_departments_patients_exposed"),
       include_ci = include_pooled_ci)
 
-  # The mean days carries its own sparse-data footnote, on its count cell:
-  # its flag tests the equivalent number of exposed patients behind the mean,
-  # and the text speaks of the mean, not a rate. The engine stores the mean
-  # without an interval, so a stored table renders the interval-free form; the
-  # interval form stands for a row whose mean prints an interval of its own.
-  mean_few_departments <-
-    stored_flag(tbl_data, "few_departments_mean_days") &
-    !is.na(tbl_data$pooled_days)
+  # The mean days carry the same notes on their own cells, but for the text of
+  # the sparse-data one: its flag tests the equivalent number of exposed
+  # patients behind the mean, and the text speaks of the mean, not a share.
+  mean_flag <- function(name) {
+    stored_flag(tbl_data, paste0(name, "_mean_days")) &
+      !is.na(tbl_data$pooled_days)
+  }
+  mean_no_interval <- mean_flag("no_interval")
+  mean_sparse <- mean_flag("sparse_data") & !mean_no_interval
+  mean_df_low <- mean_flag("df_low") & !mean_no_interval
+  if (any(mean_sparse)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = interpolate_translation(
+          if (include_pooled_ci) sR$mean_days_footnote
+          else sR$mean_days_footnote_no_ci,
+          threshold = sparse_threshold),
+        locations = cells_body(columns = count_days, rows = mean_sparse),
+        placement = "right")
+  }
+  if (include_pooled_ci && any(mean_df_low)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = sR$df_low_footnote,
+        locations = cells_body(columns = pooled_days, rows = mean_df_low),
+        placement = "right")
+  }
   tbl <- tbl |>
     no_interval_notes(
-      sR, "pooled_days", mean_few_departments,
-      few_departments = mean_few_departments, include_ci = FALSE)
-  mean_sparse <- if (use_flags) {
-    stored_flag(tbl_data, "sparse_data_mean_days") &
-      !is.na(tbl_data$pooled_days) & !mean_few_departments
-  } else {
-    rep(FALSE, nrow(tbl_data))
-  }
-  mean_with_ci <- mean_sparse & include_pooled_ci &
-    !stored_flag(tbl_data, "no_interval_mean_days")
-  if (any(mean_with_ci)) {
-    tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = interpolate_translation(
-          sR$mean_days_footnote, threshold = sparse_threshold),
-        locations = cells_body(columns = count_days, rows = mean_with_ci),
-        placement = "right")
-  }
-  if (any(mean_sparse & !mean_with_ci)) {
-    tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = interpolate_translation(
-          sR$mean_days_footnote_no_ci, threshold = sparse_threshold),
-        locations = cells_body(
-          columns = count_days, rows = mean_sparse & !mean_with_ci),
-        placement = "right")
-  }
+      sR, "pooled_days", mean_no_interval,
+      few_departments = mean_flag("few_departments"),
+      include_ci = include_pooled_ci)
 
   # The zero note explains why this Q1 interval can only start at zero; its
   # counts are the row's own, so each row carries its own note. Each measure
@@ -463,11 +468,11 @@ if (is.null(pe_data)) {
       sR, pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci) |>
     withheld_notes(
       reference_data, "patients_exposed_table", measure_keys("mean_days"),
-      list(count_days = "n", pooled_days = "pooled",
+      list(count_days = "n", pooled_days = c("pooled", "ci_lower", "ci_upper"),
            q1_days = c("q1", "q1_ci_lower", "q1_ci_upper"),
            q2_days = c("q2", "q2_ci_lower", "q2_ci_upper"),
            q3_days = c("q3", "q3_ci_lower", "q3_ci_upper")),
-      sR, quartile_ci = include_quartile_ci)
+      sR, pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci)
   # The abbreviations footnote explains what this table printed, so it is
   # added after the withheld decision: a table the decision keeps from the
   # page marks nothing, and a later table takes its explanation over.

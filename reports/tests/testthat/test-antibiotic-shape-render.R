@@ -353,7 +353,7 @@ test_that("a pooled reference figure without bounds prints alone and one with bo
   amoxicillin <- which(names == "Amoxicillin")
   expect_equal(rate_pooled[oxacillin], "1000.0")
   expect_equal(rate_pooled[carbapenems], "0.0")
-  expect_equal(rate_pooled[j01cf], "1000.0 (936.6–1066.6)")
+  expect_equal(rate_pooled[j01cf], "1000.0 (936.6–1066.8)")
   expect_equal(share_pooled[oxacillin], "100.0")
   expect_equal(share_pooled[carbapenems], "0.0")
   expect_equal(share_pooled[amoxicillin], "54.3 (41.6–66.6)")
@@ -406,7 +406,7 @@ test_that("the Partner risk-density table prints a boundless pooled figure alone
   pooled <- body_cells(tbl, header_en$pooled, 1L)
   expect_equal(pooled[factors == "cvc"], "1000.0")
   expect_equal(pooled[factors == "r"], "0.0")
-  expect_equal(pooled[factors == "a"], "54.3 (43.0–67.6)")
+  expect_equal(pooled[factors == "a"], "54.3 (43.0–69.1)")
   expect_false(any(grepl("\u2014\u2013", pooled)))
 })
 
@@ -465,9 +465,10 @@ test_that("the Reference risk-density table prints a boundless pooled figure alo
   factors <- as.character(tbl$`_data`$factor)
   pooled <- body_cells(tbl, header_en$pooled, 1L)
   expect_equal(pooled[factors == "CVC"], "1000.0")
-  expect_equal(pooled[factors == "Reserve"], "0.0")
+  # The category's rate, and its share of all days of therapy.
+  expect_equal(pooled[factors == "Reserve"], c("0.0", "0.0"))
   expect_equal(pooled[bnch$usage_density_rate_table$factor == "access_share"],
-               "25.0 (19.7–31.0)")
+               "25.0 (19.7–31.3)")
   expect_false(any(grepl("\u2014\u2013", pooled)))
 })
 

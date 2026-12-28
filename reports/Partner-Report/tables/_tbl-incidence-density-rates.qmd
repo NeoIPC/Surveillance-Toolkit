@@ -105,7 +105,7 @@ if (any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own))) {
   # The interval texts the merged cells print: the department's own interval
   # never opens a side, the reference's quartiles print an open lower limit as
   # the minimum of this measure, 0, and an open upper as open.
-  fmt_ci <- function(x) format_ci_number(x, sR)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
     partner_ref_ci_texts(sR, fmt_ci)

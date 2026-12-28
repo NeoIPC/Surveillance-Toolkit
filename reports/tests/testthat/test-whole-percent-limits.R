@@ -1,8 +1,11 @@
 # The engine stores the limits of a reference's share that it flags as sparse
 # in whole percents, rounded outwards (API-DESIGN.md §13.1.4, item 2), and
-# every table prints them so: "33.3 (14–57)". A rate over days, a ratio, and
-# the total of the infectious agents keep one decimal with the flag too, and
-# so does a share without it.
+# every table prints them so: "33.3 (14–57)". Of a rate over days, a mean, a
+# ratio, and the total of the infectious agents, it stores a limit from 10 on
+# with two digits where the row is sparse or has few departments. No column says
+# which limits these are, so the tables print each that is a whole number
+# without a decimal, and every other limit with one. A share without the flag
+# keeps its decimal.
 #
 #   Rscript reports/tests/run-report-tests.R
 
@@ -32,7 +35,7 @@ with_sparse_figures <- function(spec) {
 
 sparse_share <- "33.3 (14\u201357)"
 sparse_other <- "44.4 (14.2\u201356.8)"
-other_rows <- c("53.3 (14.0\u201357.0)", "64.4 (14.0\u201357.0)")
+other_rows <- c("53.3 (14.0\u201357.0)", "64.4 (14\u201357)")
 
 expect_whole_percents <- function(figure) {
   tbl <- render_pooled_figure(figure, "pooled",

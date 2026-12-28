@@ -108,13 +108,14 @@ if (!is.null(tbl_data)) {
   # their bare figures, as the shared helpers give them
   # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
   # interval-flags.R).
-  fmt_ci <- function(x) format_ci_number(x, sR)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   if ("ci_lower" %in% names(rows_data))
     tbl <- tbl |>
       dplyr::mutate(
         pooled_ci_text = interval_display(
           rows_data$ci_lower, rows_data$ci_upper, FALSE, FALSE,
-          minimum = 0, open_text = sR$interval_open, fmt = fmt_ci))
+          minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
+          reference_ratio = TRUE))
 
   gt_tbl <- tbl |>
     gt(rowname_col = "ssi_row") |>
@@ -256,7 +257,12 @@ if (!is.null(tbl_data)) {
     no_interval_notes(
       sR, sR$table_headers$rate, no_interval_rows,
       few_departments = stored_flag(rows_data, "few_departments"),
-      include_ci = include_pooled_ci)
+      include_ci = include_pooled_ci,
+      # A row from fewer than 5 departments is below that minimum as well.
+      below_minimum = stored_flag(rows_data, "below_interval_minimum") |
+        stored_flag(rows_data, "few_departments"),
+      minimum_note = ssi_interval_minimum_note(
+        reference_data$metadata, sR, include_pooled_ci, rate = TRUE))
   # The note speaks of the width of the interval, so it stands only where the
   # table prints one.
   df_low_rows <- stored_flag(rows_data, "df_low") & rate_rows &

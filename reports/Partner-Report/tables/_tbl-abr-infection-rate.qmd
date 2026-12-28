@@ -142,7 +142,7 @@ if (!is.null(tbl_data) &&
   # The interval texts the merged cells print: the department's own interval
   # never opens a side, the reference's quartiles print an open lower limit as
   # the minimum of this measure, 0, and an open upper as open.
-  fmt_ci <- function(x) format_ci_number(x, sR)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
     partner_ref_ci_texts(sR, fmt_ci)
@@ -208,6 +208,7 @@ if (!is.null(tbl_data) &&
     dplyr::group_by(.data$abr) |>
     gt(rowname_col = "group") |>
     sub_missing() |>
+    few_departments_resistance(sR, "_ref") |>
     gt::tab_options(
       latex.header_repeat = TRUE,
       latex.use_longtable = TRUE,
@@ -466,6 +467,22 @@ if (!is.null(tbl_data) &&
           source_note = sR$residual_above_genus_footnote)
   }
 
+  # A row that the reference lacks says why it holds no figure of it.
+  if (has_reference) {
+    ref_lacks_row <- reference_lacks_rows(
+      tbl_data, benchmark_data$metadata$ref, ref_withheld_rows)
+    if (any(ref_lacks_row))
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = interpolate_translation(
+            sR$`tbl-abr-infection-rate`$reference_not_shown_footnote,
+            departments = format_integer(
+              benchmark_data$metadata$ref$infectious_agent_minimum_departments)),
+          locations = cells_body(
+            columns = sR$table_headers$pooled, rows = ref_lacks_row),
+          placement = "right")
+  }
+
   # The reference's withheld rows stand noted on their blanked figures, at
   # the pooled column and the quartiles under the reference spanner.
   if (any(ref_withheld_rows)) {
@@ -572,6 +589,7 @@ if (!is.null(tbl_data) &&
   # The engine's workings stand beside the figures and are never printed.
   tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref")) |>
     leave_out_empty_quartiles(sR) |>
+    room_for_few_departments(sR, "_ref") |>
     open_limit_note(sR)
 
   tbl

@@ -273,9 +273,11 @@ param(
     [switch]
     $HideOutlierInterpretation,
 
-    # Rows of the infectious-agent tables: "groups", the reporting groups
-    # of the released classification, or "ontology", the full infectious-
-    # agent ontology. Omitted, "groups" renders, the report's default.
+    # Rows of the two tables of resistances by infectious agent: "groups",
+    # the reporting groups of the released classification, or "ontology", the
+    # full infectious-agent ontology. Omitted, "groups" renders, the report's
+    # default. The infectious agents found have a table for each: the element
+    # InfectiousAgentSpecies of -EnableElements adds the one of the ontology.
     [Parameter()]
     [ValidateSet('groups', 'ontology')]
     [string]
@@ -320,6 +322,7 @@ param(
         'IncidenceDensityRates',
         'DeviceAssociatedRates',
         'AgentPerInfectionRates',
+        'InfectiousAgentSpecies',
         'AntibioticResistanceRates',
         'OrganismResistanceRates',
         'InfectiousAgentDetectionRates',
@@ -342,6 +345,7 @@ param(
         'IncidenceDensityRates',
         'DeviceAssociatedRates',
         'AgentPerInfectionRates',
+        'InfectiousAgentSpecies',
         'AntibioticResistanceRates',
         'OrganismResistanceRates',
         'InfectiousAgentDetectionRates',
@@ -396,6 +400,7 @@ $elementMapping = @{
     'IncidenceDensityRates' = 'includeIncidenceDensityTable'
     'DeviceAssociatedRates' = 'includeDeviceAssociatedIncidenceDensityTable'
     'AgentPerInfectionRates' = 'includeAgentPerInfectionRateTable'
+    'InfectiousAgentSpecies' = 'includeInfectiousAgentSpeciesTable'
     'AntibioticResistanceRates' = 'includeResistantPathogenInfectionRateTable'
     'OrganismResistanceRates' = 'includeOrganismResistanceRateTable'
     'InfectiousAgentDetectionRates' = 'includeInfectiousAgentDetectionRateTable'

@@ -59,9 +59,8 @@ test_that("each table prints for its own parameter and under its own caption, an
   # Every parameter has its own pattern of on and off over the four reports, so
   # a table that follows another one's is missing or too many in one of them.
   patterns <- vapply(seq_along(switches), bitwAnd, integer(4), 2L^(0:3)) > 0
-  # The dataset with rows in every table, as if of enough departments.
-  dataset <- fixture_calc_reference_dataset()
-  dataset$n_departments <- 6L
+  # A dataset with rows in every table.
+  dataset <- withheld_base("bsi")$ref
   for (i in 1:4) {
     on <- stats::setNames(patterns[i, ], switches)
     report <- knit_reference_report(dataset, params = as.list(on))

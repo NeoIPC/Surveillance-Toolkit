@@ -28,6 +28,7 @@ params:
   includeIncidenceDensityTable: true
   includeDeviceAssociatedIncidenceDensityTable: true
   includeAgentPerInfectionRateTable: true
+  includeInfectiousAgentSpeciesTable: false
   includeInfectiousAgentDetectionRateTable: true
   includeRiskDensityRateTable: true
   includeAntibioticUtilisationTable: true

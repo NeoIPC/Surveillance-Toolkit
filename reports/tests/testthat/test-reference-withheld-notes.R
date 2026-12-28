@@ -298,11 +298,13 @@ test_that("the report whose surgical site infection rate is withheld says so whe
   report <- knit_reference_report(dataset, preset = "full")
   expect_null(report$message)
   text <- collapse_ws(report$text)
-  # The tables of the resistance and of the surgical site infections.
+  # The table of the infectious agents down to the species, those of the
+  # resistance, and that of the surgical site infections.
   expect_identical(lengths(regmatches(text, gregexpr(table_note, text,
-                                                     fixed = TRUE))), 4L)
+                                                     fixed = TRUE))), 5L)
   expect_identical(
-    intersect(c("tbl-abr-infection-rate", "tbl-organism-resistance-rate",
+    intersect(c("tbl-infectious-agent-species",
+                "tbl-abr-infection-rate", "tbl-organism-resistance-rate",
                 "tbl-resistance-test-rate", "tbl-ssi-rate-per-100-procedures"),
               knitted_tables(report)),
     character(0))
@@ -354,22 +356,71 @@ test_that("no report prints the word NULL where the reference withholds its tabl
   expect_match(reports$reference$text, table_note, fixed = TRUE)
 })
 
+# Where only 1 or 2 departments operate, the calculation gives the overall rows
+# of the operations and of the surgical site infections alone, both withheld,
+# and withholds the three totals taken from the first.
+few_departments_operate <- function() {
+  reference <- withheld_base()$ref
+  reference$surgery_rate_table <- reference$surgery_rate_table[
+    reference$surgery_rate_table$pro_cat == "overall", ]
+  reference$ssi_rate_table <- reference$ssi_rate_table[
+    reference$ssi_rate_table$row_kind == "overall", ]
+  reference <- neoipcr::withhold_cells(
+    reference, "ssi_rate_table",
+    keys = c(row_kind = "overall", level = NA, parent_group = NA))
+  reference <- neoipcr::withhold_cells(reference, "surgery_rate_table",
+                                       keys = c(pro_cat = "overall"))
+  for (slot in c("n_surgical_departments", "n_surgical_patients",
+                 "n_surgical_procedures")) {
+    reference <- neoipcr::withhold_cells(reference, slot)
+  }
+  reference
+}
+
+test_that("a report of a network in which hardly any department operates gives no number of the operations", {
+  report <- knit_reference_report(few_departments_operate(), preset = "full")
+  expect_null(report$message)
+  expect_identical(
+    intersect(c("tbl-surgical-procedure-rates",
+                "tbl-ssi-rate-per-100-procedures"), knitted_tables(report)),
+    character(0))
+  section <- sub("^.*### Surgical Procedures", "", report$text)
+  section <- collapse_ws(sub("## Sources and Attributions.*$", "", section))
+  expect_match(section, table_note, fixed = TRUE)
+  # The section's opening, which gives the three totals.
+  expect_no_match(section, "operated on", fixed = TRUE)
+})
+
+test_that("a department's operations stand beside a reference in which hardly any department operates", {
+  benchmark <- neoipcr::get_benchmark_data(own = withheld_base()$own,
+                                           ref = few_departments_operate())
+  for (label in c("tbl-surgical-procedure-rates",
+                  "tbl-ssi-rate-per-100-procedures")) {
+    tbl <- render_case("Partner-Report", "pooled", "benchmark_data", benchmark,
+                       label = label)
+    # Every row says why it has no figure of the reference, not the first alone.
+    notes <- cell_footnotes(tbl, "pooled_ref")
+    withheld <- notes[notes == "The reference dataset withholds this row."]
+    expect_identical(names(withheld),
+                     as.character(seq_len(nrow(tbl$`_data`))), info = label)
+  }
+})
+
 test_that("a report whose every infectious agent leaves with the surgical site infections says so", {
   # Where these infections alone have an infectious agent, the calculation
-  # takes every row out of the table of the agents, the Total with them.
+  # takes every row out of the table of the agents but the Total, whose
+  # figures over all infection types it withholds.
   base <- withheld_base()
-  for (slot in c("infectious_agent_detection_rate_per_agent_table",
-                 "infectious_agent_detection_rate_per_agent_ontology_table")) {
-    base$ref[[slot]][c("n_bsi", "n_hap", "n_nec")] <- 0L
-  }
+  slot <- "infectious_agent_detection_rate_per_agent_table"
+  base$ref[[slot]][c("n_bsi", "n_hap", "n_nec")] <- 0L
   dataset <- withheld_marked_reference(base, list(list(
     table = "ssi_rate_table",
     keys = c(row_kind = "overall", level = NA, parent_group = NA))))
-  slot <- "infectious_agent_detection_rate_per_agent_table"
-  expect_identical(nrow(dataset[[slot]]), 0L)
+  expect_identical(dataset[[slot]]$level, 0L)
+  expect_true(is.na(dataset[[slot]]$n))
   report <- knit_reference_report(dataset, preset = "full")
   expect_null(report$message)
-  expect_false("tbl-agent-per-infection-rate" %in% knitted_tables(report))
+  expect_true("tbl-agent-per-infection-rate" %in% knitted_tables(report))
   expect_match(collapse_ws(report$text),
                "This report withholds the counts of infectious agents,",
                fixed = TRUE)

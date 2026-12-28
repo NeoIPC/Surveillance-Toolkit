@@ -67,6 +67,17 @@ if (surgery_table_state$printed) {
   } else {
     rep(FALSE, nrow(surgery_data))
   }
+  # The rows of the groups that the reference gives together in its row
+  # `joined`: they hold the department's figures alone, and `joined` those of
+  # the reference.
+  ref_joined_rows <- has_reference & surgery_data$pro_cat %in%
+    joined_procedure_groups(surgery_data, "_ref")
+  # Where only 1 or 2 departments of the reference operate, it withholds its
+  # overall row and has no other, so each group that it lacks then is withheld
+  # as well.
+  if (any(ref_withheld_rows & surgery_data$pro_cat == "overall"))
+    ref_withheld_rows <- ref_withheld_rows |
+      (is.na(surgery_data$n_patients_ref) & !ref_joined_rows)
   # Whole reference columns the same index withholds by marks over no row:
   # such a mark blanks its measure in every row, so the printed column
   # stands blank as a whole. The parts are the measures of the dataset's
@@ -179,21 +190,11 @@ if (surgery_table_state$printed) {
                           quartiles_of_operations)))
   ci_texts <- ci_texts[ci_texts %in% names(with_ci_texts)]
 
-  # The eight procedure groups by the codes all of them share; the overall row
-  # first, then the groups in neoipcr's fixed factor order.
+  # The overall row first, then the groups in neoipcr's fixed factor order, and
+  # last the row of those that the reference gives together.
   tbl_data <- tbl_data |>
     dplyr::mutate(
-      pro_cat = dplyr::recode_values(
-        as.character(.data$pro_cat),
-        "overall" ~ sR$`tbl-surgical-procedure-rates`$overall,
-        "neurosurgery" ~ sR$procedure_groups$neurosurgery,
-        "cardiac_great_vessel_surgery" ~ sR$procedure_groups$cardiac_great_vessel_surgery,
-        "non_cardiac_thoracic_surgery" ~ sR$procedure_groups$non_cardiac_thoracic_surgery,
-        "abdominal_surgery" ~ sR$procedure_groups$abdominal_surgery,
-        "abdominal_wall_surgery" ~ sR$procedure_groups$abdominal_wall_surgery,
-        "inguinal_umbilical_hernia_repair" ~ sR$procedure_groups$inguinal_umbilical_hernia_repair,
-        "head_neck_upper_airway_surgery" ~ sR$procedure_groups$head_neck_upper_airway_surgery,
-        "skin_soft_tissue_urogenital_surgery" ~ sR$procedure_groups$skin_soft_tissue_urogenital_surgery))
+      pro_cat = unname(localize_procedure_groups(.data$pro_cat, sR)))
 
   # The displayed column order: the share measure (department count and rate,
   # then the reference pooled and quartiles), then the operations measure.
@@ -455,7 +456,9 @@ if (surgery_table_state$printed) {
   # a measure without reference quartiles answers empty. The overall row leaves
   # the classification: the notes name procedure groups, and the overall row
   # aggregates over them, so a departure of the whole stays a table observation
-  # rather than becoming a group the note misnames.
+  # rather than becoming a group the note misnames. A group that the reference
+  # gives together with others has no reference to classify it by, and the row
+  # that has them no figure of the department.
   classify_measure <- function(measure) {
     bare <- c("pooled_own", "ci_lower_own", "ci_upper_own",
               "pooled_ref", "ci_lower_ref", "ci_upper_ref",
@@ -513,6 +516,19 @@ if (surgery_table_state$printed) {
             "pooled_ref_operations", "q1_ref_operations",
             "q2_ref_operations", "q3_ref_operations")),
           rows = ref_withheld_rows),
+        placement = "right")
+  }
+
+  tbl <- tbl |> joined_groups_note(surgery_data, sR, "_ref")
+  if (any(ref_joined_rows)) {
+    tbl <- tbl |>
+      gt::tab_footnote(
+        footnote = interpolate_translation(
+          sR$`tbl-surgical-procedure-rates`$joined_group_note,
+          row = sR$`tbl-surgical-procedure-rates`$joined_groups),
+        locations = cells_body(
+          columns = c("pooled_ref", "pooled_ref_operations"),
+          rows = ref_joined_rows),
         placement = "right")
   }
 

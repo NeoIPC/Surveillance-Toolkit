@@ -27,7 +27,7 @@
 # `get_birthweight_figure_data()`, `get_gestational_age_figure_data()`, and
 # `get_infectious_agent_detections()` read-only, to report their shapes.
 #
-# Two families stand in the registry. `rates` is the import described below:
+# Three families stand in the registry. `rates` is the import described below:
 # its reference holds no primary sepsis at all, so the detection table's BSI
 # row carries no reference figure and no blood-culture note — this family
 # serves the quartile-standing cases, the figures, and every other case.
@@ -38,6 +38,10 @@
 # Tested figure of the detection table while reading where that note prints
 # (the Tested share of the pneumonia row, the interval of the BSI row's, and
 # the Tested share of the SSI row).
+# `rare` is `rates` with infectious agents and resistances that only one or two
+# departments of the reference found: the rows that the engine leaves out and
+# counts together, those whose resistance gives no number, and a resistance
+# category that is withheld. No test marks it.
 #
 # The imports stand once per family, so a coordinate's row is the same row
 # every test that names it marks: the marks are chosen per case by the tests
@@ -176,7 +180,9 @@ make_forms <- function(own, keep_bsi = FALSE) {
   forms
 }
 
-make_findings <- function(own, keep_bsi = FALSE) {
+# `enterococci` gives the reference the infectious agent without which the
+# engine withholds the category of vancomycin resistance.
+make_findings <- function(own, keep_bsi = FALSE, enterococci = TRUE) {
   findings <- tibble::tibble(
     form = c(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L),
     pathogen_key = c(1807L, 1807L, 1807L, 934L, 1807L, 934L, 1807L, 934L,
@@ -216,8 +222,9 @@ make_findings <- function(own, keep_bsi = FALSE) {
                dept_first_extra[c(2L, 4L)] + 9L)
   sa_form <- c(as.vector(outer(dept_first_extra[-c(2L, 4L)], 5:9, `+`)),
                as.vector(outer(dept_first_extra[c(2L, 4L)], 5:8, `+`)))
-  tibble::tibble(
+  found <- tibble::tibble(
     form = c(kept$form, ec_form, sa_form),
+    index = 1L,
     pathogen_key = c(kept$pathogen_key, rep(1807L, 27L), rep(934L, 23L)),
     `3gcr` = factor(c(as.character(kept$`3gcr`),
                       rep_len(c("yes", "no"), 27L),
@@ -227,6 +234,15 @@ make_findings <- function(own, keep_bsi = FALSE) {
                     rep(NA_character_, 27L),
                     rep_len(c("no", "yes"), 23L)),
                   levels = c("no", "yes", "not_tested")))
+  if (!enterococci) return(found)
+  # Enterococcus faecium as the second infectious agent of a pneumonia with
+  # S. aureus, which leaves every row above the two at its number. The
+  # repetition of the departments (`repeat_departments()`) gives it to three,
+  # the fewest with which a reference shows an infectious agent and the
+  # category that applies to it alone (neoipcr's API-DESIGN.md, §13.8.2).
+  dplyr::bind_rows(found, tibble::tibble(
+    form = kept$form[match(934L, kept$pathogen_key)], index = 2L,
+    pathogen_key = 1865L))
 }
 
 # Four further completed stays per department: patient, enrolment, admission
@@ -317,10 +333,10 @@ extend_stays <- function(ds, n_dep, own) {
   ds
 }
 
-make_rates_import <- function(own, keep_bsi = FALSE) {
+make_rates_import <- function(own, keep_bsi = FALSE, enterococci = TRUE) {
   n_dep <- if (own) 1L else 5L
   forms <- make_forms(own, keep_bsi)
-  findings <- make_findings(own, keep_bsi)
+  findings <- make_findings(own, keep_bsi, enterococci)
   ds <- make_infection_calc_test_ds(forms = forms, findings = findings,
                                     patient_days = 100L * seq_len(n_dep))
   end_keys <- ds$events$event_key[ds$events$event_type_key == "end"]
@@ -361,9 +377,69 @@ make_rates_import <- function(own, keep_bsi = FALSE) {
   if (own) ds else repeat_departments(ds, 3L)
 }
 
+# The `rare` family: `rates`, in which single departments of the reference found
+# what the others did not. Each entry gives the infectious agent of one finding
+# in the department, in place of E. coli or S. aureus, and the resistances that
+# it was found with. The department itself found two of the agents, one with a
+# resistance that the reference's two departments share.
+RARE_REF <- list(
+  # Klebsiella pneumoniae in four departments, resistant in two of them.
+  list(department = 1L, agent = 390L, yes = "3gcr"),
+  list(department = 2L, agent = 390L, yes = "3gcr"),
+  list(department = 3L, agent = 390L),
+  list(department = 4L, agent = 390L),
+  # Agents of one or two departments: beneath a group that others fill
+  # (Serratia marcescens), of a group of their own (Pseudomonas aeruginosa),
+  # and beside the bacteria (Candida albicans).
+  list(department = 5L, agent = 1827L),
+  list(department = 6L, agent = 1827L),
+  list(department = 7L, agent = 1958L),
+  list(department = 8L, agent = 2273L),
+  list(department = 9L, agent = 2273L),
+  # The only agents to which vancomycin resistance applies (Enterococcus
+  # faecium).
+  list(department = 10L, agent = 1865L, yes = "vre"),
+  list(department = 11L, agent = 1865L),
+  # E. coli with a carbapenem resistance beside the third-generation one.
+  list(department = 12L, agent = 1807L, yes = c("3gcr", "car")),
+  list(department = 13L, agent = 1807L, yes = c("3gcr", "car")))
+RARE_OWN <- list(
+  list(department = 1L, agent = 2273L),
+  list(department = 1L, agent = 1807L, yes = c("3gcr", "car")))
+
+make_rare_import <- function(own) {
+  ds <- make_rates_import(own, enterococci = FALSE)
+  findings <- ds$infectiousAgentFindings
+  department <- ds$events$event_department_key[
+    match(findings$event_key, ds$events$event_key)]
+  taken <- integer()
+  for (rare in if (own) RARE_OWN else RARE_REF) {
+    # A finding of E. coli in the department that no earlier entry took: of the
+    # reference's the last, on one of the extra forms, and of the department's
+    # own the first, since its last stand on forms of a NEC, whose own agents
+    # the tables do not count.
+    row <- setdiff(which(department == rare$department &
+                           findings$pathogen_key == 1807L), taken)
+    if (length(row) == 0L) {
+      rlang::abort(paste0("department ", rare$department, " holds no finding ",
+                          "left to change."),
+                   class = "neoipc_withheld_fixture_generator")
+    }
+    row <- if (own) min(row) else max(row)
+    taken <- c(taken, row)
+    findings$pathogen_key[row] <- rare$agent
+    for (resistance in c("3gcr", "car", "cor", "mrsa", "vre"))
+      findings[[resistance]][row] <-
+        if (resistance %in% rare$yes) "yes" else "no"
+  }
+  ds$infectiousAgentFindings <- findings
+  neoipcr:::new_cache(ds)
+}
+
 FAMILIES <- list(
   rates = make_rates_import,
-  bsi = function(own) make_rates_import(own, keep_bsi = TRUE))
+  bsi = function(own) make_rates_import(own, keep_bsi = TRUE),
+  rare = make_rare_import)
 
 # The stored import stamp. `calculate_department_data()` and
 # `calculate_reference_data()` write `metadata$calculated` with

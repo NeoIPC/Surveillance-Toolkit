@@ -48,6 +48,10 @@ md_patterns <- knitr::all_patterns$md
 fence_open <- md_patterns$chunk.begin
 fence_close <- md_patterns$chunk.end
 inline_code <- md_patterns$inline.code
+# A line that names another chunk (`<<label>>`), in whose place knitr runs that chunk's code. The
+# line itself is no R, and the code it stands for is read where that chunk is written, so the line
+# is read as empty.
+chunk_reference <- md_patterns$ref.chunk
 
 # Quarto rewrites its own inline form, a language between the opening backticks and a
 # space (`{r} expr`), into knitr's before the document reaches knitr, so the engine runs
@@ -113,7 +117,7 @@ r_code_of <- function(path) {
         in_r <- FALSE
         close_pattern <- fence_close
       } else if (in_r) {
-        code <- c(code, text)
+        code <- c(code, if (grepl(chunk_reference, text)) "" else text)
         line <- c(line, i)
         chunk_id <- c(chunk_id, this_chunk)
         inline_row <- c(inline_row, FALSE)

@@ -174,11 +174,10 @@ test_that("the methods texts know each figure that prints quartiles, by the
                      info = figure$name)
     expect_false(shown(!own), info = figure$name)
   }
-  # The tables of infectious agents print the reporting groups or the whole
-  # ontology, each from a table of its own.
+  # The two tables of resistances by infectious agent print the reporting
+  # groups or the whole ontology, each from a table of its own.
   on <- as.list(stats::setNames(rep(TRUE, length(parameters)), parameters))
-  for (stem in c("infectious_agent_detection_rate_per_agent",
-                 "abr_infection_rate", "infectious_agent_resistance_rate")) {
+  for (stem in c("abr_infection_rate", "infectious_agent_resistance_rate")) {
     dataset <- stats::setNames(
       list(data.frame(q2 = NA_real_), data.frame(q2 = 50)),
       paste0(stem, c("_table", "_ontology_table")))

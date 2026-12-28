@@ -134,7 +134,8 @@ if (abx_prints) {
   fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl$pooled_ci_text <- interval_display(
     tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
-    minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
+    minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
+    reference_ratio = TRUE)
   if ("q1_ci_lower" %in% names(tbl_data)) {
     tbl$q1_ci_text <- interval_display(
       tbl_data$q1_ci_lower, tbl_data$q1_ci_upper,

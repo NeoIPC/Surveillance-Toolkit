@@ -155,6 +155,35 @@ test_that("interval_display prints the limits of a sparse share as whole percent
     c("0\u201357", "14\u2013open"))
 })
 
+test_that("a reference's rate prints a whole limit from 10 on without a decimal", {
+  fmt <- function(x, ...) format_ci_number(x, number_marks, ...)
+  # Below 10, a limit has 1 decimal; from 10 on, one with a decimal keeps it.
+  expect_identical(
+    interval_display(c(7, 9, 10, 10.1, 12), c(9, 10, 57, 57.2, 120),
+                     FALSE, FALSE, 0, "open", fmt, reference_ratio = TRUE),
+    c("7.0–9.0", "9.0–10", "10–57", "10.1–57.2", "12–120"))
+  # A lower limit that is whole beside an upper one that is not.
+  expect_identical(
+    interval_display(c(43, 43), c(69.1, NA_real_), FALSE, c(FALSE, TRUE), 0,
+                     "open", fmt, reference_ratio = TRUE),
+    c("43.0–69.1", "43.0–open"))
+  # A row that is none, such as a department's own rate or a share, keeps it.
+  expect_identical(
+    interval_display(c(12, 12), c(57, 57), FALSE, FALSE, 0, "open", fmt,
+                     reference_ratio = c(TRUE, FALSE)),
+    c("12–57", "12.0–57.0"))
+  # The hair that the arithmetic of rounding leaves beside a whole number.
+  expect_identical(
+    interval_display(12 - 1e-9, 120 + 1e-9, FALSE, FALSE, 0, "open", fmt,
+                     reference_ratio = TRUE),
+    "12–120")
+  # No text for a limit that is missing, and an open side as elsewhere.
+  expect_identical(
+    interval_display(c(NA_real_, NA_real_), c(57, 57), c(FALSE, TRUE), FALSE,
+                     0, "open", fmt, reference_ratio = TRUE),
+    c(NA_character_, "0.0–57"))
+})
+
 test_that("whole_percent_rows marks the shares that the reference flags as sparse", {
   data <- tibble::tibble(
     sparse_data = c(TRUE, TRUE, FALSE, NA),
@@ -192,8 +221,17 @@ test_that("partner_ref_ci_texts prints whole percents for the pooled share alone
   expect_identical(share$pooled_ref_ci_text, "14\u201357")
   expect_identical(share$q2_ci_text_ref, "20.0\u201350.0")
   expect_identical(share$q3_ci_text_ref, "30.0\u2013open")
-  rate <- partner_ref_ci_texts(data, sR, fmt)
-  expect_identical(rate$pooled_ref_ci_text, "14.0\u201357.0")
+  fine <- partner_ref_ci_texts(dplyr::mutate(data, sparse_data_ref = FALSE),
+                               sR, fmt, share = TRUE)
+  expect_identical(fine$pooled_ref_ci_text, "14.0\u201357.0")
+  # A rate's limits print as whole numbers from 10 on alone, flagged or not,
+  # and its quartiles' limits as those of a share.
+  low <- dplyr::mutate(data, ci_lower_ref = 7)
+  rate <- partner_ref_ci_texts(low, sR, fmt)
+  expect_identical(rate$pooled_ref_ci_text, "7.0\u201357")
+  expect_identical(rate$q2_ci_text_ref, "20.0\u201350.0")
+  expect_identical(partner_ref_ci_texts(low, sR, fmt, share = TRUE)$pooled_ref_ci_text,
+                   "7\u201357")
 })
 
 test_that("hide_engine_columns hides the workings under prefixes and suffixes", {

@@ -1179,19 +1179,6 @@ group_outliers <- function(state_map, table_name = NULL, sR = NULL,
   return(grouped)
 }
 
-# The procedure-group codes the surgery outlier states are keyed by, as the
-# table's rows print them: the overall row named by the table's own block, the
-# groups by the shared `procedure_groups` block. A code no block names stays as
-# it stands, so a group the strings have not caught up with surfaces in the
-# prose rather than vanishing from it.
-localize_procedure_groups <- function(codes, sR) {
-  labels <- c(
-    overall = sR$`tbl-surgical-procedure-rates`$overall,
-    unlist(sR$procedure_groups, use.names = TRUE))
-  vapply(codes, function(code)
-    if (code %in% names(labels)) labels[[code]] else code, character(1))
-}
-
 # Join localized group names into one sentence. The conjunction, the
 # separator of the names before the last, and the pattern a list of three or
 # more names follows are string resources, so a translated report joins them
@@ -1503,18 +1490,13 @@ abr_table_note <- table_note(
 
 # ── Section visibility flags ─────────────────────────────────────
 # A section heading is shown iff at least one table in that section
-# (or a child section) will be rendered. Computed bottom-up.
+# (or a child section) will be rendered. Computed bottom-up. Those of the
+# infections and of the infectious agents ask the dataset as well, so they
+# stand behind its import, beside `agent_species_shown`.
 show_section_surgical    <- params$includeSurgicalProcedureRateTable ||
   params$includeSsiRateTable
-show_section_infectious  <- params$includeAgentPerInfectionRateTable ||
-  params$includeResistantPathogenInfectionRateTable ||
-  params$includeOrganismResistanceRateTable
 show_section_diagnostics <- params$includeInfectiousAgentDetectionRateTable ||
   params$includeAntibioticResistanceTestRateTable
-show_section_nosocomial  <- params$includeIncidenceDensityTable ||
-  params$includeDeviceAssociatedIncidenceDensityTable ||
-  params$includeSecondaryBsiRateTable ||
-  show_section_infectious || show_section_diagnostics
 show_section_risk        <- params$includeRiskDensityRateTable ||
   params$includeAntibioticUtilisationTable ||
   show_section_surgical
@@ -1532,9 +1514,10 @@ show_section_patient_population <- params$includeIntroductionTexts ||
   ' when-meta="alwaysTrue"}\n', sep = '')
 .end <- function() cat(':::\n')
 
-# The rows the infectious-agent tables render: the reporting groups of the
-# released classification, or the full ontology when the parameter asks for
-# it. Any other value gives the groups, which both reports show by default.
+# The rows that the two tables of resistances by infectious agent render: the
+# reporting groups of the released classification, or the full ontology when the
+# parameter asks for it. Any other value gives the groups, which both reports
+# show by default.
 infectious_agent_rows <- if (identical(params$infectiousAgentRows, "ontology"))
   "ontology" else "groups"
 
@@ -1898,10 +1881,25 @@ infectious_agent_resistance_slots <- c(if (identical(infectious_agent_rows, "ont
   "infectious_agent_resistance_rate_ontology_table",
   "infectious_agent_resistance_rate_table",
   "organism_resistance_rate_table")
-agent_per_infection_slots <- c(
-  if (identical(infectious_agent_rows, "ontology"))
-    "infectious_agent_detection_rate_per_agent_ontology_table",
-  "infectious_agent_detection_rate_per_agent_table")
+# The infectious agents found have a table of the reporting groups and one of
+# every rank down to the species, each with a switch of its own. Both build with
+# the same chunks, which read the slot from `agent_table_slots`:
+# `_tbl-infectious-agent-species.qmd` hands them that of the second.
+agent_per_infection_slots <- "infectious_agent_detection_rate_per_agent_table"
+agent_species_slots <- "infectious_agent_detection_rate_per_agent_ontology_table"
+agent_table_slots <- agent_per_infection_slots
+# NEOIPC-PERMANENT(dataset-format): never drop the second condition. A dataset
+# of neoipcr 0.0.0.9008 has the one table alone, down to the species, and
+# outlives every release.
+agent_species_shown <- isTRUE(params$includeInfectiousAgentSpeciesTable) &&
+  !is.null(benchmark_data[[agent_species_slots]])
+show_section_infectious <- params$includeAgentPerInfectionRateTable ||
+  params$includeResistantPathogenInfectionRateTable ||
+  params$includeOrganismResistanceRateTable || agent_species_shown
+show_section_nosocomial <- params$includeIncidenceDensityTable ||
+  params$includeDeviceAssociatedIncidenceDensityTable ||
+  params$includeSecondaryBsiRateTable ||
+  show_section_infectious || show_section_diagnostics
 own_table_prints <- function(switched_on, slots, count = "n_own") {
   slot <- ia_stored_slot(benchmark_data, slots)
   switched_on && !is.null(slot) &&
@@ -1913,7 +1911,8 @@ risk_table_prints <- own_table_prints(
 antibiotic_utilization_prints <- own_table_prints(
   params$includeAntibioticUtilisationTable, "antibiotic_utilization_table")
 agent_per_infection_prints <- own_table_prints(
-  params$includeAgentPerInfectionRateTable, agent_per_infection_slots)
+  params$includeAgentPerInfectionRateTable, agent_per_infection_slots) ||
+  own_table_prints(agent_species_shown, agent_species_slots)
 resistant_prints <- own_table_prints(
   params$includeResistantPathogenInfectionRateTable, abr_rate_slots)
 infectious_agent_resistance_prints <- own_table_prints(

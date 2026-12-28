@@ -53,7 +53,8 @@ fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
 tbl <- tbl_data |>
   dplyr::select(-tidyselect::any_of(".ontology_path")) |>
   dplyr::mutate(
-    group = ia_printed_names(tbl_data, sR$total),
+    group = ia_printed_names(tbl_data, sR$total,
+                             sR$`tbl-agent-per-infection-rate`$not_shown),
     group = dplyr::if_else(
       !ia_engine & stringr::str_detect(group, "spp."),
       paste0("*", stringr::str_extract(group, "^(.+) spp\\.(.*)$", 1), "* spp.", stringr::str_extract(group, "^(.+) spp\\.(.*)$", 2)),
@@ -93,7 +94,8 @@ if (ia_engine)
 tbl$pooled_ci_text <- interval_display(
   tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
   minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
-  whole = whole_percent_rows(tbl_data, share = ia_share))
+  whole = whole_percent_rows(tbl_data, share = ia_share),
+  reference_ratio = !ia_share)
 tbl$q1_ci_text <- interval_display(
   tbl_data$q1_ci_lower, tbl_data$q1_ci_upper,
   stored_flag(tbl_data, "q1_ci_lower_open"),
@@ -115,16 +117,18 @@ for (ia_type in names(ia_types))
     tbl_data[[paste0("ci_upper_", ia_type)]], FALSE, FALSE,
     minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
     whole = whole_percent_rows(tbl_data, suffix = paste0("_", ia_type),
-                               share = ia_share))
+                               share = ia_share),
+    reference_ratio = !ia_share)
 
 # Row styling: the engine styles by `rank` and the row identity; the older
 # table styled by `taxon`.
 ia_node_id <- if (ia_engine) as.character(tbl_data$node_id) else character(0)
 ia_summary <- if (ia_engine) ia_summary_rows(tbl_data) else
   rep(FALSE, nrow(tbl_data))
+ia_not_shown <- ia_not_shown_rows(tbl_data)
 ia_bold <- if (ia_engine) {
   tbl_data$level == 0 | ia_summary |
-    (ia_groups & tbl_data$level == 1 & !ia_summary) |
+    (ia_groups & tbl_data$level == 1 & !ia_summary & !ia_not_shown) |
     (!ia_groups & tbl_data$rank %in%
        c("Domain", "Kingdom", "Realm", "Subkingdom", "Phylum",
          "Order", "Genus", "Group"))
@@ -315,6 +319,16 @@ if (ia_engine) {
       locations = cells_stub(rows = tbl_data$level == 0),
       placement = "right")
 }
+if (any(ia_not_shown))
+  gt_tbl <- gt_tbl |>
+    tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-agent-per-infection-rate`$not_shown_footnote,
+        row = sR$`tbl-agent-per-infection-rate`$not_shown,
+        departments = format_integer(
+          reference_data$metadata$infectious_agent_minimum_departments)),
+      locations = cells_stub(rows = ia_not_shown),
+      placement = "right")
 
 if (length(ia_types) > 0) {
   gt_tbl <- gt_tbl |>
@@ -457,7 +471,9 @@ if (ia_engine) {
           threshold = sparse_threshold),
         sparse_total_rows = tbl_data$level == 0,
         suffix = paste0("_", ia_type),
-        column = ia_types[[ia_type]])
+        column = ia_types[[ia_type]],
+        minimum_note = ssi_interval_minimum_note(
+          reference_data$metadata, sR, include_pooled_ci))
   }
 
   # The Total's infectious agents that no row counts, from `n_total_only`.

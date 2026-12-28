@@ -156,7 +156,7 @@ expected_texts <- list(
     "antibiotics were given. The days of therapy count each antibiotic by",
     "itself, so that a day with two antibiotics counts twice. They are given",
     "for the WHO's AWaRe categories of 2025, per 100 patient-days and, for",
-    "Access, as a share of all days of therapy."),
+    "Access, Watch, and Reserve, as a share of all days of therapy."),
   risk_density_stored = paste(
     "Exposure density rates measure the number of days a risk or protective",
     "factor was present per 100 patient-days. A catheter day or a day of",

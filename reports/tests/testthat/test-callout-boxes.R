@@ -14,7 +14,8 @@
 place_rows <- function(benchmark, table, rows, side, measure = "") {
   data <- benchmark[[table]]
   stopifnot(any(rows))
-  own <- c(zero = 0, far_zero = 0, low = 0.5, high = 9, far_high = 60)[[side]]
+  own <- c(zero = 0, far_zero = 0, low = 0.5, inside = 2, high = 9,
+           far_high = 60)[[side]]
   quartiles <- if (startsWith(side, "far_")) rep(NA_real_, 3) else c(1, 2, 3)
   values <- c(pooled_own = own, rate_own = own, ci_lower_own = own / 1.5,
               ci_upper_own = own * 1.5 + 0.1, pooled_ref = 2,
@@ -36,8 +37,13 @@ place_rows <- function(benchmark, table, rows, side, measure = "") {
   benchmark
 }
 
-# A department outside the reference in every table.
+# A department outside the reference in every table, in the rows named here
+# alone.
 outlying_department <- function() {
+  inside <- function(benchmark, table, measure = "") {
+    place_rows(benchmark, table, rep(TRUE, nrow(benchmark[[table]])),
+               "inside", measure)
+  }
   at <- function(benchmark, table, column, sides) {
     for (key in names(sides))
       benchmark <- place_rows(benchmark, table,
@@ -45,7 +51,12 @@ outlying_department <- function() {
                               sides[[key]])
     benchmark
   }
-  benchmark <- fixture_calc_benchmark_dataset() |>
+  benchmark <- withheld_base()$benchmark |>
+    inside("infectious_agent_detection_rate_per_agent_table") |>
+    inside("abr_infection_rate_table") |>
+    inside("usage_density_rate_table") |>
+    inside("antibiotic_utilization_table") |>
+    inside("antibiotic_utilization_table", measure = "_share") |>
     at("incidence_density_rate_table", "inf",
        c(si = "zero", bsi = "zero", hap = "zero", nec = "high")) |>
     at("dev_ass_incidence_density_rate_table", "dev",
@@ -59,7 +70,9 @@ outlying_department <- function() {
   resistance <- benchmark$abr_infection_rate_table
   benchmark <- place_rows(benchmark, "abr_infection_rate_table",
                           resistance$level == 0L & resistance$abr == "cor", "high")
-  groups <- benchmark$antibiotic_utilization_table$row_type == "atc5"
+  # The row of the substances without a group of the classification.
+  groups <- benchmark$antibiotic_utilization_table$row_type == "atc5" &
+    is.na(benchmark$antibiotic_utilization_table$atc5_group)
   # The two measures of this table stand apart, so that neither can be listed
   # by the states of the other.
   benchmark <- benchmark |>
@@ -151,7 +164,7 @@ test_that("a box says that there are no quartiles only of a row that prints none
     after[cumsum(!startsWith(after, "- ")) == 0L]
   }
   expect_true("- Any ventilatory support" %in% beneath(framed[[1L]]))
-  expect_identical(beneath(framed[[2L]]), "- CVC: 2.6, upper limit 1.9")
+  expect_identical(beneath(framed[[2L]]), "- CVC: 2.6, upper limit 2.0")
   expect_no_match(box, "robiotic")
 })
 

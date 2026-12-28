@@ -288,11 +288,12 @@ test_that("the archive names no patient and no department", {
   expect_identical(
     held_in(archived(imported(reference_options(file), instance_with_rule_57())), marks),
     character(0))
-  # At the full tier, the list alone brings every patient's id into the
-  # dataset, and with it the department that it names.
+  # At the full tier of the patients, the dataset holds every patient's id. The
+  # department that the list names stays out, since the departments' own tier is
+  # the pseudonymized one.
   expect_identical(
     held_in(imported(reference_options(file, full = TRUE), instance_with_rule_57()), marks),
-    c("PAT_1", "PAT_2", "PAT_3", "DEPT_01"))
+    c("PAT_1", "PAT_2", "PAT_3"))
 })
 
 test_that("the archive holds nothing that someone typed, and gives the same figures", {

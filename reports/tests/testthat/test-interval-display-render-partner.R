@@ -1149,8 +1149,7 @@ test_that("the Partner infectious-agent table notes both blocks by their flags",
 })
 
 # The patients-exposed table: each block carries its own mean-days footnote,
-# the department's on its count and the reference's on the pooled figure, and
-# both stand in the interval-free form the engine stores for the mean.
+# the department's on its count and the reference's on the pooled figure.
 test_that("the Partner patients-exposed table notes both sparse means", {
   n <- 4L
   t <- tibble::tibble(
@@ -1158,12 +1157,12 @@ test_that("the Partner patients-exposed table notes both sparse means", {
     measure = rep(c("patients_exposed", "mean_days"), 2),
     n_own = c(120L, 300L, 8L, 20L),
     pooled_own = c(50.0, 2.5, 12.5, 4.0),
-    ci_lower_own = c(45, NA_real_, 10, NA_real_),
-    ci_upper_own = c(55, NA_real_, 15, NA_real_),
+    ci_lower_own = c(45, 1.7, 10, NA_real_),
+    ci_upper_own = c(55, 3.9, 15, NA_real_),
     n_ref = c(1200L, 3000L, 60L, 90L),
     pooled_ref = c(48.0, 3.2, 11.0, 3.8),
-    ci_lower_ref = c(43, NA_real_, 6, NA_real_),
-    ci_upper_ref = c(53, NA_real_, 17, NA_real_),
+    ci_lower_ref = c(43, 2.6, 6, NA_real_),
+    ci_upper_ref = c(53, 4.1, 17, NA_real_),
     q1_ref = c(38, 2.4, 8, 3.1),
     q2_ref = c(48, 3.2, 11, 3.8),
     q3_ref = c(58, 4.0, 14, 4.5),
@@ -1180,20 +1179,25 @@ test_that("the Partner patients-exposed table notes both sparse means", {
     q3_ci_lower_open_ref = rep(FALSE, n),
     q3_ci_upper_open_ref = rep(FALSE, n)) |>
     cbind(flag_cols(list(sparse_data = c(FALSE, TRUE, FALSE, FALSE),
-                         no_interval = c(FALSE, TRUE, TRUE, TRUE),
+                         no_interval = c(FALSE, FALSE, TRUE, TRUE),
                          df_low = FALSE, few_patients = FALSE),
                     n, suffix = "_own")) |>
     cbind(flag_cols(list(sparse_data = c(FALSE, TRUE, FALSE, FALSE),
-                         no_interval = c(FALSE, TRUE, TRUE, TRUE),
+                         no_interval = c(FALSE, FALSE, TRUE, TRUE),
                          df_low = FALSE, few_patients = FALSE),
                     n, suffix = "_ref"))
   tbl <- render_case("Partner-Report", "all", "benchmark_data",
                      join("patients_exposed_table", t),
                      "tbl-patients-exposed")
-  notes <- unlist(tbl$`_footnotes`$footnotes)
-  expect_equal(sum(grepl("the mean is uncertain.", notes, fixed = TRUE)), 2)
-  expect_equal(
-    sum(grepl("as its confidence interval shows", notes, fixed = TRUE)), 0)
+  sparse <- paste("The equivalent of fewer than 16 independent exposed",
+                  "patients; the mean is uncertain, as its confidence",
+                  "interval shows.")
+  no_interval <- paste("Its uncertainty cannot be estimated from the data, so",
+                       "it has no confidence interval.")
+  expect_equal(cell_footnotes(tbl, "count_days"), c("1" = sparse))
+  expect_equal(cell_footnotes(tbl, "rate_days"), c("2" = no_interval))
+  expect_equal(cell_footnotes(tbl, "pooled_days"),
+               c("1" = sparse, "2" = no_interval))
   expect_equal(engine_workings_shown(tbl), character(0))
 })
 

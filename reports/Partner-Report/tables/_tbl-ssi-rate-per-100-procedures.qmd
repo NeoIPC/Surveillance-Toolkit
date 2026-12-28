@@ -110,6 +110,12 @@ if (!is.null(tbl_data) && "pooled_own" %in% names(tbl_data)) {
   } else {
     rep(FALSE, nrow(rows_data))
   }
+  # Where only 1 or 2 departments of the reference operate, it withholds its
+  # overall row and has no other, so each row that it lacks then is withheld as
+  # well.
+  if (any(ssi_ref_withheld_rows & rows_data$row_kind == "overall"))
+    ssi_ref_withheld_rows <- ssi_ref_withheld_rows |
+      is.na(rows_data$pooled_ref)
   # Whole reference columns the same index withholds by marks over no row:
   # such a mark blanks the reference's rate in every printed row. The parts
   # are the measures of the reference's slot table; the interval of the rate
@@ -138,7 +144,7 @@ if (!is.null(tbl_data) && "pooled_own" %in% names(tbl_data)) {
   # helpers build the texts from the bounds as stored, over a minimum of 0
   # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
   # interval-flags.R).
-  fmt_ci <- function(x) format_ci_number(x, sR)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   rows_data <- partner_own_ci_text(rows_data, sR, fmt_ci, "own_ci_text")
   if (ssi_ref)
     rows_data <- partner_ref_ci_texts(rows_data, sR, fmt_ci)
@@ -367,7 +373,12 @@ if (!is.null(tbl_data) && "pooled_own" %in% names(tbl_data)) {
       no_interval_notes(
         sR, "pooled_ref", ref_no_interval,
         few_departments = stored_flag(rows_data, "few_departments_ref"),
-        include_ci = include_pooled_ci)
+        include_ci = include_pooled_ci,
+        # A row from fewer than 5 departments is below that minimum as well.
+        below_minimum = stored_flag(rows_data, "below_interval_minimum_ref") |
+          stored_flag(rows_data, "few_departments_ref"),
+        minimum_note = ssi_interval_minimum_note(
+          benchmark_data$metadata$ref, sR, include_pooled_ci, rate = TRUE))
     # The note speaks of the width of the interval, so it stands only where
     # the table prints one.
     df_low_ref <- stored_flag(rows_data, "df_low_ref") & ref_figure &

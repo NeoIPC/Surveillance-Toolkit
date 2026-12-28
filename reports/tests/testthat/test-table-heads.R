@@ -37,7 +37,10 @@ test_that("every table of both reports repeats its column heads on each of its p
   # These two print a table that helpers.R builds.
   shared <- grepl("-(validation|reconciliation)-summary[.]qmd$", files)
   expect_identical(sum(shared), 4L)
-  files <- c(files[!shared], report_path("common", "helpers.R"))
+  # These two run the chunks of the table of the reporting groups again.
+  again <- grepl("-infectious-agent-species[.]qmd$", files)
+  expect_identical(sum(again), 2L)
+  files <- c(files[!shared & !again], report_path("common", "helpers.R"))
   for (file in files) {
     options <- longtable_options(report_code(file))
     expect_length(options, if (endsWith(file, "helpers.R")) 2L else 1L)

@@ -212,13 +212,12 @@ network_effects_caution <- function(benchmark) {
 # describe the department's own intervals and whose data calculated today
 # always carries their flags, and "reference" for the Reference Report; a
 # stored Partner join carries the reference side's flags from its stored
-# reference and must still read as stored. "ref" asks for that side of a join.
+# reference and must still read as stored.
 # NEOIPC-PERMANENT(dataset-format): a stored dataset outlives every release,
 # and a rename of one of these columns, or a call that stops naming the
 # department's dataset `own`, reads a new dataset as a stored one.
 interval_engine_workings <- function(dataset, side) {
-  flag <- if (side == "reference") "no_interval" else
-    paste0("no_interval.*_", side, "$")
+  flag <- if (side == "own") "no_interval.*_own$" else "no_interval"
   any(vapply(dataset, function(member) {
     is.data.frame(member) && any(grepl(flag, names(member)))
   }, logical(1)))
@@ -278,16 +277,38 @@ format_ci_number <- function(x, sR, decimals = 1L) {
 # NEOIPC-PERMANENT(dataset-format): only a dataset stored before the engine
 # rounded such limits itself holds one with decimals, and it outlives every
 # release.
+#
+# `reference_ratio` marks the rows that hold a reference's pooled rate or
+# ratio, one value or one per row; `fmt` then takes `decimals = 0L` as well.
+# From 10 on, the engine stores the upper limit of such a figure with no more
+# than two digits where few departments contribute or the row is sparse, and
+# the lower limit of a sparse rate of surgical site infections too, and no
+# column names these limits (API-DESIGN.md §13.1.4, item 2). So an upper limit
+# there that is a whole number prints as one, and so does a lower one beside
+# it: "120.0" would claim a precision that the limit does not have. A lower
+# limit alone is one by chance, since no row has two digits there alone.
 interval_display <- function(lower, upper, lower_open, upper_open, minimum,
-                             open_text, fmt, whole = FALSE) {
+                             open_text, fmt, whole = FALSE,
+                             reference_ratio = FALSE) {
   if (length(minimum) == 1L) {
     minimum <- rep(minimum, length(lower))
   }
   if (length(whole) == 1L) {
     whole <- rep(whole, length(lower))
   }
+  if (length(reference_ratio) == 1L) {
+    reference_ratio <- rep(reference_ratio, length(lower))
+  }
+  whole_number <- function(x) isTRUE(x >= 10 && round(x, 6) == round(x))
   limit <- function(x, i, outwards) {
-    if (isTRUE(whole[i])) fmt(outwards(round(x, 6)), decimals = 0L) else fmt(x)
+    if (isTRUE(whole[i])) {
+      return(fmt(outwards(round(x, 6)), decimals = 0L))
+    }
+    if (isTRUE(reference_ratio[i]) && whole_number(upper[i]) &&
+        whole_number(x)) {
+      return(fmt(x, decimals = 0L))
+    }
+    fmt(x)
   }
   vapply(seq_along(lower), function(i) {
     lo <- limit(if (isTRUE(lower_open[i])) minimum[i] else lower[i], i, floor)
@@ -343,6 +364,34 @@ shown_quartile_departments <- function(data, suffix = "",
 # data" in English, "Referenzdaten" in German.
 single_head_width <- 15
 
+# The widths of a built table's printed columns, in percent and named by the
+# columns.
+column_widths <- function(gt_tbl) {
+  head <- gt_tbl$`_boxhead`
+  visible <- head$type %in% c("default", "stub")
+  percent <- as.numeric(sub("%$", "", unlist(head$column_width[visible])))
+  if (length(percent) != sum(visible) || anyNA(percent)) {
+    rlang::abort("a table gives no width of a column in percent")
+  }
+  stats::setNames(percent, head$var[visible])
+}
+
+# The widths `percent` with `least` for each of the columns `narrow`. The other
+# columns give up the room in proportion to their widths.
+widen_columns <- function(percent, narrow, least) {
+  total <- sum(percent)
+  percent[narrow] <- least
+  percent[!narrow] <- percent[!narrow] *
+    (total - sum(percent[narrow])) / sum(percent[!narrow])
+  percent
+}
+
+set_column_widths <- function(gt_tbl, percent) {
+  gt::cols_width(gt_tbl, .list = Map(function(column, width) {
+    rlang::new_formula(column, gt::pct(width))
+  }, names(percent), unname(percent)))
+}
+
 # A built table without the quartiles that none of its rows shows: three columns
 # of dashes would take their room from the intervals. The other columns share
 # the room in proportion to their widths, down to `single_head_width` for one
@@ -360,26 +409,17 @@ leave_out_empty_quartiles <- function(
   if (length(empty) == 0L) {
     return(gt_tbl)
   }
-  percent <- as.numeric(sub("%$", "", unlist(head$column_width[visible])))
-  left <- !head$var[visible] %in% empty
-  gt_tbl <- gt::cols_hide(gt_tbl, columns = tidyselect::all_of(empty))
-  if (length(percent) != sum(visible) || anyNA(percent)) {
-    rlang::abort("a table that leaves its quartiles out gives no width of a column in percent")
-  }
-  total <- sum(percent)
-  columns <- head$var[visible][left]
-  percent <- percent[left] * total / sum(percent[left])
+  widths <- column_widths(gt_tbl)
+  percent <- widths[!names(widths) %in% empty]
+  percent <- percent * sum(widths) / sum(percent)
   alone <- unlist(Filter(function(beneath) length(beneath) == 1L, lapply(
-    gt_tbl$`_spanners`$vars, intersect, columns)))
-  narrow <- columns %in% alone & percent < single_head_width
+    gt_tbl$`_spanners`$vars, intersect, names(percent))))
+  narrow <- names(percent) %in% alone & percent < single_head_width
   if (any(narrow)) {
-    percent[narrow] <- single_head_width
-    percent[!narrow] <- percent[!narrow] *
-      (total - sum(percent[narrow])) / sum(percent[!narrow])
+    percent <- widen_columns(percent, narrow, single_head_width)
   }
-  gt::cols_width(gt_tbl, .list = Map(function(column, width) {
-    rlang::new_formula(column, gt::pct(width))
-  }, columns, percent))
+  gt::cols_hide(gt_tbl, columns = tidyselect::all_of(empty)) |>
+    set_column_widths(percent)
 }
 
 # The tables of both reports that print quartiles, by the parameter that shows
@@ -402,6 +442,8 @@ tables_with_quartiles <- list(
     resistance_test_rate_table = ""),
   includeAgentPerInfectionRateTable = list(
     infectious_agent_detection_rate_per_agent_table = ""),
+  includeInfectiousAgentSpeciesTable = list(
+    infectious_agent_detection_rate_per_agent_ontology_table = ""),
   includeResistantPathogenInfectionRateTable = list(
     abr_infection_rate_table = ""),
   includeOrganismResistanceRateTable = list(
@@ -414,14 +456,17 @@ tables_with_quartiles <- list(
 # figures empty. A table that the report replaces with a line, as the Partner
 # Report does without data of the department's own, counts as well. `suffix` is
 # the one a join gave the reference's columns, and `rows` says which rows the
-# tables of infectious agents print, the reporting groups or the whole ontology.
+# two tables of resistances by infectious agent print, the reporting groups or
+# the whole ontology.
 report_shows_quartiles <- function(dataset, params, suffix = "",
                                    rows = "groups") {
   shown <- vapply(names(tables_with_quartiles),
                   function(name) isTRUE(params[[name]]), logical(1))
   tables <- unlist(unname(tables_with_quartiles[shown]), recursive = FALSE)
   any(vapply(names(tables), function(table) {
-    ontology <- sub("_table$", "_ontology_table", table)
+    ontology <- if (table %in% c("abr_infection_rate_table",
+                                 "infectious_agent_resistance_rate_table"))
+      sub("_table$", "_ontology_table", table) else ""
     held <- if (identical(rows, "ontology") && !is.null(dataset[[ontology]]))
       dataset[[ontology]] else dataset[[table]]
     # NEOIPC-PERMANENT(dataset-format): a stored dataset outlives every
@@ -481,13 +526,14 @@ open_limit_note <- function(gt_tbl, sR) {
 # intervals at all, since the clause on the absent one drops where it prints
 # none.
 #
-# A measure that has no interval whatever its data — the mean days, the
-# operations per patient — carries no such note, but from few departments its
-# sparse-data flag stands for their number and not for its counts, so a table
-# passes such rows here, as `rows` and `few_departments` alike, and keeps the
-# sparse-data note off them.
+# A figure over surgical site infections needs more than 5 departments for its
+# interval (`ssi_interval_minimum_note()`). `below_minimum` marks those below
+# what it needs, and `minimum_note` says what that is, ready to print, in place
+# of the two notes. Without that note, as in a dataset from before the engine
+# had this minimum, the rows take the notes of every other figure.
 no_interval_notes <- function(tbl, sR, column, rows, few_departments,
-                              include_ci) {
+                              include_ci, below_minimum = FALSE,
+                              minimum_note = NULL) {
   note <- function(tbl, rows, text) {
     if (!any(rows)) {
       return(tbl)
@@ -499,11 +545,13 @@ no_interval_notes <- function(tbl, sR, column, rows, few_departments,
                                    rows = rows),
         placement = "right")
   }
+  below <- rows & below_minimum & !is.null(minimum_note)
   tbl |>
-    note(rows & few_departments,
+    note(below, minimum_note) |>
+    note(rows & !below & few_departments,
          if (include_ci) sR$few_departments_note
          else sR$few_departments_note_short) |>
-    note(rows & !few_departments,
+    note(rows & !below & !few_departments,
          if (include_ci) sR$no_interval_note else sR$no_interval_note_short)
 }
 
@@ -517,7 +565,8 @@ no_interval_notes <- function(tbl, sR, column, rows, few_departments,
 hide_engine_columns <- function(gt_tbl, prefixes = "", suffixes = "") {
   workings <- c(
     "effective_value", "ci_df", "design_effect", "no_interval",
-    "few_departments", "sparse_data", "df_low",
+    "few_departments", "below_interval_minimum",
+    "resistant_in_few_departments", "sparse_data", "df_low",
     "few_patients", "n_contributing_patients", "q1_zero_note",
     "zero_departments", "entering_departments", "quartile_departments",
     outer(paste0("q", 1:3, "_ci_"), c("lower", "upper"),
@@ -564,7 +613,8 @@ partner_own_ci_text <- function(tbl_data, sR, fmt_ci, out,
 # (`quartile_minimum`); the pooled design-effect interval never opens a side.
 # `share` names the rows that are shares, whose pooled limits print as whole
 # percents where the reference flags them as sparse (`whole_percent_rows()`);
-# `fmt_ci` then takes `decimals`.
+# those of every other row print a whole number from 10 on as one
+# (`interval_display()`). `fmt_ci` takes `decimals` for both.
 # NEOIPC-PERMANENT(dataset-format): see the marker at the head of this file.
 partner_ref_ci_texts <- function(tbl_data, sR, fmt_ci, minimum = 0,
                                  quartile_minimum = NULL, suffix = "_ref",
@@ -581,7 +631,8 @@ partner_ref_ci_texts <- function(tbl_data, sR, fmt_ci, minimum = 0,
       tbl_data[[paste0("ci_upper", suffix)]],
       FALSE, FALSE,
       minimum = minimum, open_text = sR$interval_open, fmt = fmt_ci,
-      whole = whole_percent_rows(tbl_data, suffix = suffix, share = share))
+      whole = whole_percent_rows(tbl_data, suffix = suffix, share = share),
+      reference_ratio = !share)
   }
   if (paste0("q1_ci_lower", suffix) %in% names(tbl_data)) {
     for (q in 1:3) {
@@ -654,12 +705,14 @@ partner_ref_ci_merge <- function(tbl, tbl_data, sR, ci_pattern_text,
 # reference's rates, the share set's `"_share_ref"` for the reference's share,
 # and in the Reference Report the infection type of a share (`"_bsi"`); the
 # prefix is `"tested_"` for a share tested. `column` names the display column
-# the notes mark.
+# the notes mark. `minimum_note` is what `no_interval_notes()` takes for a
+# figure over surgical site infections.
 partner_ref_notes <- function(tbl, tbl_data, sR, sparse_threshold,
                               include_pooled_ci, has_reference,
                               sparse_text = NULL, sparse_total_rows = NULL,
                               prefix = "", suffix = "_ref",
-                              column = sR$table_headers$pooled) {
+                              column = sR$table_headers$pooled,
+                              minimum_note = NULL) {
   name <- function(part) paste0(prefix, part, suffix)
   if (!isTRUE(has_reference) ||
       !(name("sparse_data") %in% names(tbl_data))) {
@@ -708,7 +761,9 @@ partner_ref_notes <- function(tbl, tbl_data, sR, sparse_threshold,
     no_interval_notes(
       sR, column, ref_no_interval,
       few_departments = stored_flag(tbl_data, name("few_departments")),
-      include_ci = include_pooled_ci)
+      include_ci = include_pooled_ci,
+      below_minimum = stored_flag(tbl_data, name("below_interval_minimum")),
+      minimum_note = minimum_note)
   if (include_pooled_ci && any(ref_df_low)) {
     tbl <- tbl |>
       gt::tab_footnote(

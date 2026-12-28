@@ -79,16 +79,18 @@ test_that("an excess in a total stands in the callout beside whatever its parts 
 test_that("each table names its metrics itself", {
   with_callouts(function() {
     # The names of the rows that the callout can list, as each table prints
-    # them, "Any" under "Ventilatory support" written out, and "Access" under
-    # "Antibiotics, share of all days of therapy (%)" too, which would stand
-    # there twice.
+    # them, "Any" under "Ventilatory support" written out, and the rows under
+    # "Antibiotics, share of all days of therapy (%)" too, whose names would
+    # stand there twice.
     printed <- list(
       usage_density_rate_table = c(
         cvc = "CVC", pvc = "PVC", vs = "Any ventilatory support", inv = "INV",
         niv = "NIV", human_milk = "Human milk", probiotic = "Probiotics",
         kangaroo_care = "Kangaroo care", ab = "Any antibiotic", a = "Access",
         w = "Watch", r = "Reserve", nc = "Not classified",
-        access_share = "Access, share of all days of therapy"),
+        access_share = "Access, share of all days of therapy",
+        watch_share = "Watch, share of all days of therapy",
+        reserve_share = "Reserve, share of all days of therapy"),
       dev_ass_incidence_density_rate_table = c(
         cvc = "CVC-associated sepsis/BSI", pvc = "PVC-associated sepsis/BSI",
         vs = "Any ventilatory support-associated pneumonia",

@@ -100,6 +100,7 @@ tbl <- tbl |>
 gt_tbl <- tbl |>
   gt(rowname_col = "abr") |>
   sub_missing() |>
+  few_departments_resistance(sR) |>
   gt::tab_options(
     latex.header_repeat = TRUE,
     latex.use_longtable = TRUE,
@@ -304,6 +305,7 @@ gt_tbl <- gt_tbl |>
 # stand beside the figures it stores and are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl) |>
   leave_out_empty_quartiles(sR) |>
+  room_for_few_departments(sR) |>
   open_limit_note(sR)
 
 # The reference's contributors beneath the table, as the dataset carries

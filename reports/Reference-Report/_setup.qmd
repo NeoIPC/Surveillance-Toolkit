@@ -265,9 +265,10 @@ compute_col_widths <- function(tbl_data, stub_min = 25,
 # a table without one.
 summary_table_font_size <- compute_col_widths(tibble::tibble(), stub_min = 0)$font_size
 
-# The rows the infectious-agent tables render: the reporting groups of the
-# released classification, or the full ontology when the parameter asks for
-# it. Any other value gives the groups, which both reports show by default.
+# The rows that the two tables of resistances by infectious agent render: the
+# reporting groups of the released classification, or the full ontology when the
+# parameter asks for it. Any other value gives the groups, which both reports
+# show by default.
 infectious_agent_rows <- if (identical(params$infectiousAgentRows, "ontology"))
   "ontology" else "groups"
 ```
@@ -345,10 +346,18 @@ infectious_agent_resistance_slots <- c(if (identical(infectious_agent_rows, "ont
   "infectious_agent_resistance_rate_ontology_table",
   "infectious_agent_resistance_rate_table",
   "organism_resistance_rate_table")
-agent_per_infection_slots <- c(
-  if (identical(infectious_agent_rows, "ontology"))
-    "infectious_agent_detection_rate_per_agent_ontology_table",
-  "infectious_agent_detection_rate_per_agent_table")
+# The infectious agents found have a table of the reporting groups and one of
+# every rank down to the species, each with a switch of its own. Both build with
+# the same chunks, which read the slots from `agent_table_slots`:
+# `_tbl-infectious-agent-species.qmd` hands them those of the second.
+agent_per_infection_slots <- "infectious_agent_detection_rate_per_agent_table"
+agent_species_slots <- "infectious_agent_detection_rate_per_agent_ontology_table"
+agent_table_slots <- agent_per_infection_slots
+# NEOIPC-PERMANENT(dataset-format): never drop the second condition. A dataset
+# of neoipcr 0.0.0.9008 has the one table alone, down to the species, and
+# outlives every release.
+agent_species_shown <- isTRUE(params$includeInfectiousAgentSpeciesTable) &&
+  !is.null(ia_stored_slot(reference_data, agent_species_slots))
 abr_rate_engine <- ia_engine_table(reference_data, abr_rate_slots)
 organism_rate_engine <- ia_engine_table(reference_data, infectious_agent_resistance_slots)
 detection_rate_engine <- local({
@@ -631,6 +640,7 @@ opening_flags_records <- validation_summary_has_findings(
 show_section_surgical    <- params$includeSurgicalProcedureRateTable ||
   params$includeSsiRateTable
 show_section_infectious  <- params$includeAgentPerInfectionRateTable ||
+  agent_species_shown ||
   params$includeResistantPathogenInfectionRateTable ||
   params$includeOrganismResistanceRateTable
 show_section_diagnostics <- params$includeInfectiousAgentDetectionRateTable ||
@@ -689,11 +699,11 @@ antibiotic_utilization_prints <- table_prints_figures(
   "antibiotic_utilization_table")
 access_share_prints <- "access_share" %in%
   as.character(reference_data$usage_density_rate_table$factor)
-agent_per_infection_prints <- local({
-  slot <- ia_stored_slot(reference_data, agent_per_infection_slots)
-  !is.null(slot) && table_prints_figures(
-    params$includeAgentPerInfectionRateTable, reference_data, slot)
-})
+agent_per_infection_prints <- table_prints_figures(
+  params$includeAgentPerInfectionRateTable, reference_data,
+  agent_per_infection_slots) ||
+  table_prints_figures(agent_species_shown, reference_data,
+                       agent_species_slots)
 resistant_prints <- local({
   slot <- ia_stored_slot(reference_data, abr_rate_slots)
   !is.null(slot) && table_prints_figures(
@@ -1002,18 +1012,18 @@ citation_scalar <- function(name, value) {
 citation_title <- citation_scalar("citationTitle", params$citationTitle)
 citation_doi <- citation_scalar("citationDoi", params$citationDoi)
 citation_edition <- citation_scalar("citationEdition", params$citationEdition)
+opts <- reference_data$metadata$dataset_options
+bw_narrowed <- !(is.null(opts$birth_weight_from) && is.null(opts$birth_weight_to))
+ga_narrowed <- !(is.null(opts$gestational_age_from) && is.null(opts$gestational_age_to))
+range_terms <- c(
+  if (bw_narrowed) dR$birthweightFilter,
+  if (ga_narrowed) dR$gestationalAgeFilter)
 if (!is.null(citation_title)) {
-  opts <- reference_data$metadata$dataset_options
-  bw_narrowed <- !(is.null(opts$birth_weight_from) && is.null(opts$birth_weight_to))
-  ga_narrowed <- !(is.null(opts$gestational_age_from) && is.null(opts$gestational_age_to))
-  range_terms <- c(
-    if (bw_narrowed) dR$birthweightFilter,
-    if (ga_narrowed) dR$gestationalAgeFilter)
   # The narrowed editions carry their narrowed ranges after the title; the
   # overall edition carries the edition label the build gave it ("January
   # 2027"), and without one the title stands alone.
   cite_title <- if (length(range_terms) > 0L) {
-    paste0(citation_title, ": ", paste(range_terms, collapse = sR$headerList$and))
+    title_with_range(citation_title, range_terms, sR)
   } else if (!is.null(citation_edition)) {
     paste0(citation_title, ": ", citation_edition)
   } else {
@@ -1044,11 +1054,19 @@ if (!is.null(citation_title)) {
 #| include: false
 
 # The reports of the classes and ranges lie beside the overall one, so the cover and
-# the file's own title name the class or range as the citation does. Quarto prefers a
-# title in the knitted front matter to that of the profile, but knitr evaluates the
-# front matter before the dataset is read: the title is put there at the end.
-if (!is.null(citation_text) && length(range_terms) > 0L) {
-  knitr::knit_hooks$set(document = function(text) with_document_title(text, cite_title))
+# the file's own title name the class or range as the citation does, and also where
+# there is none, as in a report that the reporting service makes on demand. Quarto
+# prefers a title in the knitted front matter to that of the profile, but knitr
+# evaluates the front matter before the dataset is read: the title is put there at
+# the end.
+if (length(range_terms) > 0L) {
+  document_title <- if (is.null(citation_title)) {
+    title_with_range(profile_title(localeObj$language), range_terms, sR)
+  } else {
+    cite_title
+  }
+  knitr::knit_hooks$set(
+    document = function(text) with_document_title(text, document_title))
 }
 ```
 

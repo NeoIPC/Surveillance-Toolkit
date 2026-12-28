@@ -192,23 +192,23 @@ test_that("the gestational-age figure draws the reference's bars beneath its cur
     HATCHED_SENTENCE))
 })
 
-# A range's report holds 4 weeks, and the engine leaves the outer 2 out of its
-# bars and curve however many patients they hold: here 35 of the 70, those of
-# the fullest week among them. So the screen-reader sentence calls these
-# weeks the figure's lowest and highest values, not sparse ones, and the
-# figure hatches the parts standing where they are.
-test_that("the figure of a gestational-age range leaves out its lowest and highest week", {
+# A range's report shows the week at its own bound where the overall report
+# shows it too: here week 27, the fullest one, and not week 24, which the
+# overall report leaves out as its lowest. So the screen-reader sentence calls
+# that week the figure's lowest values, not sparse ones, and the figure hatches
+# the part standing where it is.
+test_that("the figure of a gestational-age range leaves out its lowest week alone", {
   install_render_setup("Reference-Report", "none")
   dataset <- case_mix_fixtures()$reference$range
   figure <- dataset$gestational_age_figure
   res <- run_reference_figure("ga", dataset)
   expect_identical(layer_geoms(res$A),
-                   c("GeomCustomAnn", "GeomCustomAnn", "GeomCol", "GeomLine"))
+                   c("GeomCustomAnn", "GeomCol", "GeomLine"))
   expect_equal(hatched_bands(res$A), expected_bands(figure))
   bars <- built_bars(res$built$A)
-  # The middles of weeks 25 and 26.
-  expect_equal(bars$x, c(178.5, 185.5))
-  expect_equal(bars$y, c(15, 20))
+  # The middles of weeks 25 to 27.
+  expect_equal(bars$x, c(178.5, 185.5, 192.5))
+  expect_equal(bars$y, c(15, 20, 25))
   expect_equal(built_curve(res$built$A)$y, expected_curve(figure, 7),
                tolerance = 1e-8)
   expect_equal(res$cap, reference_caption("ga", 70L, interpolate_translation(
@@ -216,9 +216,10 @@ test_that("the figure of a gestational-age range leaves out its lowest and highe
     step = sprintf("%i%s%s", 7L, sR$unit_separator, sR$day)),
     HATCHED_SENTENCE))
   expect_match(res$cap, HATCHED_SENTENCE, fixed = TRUE)
+  expect_no_match(res$cap, "leaves out", fixed = TRUE)
   expect_match(res$alt, paste(
-    "Panel A leaves out the lowest and the highest values, whose patients",
-    "count in the box plot."), fixed = TRUE)
+    "Panel A leaves out the lowest values, whose patients count in the",
+    "box plot."), fixed = TRUE)
 })
 
 # The verdict on its own, on an axis much longer than a bin, where one bin is
@@ -288,8 +289,7 @@ test_that("the range figure stored with every bin leaves nothing out and adds no
   dataset <- case_mix_fixtures()$reference$range
   # The range's 70 records: 2, 3, 4, and 5 of them in each of 5 departments
   # in weeks 24 to 27, so the kept bins hold 10, 15, 20, and 25.
-  figure <- patch_kept_ends(dataset$gestational_age_figure,
-                            n_low = 10, n_high = 25)
+  figure <- patch_kept_ends(dataset$gestational_age_figure, n_low = 10)
   dataset$gestational_age_figure <- figure
   res <- run_reference_figure("ga", dataset)
   bars <- built_bars(res$built$A)
@@ -320,27 +320,16 @@ test_that("the birth-weight figure stored to the axis ends leaves nothing out an
   expect_no_match(res$alt, "leaves out", fixed = TRUE)
 })
 
-test_that("the range figure kept open at the high end names only the lowest values", {
+test_that("a range figure with its lowest week alone names only the highest values", {
   install_render_setup("Reference-Report", "none")
   dataset <- case_mix_fixtures()$reference$range
-  figure <- patch_kept_ends(dataset$gestational_age_figure, n_high = 25)
-  dataset$gestational_age_figure <- figure
-  res <- run_reference_figure("ga", dataset)
-  bars <- built_bars(res$built$A)
-  expect_equal(bars$x, c(178.5, 185.5, 192.5))
-  expect_equal(bars$y, c(15, 20, 25))
-  expect_equal(hatched_bands(res$A), expected_bands(figure))
-  expect_match(res$cap, HATCHED_SENTENCE, fixed = TRUE)
-  expect_no_match(res$cap, "leaves out", fixed = TRUE)
-  expect_match(res$alt, paste(
-    "Panel A leaves out the lowest values, whose patients count in the",
-    "box plot."), fixed = TRUE)
-})
-
-test_that("the range figure kept open at the low end names only the highest values", {
-  install_render_setup("Reference-Report", "none")
-  dataset <- case_mix_fixtures()$reference$range
-  figure <- patch_kept_ends(dataset$gestational_age_figure, n_low = 10)
+  # As where the overall report leaves out the week at the upper bound instead,
+  # whose bar and part of the curve begin at day 189.
+  figure <- dataset$gestational_age_figure
+  figure$frequency <- figure$frequency[
+    figure$frequency$gestational_age_cat < 189, ]
+  figure$density <- figure$density[figure$density$gestational_age <= 189, ]
+  figure <- patch_kept_ends(figure, n_low = 10)
   dataset$gestational_age_figure <- figure
   res <- run_reference_figure("ga", dataset)
   bars <- built_bars(res$built$A)

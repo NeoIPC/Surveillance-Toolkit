@@ -171,7 +171,8 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
       0, sR$interval_open, fmt_ci,
       whole = whole_percent_rows(
         tbl_data, suffix = "_ref",
-        share = tbl_data$factor %in% risk_density_access_share))
+        share = tbl_data$factor %in% risk_density_shares),
+      reference_ratio = !tbl_data$factor %in% risk_density_shares)
   if ("q1_ci_lower_ref" %in% names(tbl_data)) {
     tbl$q1_ci_text_ref <- interval_display(
       tbl_data$q1_ci_lower_ref, tbl_data$q1_ci_upper_ref,
@@ -207,7 +208,9 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
       "w" ~ sR$watch,
       "r" ~ sR$reserve,
       risk_density_not_classified ~ sR$not_classified,
-      risk_density_access_share ~ sR$access)) |>
+      risk_density_access_share ~ sR$access,
+      "watch_share" ~ sR$watch,
+      "reserve_share" ~ sR$reserve)) |>
     gt(rowname_col = "factor") |>
     sub_missing() |>
     gt::tab_options(
@@ -260,7 +263,7 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
         id = "grp_dot") |>
       tab_row_group(
         label = sR$`tbl-risk-density-rates`$antibiotics_share,
-        rows = rd_factor %in% risk_density_access_share,
+        rows = rd_factor %in% risk_density_shares,
         id = "grp_share") |>
       row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_dot",
                                  "grp_share", "grp_othr"))
@@ -506,12 +509,12 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
   # always did
   # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
   # reports/common/interval-flags.R).
-  # The stored flag of the Access share's row stands for the share's
-  # denominator, all days of therapy, as does the count that the table prints
-  # for it, so its note takes the share form either way.
+  # The stored flag of a share's row stands for the share's denominator, all
+  # days of therapy, as does the count that the table prints for it, so its note
+  # takes the share form either way.
   use_flags <- "sparse_data_own" %in% names(tbl_data)
   own_figure <- !is.na(tbl_data$rate_own)
-  access_share_row <- rd_factor %in% risk_density_access_share
+  share_rows <- rd_factor %in% risk_density_shares
   own_sparse <- if (use_flags) {
     stored_flag(tbl_data, "sparse_data_own") & own_figure
   } else {
@@ -535,7 +538,7 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
   own_few_infants <- few_infants_rows(tbl_data) & own_figure &
     !own_no_interval
   own_sparse <- own_sparse & !own_no_interval
-  if (any(own_sparse & !access_share_row, na.rm = TRUE)) {
+  if (any(own_sparse & !share_rows, na.rm = TRUE)) {
     tbl <- tbl |>
       gt::tab_footnote(
         footnote = interpolate_translation(
@@ -544,16 +547,16 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
           threshold = sparse_threshold),
         locations = cells_body(
           columns = sR$table_headers$count,
-          rows = own_sparse & !access_share_row),
+          rows = own_sparse & !share_rows),
         placement = "right")
   }
-  if (any(own_sparse & access_share_row, na.rm = TRUE)) {
+  if (any(own_sparse & share_rows, na.rm = TRUE)) {
     tbl <- tbl |>
       gt::tab_footnote(
         footnote = sparse_share_text(include_rate_ci),
         locations = cells_body(
           columns = sR$table_headers$count,
-          rows = own_sparse & access_share_row),
+          rows = own_sparse & share_rows),
         placement = "right")
   }
   if (any(own_no_interval)) {
@@ -576,7 +579,7 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
   tbl <- partner_ref_notes(
     tbl, tbl_data, sR, sparse_threshold, include_pooled_ci, has_reference,
     sparse_text = sparse_share_text(include_pooled_ci),
-    sparse_total_rows = !access_share_row)
+    sparse_total_rows = !share_rows)
 
   # The zero note explains why the reference's Q1 interval can only start at
   # zero; its counts are the row's own, so each row carries its own note.
@@ -598,13 +601,13 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
   # benchmark saved without them prints none. The statement is the joined
   # reference's, so its rows are the benchmark's own, named as the stub
   # prints them; its clauses follow the two rules, the exposure rows'
-  # patient-days and the Access share's days of therapy. The row of any
+  # patient-days and the shares' days of therapy. The row of any
   # ventilatory support is "Any" beneath its heading, which the statement does
   # not have. All rows share the columns of the quartiles, so each rule's clause
   # stands where any row of the table shows a quartile.
   usd_slot <- benchmark_data$usage_density_rate_table
   us_departments <- shown_quartile_departments(usd_slot, "_ref")
-  us_days <- as.character(usd_slot$factor) != "access_share"
+  us_days <- !share_rows
   us_labels <- as.character(tbl$`_data`$factor)
   us_labels[as.character(usd_slot$factor) == "vs"] <-
     sR$`tbl-risk-density-rates`$vs
@@ -616,6 +619,7 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
            counts = us_departments[us_days]),
       list(measure = sR$contributors$measureAccessShare,
            rule = "days", units = sR$contributors$unitsDaysOfTherapy,
+           labels = us_labels[!us_days],
            counts = us_departments[!us_days])))
   if (has_reference && length(contrib))
     tbl <- tbl |>

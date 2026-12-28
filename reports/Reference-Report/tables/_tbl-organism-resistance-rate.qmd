@@ -166,6 +166,7 @@ if ("q1_ci_lower" %in% names(tbl_data)) {
 gt_tbl <- tbl |>
   gt(rowname_col = "group") |>
   sub_missing() |>
+  few_departments_resistance(sR) |>
   gt::tab_options(
     latex.header_repeat = TRUE,
     latex.use_longtable = TRUE,
@@ -532,6 +533,7 @@ gt_tbl <- gt_tbl |>
 # and are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl, prefixes = c("", "tested_")) |>
   leave_out_empty_quartiles(sR) |>
+  room_for_few_departments(sR) |>
   open_limit_note(sR)
 
 row_keys <- withheld_key_values(tbl_data, ia_slot)

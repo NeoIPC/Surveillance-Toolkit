@@ -1,6 +1,6 @@
 # The antibiotic rows of the table of risk and protective factors, in both
 # reports: three headings, of which each names what its rows count and in what
-# unit, and beside the share the number of days that it is a share of.
+# unit, and beside the shares the number of days that they are shares of.
 
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
   rlang::abort("neoipcr is required to read and to withhold the stored datasets")
@@ -12,7 +12,8 @@ antibiotic_headings <- list(
     "Any antibiotic",
   "Antibiotics, days of therapy by AWaRe category (per 100 patient-days)" =
     c("Access", "Watch", "Reserve", "Not classified"),
-  "Antibiotics, share of all days of therapy (%)" = "Access")
+  "Antibiotics, share of all days of therapy (%)" =
+    c("Access", "Watch", "Reserve"))
 share_heading <- names(antibiotic_headings)[[3L]]
 
 # The dataset a report builds the table from, with `change` applied to the
@@ -45,8 +46,10 @@ rows_by_heading <- function(tbl) {
     lapply(tbl$`_row_groups`, function(id) labels[stub$group_id == id]),
     headings)
 }
-share_row <- function(dataset) {
-  which(dataset$usage_density_rate_table$factor == "access_share")
+# The rows of the shares, by the category of each.
+shares <- c(a = "access_share", w = "watch_share", r = "reserve_share")
+share_rows_of <- function(dataset) {
+  match(shares, dataset$usage_density_rate_table$factor)
 }
 notes_at <- function(tbl, location) {
   notes <- tbl$`_footnotes`
@@ -65,7 +68,7 @@ test_that("each heading of the antibiotics says what its rows count and per what
   }
 })
 
-test_that("the share's count is all days of therapy, what the share is taken of", {
+test_that("the shares' count is all days of therapy, what they are taken of", {
   for (report in both_reports) {
     dataset <- exposure_dataset(report)
     stored <- dataset$usage_density_rate_table
@@ -73,21 +76,23 @@ test_that("the share's count is all days of therapy, what the share is taken of"
                               as.character(stored$factor))
     printed <- body_cells(exposure_table(report), header_en$count)
     total <- sum(counts[categories])
-    expect_identical(as.numeric(gsub(",", "", printed[share_row(dataset)])),
-                     as.numeric(total), info = report)
-    # The other rows keep their own counts, the Access row among them.
     expect_identical(
-      as.numeric(gsub(",", "", printed[-share_row(dataset)])),
-      as.numeric(unname(counts[names(counts) != "access_share"])),
+      as.numeric(gsub(",", "", printed[share_rows_of(dataset)])),
+      rep(as.numeric(total), 3L), info = report)
+    # The other rows keep their own counts, those of the categories among them.
+    expect_identical(
+      as.numeric(gsub(",", "", printed[-share_rows_of(dataset)])),
+      as.numeric(unname(counts[!names(counts) %in% shares])),
       info = report)
-    # The share that the dataset stores is the Access row's count over it.
+    # A share that the dataset stores is its category's count over it.
     share <- if (report == "Partner-Report") stored$rate_own else stored$pooled
-    expect_equal(share[share_row(dataset)], 100 * counts[["a"]] / total,
+    expect_equal(share[share_rows_of(dataset)],
+                 unname(100 * counts[names(shares)] / total),
                  tolerance = 0.002, info = report)
   }
 })
 
-test_that("the share's count stays empty where a category's row is missing or has none", {
+test_that("the shares' count stays empty where a category's row is missing or has none", {
   for (report in both_reports) {
     count <- count_column(report)
     for (category in categories) {
@@ -100,8 +105,8 @@ test_that("the share's count stays empty where a category's row is missing or ha
         dataset <- exposure_dataset(report, change)
         tbl <- exposure_table(report, dataset)
         expect_identical(
-          body_cells(tbl, header_en$count)[share_row(dataset)], "\u2014",
-          info = paste(report, category))
+          body_cells(tbl, header_en$count)[share_rows_of(dataset)],
+          rep("\u2014", 3L), info = paste(report, category))
         # Nothing is withheld here, so no note says so.
         expect_no_match(paste(cell_footnotes(tbl, header_en$count),
                               collapse = " "), "withholds", fixed = TRUE)
@@ -114,16 +119,17 @@ test_that("the share's count stays empty where a category's row is missing or ha
     })
     expect_identical(
       body_cells(exposure_table(report, dataset),
-                 header_en$count)[share_row(dataset)], "\u2014", info = report)
+                 header_en$count)[share_rows_of(dataset)] == "\u2014",
+      c(TRUE, FALSE, FALSE), info = report)
   }
 })
 
-test_that("the Reference Report says that it withholds the share's count with a category", {
+test_that("the Reference Report says that it withholds the shares' count with a category", {
   withheld <- "This report withholds this figure."
-  notes_of_share <- function(marks) {
+  notes_of_share <- function(marks, share = "access_share") {
     dataset <- withheld_marked_reference(withheld_base(), marks)
     tbl <- exposure_table("Reference-Report", dataset)
-    row <- share_row(dataset)
+    row <- which(dataset$usage_density_rate_table$factor == share)
     notes <- cell_footnotes(tbl, header_en$count)
     list(cell = body_cells(tbl, header_en$count)[row],
          notes = unname(notes[names(notes) == row]))
@@ -140,13 +146,15 @@ test_that("the Reference Report says that it withholds the share's count with a 
                                     keys = c(factor = "w"))))
   expect_no_match(shown$cell, "\u2014", fixed = TRUE)
   expect_length(shown$notes, 0L)
-  # A share withheld itself, or its count, has the one note of its own mark.
+  # A share withheld itself, or its count, has the one note of its own mark, and
+  # so has each share beside it.
   for (part in c("", "n")) for (also in list(list(), list(
     list(table = table, keys = c(factor = "w"))))) {
-    expect_length(
-      notes_of_share(c(also, list(list(
-        table = table, part = part,
-        keys = c(factor = "access_share")))))$notes, 1L)
+    marks <- c(also, list(list(table = table, part = part,
+                               keys = c(factor = "watch_share"))))
+    expect_length(notes_of_share(marks, "watch_share")$notes, 1L)
+    expect_identical(notes_of_share(marks)$notes,
+                     if (length(also)) withheld else character(0))
   }
 })
 
@@ -172,7 +180,8 @@ test_that("the notes on the rate and on the count say what each heading's rows c
     # The headings say it, so no sentence beneath the table does.
     expect_no_match(paste(source_note_texts(tbl), collapse = " "),
                     "Days with any antibiotic", fixed = TRUE, info = report)
-    # A mark at each of the two rows called "Access", under its own heading.
+    # A mark at each of the two rows called "Access", under its own heading, and
+    # none on a target at the other shares, for which no target is known.
     notes <- tbl$`_footnotes`
     marked <- function(text) notes$rownum[
       notes$locname == "stub" & grepl(text, notes$footnotes, fixed = TRUE)]
@@ -217,21 +226,22 @@ test_that("a dataset of the earlier shape keeps its one heading and its notes", 
 
 # NEOIPC-PERMANENT(dataset-format): a dataset stored before the flags leaves
 # the counts alone to decide.
-test_that("without flags, the share is called sparse by what it is a share of", {
+test_that("without flags, the shares are called sparse by what they are shares of", {
   notes_of_share <- function(report, days) {
     count <- count_column(report)
     dataset <- exposure_dataset(report, \(table) {
       table$sparse_data <- table$sparse_data_own <- NULL
       table[[count]][match(categories, table$factor)] <- days
-      table[[count]][table$factor == "access_share"] <- days[[1L]]
+      table[[count]][match(shares, table$factor)] <- days[1:3]
       table
     })
     notes <- cell_footnotes(exposure_table(report, dataset), header_en$count)
-    unname(notes[names(notes) == share_row(dataset)])
+    unname(notes[names(notes) %in% share_rows_of(dataset)])
   }
   for (report in both_reports) {
-    expect_match(notes_of_share(report, c(4, 3, 2, 1)),
-                 "independent days of therapy in the denominator",
+    sparse <- notes_of_share(report, c(4, 3, 2, 1))
+    expect_length(sparse, 3L)
+    expect_match(sparse, "independent days of therapy in the denominator",
                  fixed = TRUE, info = report)
     expect_length(notes_of_share(report, c(4, 30, 0, 0)), 0L)
     expect_length(notes_of_share(report, c(4, NA, 0, 0)), 0L)

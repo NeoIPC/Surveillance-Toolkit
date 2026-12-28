@@ -14,30 +14,14 @@ count_notes <- function(table) {
   notes <- as.character(unlist(table$`_footnotes`$footnotes))
   stats::setNames(notes, sub(":.*$", "", notes))
 }
-infection_alone <- "except where the rule removes the infection alone."
 
 test_that("the notes on the validation rules' counts quote the rows of the totals", {
-  # The rules of the pinned neoipcr, over an infection that came too soon after
-  # another (rule 49) and one whose sepsis lacks its criteria (rule 59): the
-  # first leaves its patient and admission out of the totals, removed or
-  # exempted, and a warning (rule 71) counts its own.
-  finding <- function(rule, record) tibble::tibble(
-    rule_id = rule, patient_key = record, enrollment_key = record,
-    event_key = record)
-  summarize <- utils::getFromNamespace(".validation_summary", "neoipcr")
-  summary <- summarize(
-    removed = rbind(finding(49L, 1L), finding(59L, 2L)),
-    exempted = finding(49L, 3L), warned = finding(71L, 4L),
-    patient_rules = setdiff(
-      neoipcr::validation_rule_ids(),
-      utils::getFromNamespace(".infection_removal_rules", "neoipcr")))
-  totals <- summary[is.na(summary$rule_id), ]
-  expect_identical(as.character(totals$record_kind),
-                   c("patients", "enrollments", "events"))
-  expect_identical(totals$n_removed, c(1L, 1L, 2L))
-  expect_identical(totals$n_exempted, c(0L, 0L, 1L))
-  expect_identical(totals$n_warned, c(1L, 1L, 1L))
-  attr(summary, "removes_infections") <- TRUE
+  # As neoipcr 0.0.0.9008 stored them, whose rules removed the patient's record
+  # for every error.
+  summary <- tibble::tibble(
+    rule_id = c(49L, NA, NA, NA),
+    record_kind = factor(c("events", "patients", "enrollments", "events")),
+    n_removed = c(9L, 9L, 9L, 9L), n_exempted = 0L, n_warned = 1L)
   for (report in both_reports) {
     local((function() {
       install_render_setup(report, "none")
@@ -49,16 +33,8 @@ test_that("the notes on the validation rules' counts quote the rows of the total
       for (note in notes) {
         expect_match(note, fixed = TRUE, paste0(
           "The rows \u201c", quoted, "\u201d also count the admission and the ",
-          "patient record that each belongs to"))
+          "patient record that each belongs to."))
       }
-      expect_identical(
-        grepl(infection_alone, notes[c("Removed", "Exempted", "Warnings")],
-              fixed = TRUE), c(TRUE, TRUE, FALSE))
-      # Every rule of an earlier release removed the patient, whose summary
-      # counts all of them.
-      attr(summary, "removes_infections") <- FALSE
-      notes <- read(format_validation_summary_table(list(summary), sR))
-      expect_false(any(grepl("except where", notes, fixed = TRUE)))
       labels <- as.character(table$`_data`$label)
       expect_identical(startsWith(labels, quoted), is.na(table$`_data`$records))
       expect_identical(
@@ -74,7 +50,83 @@ test_that("the notes on the validation rules' counts quote the rows of the total
         list(dplyr::select(summary, -"n_warned")), sR))
       expect_true(startsWith(older[["Removed"]], notes[["Removed"]]))
       expect_match(older[["Removed"]], "count here as well.", fixed = TRUE)
+      # The rows of the totals say what became of the dataset where its number
+      # for them says so.
+      final <- summary
+      attr(final, "neoipcr_metadata") <- list(validation_summary_version = 2L)
+      final_notes <- read(format_validation_summary_table(list(final), sR))
+      expect_identical(unname(final_notes[c("Removed", "Exempted", "Warnings")]), c(
+        paste("Removed: Records that the rule flagged and that are not in the",
+              "analysis. The rows \u201cAll rules\u201d count everything that",
+              "the validation removed, with all admissions and forms of the",
+              "patients removed."),
+        paste("Exempted: Records that the rule flagged and an exception list",
+              "kept. The rows \u201cAll rules\u201d count those that are in the",
+              "analysis, since another rule can still remove a record."),
+        paste("Warnings: Records flagged by a rule that is only a warning. They",
+              "may be correct as entered. The rows \u201cAll rules\u201d count",
+              "those that are in the analysis, since another rule can still",
+              "remove a record.")))
     })())
+  }
+})
+
+test_that("each side of the validation table has the notes of its own counting,
+           and a note that both share stands once", {
+  counted <- function(version = NULL, warned = TRUE) {
+    summary <- tibble::tibble(
+      rule_id = c(49L, NA), record_kind = factor(c("events", "patients")),
+      n_removed = 2L, n_exempted = 1L, n_warned = 1L)
+    if (!warned) summary$n_warned <- NULL
+    attr(summary, "neoipcr_metadata") <- list(validation_summary_version = version)
+    summary
+  }
+  local((function() {
+    install_render_setup("Partner-Report", "none")
+    noted <- function(own, reference) {
+      column_footnotes(format_validation_summary_table(
+        list(Own = own, Reference = reference), sR))
+    }
+    expect_setequal(names(noted(counted(2L), counted(2L))),
+                    c("removed_1", "exempted_1", "warned_1"))
+    expect_setequal(names(noted(counted(), counted())),
+                    c("removed_1", "exempted_1", "warned_1"))
+    # NEOIPC-PERMANENT(dataset-format): see the marker at
+    # `format_validation_summary_table()`.
+    mixed <- noted(counted(2L), counted())
+    expect_setequal(names(mixed), paste0(
+      c("removed_", "exempted_", "warned_"), rep(1:2, each = 3L)))
+    expect_match(mixed[["removed_1"]], "count everything", fixed = TRUE)
+    expect_match(mixed[["removed_2"]], "also count the admission", fixed = TRUE)
+    expect_match(mixed[["exempted_2"]], "still have removed them", fixed = TRUE)
+    expect_match(mixed[["warned_2"]], "still have removed them", fixed = TRUE)
+    oldest <- noted(counted(2L), counted(warned = FALSE))
+    expect_setequal(names(oldest), c("removed_1", "exempted_1", "warned_1",
+                                     "removed_2", "exempted_2"))
+    expect_match(oldest[["removed_2"]], "count here as well.", fixed = TRUE)
+  })())
+})
+
+test_that("both reports hand the table what its rows for all rules count", {
+  summary <- tibble::tibble(
+    rule_id = c(49L, NA), record_kind = factor(c("events", "patients")),
+    n_removed = 2L, n_exempted = 1L, n_warned = 1L)
+  final <- list(validation_summary_version = 2L)
+  tables <- list(
+    render_case("Reference-Report", "none", "reference_data",
+                list(validationSummary = summary, metadata = final),
+                "tbl-validation-summary"),
+    render_case("Partner-Report", "none", "benchmark_data",
+                list(validationSummary = list(own = summary, ref = summary),
+                     metadata = list(own = final, ref = final),
+                     dataset_names = c("own", "ref")),
+                "tbl-validation-summary"))
+  for (table in tables) {
+    expect_match(column_footnotes(table)[["removed_1"]], "count everything",
+                 fixed = TRUE)
+    notes <- unlist(table$`_footnotes`$footnotes)
+    expect_no_match(paste(notes, collapse = "\n"), "still have removed them",
+                    fixed = TRUE)
   }
 })
 
@@ -86,48 +138,6 @@ without_flags <- function(dataset, pattern = "no_interval") {
     member[!grepl(pattern, names(member))]
   }), class = class(dataset))
 }
-
-test_that("each side's notes on its counts follow the rules of its own release", {
-  # A summary with something to show, since the invented records have no flag.
-  flagged <- function(dataset) {
-    counts <- tibble::tibble(
-      rule_id = c(49L, NA, NA, NA),
-      record_kind = factor(c("events", "patients", "enrollments", "events")),
-      n_removed = c(1L, 0L, 0L, 1L), n_exempted = 0L, n_warned = 0L)
-    dataset$validationSummary <- if ("dataset_names" %in% names(dataset))
-      list(own = counts, ref = counts) else counts
-    dataset
-  }
-  base <- withheld_base("rates")
-  # The columns with a note that has the exception, and those with one that
-  # does not.
-  noted <- function(report, dataset) {
-    table <- render_case(
-      report, "none",
-      if (report == "Partner-Report") "benchmark_data" else "reference_data",
-      flagged(dataset), "tbl-validation-summary")
-    notes <- table$`_footnotes`
-    notes <- notes[grepl("^(removed|exempted)_", notes$colname), ]
-    alone <- grepl(infection_alone, unlist(notes$footnotes), fixed = TRUE)
-    list(alone = sort(notes$colname[alone]), always = sort(notes$colname[!alone]))
-  }
-  none <- character(0)
-  first <- c("exempted_1", "removed_1")
-  second <- c("exempted_2", "removed_2")
-  expect_identical(noted("Reference-Report", base$ref),
-                   list(alone = first, always = none))
-  expect_identical(noted("Reference-Report", without_flags(base$ref)),
-                   list(alone = none, always = first))
-  # Notes that both sides have alike stand at the first alone.
-  expect_identical(noted("Partner-Report", base$benchmark),
-                   list(alone = first, always = none))
-  expect_identical(
-    noted("Partner-Report", without_flags(base$benchmark, "no_interval.*_ref$")),
-    list(alone = first, always = second))
-  expect_identical(
-    noted("Partner-Report", without_flags(base$benchmark, "no_interval.*_own$")),
-    list(alone = second, always = first))
-})
 
 test_that("the text above the table of the records flagged says what the rules of
            the dataset's release did", {

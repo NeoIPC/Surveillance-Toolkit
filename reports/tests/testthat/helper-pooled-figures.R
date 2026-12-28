@@ -7,8 +7,8 @@
 # * the prefix or suffix of its columns in the dataset (`tested_pooled`,
 #   `pooled_share`) and, in a slot that holds two measures in rows of their
 #   own, the `measure` of its rows,
-# * the reports that print an interval with it: both, none, or the Reference
-#   Report alone, and
+# * the reports that print an interval with it: both, or the Reference Report
+#   alone, and
 # * which of its rows are shares, as `whole_percent_rows()` takes the word:
 #   `TRUE`, `FALSE`, or a function of the slot's table that answers one value
 #   per row.
@@ -49,14 +49,14 @@ pooled_figure_cases <- function() {
     list(slot = "usage_density_rate_table",
          label = "tbl-risk-density-rates",
          figures = list(pooled_figure(
-           pooled, share = \(table) table$factor %in% "access_share"))),
+           pooled, share = \(table) table$factor %in%
+             c("access_share", "watch_share", "reserve_share")))),
     list(slot = "patients_exposed_table",
          label = "tbl-patients-exposed",
          figures = list(
            pooled_figure("pooled_exp", share = TRUE,
                          measure = "patients_exposed"),
-           pooled_figure("pooled_days", interval = character(),
-                         measure = "mean_days"))),
+           pooled_figure("pooled_days", measure = "mean_days"))),
     list(slot = "antibiotic_utilization_table",
          label = "tbl-antibiotic-utilization",
          figures = list(

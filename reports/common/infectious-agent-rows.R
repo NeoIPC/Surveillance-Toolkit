@@ -89,13 +89,28 @@ ia_total_rows <- function(table_data) {
   as.character(table_data$group) == "Total"
 }
 
-# The names the tables print for their rows. A dataset names its Total in
-# English whatever the report's language is, so the Total takes `total`, the
-# report's own word for it; every other row keeps the name the dataset gives.
-# A table that the calculation took every row out of has no names.
-ia_printed_names <- function(table_data, total) {
+# True for a row that counts the infections with an infectious agent of which
+# few of the reference's departments found any: the last one beneath a node, or
+# at the end of the table. It holds their number and no other figure.
+# NEOIPC-PERMANENT(dataset-format): a dataset of neoipcr 0.0.0.9008 has a row
+# for every infectious agent instead, and outlives every release.
+ia_not_shown_rows <- function(table_data) {
+  if (!"node_id" %in% names(table_data)) {
+    return(rep(FALSE, nrow(table_data)))
+  }
+  endsWith(ia_row_identities(table_data), "~not_shown")
+}
+
+# The names the tables print for their rows. A dataset names its Total and the
+# rows of `ia_not_shown_rows()` in English whatever the report's language is, so
+# these take `total` and `not_shown`, the report's own words for them; every
+# other row keeps the name the dataset gives. A table that the calculation took
+# every row out of has no names.
+ia_printed_names <- function(table_data, total, not_shown = NULL) {
   labels <- as.character(table_data$group)
   labels[ia_total_rows(table_data)] <- total
+  if (!is.null(not_shown))
+    labels[ia_not_shown_rows(table_data)] <- not_shown
   labels
 }
 
@@ -197,6 +212,60 @@ ia_summary_note <- function(table_data, summary, sR) {
   interpolate_translation(sR$summary_block_note,
                           first = labels[[1L]],
                           last = labels[[length(labels)]])
+}
+
+# Which rows of a Partner Report's table of infectious agents the reference
+# lacks, so that they hold no figure of it: fewer of its departments than its
+# metadata ask for found an infectious agent of the row, or, in a table of
+# resistances, one that the row's category applies to. `withheld` says which
+# rows the reference withholds instead.
+# NEOIPC-PERMANENT(dataset-format): a dataset of neoipcr 0.0.0.9008 states no
+# such number of departments and lacks a row only where none found one, and it
+# outlives every release.
+reference_lacks_rows <- function(table_data, metadata, withheld) {
+  if (is.null(metadata$infectious_agent_minimum_departments)) {
+    return(rep(FALSE, nrow(table_data)))
+  }
+  few_resistant <- table_data[["resistant_in_few_departments_ref"]]
+  lacking <- is.na(table_data$n_ref) & is.na(table_data$no_interval_ref) &
+    !withheld
+  if (is.null(few_resistant)) lacking else lacking & !few_resistant %in% TRUE
+}
+
+# A built table with words in place of a reference's figure where only 1 or 2
+# of its departments found the resistance of the row: the dataset gives no
+# number of it there, and marks the row in `resistant_in_few_departments`. A
+# resistance that no department found has its 0. `suffix` is what a join gave
+# the reference's columns, and a row that the reference lacks there has no mark.
+# `column` holds the figure. A dataset of neoipcr 0.0.0.9008 has no such column,
+# and every number (NEOIPC-PERMANENT(dataset-format): it outlives every
+# release).
+few_departments_resistance <- function(gt_tbl, sR, suffix = "",
+                                       column = sR$table_headers$pooled) {
+  rows <- gt_tbl$`_data`[[paste0("resistant_in_few_departments", suffix)]]
+  if (!any(rows %in% TRUE)) {
+    return(gt_tbl)
+  }
+  gt_tbl |>
+    gt::sub_missing(columns = tidyselect::all_of(column),
+                    rows = rows %in% TRUE,
+                    missing_text = sR$resistant_in_few_departments)
+}
+
+# The built table with the column of those words wide enough for them on one
+# line, where any row has them: on two, they would make most rows of such a
+# table twice as high. In the type of these tables, a character takes up to
+# 0.72% of a portrait page's text width, and the space beside a column 3%.
+room_for_few_departments <- function(gt_tbl, sR, suffix = "",
+                                     column = sR$table_headers$pooled) {
+  rows <- gt_tbl$`_data`[[paste0("resistant_in_few_departments", suffix)]]
+  widths <- column_widths(gt_tbl)
+  least <- 3 + 0.72 * nchar(sR$resistant_in_few_departments)
+  if (!any(rows %in% TRUE) || widths[[column]] >= least) {
+    return(gt_tbl)
+  }
+  set_column_widths(
+    gt_tbl, widen_columns(widths, names(widths) == column, least))
 }
 
 # The departments behind the quartiles of the table of the infectious agents in

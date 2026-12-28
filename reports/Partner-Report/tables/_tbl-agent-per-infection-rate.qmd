@@ -630,6 +630,22 @@ if (!is.null(tbl_data) &&
         source_note = ia_summary_note(tbl_data, ia_summary, sR))
   }
 
+  # A row that the reference lacks says why it holds no figure of it.
+  if (has_reference) {
+    ref_lacks_row <- reference_lacks_rows(
+      tbl_data, benchmark_data$metadata$ref, ref_withheld_rows)
+    if (any(ref_lacks_row))
+      tbl <- tbl |>
+        gt::tab_footnote(
+          footnote = interpolate_translation(
+            sR$`tbl-agent-per-infection-rate`$reference_not_shown_footnote,
+            departments = format_integer(
+              benchmark_data$metadata$ref$infectious_agent_minimum_departments)),
+          locations = cells_body(
+            columns = sR$table_headers$pooled, rows = ref_lacks_row),
+          placement = "right")
+  }
+
   # The reference's withheld rows stand noted on their blanked figures, at
   # the pooled column and the quartiles under the reference spanner.
   if (any(ref_withheld_rows)) {
@@ -739,7 +755,8 @@ if (!is.null(tbl_data) &&
     open_limit_note(sR)
 
   gt_explain_abbreviations(
-    tbl, sR, show = !isFALSE(params$includeAgentPerInfectionRateTable))
+    tbl, sR,
+    show = !ia_groups || !isFALSE(params$includeAgentPerInfectionRateTable))
 } else {
   no_data_table()
 }
@@ -753,6 +770,7 @@ cat(ia_landscape_close())
 
 ```{r}
 #| output: asis
+#| label: agent_table_not_comparable
 if (not_comparable_here(ia_slot, not_comparable_tables)) {
   cat("\n\n::: {.callout-warning}\n")
   cat(sR$not_comparable_note, "\n")
@@ -767,6 +785,7 @@ if (not_comparable_here(ia_slot, not_comparable_tables)) {
 
 ```{r}
 #| output: asis
+#| label: agent_table_outliers
 if (check_outlier_interpretation) {
   states <- metric_registry[[ia_slot]]
   if (has_outliers(states)) {

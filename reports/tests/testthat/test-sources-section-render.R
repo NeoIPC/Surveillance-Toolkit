@@ -55,12 +55,14 @@ strip_ref_wb_class <- function(dataset) {
 halves_off <- list(
   includeIncidenceDensityTable = FALSE,
   includeAgentPerInfectionRateTable = FALSE,
+  includeInfectiousAgentSpeciesTable = FALSE,
   includeResistantPathogenInfectionRateTable = FALSE,
   includeOrganismResistanceRateTable = FALSE,
   includeRiskDensityRateTable = FALSE,
   includeAntibioticUtilisationTable = FALSE)
 
 agent_slot_names <- c("infectious_agent_detection_rate_per_agent_table",
+                      "infectious_agent_detection_rate_per_agent_ontology_table",
                       "abr_infection_rate_table",
                       "infectious_agent_resistance_rate_table")
 
@@ -114,14 +116,8 @@ test_that("a report with none of the sources' tables printed leaves the section 
   # names an ICHI code and the title page groups the countries by income
   # class, so this report switches that table off too, and its countries
   # stand without the class column, as a dataset stored without the classes.
-  text <- full_text(strip_wb_class(withheld_base()$ref), params = list(
-    includeIncidenceDensityTable = FALSE,
-    includeAgentPerInfectionRateTable = FALSE,
-    includeResistantPathogenInfectionRateTable = FALSE,
-    includeOrganismResistanceRateTable = FALSE,
-    includeRiskDensityRateTable = FALSE,
-    includeAntibioticUtilisationTable = FALSE,
-    includeSurgicalProcedureRateTable = FALSE))
+  text <- full_text(strip_wb_class(withheld_base()$ref), params = c(
+    halves_off, includeSurgicalProcedureRateTable = FALSE))
   # The cover's licence sentence names the licence and the non-commercial
   # condition, and the risk section's own text names the AWaRe categories in
   # words; neither points at the section, so both stand always. The cover's
@@ -246,6 +242,7 @@ test_that("the incidence table's kinds pull the NHSN entry without the catalogue
   # behind names no edition here prints stay out.
   text <- full_text(withheld_base()$ref, params = list(
     includeAgentPerInfectionRateTable = FALSE,
+    includeInfectiousAgentSpeciesTable = FALSE,
     includeResistantPathogenInfectionRateTable = FALSE,
     includeOrganismResistanceRateTable = FALSE,
     includeRiskDensityRateTable = FALSE,
@@ -266,13 +263,20 @@ test_that("the incidence table's kinds pull the NHSN entry without the catalogue
 # renders goes red when its table's term leaves that computation.
 alone_cases <- list(
   list(label = "per-agent detection-rate", off = c(
+         includeInfectiousAgentSpeciesTable = FALSE,
+         includeResistantPathogenInfectionRateTable = FALSE,
+         includeOrganismResistanceRateTable = FALSE)),
+  list(label = "infectious agents down to the species", off = c(
+         includeAgentPerInfectionRateTable = FALSE,
          includeResistantPathogenInfectionRateTable = FALSE,
          includeOrganismResistanceRateTable = FALSE)),
   list(label = "resistant-infectious-agent rate", off = c(
          includeAgentPerInfectionRateTable = FALSE,
+         includeInfectiousAgentSpeciesTable = FALSE,
          includeOrganismResistanceRateTable = FALSE)),
   list(label = "infectious-agent resistance rate", off = c(
          includeAgentPerInfectionRateTable = FALSE,
+         includeInfectiousAgentSpeciesTable = FALSE,
          includeResistantPathogenInfectionRateTable = FALSE)))
 for (case in alone_cases) {
   test_that(paste0("the ", case$label, " table alone keeps the half and the catalogues"), {
@@ -321,9 +325,10 @@ test_that("the section and its cover note stand on the infectious half alone", {
 })
 
 # The same for the Partner Report, whose setup computes the flag from the
-# department's own counts. Two of the three tables are off by default there,
+# department's own counts. Three of the four tables are off by default there,
 # so each case switches its own table on.
 partner_agent_switches <- c("includeAgentPerInfectionRateTable",
+                            "includeInfectiousAgentSpeciesTable",
                             "includeResistantPathogenInfectionRateTable",
                             "includeOrganismResistanceRateTable")
 for (case in alone_cases) {
@@ -364,7 +369,7 @@ agent_slots <- c("infectious_agent_detection_rate_per_agent_ontology_table",
 test_that("a department without an infectious agent leaves the catalogues out", {
   out <- knit_partner_report(
     with_own_counts_at_zero(agent_slots),
-    as.list(stats::setNames(rep(TRUE, 3L), partner_agent_switches)))
+    as.list(stats::setNames(rep(TRUE, 4L), partner_agent_switches)))
   expect_null(out$message)
   text <- collapse_ws(out$text)
   expect_match(text, "No data.", fixed = TRUE)
@@ -386,7 +391,9 @@ test_that("a resistance table stored under its earlier name keeps the catalogues
   benchmark$infectious_agent_resistance_rate_ontology_table <- NULL
   out <- knit_partner_report(
     benchmark, as.list(c(
-      stats::setNames(c(FALSE, FALSE, TRUE), partner_agent_switches),
+      stats::setNames(partner_agent_switches ==
+                        "includeOrganismResistanceRateTable",
+                      partner_agent_switches),
       includeIncidenceDensityTable = FALSE,
       includeRiskDensityRateTable = FALSE,
       includeAntibioticUtilisationTable = FALSE)))

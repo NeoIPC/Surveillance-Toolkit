@@ -115,9 +115,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   Days of Exposure", stands beside the risk-factor table in the Partner and
   Reference Reports: for each of the eight factors, the share of infants with
   at least one day of it and the mean days among the infants exposed to it,
-  the quartiles of the reference beside it in the Partner Report and the
-  reference's own in the Reference Report. The mean prints without an
-  interval: the calculated datasets carry none for it.
+  each with its confidence interval, the quartiles of the reference beside it
+  in the Partner Report and the reference's own in the Reference Report.
 - `Build-ReferenceReport.ps1` takes `-EditionSet`: one run builds the whole edition
   set, the overall report beside the four birth-weight-class and gestational-age-range
   editions. One whole-range import stands behind all five datasets:
@@ -190,9 +189,20 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   secondary infections the rate counts. A stored dataset without the follow-up measure renders
   without the column.
 - `infectiousAgentRows`, a parameter of both reports and of their builders, chooses the version of
-  the tables: `"groups"`, the reporting groups of the released classification, or `"ontology"`,
-  the full infectious-agent ontology. A neoipcr that predates the engine has only the groups
-  version.
+  the two tables of resistances by infectious agent: `"groups"`, the reporting groups of the
+  released classification, or `"ontology"`, the full infectious-agent ontology. A neoipcr that
+  predates the engine has only the groups version.
+- A new table, "Infectious Agents Detected in Microbiologically Confirmed Nosocomial Infections, Down
+  to the Species", gives the infectious agents of both reports at every rank of their classification.
+  It is left out by default: the parameter `includeInfectiousAgentSpeciesTable`, the element
+  `InfectiousAgentSpecies` of both builders' `-EnableElements`, or the preset "full" adds it. A dataset
+  from before neoipcr classified the infectious agents has no such table, and the report then has none.
+- What few departments of a reference found stands without a number of its own, since its dataset holds
+  none. The Reference Report counts the infections with an infectious agent that fewer than 3
+  departments found in the row "Further infectious agents, not shown", and the Partner Report says so at
+  the empty figure beside the department's own. A resistance that only 1 or 2 departments found says "In
+  1 or 2 departments" in place of its rate, in the two tables of resistances by infectious agent and in
+  that of the completeness of testing. A resistance that no department found has its 0.
 - A unit-test suite under `reports/tests/`, run by CI, exercises the outlier framework and the
   row-identity helpers the tables render with, builds each report's resistance table and reads the
   printed columns, footnotes and widths, and resolves every identity the Partner Report's outlier
@@ -621,7 +631,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   reference's own in the Reference Report. "No." replaces "N", standing for
   each measure's Counted, and every interval merges into the cell it
   qualifies; a department that departs from the reference is called out per
-  measure, against that measure's reference. The Reference Report's surgery
+  measure, against that measure's reference. The groups that a reference
+  dataset gives together stand in a row "Other procedures", named in a note,
+  and in the Partner Report the row of each of them points to it in place of
+  the reference's figures. The Reference Report's surgery
   paragraph now quotes the figures the engine records beside the table; the
   average it gave is reworded, not removed, and stands as the operations per
   patient operated on, while the sentence that surgical site infection rates
@@ -670,9 +683,9 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   factors gives the antibiotics under three headings, each of which says what
   its rows count and in what unit: the patient-days with any antibiotic, the
   days of therapy by AWaRe category, those of substances without one among them,
-  and the share of Access in all days of therapy, whose count is all days of
-  therapy and whose footnote cites the WHO and UN
-  General Assembly targets. A stored dataset of the earlier shape renders the
+  and the shares of Access, Watch, and Reserve in all days of therapy, whose
+  count is all days of therapy; the footnote on that of Access cites the WHO and
+  UN General Assembly targets. A stored dataset of the earlier shape renders the
   earlier table, with its per-100 rate, its substance-days wording, and its
   rows.
 - The nosocomial infections section of both reports opens with the counts the
@@ -790,6 +803,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   has no confidence interval. A reference dataset leaves the interval out there whatever the data
   would allow, since it could give a single department's counts back. A share of patients operated on
   that has no interval no longer refers to one.
+- Both reports say of a reference's figure over surgical site infections that has no confidence interval
+  what its interval needs: a number of departments and procedures in the table of the infections' rate,
+  and a number of infections as well in the tables of secondary bloodstream infections, of
+  microbiological testing, and of the infectious agents. The reference dataset states the numbers.
 - Where a department has too few infants to show how much their events cluster, the confidence interval
   of its own figure in the Partner Report follows the clustering of the same events over all patients
   of the reference dataset. Those intervals were often too narrow. A figure that enough infants carry
@@ -801,6 +818,9 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   "33.3 (14–57)", since its dataset stores them so: in so small a row, a decimal would still tell
   which counts the other departments can have. A dataset that holds such limits with decimals prints
   them rounded outwards. A department's own share keeps its limits at 1 decimal.
+- Both reports print a limit of a reference's pooled rate that is a whole number from 10 on without a
+  decimal, "8.3 (4.1–17)", since the dataset of the reference rounds many of them to two digits. A
+  department's own limits keep their decimal.
 - Both reports print the confidence intervals of the operations per patient operated on, as they do
   those of the share of patients operated on. The three columns for the quartiles of the operations
   are left out where no procedure group has them.
@@ -881,7 +901,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   stored, they name that release's methods. The Partner Report adds whether the department's own intervals
   take the clustering found in the network. The methods described the earlier intervals for every dataset.
 - The Reference Report of a birth-weight class or a gestational-age range names it on its cover and in the
-  title of the PDF or HTML file, as its citation does. The title was that of the overall report.
+  title of the PDF or HTML file, as its citation does, and also where the report carries no citation. The
+  title was that of the overall report.
 - Only a list of validation exceptions that the caller names counts, by `-ValidationExceptionFile` or the
   report's `validationExceptionFile` parameter. A render of the Partner or the Reference Report applied a file
   `validation-exceptions_ref.csv` in the folder of its sources without a word, and warned where there was none.

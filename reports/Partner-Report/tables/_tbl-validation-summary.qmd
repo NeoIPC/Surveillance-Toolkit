@@ -14,20 +14,13 @@ validation_strings <- sR$`tbl-validation-summary`
 # Each side's metadata travels on its summary: the stamp the stored dataset
 # carries is the only witness to whether a rule its summary does not list
 # ran on it and found nothing, and `format_validation_summary_table()`
-# reads the attribute to decide the cell. So does whether the side's rules
-# remove an infection alone, which decides the notes on its counts.
+# reads the attribute to decide the cell and the notes on the counts.
 own_summary <- benchmark_data$validationSummary$own
-if (!is.null(own_summary)) {
+if (!is.null(own_summary))
   attr(own_summary, "neoipcr_metadata") <- benchmark_data$metadata$own
-  attr(own_summary, "removes_infections") <-
-    interval_engine_workings(benchmark_data, side = "own")
-}
 ref_summary <- benchmark_data$validationSummary$ref
-if (!is.null(ref_summary)) {
+if (!is.null(ref_summary))
   attr(ref_summary, "neoipcr_metadata") <- benchmark_data$metadata$ref
-  attr(ref_summary, "removes_infections") <-
-    interval_engine_workings(benchmark_data, side = "ref")
-}
 validation_shown <- compared_summaries(
   own = own_summary,
   ref = ref_summary,
