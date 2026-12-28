@@ -201,6 +201,7 @@ Public/AntibioticGeneration.ps1|New-NeoIPCAntibioticOptionGroup|obj|shape
 Public/AntibioticGeneration.ps1|New-NeoIPCAntibioticOptionGroupSet|obj|shape
 Public/AntibioticGeneration.ps1|New-NeoIPCAntimicrobialOptionSet|opt|shape
 Public/AntibioticGeneration.ps1|New-NeoIPCAntimicrobialOptionSet|optionSet|shape
+Public/Auth.ps1|Resolve-NeoIPCAuth|server|splat
 Public/BuildReport.ps1|Get-NeoIPCParameterSnapshot|snapshot|shape
 Public/BuildReport.ps1|Write-NeoIPCBuildReport|buildReport|shape
 Public/DataElements.ps1|Get-NeoIPCDataElementCodes|getParams|query

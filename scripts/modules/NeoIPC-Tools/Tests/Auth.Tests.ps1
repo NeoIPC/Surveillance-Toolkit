@@ -5,8 +5,9 @@
     Pester tests for the DHIS2 personal-access-token format, the token reader, and the credential resolver.
 
 .DESCRIPTION
-    Covers Test-DHIS2PersonalAccessToken, Resolve-NeoIPCAuth, and Get-NeoIPCAuthPassword (Public/Auth.ps1); and
-    Read-NeoIPCToken and Format-NeoIPCMessageValue (Private/Auth.ps1). A version-1 token is `d2pat_`, 32 letters or
+    Covers Test-DHIS2PersonalAccessToken, Resolve-NeoIPCAuth, and Get-NeoIPCAuthPassword (Public/Auth.ps1);
+    Read-NeoIPCToken, Test-NeoIPCCredentialPrompt, Get-NeoIPCTokenRefusal, and Format-NeoIPCMessageValue
+    (Private/Auth.ps1); and Invoke-WithNeoIPCAuth (Public/ReportHelpers.ps1). A version-1 token is `d2pat_`, 32 letters or
     digits, and a 10-digit checksum (48 characters); a version-2 token is `d2p_`, 44 letters or digits, and a 6-character
     Base62 checksum (54 characters). The tokens here are made-up strings of those shapes, built part by part so that their
     lengths are plain; no checksum is real, since none is checked here.
@@ -207,6 +208,7 @@ InModuleScope 'NeoIPC-Tools' {
         }
 
         Describe 'Resolve-NeoIPCAuth' {
+            BeforeEach { Mock Test-NeoIPCCredentialPrompt { $true } }
             It 'returns token auth for a token of <Version>' -ForEach @(
                 @{ Version = 'version 2'; Value = 'd2p_' + 'Q' + ('a' * 43) + '0aZ9zZ' }
                 # NEOIPC-COMPAT(dhis2-version-1-token): see Public/Auth.ps1.
@@ -218,10 +220,12 @@ InModuleScope 'NeoIPC-Tools' {
                 $auth.Token | Should -BeExactly $Value
             }
             It 'ends with the reader''s message, unwrapped, for a token file that does not exist' {
+                Mock Test-NeoIPCCredentialPrompt { $false }
                 $record = Get-ThrownRecord { Resolve-NeoIPCAuth -Token (Join-Path $TestDrive 'missing.txt') }
                 $record.Exception.Message | Should -BeExactly '-Token holds neither a DHIS2 personal access token nor the path of an existing file.'
             }
             It 'ends with one message for an empty token file' {
+                Mock Test-NeoIPCCredentialPrompt { $false }
                 $record = Get-ThrownRecord { Resolve-NeoIPCAuth -Token (New-TokenFile 'empty.txt' '') }
                 $record.Exception.Message | Should -BeExactly 'The token file that -Token names is empty.'
             }
@@ -237,6 +241,276 @@ InModuleScope 'NeoIPC-Tools' {
                 Mock Read-Host { if ($AsSecureString) { [System.Net.NetworkCredential]::new('', 'made-up').SecurePassword } else { throw 'asked for the username' } }
                 (Resolve-NeoIPCAuth -UserName 'admin').Username | Should -BeExactly 'admin'
                 Should -Invoke Read-Host -Times 1 -Exactly
+            }
+        }
+
+        Describe 'Resolve-NeoIPCAuth with a token that does not work' {
+            BeforeAll {
+                $script:Server = @{ Scheme = 'https'; Hostname = 'dhis2.example.org' }
+                # What DHIS2 answers to a token it refuses: the challenge and a JSON body with the reason.
+                function New-Answer([int]$Status, [string]$Message, [string]$Challenge = 'ApiToken') {
+                    [pscustomobject]@{
+                        StatusCode = $Status
+                        Challenge  = $Challenge
+                        Content    = (@{ httpStatusCode = $Status; message = $Message } | ConvertTo-Json -Depth 100)
+                    }
+                }
+            }
+            BeforeEach {
+                Mock Test-NeoIPCCredentialPrompt { $true }
+                Mock Send-NeoIPCTokenCheck { throw 'A test made an HTTP call.' }
+                Mock Read-Host { if ($AsSecureString) { [System.Net.NetworkCredential]::new('', 'made-up').SecurePassword } else { 'someone' } }
+            }
+
+            It 'says what is wrong with <Case> and asks for a username and a password' -ForEach @(
+                @{ Case = 'a value that is neither a token nor a file'; Name = $null; Content = $null
+                    Expected = '-Token holds neither a DHIS2 personal access token nor the path of an existing file.' }
+                @{ Case = 'the path of a folder'; Name = '.'; Content = $null
+                    Expected = '-Token holds the path of a folder, not of a file with a DHIS2 personal access token.' }
+                @{ Case = 'an empty file'; Name = 'empty.txt'; Content = ''; Expected = 'The token file that -Token names is empty.' }
+                @{ Case = 'a file without a token'; Name = 'junk.txt'; Content = "SecretJunk`n"
+                    Expected = 'The first line of the token file that -Token names holds no DHIS2 personal access token.' }
+            ) {
+                $value = if ($null -eq $Name) { 'SecretJunk' } elseif ($null -eq $Content) { (Get-Item $TestDrive).FullName } else { New-TokenFile $Name $Content }
+                $auth = Resolve-NeoIPCAuth -Token $value -WarningVariable said -WarningAction SilentlyContinue
+                $auth.AuthType | Should -Be 'Basic'
+                $auth.Username | Should -BeExactly 'someone'
+                Get-NeoIPCAuthPassword -Auth $auth | Should -BeExactly 'made-up'
+                "$said" | Should -BeExactly "$Expected Please sign in with a username and a password instead."
+            }
+            It 'names the environment variable where the value came from it, and shows no part of the value' {
+                [Environment]::SetEnvironmentVariable('NEOIPC_DHIS2_TOKEN', 'd2p_SecretJunk', 'Process')
+                $null = Resolve-NeoIPCAuth -WarningVariable said -WarningAction SilentlyContinue
+                "$said" | Should -BeLike 'The environment variable NEOIPC_DHIS2_TOKEN holds neither*'
+                "$said" | Should -Not -BeLike '*SecretJunk*'
+            }
+            It 'asks only for the password where -UserName names the account' {
+                (Resolve-NeoIPCAuth -Token 'SecretJunk' -UserName 'admin' -WarningAction SilentlyContinue).Username | Should -BeExactly 'admin'
+                Should -Invoke Read-Host -Times 1 -Exactly
+            }
+
+            It 'says why the server refuses the token, <Expected>, and asks' -ForEach @(
+                @{ Status = 401; Message = 'Failed to authenticate API token, token has expired.'; Expected = 'It has expired.' }
+                @{ Status = 401; Message = 'The API token does not exist.'; Expected = 'The server does not know it. It may have been deleted, or belong to another server.' }
+                @{ Status = 401; Message = 'The API token owner does not exist.'; Expected = 'The account that it belongs to no longer exists.' }
+                @{ Status = 401; Message = 'The API token is disabled, locked or 2FA is enabled.'
+                    Expected = 'The account that it belongs to is disabled or locked, or uses two-factor authentication, with which DHIS2 accepts neither a token nor a password here.' }
+                @{ Status = 401; Message = 'Failed to authenticate API token, request ip address is not allowed.'
+                    Expected = 'It is restricted to other addresses or referrers than those of this request.' }
+                @{ Status = 401; Message = 'Something else.'; Expected = 'The server gives no reason.' }
+                @{ Status = 400; Message = 'Checksum validation failed'; Expected = 'The token''s checksum does not match its text: check that the whole token was copied.' }
+            ) {
+                Mock Send-NeoIPCTokenCheck { New-Answer $Status $Message }
+                $auth = Resolve-NeoIPCAuth -Token $script:V2LetterFirst @script:Server -WarningVariable said -WarningAction SilentlyContinue
+                $auth.AuthType | Should -Be 'Basic'
+                "$said" | Should -BeExactly "The DHIS2 server at https://dhis2.example.org refuses the personal access token from -Token. $Expected Please sign in with a username and a password instead."
+                "$said" | Should -Not -BeLike '*d2p_*'
+                Should -Invoke Send-NeoIPCTokenCheck -Times 1 -Exactly
+            }
+            # NEOIPC-COMPAT(dhis2-version-1-token): see Public/Auth.ps1.
+            It 'says of a version-1 token that DHIS2 2.41 and later refuse it' {
+                Mock Send-NeoIPCTokenCheck { New-Answer 400 'Checksum validation failed' }
+                $null = Resolve-NeoIPCAuth -Token $script:V1LetterFirst @script:Server -WarningVariable said -WarningAction SilentlyContinue
+                "$said" | Should -BeLike '*version-1 token*create a new token on this instance.*'
+                "$said" | Should -Not -BeLike '*aaaa*'
+            }
+            It 'keeps the token on <Case>, which says nothing of it' -ForEach @(
+                @{ Case = 'success'; Status = 200; Challenge = '' }
+                @{ Case = 'a redirect'; Status = 302; Challenge = '' }
+                @{ Case = 'a 400 that is no answer to the token'; Status = 400; Challenge = '' }
+                @{ Case = 'a refused permission'; Status = 403; Challenge = '' }
+                @{ Case = 'an address that does not exist'; Status = 404; Challenge = '' }
+                @{ Case = 'a fault of the server'; Status = 502; Challenge = '' }
+            ) {
+                Mock Send-NeoIPCTokenCheck { New-Answer $Status 'Something' $Challenge }
+                $auth = Resolve-NeoIPCAuth -Token $script:V2LetterFirst @script:Server -WarningVariable said
+                $auth.Token | Should -BeExactly $script:V2LetterFirst
+                "$said" | Should -BeNullOrEmpty
+                Should -Invoke Read-Host -Times 0 -Exactly
+            }
+            It 'keeps the token where no answer comes' {
+                Mock Send-NeoIPCTokenCheck { }
+                (Resolve-NeoIPCAuth -Token $script:V2LetterFirst @script:Server).Token | Should -BeExactly $script:V2LetterFirst
+            }
+            It 'keeps a token that is limited to other methods than the check''s' {
+                Mock Send-NeoIPCTokenCheck { New-Answer 401 'Failed to authenticate API token, request http method is not allowed.' }
+                (Resolve-NeoIPCAuth -Token $script:V2LetterFirst @script:Server).Token | Should -BeExactly $script:V2LetterFirst
+            }
+            It 'asks the address the caller''s requests go to, <Expected>' -ForEach @(
+                @{ Given = @{ Port = 8443 }; Expected = 'https://dhis2.example.org:8443/api/me?fields=id' }
+                @{ Given = @{ ApiPath = '/demo/api/' }; Expected = 'https://dhis2.example.org/demo/api/me?fields=id' }
+                @{ Given = @{ Scheme = ''; ApiPath = ''; Port = $null }; Expected = 'https://dhis2.example.org/api/me?fields=id' }
+            ) {
+                Mock Send-NeoIPCTokenCheck { New-Answer 200 'OK' '' }
+                $null = Resolve-NeoIPCAuth -Token $script:V2LetterFirst -Hostname $script:Server.Hostname @Given
+                Should -Invoke Send-NeoIPCTokenCheck -Times 1 -Exactly -ParameterFilter { "$Uri" -ceq $Expected -and $Token -ceq $script:V2LetterFirst }
+            }
+            It 'asks no server that the caller did not name' {
+                $saved = $env:NEOIPC_DHIS2_HOST
+                try {
+                    $env:NEOIPC_DHIS2_HOST = 'other.example.org'
+                    (Resolve-NeoIPCAuth -Token $script:V2LetterFirst).Token | Should -BeExactly $script:V2LetterFirst
+                }
+                finally { [Environment]::SetEnvironmentVariable('NEOIPC_DHIS2_HOST', $(if ($null -eq $saved) { [NullString]::Value } else { $saved }), 'Process') }
+                Should -Invoke Send-NeoIPCTokenCheck -Times 0 -Exactly
+            }
+
+            Context 'where nobody can answer' {
+                BeforeEach { Mock Test-NeoIPCCredentialPrompt { $false } }
+                It 'ends with the reader''s error and asks nothing' {
+                    $record = Get-ThrownRecord { Resolve-NeoIPCAuth -Token 'SecretJunk' @script:Server }
+                    $record.Exception.Message | Should -BeExactly '-Token holds neither a DHIS2 personal access token nor the path of an existing file.'
+                    Should -Invoke Read-Host -Times 0 -Exactly
+                }
+                It 'ends so whatever the caller''s error preference' {
+                    $saved = $global:ErrorActionPreference
+                    try {
+                        $global:ErrorActionPreference = 'SilentlyContinue'
+                        $auth = Resolve-NeoIPCAuth -Token 'SecretJunk' @script:Server
+                    }
+                    catch { $auth = 'an error' }
+                    finally { $global:ErrorActionPreference = $saved }
+                    $auth | Should -Be 'an error'
+                    Should -Invoke Read-Host -Times 0 -Exactly
+                }
+                It 'ends with an error where no token is given, <Case>' -ForEach @(
+                    @{ Case = 'with a username'; Given = @{ UserName = 'admin' } }
+                    @{ Case = 'without one'; Given = @{} }
+                ) {
+                    $record = Get-ThrownRecord { Resolve-NeoIPCAuth @Given }
+                    $record.Exception.Message | Should -BeLike 'No DHIS2 personal access token given, and nobody can be asked*'
+                    Should -Invoke Read-Host -Times 0 -Exactly
+                }
+                It 'sends the server no request' {
+                    (Resolve-NeoIPCAuth -Token $script:V2LetterFirst @script:Server).Token | Should -BeExactly $script:V2LetterFirst
+                    Should -Invoke Send-NeoIPCTokenCheck -Times 0 -Exactly
+                }
+            }
+            Context 'where nobody turns out to be there' {
+                It 'ends with what is wrong with the token when <Case>' -ForEach @(
+                    @{ Case = 'PowerShell refuses the question'; Ask = { throw [System.Management.Automation.PSInvalidOperationException]::new('PowerShell is in NonInteractive mode.') } }
+                    @{ Case = 'the host has no user interface'; Ask = { throw [System.Management.Automation.Host.HostException]::new('No user interface.') } }
+                    @{ Case = 'the input ends'; Ask = { } }
+                ) {
+                    Mock Read-Host $Ask
+                    $record = Get-ThrownRecord { Resolve-NeoIPCAuth -Token 'SecretJunk' -WarningAction SilentlyContinue }
+                    $record.Exception.Message | Should -BeExactly '-Token holds neither a DHIS2 personal access token nor the path of an existing file.'
+                    Mock Send-NeoIPCTokenCheck { New-Answer 401 'Failed to authenticate API token, token has expired.' }
+                    $record = Get-ThrownRecord { Resolve-NeoIPCAuth -Token $script:V2LetterFirst @script:Server -WarningAction SilentlyContinue }
+                    $record.Exception.Message | Should -BeExactly 'The DHIS2 server at https://dhis2.example.org refuses the personal access token from -Token. It has expired.'
+                    $record.CategoryInfo.Category | Should -Be 'AuthenticationError'
+                    "$record $($record.TargetObject)" | Should -Not -BeLike '*d2p_*'
+                }
+            }
+        }
+
+        Describe 'Test-NeoIPCCredentialPrompt' {
+            BeforeEach {
+                $script:SavedCi = [Environment]::GetEnvironmentVariable('CI', 'Process')
+                [Environment]::SetEnvironmentVariable('CI', [NullString]::Value, 'Process')
+                $script:Console = [pscustomobject]@{ InputRedirected = $false; OutputRedirected = $false; HostName = 'ConsoleHost'; Argument = [string[]]@('pwsh', '-NoProfile') }
+                Mock Get-NeoIPCConsoleState { $script:Console }
+                Mock Test-NeoIPCInteractive { $true }
+            }
+            AfterEach {
+                [Environment]::SetEnvironmentVariable('CI', $(if ($null -eq $script:SavedCi) { [NullString]::Value } else { $script:SavedCi }), 'Process')
+            }
+            It 'takes a console with a person for one that can answer' {
+                Test-NeoIPCCredentialPrompt | Should -BeTrue
+            }
+            It 'takes CI=<Value> for <Expected>' -ForEach @(
+                @{ Value = 'true'; Expected = $false }
+                @{ Value = '1'; Expected = $false }
+                @{ Value = 'false'; Expected = $true }
+            ) {
+                [Environment]::SetEnvironmentVariable('CI', $Value, 'Process')
+                Test-NeoIPCCredentialPrompt | Should -Be $Expected
+            }
+            It 'finds nobody in a session without a user' {
+                Mock Test-NeoIPCInteractive { $false }
+                Test-NeoIPCCredentialPrompt | Should -BeFalse
+            }
+            It 'finds nobody where <Stream> is redirected' -ForEach @(@{ Stream = 'InputRedirected' }, @{ Stream = 'OutputRedirected' }) {
+                $script:Console.$Stream = $true
+                Test-NeoIPCCredentialPrompt | Should -BeFalse
+            }
+            It 'finds nobody in a PowerShell started with <Switch>' -ForEach @(@{ Switch = '-NonInteractive' }, @{ Switch = '-noni' }, @{ Switch = '/NonInteractive' }) {
+                $script:Console.Argument = [string[]]@('pwsh', $Switch, '-File', 'x.ps1')
+                Test-NeoIPCCredentialPrompt | Should -BeFalse
+            }
+            It 'does not take the switch with which an editor starts its own console host for a sign that nobody is there' {
+                $script:Console.HostName = 'Visual Studio Code Host'
+                $script:Console.Argument = [string[]]@('pwsh', '-NonInteractive', '-Command', 'x')
+                Test-NeoIPCCredentialPrompt | Should -BeTrue
+            }
+            It 'never waits in a PowerShell whose input is redirected, <Case>' -ForEach @(
+                @{ Case = 'with a value that is no token'; Arguments = '-Token SecretJunk'; Expected = 'error: -Token holds neither*' }
+                @{ Case = 'without a token'; Arguments = ''; Expected = 'error: No DHIS2 personal access token given*' }
+                @{ Case = 'without a token but with a username'; Arguments = '-UserName admin'; Expected = 'error: No DHIS2 personal access token given*' }
+            ) {
+                $module = (Get-Module NeoIPC-Tools).ModuleBase
+                $start = [System.Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
+                foreach ($argument in '-NoProfile', '-Command', "Import-Module '$module'; try { Resolve-NeoIPCAuth $Arguments } catch { `"error: `$_`" }") { $start.ArgumentList.Add($argument) }
+                $start.RedirectStandardInput = $true
+                $start.RedirectStandardOutput = $true
+                $start.UseShellExecute = $false
+                $null = $start.Environment.Remove('CI')
+                $process = [System.Diagnostics.Process]::Start($start)
+                try {
+                    # The input stays open, as a parent's pipe does, so a question would wait for it.
+                    $process.WaitForExit(120000) | Should -BeTrue
+                    $process.StandardOutput.ReadToEnd() | Should -BeLike $Expected
+                }
+                finally { if (-not $process.HasExited) { $process.Kill($true) }; $process.Dispose() }
+            }
+        }
+
+        Describe 'The callers of Resolve-NeoIPCAuth' {
+            It 'ask for nothing under -WhatIf where no request is made' {
+                Mock Resolve-NeoIPCAuth { throw 'The credentials were resolved.' }
+                $removed = Remove-DHIS2PersonalAccessToken -Id 'TokAlice001' -Token 'SecretJunk' -Hostname dhis2.example.org -WhatIf 6>$null
+                $removed.Outcome | Should -Be 'WouldDelete'
+            }
+            It 'all name the server the token is for, so that a refused one is found before the work begins' {
+                $moduleBase = (Get-Module NeoIPC-Tools).ModuleBase
+                $files = @(Get-ChildItem (Join-Path $moduleBase 'Public'), (Join-Path $moduleBase 'Private') -Filter *.ps1) +
+                    @(Get-ChildItem (Join-Path $moduleBase '../..') -Filter *.ps1)
+                $calls = foreach ($file in $files) {
+                    $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+                    $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Resolve-NeoIPCAuth' }, $true)
+                }
+                @($calls).Count | Should -BeGreaterOrEqual 14
+                foreach ($call in $calls) {
+                    $given = @($call.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.CommandParameterAst] }).ParameterName
+                    foreach ($name in 'Hostname', 'Scheme', 'Port') {
+                        $given | Should -Contain $name -Because "$(Split-Path -Leaf $call.Extent.File):$($call.Extent.StartLineNumber) calls it"
+                    }
+                }
+            }
+        }
+
+        Describe 'Invoke-WithNeoIPCAuth' {
+            It 'removes the token that the credentials take the place of, and leaves no variable behind that the caller did not have' {
+                $names = 'NEOIPC_DHIS2_USER', 'NEOIPC_DHIS2_PASSWORD', 'NEOIPC_DHIS2_SESSION_ID', 'NEOIPC_TEST_EXTRA'
+                $before = @{}
+                foreach ($name in $names) {
+                    $before[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+                    [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
+                }
+                [Environment]::SetEnvironmentVariable('NEOIPC_DHIS2_TOKEN', 'd2p_SecretJunk', 'Process')
+                try {
+                    $auth = @{ AuthType = 'Basic'; Username = 'someone'; Password = [System.Net.NetworkCredential]::new('', 'made-up').SecurePassword }
+                    $inside = Invoke-WithNeoIPCAuth -Auth $auth -ExtraEnvVars @{ NEOIPC_TEST_EXTRA = $null } -ScriptBlock {
+                        [pscustomobject]@{ User = $env:NEOIPC_DHIS2_USER; Password = $env:NEOIPC_DHIS2_PASSWORD
+                            Present = @('NEOIPC_DHIS2_TOKEN', 'NEOIPC_DHIS2_SESSION_ID', 'NEOIPC_TEST_EXTRA' | Where-Object { Test-Path "Env:$_" }) }
+                    }
+                    $inside.User | Should -BeExactly 'someone'
+                    $inside.Password | Should -BeExactly 'made-up'
+                    $inside.Present | Should -BeNullOrEmpty
+                    $env:NEOIPC_DHIS2_TOKEN | Should -BeExactly 'd2p_SecretJunk'
+                    @($names | Where-Object { Test-Path "Env:$_" }) | Should -BeNullOrEmpty
+                }
+                finally { foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $before[$name] ?? [NullString]::Value, 'Process') } }
             }
         }
 

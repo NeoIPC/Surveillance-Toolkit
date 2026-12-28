@@ -288,6 +288,12 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- A build whose DHIS2 personal access token does not work says what is wrong
+  with it and asks for a username and a password: where the value is neither a
+  token nor a file with one, and where the server refuses the token, because it
+  has expired or been deleted, for example. It ended with an error, a refused
+  token's only once the build had begun. Where nobody can answer, as on a build
+  server, it still does.
 - The Reference Report's whole list of report details stands on the first
   page, the longest report's included, since the empty space below the
   title-page logo is smaller.

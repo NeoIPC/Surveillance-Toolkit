@@ -214,10 +214,11 @@ function Invoke-WithNeoIPCAuth {
     }
 
     try {
-        # Clear all auth env vars first
+        # Clear all auth env vars first. [NullString]::Value removes a variable; $null would bind as '' and leave it
+        # present but empty, here and in the caller's session afterwards.
         foreach ($name in @('NEOIPC_DHIS2_TOKEN', 'NEOIPC_DHIS2_USER',
                            'NEOIPC_DHIS2_PASSWORD', 'NEOIPC_DHIS2_SESSION_ID')) {
-            [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+            [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
         }
 
         # Set env vars matching the resolved auth type
@@ -232,7 +233,7 @@ function Invoke-WithNeoIPCAuth {
         # Set extra env vars
         if ($ExtraEnvVars) {
             foreach ($kvp in $ExtraEnvVars.GetEnumerator()) {
-                [Environment]::SetEnvironmentVariable($kvp.Key, $kvp.Value, 'Process')
+                [Environment]::SetEnvironmentVariable($kvp.Key, $kvp.Value ?? [NullString]::Value, 'Process')
             }
         }
 
@@ -242,13 +243,7 @@ function Invoke-WithNeoIPCAuth {
     finally {
         # Restore original env vars
         foreach ($name in $saved.Keys) {
-            $originalValue = $saved[$name]
-            if ($null -eq $originalValue) {
-                [Environment]::SetEnvironmentVariable($name, $null, 'Process')
-            }
-            else {
-                [Environment]::SetEnvironmentVariable($name, $originalValue, 'Process')
-            }
+            [Environment]::SetEnvironmentVariable($name, $saved[$name] ?? [NullString]::Value, 'Process')
         }
     }
 }

@@ -29,8 +29,8 @@
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the
-    environment variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, the build prompts for a
-    DHIS2 username and password. Online set; DataFile mode needs no credentials.
+    environment variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, or with one that does
+    not work, the build prompts for a DHIS2 username and password. Online set; DataFile mode needs no credentials.
 
 .PARAMETER DataFile
     Render from this previously exported dataset rather than querying DHIS2. The floor of
@@ -738,7 +738,8 @@ if ($isDataFileMode) {
 # build report's reproducibility fields.
 $paramSnapshot = Get-NeoIPCParameterSnapshot -BoundParameters $PSBoundParameters
 
-$authForEnv = if (-not $isDataFileMode) { Resolve-NeoIPCAuth -Token $Token } else { @{ AuthType = 'None' } }
+$authForEnv = if ($isDataFileMode) { @{ AuthType = 'None' } }
+else { Resolve-NeoIPCAuth -Token $Token -Scheme $Dhis2Scheme -Hostname $Dhis2Hostname -Port $Dhis2Port -ApiPath $Dhis2Path }
 
 # Resolve the unified log verbosity from -Quiet / -Verbose / -Debug. It reaches
 # the child processes two ways: the NEOIPC_LOG_LEVEL environment variable (read

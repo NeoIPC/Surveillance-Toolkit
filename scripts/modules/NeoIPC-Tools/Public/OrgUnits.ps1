@@ -255,7 +255,7 @@ function Read-OrgUnitInfo {
         # whole script, or, under -ErrorAction SilentlyContinue, be dropped and leave the read running on nothing.
         try {
             if (($MyInvocation.ExpectingInput -or $selectorGiven) -and $codes.Count -eq 0 -and $ids.Count -eq 0) { return }
-            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token }
+            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Scheme -Hostname (Resolve-NeoIPCDhis2Hostname -Hostname $Hostname) -Port $Port }
             $endpoint = @{ Auth = $Auth }
             if ($Scheme) { $endpoint.Scheme = $Scheme }
             if ($Hostname) { $endpoint.Hostname = $Hostname }

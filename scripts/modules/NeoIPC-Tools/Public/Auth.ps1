@@ -72,11 +72,19 @@ function Resolve-NeoIPCAuth {
     .DESCRIPTION
         Takes the token from -Token or, when -Token is empty, from the environment variable NEOIPC_DHIS2_TOKEN. Either
         may hold the token itself or the path of a file whose first line is the token; a token of either version is
-        accepted (see Test-DHIS2PersonalAccessToken). A value that is neither a token nor the path of an existing file,
-        an empty file, and a file whose first line holds no token each end the call with an error that names where the
-        value came from, never the value itself.
+        accepted (see Test-DHIS2PersonalAccessToken). With no token at all, it asks for the username (unless -UserName
+        gives it) and the password.
 
-        With no token at all, it asks for the username (unless -UserName gives it) and the password.
+        A token that does not work leads to the same question, after a warning that says what is wrong with it:
+        1. The value is neither a token nor the path of an existing file, or the file is empty, cannot be read, or holds
+           no token in its first line. The warning names where the value came from, never the value itself.
+        2. The server that -Hostname names refuses the token, because it has expired or been deleted, for example. One
+           request asks the server. Without -Hostname, no server is asked, and a refused token shows at the first
+           request made with it.
+
+        Where nobody can answer, no question is asked, no request is sent, and a missing token and case 1 end the call
+        with an error: on a build server (the environment variable CI is set), in a session without a user, with
+        redirected input or output, and in a PowerShell started with -NonInteractive.
 
         Returns a hashtable the module's DHIS2 functions take as -Auth:
           @{ AuthType = 'Token'; Token = '...' }
@@ -85,14 +93,26 @@ function Resolve-NeoIPCAuth {
         A personal access token, or the path of a file whose first line is one. When empty, the environment variable
         NEOIPC_DHIS2_TOKEN is read instead.
     .PARAMETER UserName
-        The DHIS2 username for Basic authentication when no token is available; the prompt then asks only for the
-        password.
+        The DHIS2 username for Basic authentication when no token is available or the token does not work; the prompt
+        then asks only for the password.
+    .PARAMETER Hostname
+        The DHIS2 host the credentials are for. Given, and where somebody can answer, a token is checked against it.
+    .PARAMETER Scheme
+        http or https, for that check. Default https.
+    .PARAMETER Port
+        The port of that host. Default none (the scheme's).
+    .PARAMETER ApiPath
+        The path of the API on that host. Default /api.
     .OUTPUTS
         [hashtable]
     .EXAMPLE
         $auth = Resolve-NeoIPCAuth -Token ./my-token.txt
 
         Reads the token from the first line of my-token.txt.
+    .EXAMPLE
+        $auth = Resolve-NeoIPCAuth -Hostname dhis2.example.org
+
+        Takes the token from NEOIPC_DHIS2_TOKEN, and asks for a username and a password when dhis2.example.org refuses it.
     .EXAMPLE
         $auth = Resolve-NeoIPCAuth -UserName admin
 
@@ -105,24 +125,69 @@ function Resolve-NeoIPCAuth {
         [string]$Token,
 
         [Parameter()]
-        [string]$UserName
+        [string]$UserName,
+
+        [Parameter()]
+        [string]$Hostname,
+
+        [Parameter()]
+        [string]$Scheme,
+
+        [Parameter()]
+        [Nullable[int]]$Port = $null,
+
+        [Parameter()]
+        [string]$ApiPath
     )
 
-    $resolved = Read-NeoIPCToken -Token $Token
+    # Under a caller's SilentlyContinue, a throw with no try around it does not end the function, which would then go on
+    # and ask where nobody can answer.
+    $ErrorActionPreference = 'Stop'
+
+    # The error that says what is wrong with the token, where one was given that does not work.
+    $problem = $null
+    try { $resolved = Read-NeoIPCToken -Token $Token }
+    catch {
+        if ($_.FullyQualifiedErrorId -notlike 'NeoIPCToken*' -or -not (Test-NeoIPCCredentialPrompt)) { throw }
+        $resolved = $null
+        $problem = $_
+    }
     if ($resolved) {
-        return @{
-            AuthType = 'Token'
-            Token    = $resolved
+        $refusal = $null
+        if (-not [string]::IsNullOrWhiteSpace($Hostname) -and (Test-NeoIPCCredentialPrompt)) {
+            $server = @{ Scheme = $(if ($Scheme) { $Scheme } else { 'https' }); Hostname = $Hostname.Trim(); Port = $Port }
+            $refusal = Get-NeoIPCTokenRefusal -Token $resolved @server -ApiPath $(if ($ApiPath) { $ApiPath } else { '/api' })
         }
+        if (-not $refusal) {
+            return @{
+                AuthType = 'Token'
+                Token    = $resolved
+            }
+        }
+        $source = if ([string]::IsNullOrWhiteSpace($Token)) { 'the environment variable NEOIPC_DHIS2_TOKEN' } else { '-Token' }
+        $problem = [System.Management.Automation.ErrorRecord]::new(
+            [System.UnauthorizedAccessException]::new("The DHIS2 server at $(Get-NeoIPCDhis2BaseUrl @server) refuses the personal access token from $source. $refusal"),
+            'NeoIPCTokenRefused', [System.Management.Automation.ErrorCategory]::AuthenticationError, $source)
     }
 
-    if ([string]::IsNullOrWhiteSpace($UserName)) {
-        $UserName = Read-Host -Prompt 'DHIS2 username'
+    if (-not $problem -and -not (Test-NeoIPCCredentialPrompt)) {
+        throw 'No DHIS2 personal access token given, and nobody can be asked for a username and a password: pass -Token or set the environment variable NEOIPC_DHIS2_TOKEN.'
+    }
+    if ($problem) { Write-Warning "$($problem.Exception.Message) Please sign in with a username and a password instead." }
+    # Read-Host refuses a question in a PowerShell that cannot ask with one of these two exceptions, and returns nothing at
+    # the end of its input (Test-NeoIPCInteractive). What is wrong with the token then says more than either.
+    try {
+        if ([string]::IsNullOrWhiteSpace($UserName)) { $UserName = Read-Host -Prompt 'DHIS2 username' }
+        if (-not [string]::IsNullOrWhiteSpace($UserName)) { $securePassword = Read-Host -Prompt 'DHIS2 password' -AsSecureString }
+    }
+    catch [System.Management.Automation.PSInvalidOperationException], [System.Management.Automation.Host.HostException] {
+        if ($problem) { throw $problem }
+        throw
     }
     if ([string]::IsNullOrWhiteSpace($UserName)) {
+        if ($problem) { throw $problem }
         throw 'No username provided.'
     }
-    $securePassword = Read-Host -Prompt 'DHIS2 password' -AsSecureString
 
     return @{
         AuthType = 'Basic'

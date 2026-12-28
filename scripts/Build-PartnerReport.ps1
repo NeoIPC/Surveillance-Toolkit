@@ -29,8 +29,8 @@ In DataFile mode (-DataFile), the script renders a formatted report from a pre-c
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the
-    environment variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, the build prompts for a
-    DHIS2 username and password. Online set; DataFile mode needs no credentials.
+    environment variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, or with one that does
+    not work, the build prompts for a DHIS2 username and password. Online set; DataFile mode needs no credentials.
 
 .PARAMETER OutputDir
     Directory the reports, data files, and build report are written to. A relative path resolves against the
@@ -471,7 +471,8 @@ if ($ValidationExceptionFile) {
 
 # In DataFile mode no DHIS2 auth is needed, but we still scope LC_ALL.
 # Pass a dummy auth hashtable that clears env vars without setting new ones.
-$authForEnv = if ($isDataFileMode) { @{ AuthType = 'None' } } else { Resolve-NeoIPCAuth -Token $Token }
+$authForEnv = if ($isDataFileMode) { @{ AuthType = 'None' } }
+else { Resolve-NeoIPCAuth -Token $Token -Scheme $Dhis2Scheme -Hostname $Dhis2Hostname -Port $Dhis2Port -ApiPath $Dhis2Path }
 
 # Resolve the unified log verbosity from -Quiet / -Verbose / -Debug. It reaches
 # the child processes two ways: the NEOIPC_LOG_LEVEL environment variable (read

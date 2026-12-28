@@ -32,8 +32,8 @@ A department without findings renders a report saying so.
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the
-    environment variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, the build prompts for a
-    DHIS2 username and password.
+    environment variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, or with one that does
+    not work, the build prompts for a DHIS2 username and password.
 
 .PARAMETER ValidationExceptionFile
     CSV file of records exempting patients from validation findings, passed to the report. Resolved against
@@ -272,7 +272,7 @@ if ($ValidationExceptionFile) {
 }
 
 # After every refusal above, since it may ask for a user name and a password.
-$auth = Resolve-NeoIPCAuth -Token $Token
+$auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Dhis2Scheme -Hostname $Dhis2Hostname -Port $Dhis2Port -ApiPath $Dhis2Path
 
 # Quoted through Format-QmdParamValue because a plain value here could arrive as
 # something other than the address: a fallback would then send the report's links

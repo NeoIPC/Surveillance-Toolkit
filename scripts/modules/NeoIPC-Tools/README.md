@@ -201,9 +201,22 @@ has one, its `-UserName`:
    same way;
 3. with neither, a prompt for a username and password.
 
-A value that is neither a token nor the path of an existing file, an empty
-file, and a file whose first line holds no token each end the call with an
-error that names where the value came from, never the value itself.
+A token that does not work leads to the same prompt, after a warning that says
+what is wrong with it:
+
+1. The value is neither a token nor the path of an existing file, or the file
+   is empty or holds no token in its first line. The warning names where the
+   value came from, never the value itself.
+2. The server refuses the token, because it has expired or been deleted, for
+   example. One request to the server finds that out, sent by the cmdlets and
+   the report builders, which know the server, and by `Resolve-NeoIPCAuth` when
+   you name it with `-Hostname`. An answer that says nothing of the token, or
+   none at all, leaves the token in use.
+
+Where nobody can answer, nothing is asked, no such request is sent, and a
+missing token or a value of case 1 ends the call with an error: on a build
+server (the environment variable `CI` is set), in a service, with redirected
+input or output, and in a PowerShell started with `-NonInteractive`.
 
 DHIS2 issues personal access tokens in two versions, and the module accepts
 both:
@@ -244,6 +257,9 @@ $auth = Resolve-NeoIPCAuth
 
 # The token file given directly
 $auth = Resolve-NeoIPCAuth -Token ./my-token.txt
+
+# The token checked against the server it is for
+$auth = Resolve-NeoIPCAuth -Hostname dhis2.example.org
 
 # A username and password: asks for the password
 $auth = Resolve-NeoIPCAuth -UserName admin

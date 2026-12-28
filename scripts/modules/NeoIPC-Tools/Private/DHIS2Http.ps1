@@ -184,11 +184,14 @@ function Set-NeoIPCDhis2Auth {
     # Apply an auth hashtable to an Invoke-RestMethod splat: a PAT goes in the Authorization header, a
     # username/password becomes Basic credential auth. Shared by every verb so a credential change lands once.
     # -AllowUnencrypted adds AllowUnencryptedAuthentication for Basic over http (the local dev stack).
+    # The splat turns the web cmdlet's own debug output off, so that the request's headers reach no stream; each verb
+    # writes its method and address to the debug stream itself.
     param(
         [Parameter(Mandatory)][hashtable]$InvokeParams,
         [Parameter(Mandatory)][hashtable]$Auth,
         [switch]$AllowUnencrypted
     )
+    $InvokeParams.Debug = $false
     if ($Auth.AuthType -eq 'Token') {
         $InvokeParams.Headers = @{ 'Authorization' = "ApiToken $($Auth.Token)" }
     }
@@ -196,6 +199,27 @@ function Set-NeoIPCDhis2Auth {
         $InvokeParams.Authentication = 'Basic'
         $InvokeParams.Credential = [System.Management.Automation.PSCredential]::new($Auth.Username, $Auth.Password)
         if ($AllowUnencrypted) { $InvokeParams.AllowUnencryptedAuthentication = $true }
+    }
+}
+
+function Invoke-NeoIPCDhis2Request {
+    # Send the request a splat describes, which every verb does through this function: with Invoke-WebRequest, whose
+    # response it returns, or, with -RestMethod, with Invoke-RestMethod, returning the status code with the parsed body.
+    # No credential is in the error of a request that gets no answer, neither in the one a caller catches nor in $Error:
+    # the request it names has no Authorization header.
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][hashtable]$InvokeParams,
+        [switch]$RestMethod
+    )
+    try {
+        if (-not $RestMethod) { return Invoke-WebRequest @InvokeParams }
+        $body = Invoke-RestMethod @InvokeParams -StatusCodeVariable statusCode
+        [pscustomobject]@{ StatusCode = $statusCode; Body = $body }
+    }
+    catch {
+        if ($_.TargetObject -is [System.Net.Http.HttpRequestMessage]) { $null = $_.TargetObject.Headers.Remove('Authorization') }
+        throw
     }
 }
 
@@ -281,7 +305,7 @@ function Invoke-NeoIPCDhis2Get {
             "Fetch DHIS2 data via GET ${uri}?",
             'Fetching DHIS2 data')) {
         Write-Debug "GET $uri"
-        try { $response = Invoke-WebRequest @invokeParams }
+        try { $response = Invoke-NeoIPCDhis2Request -InvokeParams $invokeParams }
         catch { throw "Failed to fetch '$Path' from DHIS2 ($uri): $($_.Exception.Message)" }
         $content = $response.Content
         if ($content -is [byte[]]) { $content = [System.Text.Encoding]::UTF8.GetString($content) }
@@ -319,7 +343,7 @@ function Get-NeoIPCDhis2StatusCode {
     $invokeParams = @{ Method = 'Get'; Uri = $uri; SkipHttpErrorCheck = $true }
     Set-NeoIPCDhis2Auth -InvokeParams $invokeParams -Auth $Auth -AllowUnencrypted
     Write-Debug "GET $uri"
-    [int](Invoke-WebRequest @invokeParams).StatusCode
+    [int](Invoke-NeoIPCDhis2Request -InvokeParams $invokeParams).StatusCode
 }
 
 function Invoke-NeoIPCDhis2Delete {
@@ -376,7 +400,7 @@ function Invoke-NeoIPCDhis2Delete {
             "Delete DHIS2 data via DELETE ${uri}?",
             'Removing DHIS2 data')) {
         Write-Debug "DELETE $uri"
-        try { $($response = . { Invoke-WebRequest @invokeParams }) 4>&1 | Write-Debug }
+        try { $($response = . { Invoke-NeoIPCDhis2Request -InvokeParams $invokeParams }) 4>&1 | Write-Debug }
         catch { throw "Failed to send DELETE '$Path' to DHIS2 ($uri): $($_.Exception.Message)" }
         $content = $response.Content
         if ($content -is [byte[]]) { $content = [System.Text.Encoding]::UTF8.GetString($content) }
@@ -437,13 +461,11 @@ function Invoke-NeoIPCDhis2Put {
         ContentType        = $ContentType
         Body               = $Body
         SkipHttpErrorCheck = $true
-        StatusCodeVariable = 'statusCode'
     }
     Set-NeoIPCDhis2Auth -InvokeParams $invokeParams -Auth $Auth -AllowUnencrypted
     if ($PSCmdlet.ShouldProcess("PUT $uri", "Replace DHIS2 data via PUT ${uri}?", 'Replacing DHIS2 data')) {
         Write-Debug "PUT $uri"
-        $result = Invoke-RestMethod @invokeParams
-        return [pscustomobject]@{ StatusCode = $statusCode; Body = $result }
+        return Invoke-NeoIPCDhis2Request -InvokeParams $invokeParams -RestMethod
     }
 }
 
@@ -494,13 +516,11 @@ function Invoke-NeoIPCDhis2Patch {
         ContentType        = $ContentType
         Body               = $Body
         SkipHttpErrorCheck = $true
-        StatusCodeVariable = 'statusCode'
     }
     Set-NeoIPCDhis2Auth -InvokeParams $invokeParams -Auth $Auth -AllowUnencrypted
     if ($PSCmdlet.ShouldProcess("PATCH $uri", "Change DHIS2 metadata via PATCH ${uri}?", 'Changing DHIS2 metadata')) {
         Write-Debug "PATCH $uri"
-        $result = Invoke-RestMethod @invokeParams
-        return [pscustomobject]@{ StatusCode = $statusCode; Body = $result }
+        return Invoke-NeoIPCDhis2Request -InvokeParams $invokeParams -RestMethod
     }
 }
 
@@ -560,7 +580,6 @@ function Invoke-NeoIPCDhis2Post {
         Uri                = $uri
         ContentType        = $ContentType
         SkipHttpErrorCheck = $true
-        StatusCodeVariable = 'statusCode'
     }
     if ($PSBoundParameters.ContainsKey('Body')) { $invokeParams.Body = $Body }
     Set-NeoIPCDhis2Auth -InvokeParams $invokeParams -Auth $Auth -AllowUnencrypted
@@ -570,7 +589,6 @@ function Invoke-NeoIPCDhis2Post {
             "Send data to DHIS2 via POST ${uri}?",
             'Sending DHIS2 data')) {
         Write-Debug "POST $uri"
-        $result = Invoke-RestMethod @invokeParams
-        return [pscustomobject]@{ StatusCode = $statusCode; Body = $result }
+        return Invoke-NeoIPCDhis2Request -InvokeParams $invokeParams -RestMethod
     }
 }
