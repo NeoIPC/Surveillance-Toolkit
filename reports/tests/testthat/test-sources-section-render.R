@@ -140,13 +140,14 @@ test_that("the World Bank's groups need a country with a class", {
 
 test_that("a reference stored by neoipcr 0.0.0.9008 names the sources of the names
            that it prints", {
-  # NEOIPC-PERMANENT(dataset-format): see the marker at `ia_row_sources()`. Its
-  # tables hold names and no groups. Six departments, since a smaller reference
-  # is not published and its setup prints no tables.
+  # NEOIPC-PERMANENT(dataset-format): see the markers at `ia_row_sources()` and
+  # `places_of_sources()`. Its tables hold names and no groups, and its names do
+  # not follow the List of Recommended Names. Six departments, since a smaller
+  # reference is not published and its setup prints no tables.
   dataset <- antibiotic_shape_reference_stored()
   dataset$n_departments <- 6L
   places <- section_places(knit_full(dataset))
   expect_identical(
     places[setdiff(names(places), names(other_places))],
-    c(bacteria_place(groups_tables), antibiotic_places))
+    c(list(lpsn = groups_tables), antibiotic_places))
 })

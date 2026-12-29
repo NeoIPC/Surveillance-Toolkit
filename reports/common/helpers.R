@@ -469,10 +469,16 @@ add_infectious_agents_source_note <- function(gt_tbl, dataset_metadata,
 places_of_sources <- function(agent_tables, bsi_kinds, risk_factors,
                               antibiotic_use, surgical_procedures,
                               income_groups) {
-  sources <- lapply(Filter(Negate(is.null), agent_tables), ia_row_sources)
+  agent_tables <- Filter(Negate(is.null), agent_tables)
+  sources <- lapply(agent_tables, ia_row_sources)
   tables_with <- function(source) {
     names(sources)[vapply(sources, \(of_rows) source %in% of_rows, logical(1))]
   }
+  # NEOIPC-PERMANENT(dataset-format): the list in neoipcr 0.0.0.9008 took LPSN's
+  # names without asking which the List of Recommended Names prefers, and a
+  # dataset of that release, whose rows have no identities, outlives every release.
+  follows_lorn <- names(agent_tables)[vapply(
+    agent_tables, \(rows) "node_id" %in% names(rows), logical(1))]
   aware <- c(
     if (any(c("a", "w", "r") %in% risk_factors)) "tbl-risk-density-rates",
     if (antibiotic_use) "tbl-antibiotic-utilization")
@@ -481,7 +487,7 @@ places_of_sources <- function(agent_tables, bsi_kinds, risk_factors,
     neoipc_list = tables_with("neoipc_list"),
     ecdc = tables_with("neoipc_list"),
     lpsn = tables_with("lpsn"),
-    lorn = tables_with("lpsn"),
+    lorn = intersect(tables_with("lpsn"), follows_lorn),
     mycobank = tables_with("mycobank"),
     ictv = tables_with("ictv"),
     aware = aware,

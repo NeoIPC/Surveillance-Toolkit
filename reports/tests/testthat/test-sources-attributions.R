@@ -384,6 +384,11 @@ test_that("a report uses a source where a table prints something of it", {
   expect_identical(
     places(agent_tables = list("tbl-a" = groups, "tbl-b" = bacteria)),
     list(neoipc_list = "tbl-a", ecdc = "tbl-a", lpsn = "tbl-b", lorn = "tbl-b"))
+  # NEOIPC-PERMANENT(dataset-format): see the marker at `places_of_sources()`.
+  expect_identical(
+    places(agent_tables = list("tbl-a" = earlier_rows("Bacteria"),
+                               "tbl-b" = bacteria)),
+    list(lpsn = c("tbl-a", "tbl-b"), lorn = "tbl-b"))
   expect_identical(
     places(agent_tables = list("tbl-b" = engine_rows("MycoBank|56219"))),
     list(mycobank = "tbl-b"))
