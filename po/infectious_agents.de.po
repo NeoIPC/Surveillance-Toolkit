@@ -3,16 +3,358 @@
 # This file is distributed under the Creative Commons Attribution 4.0 International license
 #
 # Brar Piening <brar.piening@charite.de>, 2025.
+# Brar Piening <brar@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"PO-Revision-Date: 2026-07-29 17:29+0000\n"
+"POT-Creation-Date: 2026-12-20 14:21+0100\n"
+"PO-Revision-Date: 2026-12-29 08:06+0000\n"
 "Language-Team: German <https://hosted.weblate.org/projects/neoipc/neoipc-infectious-agents/de/>\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#. type: Hash Value: Attributes Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram reaction"
+msgstr "Gramverhalten"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-positive"
+msgstr "Grampositiv"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-negative"
+msgstr "Gramnegativ"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-variable"
+msgstr "Gramvariabel"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Not classified by the Gram stain"
+msgstr "Nicht nach der Gramfärbung klassifiziert"
+
+#. type: Hash Value: Attributes Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Oxygen requirement"
+msgstr "Sauerstoffbedarf"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Aerobic"
+msgstr "Aerob"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Facultatively anaerobic"
+msgstr "Fakultativ anaerob"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Microaerophilic"
+msgstr "Mikroaerophil"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Aerotolerant anaerobic"
+msgstr "Aerotolerant anaerob"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Obligately anaerobic"
+msgstr "Obligat anaerob"
+
+#. type: Hash Value: Attributes Values Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Not determined"
+msgstr "Nicht bestimmt"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-positive cocci other than the anaerobes, such as staphylococci, streptococci, and enterococci."
+msgstr "Grampositive Kokken mit Ausnahme der Anaerobier, z. B. Staphylokokken, Streptokokken und Enterokokken."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-positive cocci"
+msgstr "Grampositive Kokken"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-negative cocci other than the anaerobes, such as Neisseria, and the genus Moraxella, which ECDC counts among them."
+msgstr "Gramnegative Kokken mit Ausnahme der Anaerobier, z. B. Neisseria, sowie die Gattung Moraxella, die das ECDC zu ihnen zählt."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-negative cocci"
+msgstr "Gramnegative Kokken"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-positive bacilli other than the anaerobes, the mycobacteria, and the actinomycetes, such as Corynebacterium, Bacillus, Lactobacillus, and Listeria, with the genera split from these since December 2010, anaerobic ones among them."
+msgstr "Grampositive Stäbchen mit Ausnahme der Anaerobier, der Mykobakterien und der Aktinomyzeten, z. B. Corynebacterium, Bacillus, Lactobacillus und Listeria, einschließlich der seit Dezember 2010 von diesen abgetrennten Gattungen, darunter auch anaerobe."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-positive bacilli"
+msgstr "Grampositive Stäbchen"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "The bacteria of the order Enterobacterales, such as Escherichia, Klebsiella, Enterobacter, and Serratia."
+msgstr "Die Bakterien der Ordnung Enterobacterales, z. B. Escherichia, Klebsiella, Enterobacter und Serratia."
+
+#. type: Hash Value: Hierarchies Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterobacterales"
+msgstr "Enterobacterales"
+
+#. type: Hash Value: Groups Children Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-negative bacilli that grow on routine media without fermenting glucose, such as Pseudomonas, Acinetobacter, Stenotrophomonas, and Burkholderia."
+msgstr "Gramnegative Stäbchen, die auf Routinenährmedien wachsen, ohne Glukose zu fermentieren, z. B. Pseudomonas, Acinetobacter, Stenotrophomonas und Burkholderia."
+
+#. type: Hash Value: Groups Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Non-fermenting Gram-negative bacilli"
+msgstr "Nicht fermentierende gramnegative Stäbchen"
+
+#. type: Hash Value: Groups Children Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-negative bacilli that ferment glucose, such as Pasteurella, Aeromonas, and Vibrio, and the fastidious ones, fermenting or not, which grow only on enriched media or with added carbon dioxide or less oxygen, such as Haemophilus, Legionella, Campylobacter, and Helicobacter."
+msgstr "Gramnegative Stäbchen, die Glukose fermentieren, z. B. Pasteurella, Aeromonas und Vibrio, sowie die anspruchsvollen, ob fermentierend oder nicht, die nur auf angereicherten Nährmedien oder mit zusätzlichem Kohlendioxid oder weniger Sauerstoff wachsen, z. B. Haemophilus, Legionella, Campylobacter und Helicobacter."
+
+#. type: Hash Value: Groups Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Fermenting and fastidious Gram-negative bacilli"
+msgstr "Fermentierende und anspruchsvolle gramnegative Stäbchen"
+
+#. type: Hash Value: Groups Children Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-negative bacilli that grow on routine media and whose descriptions give them a mainly respiratory metabolism in which fermentation may also occur, so that they are neither non-fermenting nor fermenting, such as Azospirillum."
+msgstr "Gramnegative Stäbchen, die auf Routinenährmedien wachsen und deren Beschreibungen ihnen einen hauptsächlich respiratorischen Stoffwechsel zuschreiben, bei dem auch Fermentation vorkommen kann, sodass sie weder nicht fermentierend noch fermentierend sind, z. B. Azospirillum."
+
+#. type: Hash Value: Groups Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Variably fermenting Gram-negative bacilli"
+msgstr "Variabel fermentierende gramnegative Stäbchen"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-negative bacilli outside the Enterobacterales, other than the anaerobes and the other bacteria."
+msgstr "Gramnegative Stäbchen außerhalb der Enterobacterales, mit Ausnahme der Anaerobier und der sonstigen Bakterien."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Gram-negative bacilli, not Enterobacterales"
+msgstr "Gramnegative Stäbchen, nicht Enterobacterales"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Obligately and aerotolerant anaerobic bacteria of any Gram reaction and shape, such as Bacteroides, Prevotella, Clostridium, and Cutibacterium, other than the other bacteria and the genera split since December 2010 from a genus that ECDC counts in another category."
+msgstr "Obligat und aerotolerant anaerobe Bakterien jedes Gramverhaltens und jeder Form, z. B. Bacteroides, Prevotella, Clostridium und Cutibacterium, mit Ausnahme der sonstigen Bakterien und der Gattungen, die seit Dezember 2010 von einer Gattung abgetrennt wurden, die das ECDC in einer anderen Kategorie zählt."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Anaerobes"
+msgstr "Anaerobier"
+
+#. type: Hash Value: Groups Children Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Actinomyces, the genera formed from its former species, and the aerobic actinomycetes, such as Nocardia, Rhodococcus, and Streptomyces."
+msgstr "Actinomyces, die aus seinen früheren Arten gebildeten Gattungen und die aeroben Aktinomyzeten, z. B. Nocardia, Rhodococcus und Streptomyces."
+
+#. type: Hash Value: Groups Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Actinomyces, Nocardia, and related bacteria"
+msgstr "Actinomyces, Nocardia und verwandte Bakterien"
+
+#. type: Hash Value: Groups Children Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "The acid-fast mycobacteria, such as Mycobacterium."
+msgstr "Die säurefesten Mykobakterien, z. B. Mycobacterium."
+
+#. type: Hash Value: Groups Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Mycobacteria"
+msgstr "Mykobakterien"
+
+#. type: Hash Value: Groups Children Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "The Mollicutes, such as Mycoplasma and Ureaplasma."
+msgstr "Die Mollicutes, z. B. Mycoplasma und Ureaplasma."
+
+#. type: Hash Value: Groups Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Bacteria without a cell wall"
+msgstr "Zellwandlose Bakterien"
+
+#. type: Hash Value: Groups Children Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Bacteria that grow only in host cells, such as Chlamydia and Rickettsia, and Coxiella, which grows outside them only in a medium devised for it."
+msgstr "Bakterien, die nur in Wirtszellen wachsen, z. B. Chlamydia und Rickettsia, sowie Coxiella, die außerhalb von Wirtszellen nur in einem eigens dafür entwickelten Medium wächst."
+
+#. type: Hash Value: Groups Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Obligate intracellular bacteria"
+msgstr "Obligat intrazelluläre Bakterien"
+
+#. type: Hash Value: Groups Children Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Helical bacteria with periplasmic flagella, such as Treponema, Borrelia, and Leptospira."
+msgstr "Schraubenförmige Bakterien mit periplasmatischen Flagellen, z. B. Treponema, Borrelia und Leptospira."
+
+#. type: Hash Value: Groups Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Spirochaetes"
+msgstr "Spirochäten"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "The bacteria ECDC counts as other bacteria, by what they are: the actinomycetes, the mycobacteria, the bacteria without a cell wall, the obligate intracellular bacteria, and the spirochaetes."
+msgstr "Die Bakterien, die das ECDC als sonstige Bakterien zählt, aufgeteilt nach dem, was sie sind: die Aktinomyzeten, die Mykobakterien, die zellwandlosen Bakterien, die obligat intrazellulären Bakterien und die Spirochäten."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Other bacteria"
+msgstr "Sonstige Bakterien"
+
+#. type: Hash Value: Groups Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Bacteria, in the categories of Annex 1 of ECDC's protocol for the surveillance of healthcare-associated infections in intensive care units."
+msgstr "Bakterien, in den Kategorien von Anhang 1 des ECDC-Protokolls für die Surveillance nosokomialer Infektionen auf Intensivstationen."
+
+#. type: Hash Value: Hierarchies Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacteria"
+msgstr "Bakterien"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Fungi that grow as single cells: the budding yeasts of the Saccharomycotina, such as Candida, and the basidiomycetous yeasts, such as Trichosporon, Rhodotorula, and Malassezia."
+msgstr "Pilze, die als einzelne Zellen wachsen: die Sprosshefen der Saccharomycotina, z. B. Candida, und die Basidiomyzeten-Hefen, z. B. Trichosporon, Rhodotorula und Malassezia."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Yeasts"
+msgstr "Hefen"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Filamentous fungi, such as Aspergillus, Fusarium, and the Mucorales, the black yeasts and the dimorphic fungi included, which also grow as yeasts."
+msgstr "Fadenpilze, z. B. Aspergillus, Fusarium und die Mucorales, einschließlich der schwarzen Hefen und der dimorphen Pilze, die auch als Hefen wachsen."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Moulds"
+msgstr "Schimmelpilze"
+
+#. type: Hash Value: Groups Children Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Fungal taxa that span yeasts and moulds, for an infectious agent identified only to such a taxon."
+msgstr "Pilztaxa, die Hefen und Schimmelpilze umfassen, für einen Erreger, der nur bis zu einem solchen Taxon bestimmt ist."
+
+#. type: Hash Value: Groups Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Other fungi"
+msgstr "Sonstige Pilze"
+
+#. type: Hash Value: Groups Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Fungi, as yeasts, moulds, and other fungi."
+msgstr "Pilze: Hefen, Schimmelpilze und sonstige Pilze."
+
+#. type: Hash Value: Hierarchies Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Fungi"
+msgstr "Pilze"
+
+#. type: Hash Value: Groups Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "All viruses."
+msgstr "Alle Viren."
+
+#. type: Hash Value: Hierarchies Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Viruses"
+msgstr "Viren"
+
+#. type: Hash Value: Groups Definition
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Eukaryotic infectious agents other than fungi, such as Plasmodium."
+msgstr "Eukaryotische Erreger mit Ausnahme der Pilze, z. B. Plasmodium."
+
+#. type: Hash Value: Groups Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agent-Reporting-Groups.yaml:1
+#, no-wrap
+msgid "Parasites"
+msgstr "Parasiten"
 
 #. type: Hash Value: Hierarchies ConceptType
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -28,9 +370,9 @@ msgstr "Nicht aufgeführt"
 
 #. type: Hash Value: Hierarchies Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
+#, no-wrap
 msgid "Unidentifiable"
-msgstr "Unidentifiable"
+msgstr "Nicht identifizierbar"
 
 #. type: Hash Value: Hierarchies Children Children Children Children ConceptType
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -114,7 +456,7 @@ msgstr "Human alphaherpesvirus 3"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Varicella zoster virus"
-msgstr "Varicella zoster virus"
+msgstr "Varizella-Zoster-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -150,7 +492,13 @@ msgstr "Human betaherpesvirus 5"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human cytomegalovirus"
-msgstr "Human cytomegalovirus"
+msgstr "Humanes Zytomegalievirus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Human herpesvirus 5"
+msgstr "Humanes Herpesvirus 5"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -174,7 +522,7 @@ msgstr "Human betaherpesvirus 6A"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human herpesvirus 6A"
-msgstr "Human herpesvirus 6A"
+msgstr "Humanes Herpesvirus 6A"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -192,7 +540,7 @@ msgstr "Human betaherpesvirus 6B"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human herpesvirus 6B"
-msgstr "Human herpesvirus 6B"
+msgstr "Humanes Herpesvirus 6B"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -222,13 +570,19 @@ msgstr "Lymphocryptovirus humangamma4"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Epstein-Barr virus"
-msgstr "Epstein-Barr virus"
+msgstr "Epstein-Barr-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human gammaherpesvirus 4"
 msgstr "Human gammaherpesvirus 4"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Human herpesvirus 4"
+msgstr "Humanes Herpesvirus 4"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -252,13 +606,13 @@ msgstr "Human gammaherpesvirus 8"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human herpesvirus 8"
-msgstr "Human herpesvirus 8"
+msgstr "Humanes Herpesvirus 8"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Kaposi's sarcoma-associated herpesvirus"
-msgstr "Kaposi's sarcoma-associated herpesvirus"
+msgstr "Kaposi-Sarkom-assoziiertes Herpesvirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -290,7 +644,7 @@ msgstr "Orthoherpesviridae"
 msgid "Herpesviridae"
 msgstr "Herpesviridae"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children ConceptType
+#. type: Hash Value: Hierarchies Children Children Children Children Children ConceptType
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Order"
@@ -360,13 +714,13 @@ msgstr "Betapolyomavirus hominis"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "BK polyomavirus"
-msgstr "BK polyomavirus"
+msgstr "BK-Polyomavirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human polyomavirus 1"
-msgstr "Human polyomavirus 1"
+msgstr "Humanes Polyomavirus 1"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -378,7 +732,7 @@ msgstr "Betapolyomavirus macacae"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Simian virus 40"
-msgstr "Simian virus 40"
+msgstr "Simian-Virus 40"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -390,19 +744,19 @@ msgstr "Betapolyomavirus secuhominis"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human polyomavirus 2"
-msgstr "Human polyomavirus 2"
+msgstr "Humanes Polyomavirus 2"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "JC polyomavirus"
-msgstr "JC polyomavirus"
+msgstr "JC-Polyomavirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "JC virus"
-msgstr "JC virus"
+msgstr "JC-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -452,6 +806,18 @@ msgstr "Zurhausenvirales"
 msgid "Papovaviricetes"
 msgstr "Papovaviricetes"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bocaparvovirus primate1"
+msgstr "Bocaparvovirus primate1"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bocaparvovirus primate2"
+msgstr "Bocaparvovirus primate2"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -480,7 +846,7 @@ msgstr "Erythroparvovirus primate1"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "B19 virus"
-msgstr "B19 virus"
+msgstr "B19-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -491,15 +857,14 @@ msgstr "Erythrovirus B19"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Primate erythroparvovirus 1"
-msgstr "Primate erythroparvovirus 1"
+msgid "Human parvovirus B19"
+msgstr "Humanes Parvovirus B19"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Human respirovirus 1"
-msgid "Human parvovirus B19"
-msgstr "Human respirovirus 1"
+#, no-wrap
+msgid "Primate erythroparvovirus 1"
+msgstr "Primate erythroparvovirus 1"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -546,8 +911,8 @@ msgstr "Shotokuvirae"
 #. type: Hash Value: Hierarchies Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Monodnaviria"
-msgstr "Monodnaviria"
+msgid "Floreoviria"
+msgstr "Floreoviria"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -583,7 +948,7 @@ msgstr "Colorado tick fever coltivirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Colorado tick fever virus"
-msgstr "Colorado tick fever virus"
+msgstr "Colorado-Zeckenfieber-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -631,7 +996,7 @@ msgstr "Paslahepevirus balayani"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Hepatitis E virus"
-msgstr "Hepatitis E virus"
+msgstr "Hepatitis-E-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -661,7 +1026,7 @@ msgstr "Rubivirus rubellae"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Rubella virus"
-msgstr "Rubella virus"
+msgstr "Rötelnvirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -691,7 +1056,7 @@ msgstr "Alphavirus chikungunya"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Chikungunya virus"
-msgstr "Chikungunya virus"
+msgstr "Chikungunya-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -703,13 +1068,13 @@ msgstr "Alphavirus eastern"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Eastern equine encephalitis virus"
-msgstr "Eastern equine encephalitis virus"
+msgstr "Virus der Östlichen Pferdeenzephalitis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "North American eastern equine encephalitis virus"
-msgstr "North American eastern equine encephalitis virus"
+msgstr "Nordamerikanisches Virus der Östlichen Pferdeenzephalitis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -721,13 +1086,13 @@ msgstr "Alphavirus madariaga"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Madariaga virus"
-msgstr "Madariaga virus"
+msgstr "Madariaga-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "South American eastern equine encephalitis virus"
-msgstr "South American eastern equine encephalitis virus"
+msgstr "Südamerikanisches Virus der Östlichen Pferdeenzephalitis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -739,7 +1104,7 @@ msgstr "Alphavirus venezuelan"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Venezuelan equine encephalitis virus"
-msgstr "Venezuelan equine encephalitis virus"
+msgstr "Virus der Venezolanischen Pferdeenzephalitis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -751,7 +1116,7 @@ msgstr "Alphavirus western"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Western equine encephalitis virus"
-msgstr "Western equine encephalitis virus"
+msgstr "Virus der Westlichen Pferdeenzephalitis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -777,107 +1142,113 @@ msgstr "Martellivirales"
 msgid "Alsuviricetes"
 msgstr "Alsuviricetes"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Hepacivirus hominis"
-msgstr "Hepacivirus hominis"
+msgid "Orthoflavivirus neudoerflense"
+msgstr "Orthoflavivirus neudoerflense"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Hepacivirus C"
-msgstr "Hepacivirus C"
+msgid "Orthoflavivirus zilberi"
+msgstr "Orthoflavivirus zilberi"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Hepatitis C virus"
-msgstr "Hepatitis C virus"
+msgid "Tick-borne encephalitis virus"
+msgstr "Frühsommer-Meningoenzephalitis-Virus (FSME-Virus)"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Hepacivirus"
-msgstr "Hepacivirus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Orthoflavivirus denguei"
-msgstr "Orthoflavivirus denguei"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Dengue virus"
-msgstr "Dengue virus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Orthoflavivirus encephalitidis"
 msgstr "Orthoflavivirus encephalitidis"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Tick-borne encephalitis virus"
-msgstr "Tick-borne encephalitis virus"
+msgid "Orthoflavivirus denguei"
+msgstr "Orthoflavivirus denguei"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Dengue virus"
+msgstr "Dengue-Virus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Orthoflavivirus flavi"
 msgstr "Orthoflavivirus flavi"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Yellow fever virus"
-msgstr "Yellow fever virus"
+msgstr "Gelbfiebervirus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Orthoflavivirus louisense"
 msgstr "Orthoflavivirus louisense"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Saint Louis encephalitis virus"
-msgstr "Saint Louis encephalitis virus"
+msgstr "Saint-Louis-Enzephalitisvirus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "St. Louis encephalitis virus"
-msgstr "St. Louis encephalitis virus"
+msgstr "St.-Louis-Enzephalitisvirus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Orthoflavivirus mediterranense"
+msgstr "Orthoflavivirus mediterranense"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Orthoflavivirus nilense"
 msgstr "Orthoflavivirus nilense"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "West Nile virus"
-msgstr "West Nile virus"
+msgstr "West-Nil-Virus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Orthoflavivirus zikaense"
 msgstr "Orthoflavivirus zikaense"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Zika virus"
-msgstr "Zika virus"
+msgstr "Zika-Virus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children ConceptType
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Subgenus"
+msgstr "Untergattung"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Euflavivirus"
+msgstr "Euflavivirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -891,29 +1262,71 @@ msgstr "Orthoflavivirus"
 msgid "Flavivirus"
 msgstr "Flavivirus"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Flaviviridae"
+msgstr "Flaviviridae"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Human pegivirus"
-msgstr "Human pegivirus"
+msgid "Orthohepacivirus hominis"
+msgstr "Orthohepacivirus hominis"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Hepacivirus C"
+msgstr "Hepacivirus C"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Hepacivirus hominis"
+msgstr "Hepacivirus hominis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Hepatitis C virus"
+msgstr "Hepatitis-C-Virus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Orthohepacivirus"
+msgstr "Orthohepacivirus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pegivirus columbiaense"
+msgstr "Pegivirus columbiaense"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Pegivirus hominis"
 msgstr "Pegivirus hominis"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Hepatitis G virus"
-msgstr "Hepatitis G virus"
+msgstr "Hepatitis-G-Virus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Pegivirus C"
 msgstr "Pegivirus C"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Human pegivirus"
+msgstr "Humanes Pegivirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -924,8 +1337,8 @@ msgstr "Pegivirus"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Flaviviridae"
-msgstr "Flaviviridae"
+msgid "Hepaciviridae"
+msgstr "Hepaciviridae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -991,7 +1404,7 @@ msgstr "Respirovirus laryngotracheitidis"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human parainfluenza virus 1"
-msgstr "Human parainfluenza virus 1"
+msgstr "Humanes Parainfluenzavirus 1"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1009,7 +1422,7 @@ msgstr "Respirovirus pneumoniae"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human parainfluenza virus 3"
-msgstr "Human parainfluenza virus 3"
+msgstr "Humanes Parainfluenzavirus 3"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1045,7 +1458,7 @@ msgstr "Measles morbillivirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Measles virus"
-msgstr "Measles virus"
+msgstr "Masernvirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1075,7 +1488,7 @@ msgstr "Human orthorubulavirus 4"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human parainfluenza virus 4"
-msgstr "Human parainfluenza virus 4"
+msgstr "Humanes Parainfluenzavirus 4"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1093,7 +1506,7 @@ msgstr "Human orthorubulavirus 2"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human parainfluenza virus 2"
-msgstr "Human parainfluenza virus 2"
+msgstr "Humanes Parainfluenzavirus 2"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1111,7 +1524,7 @@ msgstr "Mumps orthorubulavirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Mumps virus"
-msgstr "Mumps virus"
+msgstr "Mumpsvirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1141,7 +1554,7 @@ msgstr "Metapneumovirus hominis"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human metapneumovirus"
-msgstr "Human metapneumovirus"
+msgstr "Humanes Metapneumovirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1165,7 +1578,7 @@ msgstr "Human orthopneumovirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human respiratory syncytial virus"
-msgstr "Human respiratory syncytial virus"
+msgstr "Humanes Respiratorisches Synzytial-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1189,7 +1602,7 @@ msgstr "Lyssavirus rabies"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Rabies virus"
-msgstr "Rabies virus"
+msgstr "Tollwutvirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1221,7 +1634,7 @@ msgstr "Mononegavirales"
 msgid "Monjiviricetes"
 msgstr "Monjiviricetes"
 
-#. type: Hash Value: Hierarchies Children Children Children Children ConceptType
+#. type: Hash Value: Hierarchies Children Children Children ConceptType
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Subphylum"
@@ -1249,7 +1662,7 @@ msgstr "California encephalitis orthobunyavirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "California encephalitis virus"
-msgstr "California encephalitis virus"
+msgstr "Virus der Kalifornischen Enzephalitis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1285,7 +1698,7 @@ msgstr "Lymphocytic choriomeningitis mammarenavirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Lymphocytic choriomeningitis virus"
-msgstr "Lymphocytic choriomeningitis virus"
+msgstr "Virus der Lymphozytären Choriomeningitis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1303,7 +1716,7 @@ msgstr "Lassa mammarenavirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Lassa virus"
-msgstr "Lassa virus"
+msgstr "Lassavirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1333,7 +1746,7 @@ msgstr "Crimean-Congo hemorrhagic fever orthonairovirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Crimean-Congo hemorrhagic fever virus"
-msgstr "Crimean-Congo hemorrhagic fever virus"
+msgstr "Virus des Hämorrhagischen Krim-Kongo-Fiebers"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1363,7 +1776,7 @@ msgstr "Rift Valley fever phlebovirus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Rift Valley fever virus"
-msgstr "Rift Valley fever virus"
+msgstr "Rift-Valley-Fieber-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1399,7 +1812,7 @@ msgstr "Alphainfluenzavirus influenzae"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Influenza A virus"
-msgstr "Influenza A virus"
+msgstr "Influenza-A-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1417,7 +1830,7 @@ msgstr "Betainfluenzavirus influenzae"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Influenza B virus"
-msgstr "Influenza B virus"
+msgstr "Influenza-B-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1435,7 +1848,7 @@ msgstr "Gammainfluenzavirus influenzae"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Influenza C virus"
-msgstr "Influenza C virus"
+msgstr "Influenza-C-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1453,7 +1866,7 @@ msgstr "Deltainfluenzavirus influenzae"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Influenza D virus"
-msgstr "Influenza D virus"
+msgstr "Influenza-D-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1503,6 +1916,54 @@ msgstr "Negarnaviricota"
 msgid "Human coronavirus"
 msgstr "Humane Coronaviren"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Alphacoronavirus chicagoense"
+msgstr "Alphacoronavirus chicagoense"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Duvinacovirus"
+msgstr "Duvinacovirus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Alphacoronavirus amsterdamense"
+msgstr "Alphacoronavirus amsterdamense"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Setracovirus"
+msgstr "Setracovirus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Alphacoronavirus"
+msgstr "Alphacoronavirus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Betacoronavirus gravedinis"
+msgstr "Betacoronavirus gravedinis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Betacoronavirus hongkongense"
+msgstr "Betacoronavirus hongkongense"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Embecovirus"
+msgstr "Embecovirus"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children ConceptType
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -1513,7 +1974,7 @@ msgstr "Serotyp"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Severe acute respiratory syndrome coronavirus 2"
-msgstr "Severe acute respiratory syndrome coronavirus 2"
+msgstr "Severe-Acute-Respiratory-Syndrome-Coronavirus-2"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1532,12 +1993,6 @@ msgstr "Betacoronavirus pandemicum"
 #, no-wrap
 msgid "Severe acute respiratory syndrome-related coronavirus"
 msgstr "Severe acute respiratory syndrome-related coronavirus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children ConceptType
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Subgenus"
-msgstr "Untergattung"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1591,7 +2046,7 @@ msgstr "Norovirus norwalkense"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Norwalk virus"
-msgstr "Norwalk virus"
+msgstr "Norwalkvirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1605,25 +2060,13 @@ msgstr "Norovirus"
 msgid "Caliciviridae"
 msgstr "Caliciviridae"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Echovirus"
-msgstr "Echoviren"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Human coxsackievirus"
-msgstr "Humane Coxsackieviren"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human coxsackievirus A"
 msgstr "Humanes Coxsackievirus A"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human coxsackievirus B"
@@ -1632,8 +2075,56 @@ msgstr "Humanes Coxsackievirus B"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Human coxsackievirus"
+msgstr "Humane Coxsackieviren"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus alpharhino"
+msgstr "Enterovirus alpharhino"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus betarhino"
+msgstr "Enterovirus betarhino"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus cerhino"
+msgstr "Enterovirus cerhino"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Human rhinovirus"
 msgstr "Humane Rhinoviren"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus A71"
+msgstr "Enterovirus A71"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus alphacoxsackie"
+msgstr "Enterovirus alphacoxsackie"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus A"
+msgstr "Enterovirus A"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Echovirus"
+msgstr "Echoviren"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1647,29 +2138,29 @@ msgstr "Enterovirus betacoxsackie"
 msgid "Enterovirus B"
 msgstr "Enterovirus B"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Poliovirus"
-msgstr "Polioviren"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Poliovirus 1"
 msgstr "Poliovirus 1"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Poliovirus 2"
 msgstr "Poliovirus 2"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Poliovirus 3"
 msgstr "Poliovirus 3"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Poliovirus"
+msgstr "Polioviren"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1682,6 +2173,24 @@ msgstr "Enterovirus coxsackiepol"
 #, no-wrap
 msgid "Enterovirus C"
 msgstr "Enterovirus C"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus D68"
+msgstr "Enterovirus D68"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus deconjuncti"
+msgstr "Enterovirus deconjuncti"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Enterovirus D"
+msgstr "Enterovirus D"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1705,7 +2214,7 @@ msgstr "Hepatovirus ahepa"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Hepatitis A virus"
-msgstr "Hepatitis A virus"
+msgstr "Hepatitis-A-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1724,6 +2233,36 @@ msgstr "Hepatovirus"
 #, no-wrap
 msgid "Heptrevirinae"
 msgstr "Heptrevirinae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Parechovirus ahumpari"
+msgstr "Parechovirus ahumpari"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Human parechovirus"
+msgstr "Humane Parechoviren"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Parechovirus A"
+msgstr "Parechovirus A"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Parechovirus"
+msgstr "Parechovirus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Paavivirinae"
+msgstr "Paavivirinae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1783,7 +2322,7 @@ msgstr "Orthohepadnavirus hominoidei"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Hepatitis B virus"
-msgstr "Hepatitis B virus"
+msgstr "Hepatitis-B-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1813,7 +2352,7 @@ msgstr "Deltaretrovirus priTlym1"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human T-lymphotropic virus 1"
-msgstr "Human T-lymphotropic virus 1"
+msgstr "Humanes T-lymphotropes Virus 1"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1831,7 +2370,7 @@ msgstr "Deltaretrovirus priTlym2"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human T-lymphotropic virus 2"
-msgstr "Human T-lymphotropic virus 2"
+msgstr "Humanes T-lymphotropes Virus 2"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1867,7 +2406,7 @@ msgstr "Lentivirus humimdef1"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human immunodeficiency virus 1"
-msgstr "Human immunodeficiency virus 1"
+msgstr "Humanes Immundefizienz-Virus 1"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1879,7 +2418,7 @@ msgstr "Lentivirus humimdef2"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Human immunodeficiency virus 2"
-msgstr "Human immunodeficiency virus 2"
+msgstr "Humanes Immundefizienz-Virus 2"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1969,7 +2508,7 @@ msgstr "Molluscipoxvirus molluscum"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Molluscum contagiosum virus"
-msgstr "Molluscum contagiosum virus"
+msgstr "Molluscum-contagiosum-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1987,7 +2526,7 @@ msgstr "Orthopoxvirus monkeypox"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Monkeypox virus"
-msgstr "Monkeypox virus"
+msgstr "Monkeypox-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -1999,7 +2538,7 @@ msgstr "Orthopoxvirus vaccinia"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Vaccinia virus"
-msgstr "Vaccinia virus"
+msgstr "Vacciniavirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -2011,7 +2550,7 @@ msgstr "Orthopoxvirus variola"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Variola virus"
-msgstr "Variola virus"
+msgstr "Variolavirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -2029,7 +2568,7 @@ msgstr "Parapoxvirus orf"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Orf virus"
-msgstr "Orf virus"
+msgstr "Orf-Virus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -2047,7 +2586,7 @@ msgstr "Yatapoxvirus tanapox"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Tanapox virus"
-msgstr "Tanapox virus"
+msgstr "Tanapockenvirus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -2084,6 +2623,48 @@ msgstr "Pokkesviricetes"
 #, no-wrap
 msgid "Nucleocytoviricota"
 msgstr "Nucleocytoviricota"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Mastadenovirus adami"
+msgstr "Mastadenovirus adami"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Mastadenovirus blackbeardi"
+msgstr "Mastadenovirus blackbeardi"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Mastadenovirus caesari"
+msgstr "Mastadenovirus caesari"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Mastadenovirus dominans"
+msgstr "Mastadenovirus dominans"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Mastadenovirus exoticum"
+msgstr "Mastadenovirus exoticum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Mastadenovirus faecale"
+msgstr "Mastadenovirus faecale"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Mastadenovirus russelli"
+msgstr "Mastadenovirus russelli"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -2139,11 +2720,29 @@ msgstr "Bamfordvirae"
 msgid "Varidnaviria"
 msgstr "Varidnaviria"
 
-#. type: Hash Value: Hierarchies Name
+#. type: Hash Value: Hierarchies Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Viruses"
-msgstr "Viren"
+msgid "Aerobic diphtheroids"
+msgstr "Aerobe Diphtheroide"
+
+#. type: Hash Value: Hierarchies Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Anaerobic diphtheroids"
+msgstr "Anaerobe Diphtheroide"
+
+#. type: Hash Value: Hierarchies Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Coryneform bacteria"
+msgstr "Koryneforme Bakterien"
+
+#. type: Hash Value: Hierarchies Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Diphtheroids"
+msgstr "Diphtheroide"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -5763,6 +6362,24 @@ msgstr "Rhodococcus equi"
 msgid "Corynebacterium equi"
 msgstr "Corynebacterium equi"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Corynebacterium hoagii"
+msgstr "Corynebacterium hoagii"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Prescottella equi"
+msgstr "Prescottella equi"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Rhodococcus hoagii"
+msgstr "Rhodococcus hoagii"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -5798,18 +6415,6 @@ msgstr "Rhodococcus globerulus"
 #, no-wrap
 msgid "Rhodococcus gordoniae"
 msgstr "Rhodococcus gordoniae"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Rhodococcus hoagii"
-msgstr "Rhodococcus hoagii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Corynebacterium hoagii"
-msgstr "Corynebacterium hoagii"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -5966,6 +6571,12 @@ msgstr "Arachnia propionica"
 #, no-wrap
 msgid "Propionibacterium propionicum"
 msgstr "Propionibacterium propionicum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pseudopropionibacterium propionicum"
+msgstr "Pseudopropionibacterium propionicum"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -6465,6 +7076,12 @@ msgstr "Thermoleophilia"
 msgid "Actinomycetota"
 msgstr "Actinomycetota"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus circulans group"
+msgstr "Bacillus circulans-Gruppe"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -6554,18 +7171,6 @@ msgstr "Alkalihalobacillus algicola"
 #, no-wrap
 msgid "Bacillus algicola"
 msgstr "Bacillus algicola"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Alkalihalobacillus macyae"
-msgstr "Alkalihalobacillus macyae"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Bacillus macyae"
-msgstr "Bacillus macyae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -6684,6 +7289,18 @@ msgstr "Bacillus atrophaeus"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Bacillus inaquosorum"
+msgstr "Bacillus inaquosorum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus subtilis subsp. inaquosorum"
+msgstr "Bacillus subtilis subsp. inaquosorum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Bacillus mojavensis"
 msgstr "Bacillus mojavensis"
 
@@ -6692,6 +7309,18 @@ msgstr "Bacillus mojavensis"
 #, no-wrap
 msgid "Bacillus pumilus"
 msgstr "Bacillus pumilus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus spizizenii"
+msgstr "Bacillus spizizenii"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus subtilis subsp. spizizenii"
+msgstr "Bacillus subtilis subsp. spizizenii"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -6750,30 +7379,6 @@ msgstr "Bacillus carboniphilus"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Bacillus circulans"
-msgstr "Bacillus circulans"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Niallia circulans"
-msgstr "Niallia circulans"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Bacillus coagulans"
-msgstr "Bacillus coagulans"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Weizmannia coagulans"
-msgstr "Weizmannia coagulans"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Bacillus decisifrondis"
 msgstr "Bacillus decisifrondis"
 
@@ -6782,18 +7387,6 @@ msgstr "Bacillus decisifrondis"
 #, no-wrap
 msgid "Bacillus horti"
 msgstr "Bacillus horti"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Bacillus inaquosorum"
-msgstr "Bacillus inaquosorum"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Bacillus subtilis subsp. inaquosorum"
-msgstr "Bacillus subtilis subsp. inaquosorum"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -6822,18 +7415,6 @@ msgstr "Bacillus methanolicus"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Bacillus nealsonii"
-msgstr "Bacillus nealsonii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Niallia nealsonii"
-msgstr "Niallia nealsonii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Bacillus smithii"
 msgstr "Bacillus smithii"
 
@@ -6842,18 +7423,6 @@ msgstr "Bacillus smithii"
 #, no-wrap
 msgid "Bacillus sonorensis"
 msgstr "Bacillus sonorensis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Bacillus spizizenii"
-msgstr "Bacillus spizizenii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Bacillus subtilis subsp. spizizenii"
-msgstr "Bacillus subtilis subsp. spizizenii"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -7130,6 +7699,24 @@ msgstr "Bacillus okuhidensis"
 #, no-wrap
 msgid "Halalkalibacterium"
 msgstr "Halalkalibacterium"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Heyndrickxia coagulans"
+msgstr "Heyndrickxia coagulans"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus coagulans"
+msgstr "Bacillus coagulans"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Weizmannia coagulans"
+msgstr "Weizmannia coagulans"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -7416,8 +8003,20 @@ msgstr "Pseudalkalibacillus hwajinpoensis"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Alkalihalobacillus macyae"
+msgstr "Alkalihalobacillus macyae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Bacillus hwajinpoensis"
 msgstr "Bacillus hwajinpoensis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus macyae"
+msgstr "Bacillus macyae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -7746,6 +8345,12 @@ msgstr "Kurthia"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Lysinibacillus macroides"
+msgstr "Lysinibacillus macroides"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Lysinibacillus odysseyi"
 msgstr "Lysinibacillus odysseyi"
 
@@ -8034,6 +8639,36 @@ msgstr "Neobacillus"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Niallia circulans"
+msgstr "Niallia circulans"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus circulans"
+msgstr "Bacillus circulans"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Niallia nealsonii"
+msgstr "Niallia nealsonii"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus nealsonii"
+msgstr "Bacillus nealsonii"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Niallia"
+msgstr "Niallia"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Robertmurraya korlensis"
 msgstr "Robertmurraya korlensis"
 
@@ -8280,6 +8915,18 @@ msgstr "Bacillus alvei"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Paenibacillus chitinolyticus"
+msgstr "Paenibacillus chitinolyticus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus chitinolyticus"
+msgstr "Bacillus chitinolyticus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Paenibacillus edaphicus"
 msgstr "Paenibacillus edaphicus"
 
@@ -8420,6 +9067,12 @@ msgstr "Paenibacillus urinalis"
 #, no-wrap
 msgid "Paenibacillus validus"
 msgstr "Paenibacillus validus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Bacillus gordonae"
+msgstr "Bacillus gordonae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -8565,17 +9218,17 @@ msgstr "Staphylococcus capitis"
 msgid "Staphylococcus caprae"
 msgstr "Staphylococcus caprae"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Staphylococcus carnosus subsp. carnosus"
-msgstr "Staphylococcus carnosus subsp. carnosus"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Staphylococcus carnosus"
 msgstr "Staphylococcus carnosus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Staphylococcus carnosus subsp. carnosus"
+msgstr "Staphylococcus carnosus subsp. carnosus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -8769,12 +9422,6 @@ msgstr "Staphylococcus saccharolyticus"
 msgid "Peptococcus saccharolyticus"
 msgstr "Peptococcus saccharolyticus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Staphylococcus saprophyticus subsp. saprophyticus"
-msgstr "Staphylococcus saprophyticus subsp. saprophyticus"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -8787,11 +9434,23 @@ msgstr "Staphylococcus saprophyticus"
 msgid "Staphylococcus saprophyticus subsp. bovis"
 msgstr "Staphylococcus saprophyticus subsp. bovis"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Staphylococcus sciuri subsp. sciuri"
-msgstr "Staphylococcus sciuri subsp. sciuri"
+msgid "Staphylococcus saprophyticus subsp. saprophyticus"
+msgstr "Staphylococcus saprophyticus subsp. saprophyticus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Staphylococcus schleiferi"
+msgstr "Staphylococcus schleiferi"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Staphylococcus schleiferi subsp. schleiferi"
+msgstr "Staphylococcus schleiferi subsp. schleiferi"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -8816,6 +9475,12 @@ msgstr "Staphylococcus sciuri subsp. carnaticus"
 #, no-wrap
 msgid "Staphylococcus sciuri subsp. rodentium"
 msgstr "Staphylococcus sciuri subsp. rodentium"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Staphylococcus sciuri subsp. sciuri"
+msgstr "Staphylococcus sciuri subsp. sciuri"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -8881,7 +9546,7 @@ msgstr "Staphylococcus xylosus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Coagulase-negative staphylococci"
-msgstr "Coagulase-negative staphylococci"
+msgstr "Koagulase-negative Staphylokokken"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -8889,23 +9554,23 @@ msgstr "Coagulase-negative staphylococci"
 msgid "Staphylococcus argenteus"
 msgstr "Staphylococcus argenteus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Staphylococcus aureus subsp. anaerobius"
-msgstr "Staphylococcus aureus subsp. anaerobius"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Staphylococcus aureus subsp. aureus"
-msgstr "Staphylococcus aureus subsp. aureus"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Staphylococcus aureus"
 msgstr "Staphylococcus aureus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Staphylococcus aureus subsp. anaerobius"
+msgstr "Staphylococcus aureus subsp. anaerobius"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Staphylococcus aureus subsp. aureus"
+msgstr "Staphylococcus aureus subsp. aureus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -8923,7 +9588,7 @@ msgstr "Staphylococcus schweitzeri"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Staphylococcus aureus complex"
-msgstr "Staphylococcus aureus complex"
+msgstr "Staphylococcus aureus-Komplex"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -8967,23 +9632,11 @@ msgstr "Staphylococcus lutrae"
 msgid "Staphylococcus pseudintermedius"
 msgstr "Staphylococcus pseudintermedius"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Staphylococcus schleiferi"
-msgstr "Staphylococcus schleiferi"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Staphylococcus schleiferi subsp. schleiferi"
-msgstr "Staphylococcus schleiferi subsp. schleiferi"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Coagulase-positive staphylococci"
-msgstr "Coagulase-positive staphylococci"
+msgstr "Koagulase-positive Staphylokokken"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -9013,7 +9666,7 @@ msgstr "Staphylococcus hyicus subsp. hyicus"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Coagulase-variable staphylococci"
-msgstr "Coagulase-variable staphylococci"
+msgstr "Koagulase-variable Staphylokokken"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -9561,6 +10214,18 @@ msgstr "Lacticaseibacillus paracasei"
 msgid "Lactobacillus paracasei"
 msgstr "Lactobacillus paracasei"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Lacticaseibacillus rhamnosus"
+msgstr "Lacticaseibacillus rhamnosus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Lactobacillus rhamnosus"
+msgstr "Lactobacillus rhamnosus"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -9648,14 +10313,14 @@ msgstr "Lactobacillus kalixensis"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Lactobacillus rhamnosus"
-msgstr "Lactobacillus rhamnosus"
+msgid "Lactobacillus rogosae"
+msgstr "Lactobacillus rogosae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Lacticaseibacillus rhamnosus"
-msgstr "Lacticaseibacillus rhamnosus"
+msgid "Bacteroides galacturonicus"
+msgstr "Bacteroides galacturonicus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -9933,6 +10598,12 @@ msgstr "Streptococcus lactis"
 msgid "Lactococcus"
 msgstr "Lactococcus"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Alpha-hemolytic streptococci, not Streptococcus pneumoniae"
+msgstr "Alpha-hämolysierende Streptokokken, nicht Streptococcus pneumoniae"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -9950,6 +10621,12 @@ msgstr "Beta-hämolysierende Streptokokken"
 #, no-wrap
 msgid "Gamma-hemolytic streptococci"
 msgstr "Gamma-hämolysierende Streptokokken"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Group F streptococci"
+msgstr "Gruppe-F-Streptokokken"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -9991,7 +10668,19 @@ msgstr "Streptococcus anginosus-Gruppe"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Streptococcus milleri group"
-msgstr "Streptococcus milleri group"
+msgstr "Streptococcus milleri-Gruppe"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus alactolyticus"
+msgstr "Streptococcus alactolyticus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus intestinalis"
+msgstr "Streptococcus intestinalis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10044,12 +10733,6 @@ msgstr "Streptococcus caprinus"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Streptococcus infantarius subsp. coli"
-msgstr "Streptococcus infantarius subsp. coli"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Streptococcus infantarius subsp. infantarius"
 msgstr "Streptococcus infantarius subsp. infantarius"
 
@@ -10058,6 +10741,18 @@ msgstr "Streptococcus infantarius subsp. infantarius"
 #, no-wrap
 msgid "Streptococcus infantarius"
 msgstr "Streptococcus infantarius"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus lutetiensis"
+msgstr "Streptococcus lutetiensis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus infantarius subsp. coli"
+msgstr "Streptococcus infantarius subsp. coli"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10082,6 +10777,12 @@ msgstr "Streptococcus oligofermentans"
 #, no-wrap
 msgid "Streptococcus infantis"
 msgstr "Streptococcus infantis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus lactarius"
+msgstr "Streptococcus lactarius"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10131,6 +10832,12 @@ msgstr "Streptococcus peroris"
 msgid "Streptococcus pseudopneumoniae"
 msgstr "Streptococcus pseudopneumoniae"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus sinensis"
+msgstr "Streptococcus sinensis"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -10140,8 +10847,38 @@ msgstr "Streptococcus mitis-Gruppe"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Streptococcus criceti"
+msgstr "Streptococcus criceti"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus devriesei"
+msgstr "Streptococcus devriesei"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus downei"
+msgstr "Streptococcus downei"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus ferus"
+msgstr "Streptococcus ferus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Streptococcus hyovaginalis"
 msgstr "Streptococcus hyovaginalis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus macacae"
+msgstr "Streptococcus macacae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10167,29 +10904,29 @@ msgstr "Streptococcus sobrinus"
 msgid "Streptococcus mutans group"
 msgstr "Streptococcus mutans-Gruppe"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus salivarius subsp. salivarius"
-msgstr "Streptococcus salivarius subsp. salivarius"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus salivarius subsp. thermophilus"
-msgstr "Streptococcus salivarius subsp. thermophilus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus thermophilus"
-msgstr "Streptococcus thermophilus"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Streptococcus salivarius"
 msgstr "Streptococcus salivarius"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus salivarius subsp. salivarius"
+msgstr "Streptococcus salivarius subsp. salivarius"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus thermophilus"
+msgstr "Streptococcus thermophilus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus salivarius subsp. thermophilus"
+msgstr "Streptococcus salivarius subsp. thermophilus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10202,6 +10939,12 @@ msgstr "Streptococcus vestibularis"
 #, no-wrap
 msgid "Streptococcus salivarius group"
 msgstr "Streptococcus salivarius-Gruppe"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus australis"
+msgstr "Streptococcus australis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10233,6 +10976,12 @@ msgstr "Streptococcus sanguis"
 msgid "Streptococcus sanguinis group"
 msgstr "Streptococcus sanguinis-Gruppe"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Streptococcus massiliensis"
+msgstr "Streptococcus massiliensis"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -10255,49 +11004,13 @@ msgstr "Streptococcus agalactiae"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Group B streptococcus"
-msgstr "Group B streptococcus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus alactolyticus"
-msgstr "Streptococcus alactolyticus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus intestinalis"
-msgstr "Streptococcus intestinalis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus australis"
-msgstr "Streptococcus australis"
+msgstr "Gruppe-B-Streptokokken"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Streptococcus canis"
 msgstr "Streptococcus canis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus criceti"
-msgstr "Streptococcus criceti"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus devriesei"
-msgstr "Streptococcus devriesei"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus downei"
-msgstr "Streptococcus downei"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10344,12 +11057,6 @@ msgstr "Streptococcus equi"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Streptococcus ferus"
-msgstr "Streptococcus ferus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Streptococcus gallinaceus"
 msgstr "Streptococcus gallinaceus"
 
@@ -10376,30 +11083,6 @@ msgstr "Streptococcus iniae"
 #, no-wrap
 msgid "Streptococcus shiloi"
 msgstr "Streptococcus shiloi"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus lactarius"
-msgstr "Streptococcus lactarius"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus lutetiensis"
-msgstr "Streptococcus lutetiensis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus macacae"
-msgstr "Streptococcus macacae"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus massiliensis"
-msgstr "Streptococcus massiliensis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10459,13 +11142,7 @@ msgstr "Streptococcus pyogenes"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Group A streptococcus"
-msgstr "Group A streptococcus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Streptococcus sinensis"
-msgstr "Streptococcus sinensis"
+msgstr "Gruppe-A-Streptokokken"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10518,26 +11195,26 @@ msgstr "Bacilli"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Catabacter hongkongensis"
-msgstr "Catabacter hongkongensis"
+msgid "Christensenella hongkongensis"
+msgstr "Christensenella hongkongensis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Christensenella hongkongensis"
-msgstr "Christensenella hongkongensis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Catabacter"
-msgstr "Catabacter"
+msgid "Catabacter hongkongensis"
+msgstr "Catabacter hongkongensis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Christensenella"
 msgstr "Christensenella"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Catabacter"
+msgstr "Catabacter"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -10644,12 +11321,6 @@ msgstr "Clostridium lentoputrescens"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Clostridium cocleatum"
-msgstr "Clostridium cocleatum"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Clostridium combesii"
 msgstr "Clostridium combesii"
 
@@ -10752,12 +11423,6 @@ msgstr "Clostridium putrefaciens"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Clostridium ramosum"
-msgstr "Clostridium ramosum"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Clostridium sardiniense"
 msgstr "Clostridium sardiniense"
 
@@ -10772,12 +11437,6 @@ msgstr "Clostridium absonum"
 #, no-wrap
 msgid "Clostridium septicum"
 msgstr "Clostridium septicum"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Clostridium spiroforme"
-msgstr "Clostridium spiroforme"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -11070,12 +11729,6 @@ msgstr "Anaerostipes"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Blautia coccoides"
-msgstr "Blautia coccoides"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Blautia hansenii"
 msgstr "Blautia hansenii"
 
@@ -11096,6 +11749,12 @@ msgstr "Streptococcus hansenii"
 #, no-wrap
 msgid "Blautia producta"
 msgstr "Blautia producta"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Blautia coccoides"
+msgstr "Blautia coccoides"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -12057,6 +12716,48 @@ msgstr "Lactobacillus vitulinus"
 msgid "Kandleria"
 msgstr "Kandleria"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Thomasclavelia cocleata"
+msgstr "Thomasclavelia cocleata"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Clostridium cocleatum"
+msgstr "Clostridium cocleatum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Thomasclavelia ramosa"
+msgstr "Thomasclavelia ramosa"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Clostridium ramosum"
+msgstr "Clostridium ramosum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Thomasclavelia spiroformis"
+msgstr "Thomasclavelia spiroformis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Clostridium spiroforme"
+msgstr "Clostridium spiroforme"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Thomasclavelia"
+msgstr "Thomasclavelia"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -12795,12 +13496,6 @@ msgstr "Fusobacterium naviforme"
 msgid "Fusobacterium necrogenes"
 msgstr "Fusobacterium necrogenes"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Fusobacterium necrophorum subsp. necrophorum"
-msgstr "Fusobacterium necrophorum subsp. necrophorum"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -12812,6 +13507,12 @@ msgstr "Fusobacterium necrophorum"
 #, no-wrap
 msgid "Fusobacterium necrophorum subsp. funduliforme"
 msgstr "Fusobacterium necrophorum subsp. funduliforme"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Fusobacterium necrophorum subsp. necrophorum"
+msgstr "Fusobacterium necrophorum subsp. necrophorum"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -13022,12 +13723,6 @@ msgstr "Bacteroides fluxus"
 #, no-wrap
 msgid "Bacteroides fragilis"
 msgstr "Bacteroides fragilis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Bacteroides galacturonicus"
-msgstr "Bacteroides galacturonicus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -14604,12 +15299,6 @@ msgstr "Rhodobacterales"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Roseomonas cervicalis"
-msgstr "Roseomonas cervicalis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Roseomonas gilardii"
 msgstr "Roseomonas gilardii"
 
@@ -14624,6 +15313,30 @@ msgstr "Roseomonas mucosa"
 #, no-wrap
 msgid "Roseomonas"
 msgstr "Roseomonas"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Teichococcus cervicalis"
+msgstr "Teichococcus cervicalis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pseudoroseomonas cervicalis"
+msgstr "Pseudoroseomonas cervicalis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Roseomonas cervicalis"
+msgstr "Roseomonas cervicalis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Teichococcus"
+msgstr "Teichococcus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -17745,12 +18458,6 @@ msgstr "Yersinia"
 msgid "Yersiniaceae"
 msgstr "Yersiniaceae"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Enterobacterales"
-msgstr "Enterobacterales"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -18354,6 +19061,24 @@ msgstr "Aggregatibacter"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Canicola haemoglobinophilus"
+msgstr "Canicola haemoglobinophilus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Haemophilus haemoglobinophilus"
+msgstr "Haemophilus haemoglobinophilus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Canicola"
+msgstr "Canicola"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Haemophilus aegyptius"
 msgstr "Haemophilus aegyptius"
 
@@ -18362,18 +19087,6 @@ msgstr "Haemophilus aegyptius"
 #, no-wrap
 msgid "Haemophilus ducreyi"
 msgstr "Haemophilus ducreyi"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Haemophilus haemoglobinophilus"
-msgstr "Haemophilus haemoglobinophilus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Canicola haemoglobinophilus"
-msgstr "Canicola haemoglobinophilus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -18654,14 +19367,14 @@ msgstr "Acinetobacter seifertii"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Acinetobacter septicus"
-msgstr "Acinetobacter septicus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Acinetobacter ursingii"
 msgstr "Acinetobacter ursingii"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Acinetobacter septicus"
+msgstr "Acinetobacter septicus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -18996,6 +19709,18 @@ msgstr "Chryseomonas"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Stutzerimonas chloritidismutans"
+msgstr "Stutzerimonas chloritidismutans"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pseudomonas chloritidismutans"
+msgstr "Pseudomonas chloritidismutans"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Stutzerimonas nosocomialis"
 msgstr "Stutzerimonas nosocomialis"
 
@@ -19008,20 +19733,20 @@ msgstr "Pseudomonas nosocomialis"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Stutzerimonas stutzeri"
-msgstr "Stutzerimonas stutzeri"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Pseudomonas chloritidismutans"
-msgstr "Pseudomonas chloritidismutans"
+msgid "Stutzerimonas perfectomarina"
+msgstr "Stutzerimonas perfectomarina"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Pseudomonas perfectomarina"
 msgstr "Pseudomonas perfectomarina"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Stutzerimonas stutzeri"
+msgstr "Stutzerimonas stutzeri"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -20037,12 +20762,6 @@ msgstr "Thermotogati"
 msgid "Domain"
 msgstr "Domäne"
 
-#. type: Hash Value: Hierarchies Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Bacteria"
-msgstr "Bakterien"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -20229,6 +20948,12 @@ msgstr "Cladosporium sphaerospermum"
 msgid "Cladosporium"
 msgstr "Cladosporium"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Hormodendrum"
+msgstr "Hormodendrum"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -20240,18 +20965,6 @@ msgstr "Cladosporiaceae"
 #, no-wrap
 msgid "Cladosporiales"
 msgstr "Cladosporiales"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Hormodendrum"
-msgstr "Hormodendrum"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Davidiellaceae"
-msgstr "Davidiellaceae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -20502,8 +21215,38 @@ msgstr "Massarinaceae"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Medicopsis romeroi"
+msgstr "Medicopsis romeroi"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pyrenochaeta romeroi"
+msgstr "Pyrenochaeta romeroi"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Medicopsis"
+msgstr "Medicopsis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Neohendersoniaceae"
+msgstr "Neohendersoniaceae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Alternaria alternata"
 msgstr "Alternaria alternata"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Alternaria tenuissima"
+msgstr "Alternaria tenuissima"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -20516,12 +21259,6 @@ msgstr "Alternaria dianthicola"
 #, no-wrap
 msgid "Alternaria infectoria"
 msgstr "Alternaria infectoria"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Alternaria tenuissima"
-msgstr "Alternaria tenuissima"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -20712,24 +21449,6 @@ msgstr "Falciformispora"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Medicopsis romeroi"
-msgstr "Medicopsis romeroi"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Pyrenochaeta romeroi"
-msgstr "Pyrenochaeta romeroi"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Medicopsis"
-msgstr "Medicopsis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Trematosphaeria grisea"
 msgstr "Trematosphaeria grisea"
 
@@ -20775,23 +21494,23 @@ msgstr "Dactylaria constricta"
 msgid "Ochroconis constricta"
 msgstr "Ochroconis constricta"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Scolecobasidium"
-msgstr "Scolecobasidium"
+msgid "Scolecobasidium humicola"
+msgstr "Scolecobasidium humicola"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Ochroconis humicola"
 msgstr "Ochroconis humicola"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Scolecobasidium humicola"
-msgstr "Scolecobasidium humicola"
+msgid "Scolecobasidium"
+msgstr "Scolecobasidium"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -20864,6 +21583,24 @@ msgstr "Cyphellophora"
 #, no-wrap
 msgid "Cyphellophoraceae"
 msgstr "Cyphellophoraceae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Capronia americana"
+msgstr "Capronia americana"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Phialophora americana"
+msgstr "Phialophora americana"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Capronia"
+msgstr "Capronia"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -21018,12 +21755,6 @@ msgstr "Fonsecaea"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Phialophora americana"
-msgstr "Phialophora americana"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Phialophora verrucosa"
 msgstr "Phialophora verrucosa"
 
@@ -21117,24 +21848,6 @@ msgstr "Neosartorya fischeri"
 msgid "Aspergillus flavipes"
 msgstr "Aspergillus flavipes"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children ConceptType
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Variety"
-msgstr "Varietät"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Aspergillus flavus var. oryzae"
-msgstr "Aspergillus flavus var. oryzae"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Aspergillus oryzae"
-msgstr "Aspergillus oryzae"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -21176,6 +21889,18 @@ msgstr "Aspergillus niveus"
 #, no-wrap
 msgid "Aspergillus ochraceus"
 msgstr "Aspergillus ochraceus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Aspergillus oryzae"
+msgstr "Aspergillus oryzae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Aspergillus flavus var. oryzae"
+msgstr "Aspergillus flavus var. oryzae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -21225,23 +21950,23 @@ msgstr "Aspergillus wentii"
 msgid "Aspergillus"
 msgstr "Aspergillus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Penicillium aurantiogriseum var. aurantiogriseum"
-msgstr "Penicillium aurantiogriseum var. aurantiogriseum"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Penicillium puberulum"
-msgstr "Penicillium puberulum"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Penicillium aurantiogriseum"
 msgstr "Penicillium aurantiogriseum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Penicillium aurantiogriseum var. aurantiogriseum"
+msgstr "Penicillium aurantiogriseum var. aurantiogriseum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Penicillium puberulum"
+msgstr "Penicillium puberulum"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -21402,20 +22127,14 @@ msgstr "Arthroderma"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Microsporon brachytomum"
-msgstr "Microsporon brachytomum"
+msgid "Microsporum brachytomum"
+msgstr "Microsporum brachytomum"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Microsporum brachytomum"
-msgstr "Microsporum brachytomum"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Microsporon"
-msgstr "Microsporon"
+msgid "Microsporon brachytomum"
+msgstr "Microsporon brachytomum"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -21495,6 +22214,18 @@ msgstr "Eurotiomycetes"
 msgid "Glenosporella"
 msgstr "Glenosporella"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Oidiodendron"
+msgstr "Oidiodendron"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Myxotrichaceae"
+msgstr "Myxotrichaceae"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -21506,18 +22237,6 @@ msgstr "Scytalidium"
 #, no-wrap
 msgid "Helotiales"
 msgstr "Helotiales"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Oidiodendron"
-msgstr "Oidiodendron"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Myxotrichaceae"
-msgstr "Myxotrichaceae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -21771,12 +22490,6 @@ msgstr "Bisifusarium"
 msgid "Fusarium chlamydosporum"
 msgstr "Fusarium chlamydosporum"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Fusarium sporotrichioides"
-msgstr "Fusarium sporotrichioides"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -21818,6 +22531,12 @@ msgstr "Fusarium oxysporum"
 #, no-wrap
 msgid "Fusarium poae"
 msgstr "Fusarium poae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Fusarium sporotrichioides"
+msgstr "Fusarium sporotrichioides"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -22266,6 +22985,12 @@ msgstr "Ophiostomatales"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Amesomyces atrobrunneus"
+msgstr "Amesomyces atrobrunneus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Amesia atrobrunnea"
 msgstr "Amesia atrobrunnea"
 
@@ -22278,8 +23003,8 @@ msgstr "Chaetomium atrobrunneum"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Amesia"
-msgstr "Amesia"
+msgid "Amesomyces"
+msgstr "Amesomyces"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -22392,8 +23117,8 @@ msgstr "Apiosporaceae"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Xylariales"
-msgstr "Xylariales"
+msgid "Amphisphaeriales"
+msgstr "Amphisphaeriales"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -22467,23 +23192,11 @@ msgstr "Blastoschizomyces"
 msgid "Dipodascaceae"
 msgstr "Dipodascaceae"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Blastobotrys"
-msgstr "Blastobotrys"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Stephanoascus"
-msgstr "Stephanoascus"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Trichomonascus ciferrii"
-msgstr "Trichomonascus ciferrii"
+msgid "Blastobotrys ciferrii"
+msgstr "Blastobotrys ciferrii"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -22497,11 +23210,23 @@ msgstr "Candida ciferrii"
 msgid "Stephanoascus ciferrii"
 msgstr "Stephanoascus ciferrii"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Trichomonascus ciferrii"
+msgstr "Trichomonascus ciferrii"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Trichomonascus"
-msgstr "Trichomonascus"
+msgid "Blastobotrys"
+msgstr "Blastobotrys"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Stephanoascus"
+msgstr "Stephanoascus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -22632,24 +23357,6 @@ msgstr "Candida lambica"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Pichia inconspicua"
-msgstr "Pichia inconspicua"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Candida inconspicua"
-msgstr "Candida inconspicua"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Torulopsis inconspicua"
-msgstr "Torulopsis inconspicua"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
 msgid "Pichia kudriavzevii"
 msgstr "Pichia kudriavzevii"
 
@@ -22683,30 +23390,6 @@ msgstr "Pichiaceae"
 msgid "Pichiales"
 msgstr "Pichiales"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Candida metapsilosis"
-msgstr "Candida metapsilosis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Candida orthopsilosis"
-msgstr "Candida orthopsilosis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Candida parapsilosis"
-msgstr "Candida parapsilosis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Candida parapsilosis complex"
-msgstr "Candida parapsilosis-Komplex"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -22731,13 +23414,55 @@ msgstr "Candida brumptii"
 msgid "Candida dubliniensis"
 msgstr "Candida dubliniensis"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida inconspicua"
+msgstr "Candida inconspicua"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pichia inconspicua"
+msgstr "Pichia inconspicua"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Torulopsis inconspicua"
+msgstr "Torulopsis inconspicua"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida mycoderma"
+msgstr "Candida mycoderma"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Azymocandida mycoderma"
+msgstr "Azymocandida mycoderma"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida vini"
+msgstr "Candida vini"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children ConceptType
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Variety"
+msgstr "Varietät"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Candida pintolopesii var. pintolopesii"
 msgstr "Candida pintolopesii var. pintolopesii"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Candida pintolopesii"
@@ -22748,12 +23473,6 @@ msgstr "Candida pintolopesii"
 #, no-wrap
 msgid "Torulopsis pintolopesii"
 msgstr "Torulopsis pintolopesii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Candida sake"
-msgstr "Candida sake"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -22773,12 +23492,6 @@ msgstr "Candida slooffii"
 msgid "Candida tropicalis"
 msgstr "Candida tropicalis"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Candida zeylanoides"
-msgstr "Candida zeylanoides"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -22796,30 +23509,6 @@ msgstr "Debaryomyces hansenii"
 #, no-wrap
 msgid "Debaryomyces"
 msgstr "Debaryomyces"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Schwanniomyces polymorphus"
-msgstr "Schwanniomyces polymorphus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Debaryomyces polymorphus"
-msgstr "Debaryomyces polymorphus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Pichia polymorpha"
-msgstr "Pichia polymorpha"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Schwanniomyces"
-msgstr "Schwanniomyces"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -22860,6 +23549,42 @@ msgstr "Diutina"
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Dujonia zeylanoides"
+msgstr "Dujonia zeylanoides"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida zeylanoides"
+msgstr "Candida zeylanoides"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Dujonia"
+msgstr "Dujonia"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Fermentozyma sake"
+msgstr "Fermentozyma sake"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida sake"
+msgstr "Candida sake"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Fermentozyma"
+msgstr "Fermentozyma"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Kodamaea ohmeri"
 msgstr "Kodamaea ohmeri"
 
@@ -22886,6 +23611,48 @@ msgstr "Pichia ohmeri"
 #, no-wrap
 msgid "Kodamaea"
 msgstr "Kodamaea"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Lodderomyces metapsilosis"
+msgstr "Lodderomyces metapsilosis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida metapsilosis"
+msgstr "Candida metapsilosis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Lodderomyces orthopsilosis"
+msgstr "Lodderomyces orthopsilosis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida orthopsilosis"
+msgstr "Candida orthopsilosis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Lodderomyces parapsilosis"
+msgstr "Lodderomyces parapsilosis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida parapsilosis"
+msgstr "Candida parapsilosis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida parapsilosis complex"
+msgstr "Candida parapsilosis-Komplex"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -22941,6 +23708,30 @@ msgstr "Pichia farinosa"
 msgid "Millerozyma"
 msgstr "Millerozyma"
 
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Schwanniomyces polymorphus"
+msgstr "Schwanniomyces polymorphus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Debaryomyces polymorphus"
+msgstr "Debaryomyces polymorphus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pichia polymorpha"
+msgstr "Pichia polymorpha"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Schwanniomyces"
+msgstr "Schwanniomyces"
+
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -22949,24 +23740,21 @@ msgstr "Debaryomycetaceae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Metschnikowiaceae"
+#, no-wrap
 msgid "Metschnikowia pulcherrima"
-msgstr "Metschnikowiaceae"
+msgstr "Metschnikowia pulcherrima"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Candida ciferrii"
+#, no-wrap
 msgid "Candida pulcherrima"
-msgstr "Candida ciferrii"
+msgstr "Candida pulcherrima"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Metschnikowiaceae"
+#, no-wrap
 msgid "Metschnikowia"
-msgstr "Metschnikowiaceae"
+msgstr "Metschnikowia"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -23096,292 +23884,261 @@ msgstr "Pichiomycetes"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Hansenula polymorpha"
+#, no-wrap
 msgid "Hanseniaspora"
-msgstr "Hansenula polymorpha"
+msgstr "Hanseniaspora"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
+#, no-wrap
 msgid "Kloeckera"
 msgstr "Kloeckera"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Saccharomycetales"
+#, no-wrap
 msgid "Saccharomycodaceae"
-msgstr "Saccharomycetales"
+msgstr "Saccharomycodaceae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Saccharomycetales"
+#, no-wrap
 msgid "Saccharomycodales"
-msgstr "Saccharomycetales"
+msgstr "Saccharomycodales"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-msgid "Cyberlindnera fabianii"
-msgstr "Cyberlindnera fabianii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Candida albicans"
-msgid "Candida fabianii"
-msgstr "Candida albicans"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Pichia farinosa"
-msgid "Pichia fabianii"
-msgstr "Pichia farinosa"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-msgid "Hansenula fabianii"
-msgstr "Hansenula fabianii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-msgid "Cyberlindnera jadinii"
-msgstr "Cyberlindnera jadinii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Candida auris"
-msgid "Candida utilis"
-msgstr "Candida auris"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Torula lipolytica"
-msgid "Torula utilis"
-msgstr "Torula lipolytica"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Torulopsis haemulonii"
-msgid "Torulopsis utilis"
-msgstr "Torulopsis haemulonii"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Streptococcus urinalis"
-msgid "Cryptococcus utilis"
-msgstr "Streptococcus urinalis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-msgid "Cyberlindnera"
-msgstr "Cyberlindnera"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
+#, no-wrap
 msgid "Starmera stellimalicola"
 msgstr "Starmera stellimalicola"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Candida stellatoidea"
+#, no-wrap
 msgid "Candida stellimalicola"
-msgstr "Candida stellatoidea"
+msgstr "Candida stellimalicola"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
+#, no-wrap
 msgid "Starmera"
 msgstr "Starmera"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Phaeococcomycetaceae"
+#, no-wrap
 msgid "Phaffomycetaceae"
-msgstr "Phaeococcomycetaceae"
+msgstr "Phaffomycetaceae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Wickerhamiella pararugosa"
-msgid "Wickerhamomyces anomalus"
-msgstr "Wickerhamiella pararugosa"
+#, no-wrap
+msgid "Petasospora fabianii"
+msgstr "Petasospora fabianii"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Pichia farinosa"
-msgid "Pichia anomala"
-msgstr "Pichia farinosa"
+#, no-wrap
+msgid "Candida fabianii"
+msgstr "Candida fabianii"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Hansenula polymorpha"
-msgid "Hansenula anomala"
-msgstr "Hansenula polymorpha"
+#, no-wrap
+msgid "Cyberlindnera fabianii"
+msgstr "Cyberlindnera fabianii"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Candida rugosa"
-msgid "Candida pelliculosa"
-msgstr "Candida rugosa"
+#, no-wrap
+msgid "Hansenula fabianii"
+msgstr "Hansenula fabianii"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pichia fabianii"
+msgstr "Pichia fabianii"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Cokeromyces"
+#, no-wrap
+msgid "Petasospora"
+msgstr "Petasospora"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Cyberlindnera"
+msgstr "Cyberlindnera"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Wickerhamomyces anomalus"
+msgstr "Wickerhamomyces anomalus"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Pichia anomala"
+msgstr "Pichia anomala"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Hansenula anomala"
+msgstr "Hansenula anomala"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida pelliculosa"
+msgstr "Candida pelliculosa"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Wickerhamomyces"
-msgstr "Cokeromyces"
+msgstr "Wickerhamomyces"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Williopsis jadinii"
+msgstr "Williopsis jadinii"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida utilis"
+msgstr "Candida utilis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Cryptococcus utilis"
+msgstr "Cryptococcus utilis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Cyberlindnera jadinii"
+msgstr "Cyberlindnera jadinii"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Torula utilis"
+msgstr "Torula utilis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Torulopsis utilis"
+msgstr "Torulopsis utilis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Williopsis"
+msgstr "Williopsis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Eremomycetaceae"
+#, no-wrap
 msgid "Wickerhamomycetaceae"
-msgstr "Eremomycetaceae"
+msgstr "Wickerhamomycetaceae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Saccharomycetales"
+#, no-wrap
 msgid "Phaffomycetales"
-msgstr "Saccharomycetales"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Cokeromyces recurvatus"
-msgid "Nakaseomyces glabratus"
-msgstr "Cokeromyces recurvatus"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Candida lambica"
-msgid "Candida glabrata"
-msgstr "Candida lambica"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Streptomyces bikiniensis"
-msgid "Nakaseomyces nivariensis"
-msgstr "Streptomyces bikiniensis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Candida vini"
-msgid "Candida nivariensis"
-msgstr "Candida vini"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Actinomyces cardiffensis"
-msgid "Nakaseomyces bracarensis"
-msgstr "Actinomyces cardiffensis"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Synonyms Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Candida auris"
-msgid "Candida bracarensis"
-msgstr "Candida auris"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Talaromyces"
-msgid "Nakaseomyces"
-msgstr "Talaromyces"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Saccharomycetidae"
-msgid "Saccharomyces cerevisiae"
-msgstr "Saccharomycetidae"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Saccharomycetes"
-msgid "Saccharomyces"
-msgstr "Saccharomycetes"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Cokeromyces"
-msgid "Kluyveromyces"
-msgstr "Cokeromyces"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Pichia fermentans"
-msgid "Lachancea fermentati"
-msgstr "Pichia fermentans"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Lachnospiraceae"
-msgid "Lachancea"
-msgstr "Lachnospiraceae"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Saccharomycetales"
-msgid "Saccharomycetaceae"
-msgstr "Saccharomycetales"
+msgstr "Phaffomycetales"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Azymocandida mycoderma"
-msgstr "Azymocandida mycoderma"
+msgid "Nakaseomyces glabratus"
+msgstr "Nakaseomyces glabratus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Candida vini"
-msgstr "Candida vini"
+msgid "Candida glabrata"
+msgstr "Candida glabrata"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Nakaseomyces nivariensis"
+msgstr "Nakaseomyces nivariensis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida nivariensis"
+msgstr "Candida nivariensis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Nakaseomyces bracarensis"
+msgstr "Nakaseomyces bracarensis"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Candida bracarensis"
+msgstr "Candida bracarensis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
-msgid "Azymocandida"
-msgstr "Azymocandida"
+msgid "Nakaseomyces"
+msgstr "Nakaseomyces"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Saccharomyces cerevisiae"
+msgstr "Saccharomyces cerevisiae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Saccharomyces"
+msgstr "Saccharomyces"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Kluyveromyces"
+msgstr "Kluyveromyces"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Lachancea fermentati"
+msgstr "Lachancea fermentati"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Lachancea"
+msgstr "Lachancea"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Saccharomycetaceae"
+msgstr "Saccharomycetaceae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Saccharomycetales"
 msgstr "Saccharomycetales"
-
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Saccharomycetidae"
-msgstr "Saccharomycetidae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -23491,12 +24248,6 @@ msgstr "Sporotrichum gougerotii"
 msgid "Phialophora gougerotii"
 msgstr "Phialophora gougerotii"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Sporotrichum pruinosum"
-msgstr "Sporotrichum pruinosum"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -23508,6 +24259,30 @@ msgstr "Sporotrichum"
 #, no-wrap
 msgid "Fomitopsidaceae"
 msgstr "Fomitopsidaceae"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Phanerochaete chrysosporium"
+msgstr "Phanerochaete chrysosporium"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Sporotrichum pruinosum"
+msgstr "Sporotrichum pruinosum"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Phanerochaete"
+msgstr "Phanerochaete"
+
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Phanerochaetaceae"
+msgstr "Phanerochaetaceae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -24001,24 +24776,6 @@ msgstr "Basidiomycota"
 msgid "Dikarya"
 msgstr "Dikarya"
 
-#. type: Hash Value: Hierarchies Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Plasmodium"
-msgstr "Plasmodium"
-
-#. type: Hash Value: Hierarchies Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Sarcocystis"
-msgstr "Sarcocystis"
-
-#. type: Hash Value: Hierarchies Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Incertae sedis"
-msgstr "Incertae sedis"
-
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
@@ -24075,51 +24832,45 @@ msgstr "Mortierellomycota"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Rhizomucor pusillus"
+#, no-wrap
 msgid "Rhizopus arrhizus"
-msgstr "Rhizomucor pusillus"
+msgstr "Rhizopus arrhizus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Rhizomucor"
+#, no-wrap
 msgid "Rhizopus oryzae"
-msgstr "Rhizomucor"
+msgstr "Rhizopus oryzae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Bacillus centrosporus"
+#, no-wrap
 msgid "Rhizopus microsporus"
-msgstr "Bacillus centrosporus"
+msgstr "Rhizopus microsporus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
+#, no-wrap
 msgid "Rhizopus stolonifer"
 msgstr "Rhizopus stolonifer"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Rhizobium vitis"
+#, no-wrap
 msgid "Rhizopus nigricans"
-msgstr "Rhizobium vitis"
+msgstr "Rhizopus nigricans"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Rhizobium"
+#, no-wrap
 msgid "Rhizopus"
-msgstr "Rhizobium"
+msgstr "Rhizopus"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "Rhizobiaceae"
+#, no-wrap
 msgid "Rhizopodaceae"
-msgstr "Rhizobiaceae"
+msgstr "Rhizopodaceae"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -24307,71 +25058,59 @@ msgstr "Mucoromycota"
 msgid "Mucoromyceta"
 msgstr "Mucoromyceta"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Conidiobolus coronatus"
 msgstr "Conidiobolus coronatus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Synonyms Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Synonyms Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Entomophthora coronata"
 msgstr "Entomophthora coronata"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Conidiobolus incongruus"
 msgstr "Conidiobolus incongruus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Conidiobolus"
 msgstr "Conidiobolus"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Conidiobolaceae"
 msgstr "Conidiobolaceae"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Entomophthorales"
 msgstr "Entomophthorales"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Entomophthoromycetes"
 msgstr "Entomophthoromycetes"
 
-#. type: Hash Value: Hierarchies Children Children Children Children Name
+#. type: Hash Value: Hierarchies Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Entomophthoromycotina"
 msgstr "Entomophthoromycotina"
-
-#. type: Hash Value: Hierarchies Children Children Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Entomophthoromycota"
-msgstr "Entomophthoromycota"
 
 #. type: Hash Value: Hierarchies Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "Zoopagomyceta"
 msgstr "Zoopagomyceta"
-
-#. type: Hash Value: Hierarchies Children Name
-#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, no-wrap
-msgid "Fungi"
-msgstr "Pilze"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -24430,8 +25169,20 @@ msgstr "Myxomycota"
 #. type: Hash Value: Hierarchies Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
+msgid "Plasmodium"
+msgstr "Plasmodium"
+
+#. type: Hash Value: Hierarchies Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
 msgid "Rhinosporidium"
 msgstr "Rhinosporidium"
+
+#. type: Hash Value: Hierarchies Children Children Name
+#: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
+#, no-wrap
+msgid "Sarcocystis"
+msgstr "Sarcocystis"
 
 #. type: Hash Value: Hierarchies Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -24519,10 +25270,9 @@ msgstr "Erfasste Resistenzen"
 
 #. type: Hash Value: Metadata ListTerms Synonym Value
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
-#, fuzzy, no-wrap
-#| msgid "synonym for {0}"
+#, no-wrap
 msgid "synonym"
-msgstr "Synonym für {0}"
+msgstr "Synonym"
 
 #. type: Hash Value: Metadata ListTerms SynonymFor Value
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
@@ -24564,7 +25314,7 @@ msgstr "Ja"
 #: metadata/common/infectious-agents/Output-Footer.adoc:2
 #, no-wrap
 msgid "References"
-msgstr "Quellenangaben"
+msgstr "Literatur"
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:5
@@ -24613,8 +25363,8 @@ msgstr "Parte, A.C., Sardà Carbasse, J., Meier-Kolthoff, J.P., Reimer, L.C. and
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:29
-msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by-nc/4.0/[Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)] license."
-msgstr "Lizenziert unter der Creative Commons https://creativecommons.org/licenses/by-nc/4.0/deed.de[Namensnennung-Nicht kommerziell 4.0 International (CC BY-NC 4.0)] Lizenz."
+msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by-sa/4.0/[Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)] licence."
+msgstr "Lizenziert unter der Creative Commons https://creativecommons.org/licenses/by-sa/4.0/deed.de[Namensnennung-Share Alike 4.0 International (CC BY-SA 4.0)] Lizenz."
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:31
@@ -24633,7 +25383,7 @@ msgstr "Vincent Robert, Duong Vu, Ammar Ben Hadj Amor, Nathalie van de Wiele, Ca
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:46
-msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by-nc-nd/4.0/[Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)] license."
+msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by-nc-nd/4.0/[Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)] licence."
 msgstr "Lizenziert unter der Creative Commons https://creativecommons.org/licenses/by-nc-nd/4.0/deed.de[Namensnennung-Nicht kommerziell-Keine Bearbeitungen 4.0 International (CC BY-NC-ND 4.0)] Lizenz."
 
 #. type: bibliography
@@ -24653,8 +25403,8 @@ msgstr "Lefkowitz EJ, Dempsey DM, Hendrickson RC, Orton RJ, Siddell SG, Smith DB
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:57
-msgid "Licensed under the Creative Commons http://creativecommons.org/licenses/by-sa/4.0/[Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)] license."
-msgstr "Lizenziert unter der Creative Commons http://creativecommons.org/licenses/by-sa/4.0/deed.de[Namensnennung-Share Alike 4.0 International (CC BY-SA 4.0)] Lizenz."
+msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by/4.0/[Attribution 4.0 International (CC BY 4.0)] licence."
+msgstr "Lizenziert unter der Creative Commons https://creativecommons.org/licenses/by/4.0/deed.de[Namensnennung 4.0 International (CC BY 4.0)] Lizenz."
 
 #. type: Title =
 #: metadata/common/infectious-agents/Output-Header.adoc:1
@@ -24676,6 +25426,53 @@ msgstr "Ursprünglich aus der NHSN-Organismenliste <<nhsn-organism-list>> abgele
 #: metadata/common/infectious-agents/Output-Header.adoc:12
 msgid "We thank these organisations for generously publishing their data under a permissive licence, enabling its use in the NeoIPC Surveillance."
 msgstr "Wir danken diesen Organisationen dafür, dass sie ihre Daten großzügigerweise unter einer freizügigen Lizenz veröffentlicht haben, wodurch ihre Verwendung im Rahmen der NeoIPC-Surveillance ermöglicht wurde."
+
+#~ msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by-nc/4.0/[Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)] license."
+#~ msgstr "Lizenziert unter der Creative Commons https://creativecommons.org/licenses/by-nc/4.0/deed.de[Namensnennung-Nicht kommerziell 4.0 International (CC BY-NC 4.0)] Lizenz."
+
+#, no-wrap
+#~ msgid "Monodnaviria"
+#~ msgstr "Monodnaviria"
+
+#, no-wrap
+#~ msgid "Hepacivirus"
+#~ msgstr "Hepacivirus"
+
+#, no-wrap
+#~ msgid "Davidiellaceae"
+#~ msgstr "Davidiellaceae"
+
+#, no-wrap
+#~ msgid "Microsporon"
+#~ msgstr "Microsporon"
+
+#, no-wrap
+#~ msgid "Amesia"
+#~ msgstr "Amesia"
+
+#, no-wrap
+#~ msgid "Xylariales"
+#~ msgstr "Xylariales"
+
+#, no-wrap
+#~ msgid "Trichomonascus"
+#~ msgstr "Trichomonascus"
+
+#, no-wrap
+#~ msgid "Azymocandida"
+#~ msgstr "Azymocandida"
+
+#, no-wrap
+#~ msgid "Saccharomycetidae"
+#~ msgstr "Saccharomycetidae"
+
+#, no-wrap
+#~ msgid "Incertae sedis"
+#~ msgstr "Incertae sedis"
+
+#, no-wrap
+#~ msgid "Entomophthoromycota"
+#~ msgstr "Entomophthoromycota"
 
 #, fuzzy
 #~| msgid "Actinobaculum massiliense"
