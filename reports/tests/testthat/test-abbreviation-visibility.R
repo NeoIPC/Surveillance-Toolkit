@@ -71,9 +71,12 @@ test_that("each table that prints an abbreviation explains it, under the switch 
     # The Partner Report runs it and hides the table afterwards.
     calls <- explaining_calls("Partner-Report", table)
     expect_length(calls, 1L)
-    expect_identical(
-      deparse(calls[[1L]]$show),
-      sprintf("!isFALSE(params$%s)", table_switches[[table]]), label = table)
+    shown <- sprintf("!isFALSE(params$%s)", table_switches[[table]])
+    # The table down to the species runs the same chunk, and only where it is
+    # shown.
+    if (table == "tbl-agent-per-infection-rate")
+      shown <- paste("!ia_groups ||", shown)
+    expect_identical(deparse(calls[[1L]]$show), shown, label = table)
   }
   for (report in c("Reference-Report", "Partner-Report"))
     for (table in setdiff(names(table_switches), explaining))

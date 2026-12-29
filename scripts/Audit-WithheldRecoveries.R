@@ -16,14 +16,14 @@ source(file.path(script_dir, "..", "reports", "common", "audit-withheld.R"))
 # coordinate. Each identity reads one printed total less its printed
 # components; a recovery that would add two printed figures, one drawn from
 # two divisions combined, is beyond this form. Case-mix figures are compared
-# bin by bin. The twin keeps the minimum cell of the surgical site infection
-# rate and what the engine withholds beside it, so the audit has no true value
-# for these: it counts them as not checked. A figure that no identity stands
-# for is counted apart from one that an identity does not give back, since
-# nothing was asked about it: the audit checks the arithmetic it was given and
-# is no proof that nothing can be worked out, which its output says with the
-# number of figures it did not weigh. An edition whose
-# files cannot be read, whose published file holds a malformed withheld
+# bin by bin. The twin withholds what the calculation itself does, whatever
+# the edition, such as the minimum cell of the surgical site infection rate,
+# so the audit has no true value for these: it counts them as not checked. A
+# figure that no identity stands for is counted apart from one that an
+# identity does not give back, since nothing was asked about it: the audit
+# checks the arithmetic it was given and is no proof that nothing can be
+# worked out, which its output says with the number of figures it did not
+# weigh. An edition whose files cannot be read, whose published file holds a malformed withheld
 # index or still holds a figure that it withholds, or whose twin does not
 # match its published dataset, is reported
 # unusable — by name and file, with what the reading refused — and dropped, rather than have its figures read

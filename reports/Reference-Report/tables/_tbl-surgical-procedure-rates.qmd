@@ -84,7 +84,10 @@ if (!surgery_table_printed) {
       stored_flag(flags, column("lower", "_open")),
       stored_flag(flags, column("upper", "_open")),
       minimum = minimum, open_text = sR$interval_open, fmt = fmt_ci,
-      whole = whole)
+      whole = whole,
+      reference_ratio = rounded_ratios(
+        reference_data$metadata,
+        figure == "pooled" && measure == "operations"))
   }
   figures <- c("pooled", paste0("q", 1:3))
   ci_texts <- c(
@@ -109,7 +112,7 @@ if (!surgery_table_printed) {
       pooled = "pooled_share",
       q1 = "q1_share", q2 = "q2_share", q3 = "q3_share") |>
     dplyr::select(-tidyselect::any_of(c(
-      "n_patients",
+      "n_patients", "joined_groups",
       "sparse_data_share", "sparse_data_operations",
       "no_interval_share", "no_interval_operations",
       "effective_value_share", "effective_value_operations",
@@ -138,17 +141,7 @@ if (!surgery_table_printed) {
       "entering_departments_share", "entering_departments_operations",
       "zero_departments_share", "zero_departments_operations"))) |>
     dplyr::mutate(
-      pro_cat = dplyr::recode_values(
-        as.character(.data$pro_cat),
-        "overall" ~ sR$`tbl-surgical-procedure-rates`$overall,
-        "neurosurgery" ~ sR$procedure_groups$neurosurgery,
-        "cardiac_great_vessel_surgery" ~ sR$procedure_groups$cardiac_great_vessel_surgery,
-        "non_cardiac_thoracic_surgery" ~ sR$procedure_groups$non_cardiac_thoracic_surgery,
-        "abdominal_surgery" ~ sR$procedure_groups$abdominal_surgery,
-        "abdominal_wall_surgery" ~ sR$procedure_groups$abdominal_wall_surgery,
-        "inguinal_umbilical_hernia_repair" ~ sR$procedure_groups$inguinal_umbilical_hernia_repair,
-        "head_neck_upper_airway_surgery" ~ sR$procedure_groups$head_neck_upper_airway_surgery,
-        "skin_soft_tissue_urogenital_surgery" ~ sR$procedure_groups$skin_soft_tissue_urogenital_surgery))
+      pro_cat = unname(localize_procedure_groups(.data$pro_cat, sR)))
 
   tbl_data[ci_columns] <- ci_texts
   # The quartiles of the operations print only where a row has one: they need
@@ -319,6 +312,7 @@ if (!surgery_table_printed) {
   # note, which names the unit the denominator counts; the operations' flag
   # tests events and takes the note of a rate.
   gt_tbl <- gt_tbl |>
+    joined_groups_note(flags, sR) |>
     partner_ref_notes(
       flags, sR, sparse_threshold,
       include_pooled_ci = include_pooled_ci, has_reference = TRUE,

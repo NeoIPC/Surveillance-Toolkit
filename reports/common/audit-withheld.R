@@ -11,14 +11,27 @@
 # calculation would hand the audit another calculation's figures as true
 # values, silently, so a mismatch aborts the edition, naming it.
 #
-# The twin leaves out what an edition of a birth-weight class or a
-# gestational-age range withholds. It keeps the minimum cell of the surgical
-# site infection rate and all that the engine withholds beside it
-# (API-DESIGN.md §13.10.4 and §13.11.2), so for these figures the audit has
-# no true value to compare with. It reports each as `not-checked`, never as
-# one that the printed figures do not give back, and names the arithmetic
-# that yields a value for it where an identity reaches it, since a reader
-# can compute that value whether or not the audit can weigh it.
+# The twin gives what an edition of a birth-weight class or a
+# gestational-age range withholds (API-DESIGN.md §13.11.2). It withholds as
+# well what the calculation itself does, whatever the edition:
+#   1. the minimum cell of the surgical site infection rate, and all that
+#      goes beside it (§13.10.4);
+#   2. the Totals and the completeness of testing of a resistance category of
+#      whose infectious agents fewer than 3 departments found one (§13.8.2);
+#   3. the operations, with the 3 surgical totals, where only 1 or 2
+#      departments operate (§13.9.3).
+# For these figures the audit has no true value to compare with. It reports
+# each as `not-checked`, never as one that the printed figures do not give
+# back, and names the arithmetic that yields a value for it where an identity
+# reaches it, since a reader can compute that value whether or not the audit
+# can weigh it.
+#
+# Of three further kinds the engine leaves a figure out without withholding
+# it: an infectious agent that fewer than 3 departments found, whose
+# infections stand in a row for all of those not shown; the number of a
+# resistance that 1 or 2 departments found (both §13.8.2); and the groups of
+# operations that one row gives together (§13.9.3). No mark names them, and
+# neither dataset holds them, so no finding does either.
 #
 # The engine's index does not name every figure an edition withholds: beside
 # a withheld row, it blanks the row's numbers of departments and patients in

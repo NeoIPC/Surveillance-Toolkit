@@ -35,12 +35,6 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   and the Commission is not responsible for any use that may be made of the
   information it contains. The reports by birth weight and gestational age carry
   it too, and no other report does.
-- The closing section "Sources and Attributions" of the Partner and Reference
-  Reports has a third part, "Sources of Other Classifications". It names the
-  International Classification of Health Interventions (ICHI) of the World
-  Health Organization, where the footnote of the table of surgical procedures
-  gives one of its codes, and the World Bank's country and lending groups,
-  where the title page groups the countries by them.
 - The birth-weight and gestational-age case-mix figures of the Partner and
   Reference Reports describe their values to a screen reader in the HTML reports,
   not just their construction. The PDFs carry no structure tags, so the
@@ -64,18 +58,19 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   reproduces third-party content licensed for non-commercial use, may be used
   only for non-commercial purposes, beside the edition's citation and its DOI
   where the render was given one. A closing section, "Sources and Attributions",
-  lists every source the reports' classifications, names, and figures draw on,
-  each with the terms it gives — the infectious-agent catalogues, the AWaRe
-  classification, and the ATC/DDD index among them — and the two documents
-  behind the Access share's targets; a translated edition notes there that its
-  infectious-agent names come from the
-  list's translation catalogue. The section stands in two halves, for the
-  infectious agents and for the antibiotics, and lists only the sources that a
-  printed table rests on, so the report of a birth-weight class or a
-  gestational-age range lists fewer of them. The three infectious-agent tables
-  of both reports say where the names they print come from, with the release
-  of the list and a link to its page where the dataset stores the release. The
-  Reference Report's
+  names each source that something in the report comes from, says what the report
+  uses it for and in which tables, and gives the terms of the source: the
+  classifications of the infections, the infectious agents, and the antibiotics,
+  the code of the operations that a note names, and the income groups of the
+  countries. A source that nothing in the report comes from is not named. So the
+  sources of the names of infectious agents (LPSN, MycoBank, and ICTV) stand only
+  in a report whose tables go down to the species and print a name of theirs; in
+  every other, the NeoIPC list of infectious agents stands for them, with its
+  release and a link to the sources that it names. A translated edition notes in
+  the section that its names come from the list's translation catalogue. The
+  infectious-agent tables of both reports say where their groups and names come
+  from, with the release of the list and a link to its page where the dataset
+  stores the release. The Reference Report's
   licence also reaches its PDF's own metadata, as a rights statement that
   declares its own language and without a licence URL.
 - The text Quarto generates when a report renders — the contents
@@ -123,9 +118,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   Days of Exposure", stands beside the risk-factor table in the Partner and
   Reference Reports: for each of the eight factors, the share of infants with
   at least one day of it and the mean days among the infants exposed to it,
-  the quartiles of the reference beside it in the Partner Report and the
-  reference's own in the Reference Report. The mean prints without an
-  interval: the calculated datasets carry none for it.
+  each with its confidence interval, the quartiles of the reference beside it
+  in the Partner Report and the reference's own in the Reference Report.
 - `Build-ReferenceReport.ps1` takes `-EditionSet`: one run builds the whole edition
   set, the overall report beside the four birth-weight-class and gestational-age-range
   editions. One whole-range import stands behind all five datasets:
@@ -198,9 +192,20 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   secondary infections the rate counts. A stored dataset without the follow-up measure renders
   without the column.
 - `infectiousAgentRows`, a parameter of both reports and of their builders, chooses the version of
-  the tables: `"groups"`, the reporting groups of the released classification, or `"ontology"`,
-  the full infectious-agent ontology. A neoipcr that predates the engine has only the groups
-  version.
+  the two tables of resistances by infectious agent: `"groups"`, the reporting groups of the
+  released classification, or `"ontology"`, the full infectious-agent ontology. A neoipcr that
+  predates the engine has only the groups version.
+- A new table, "Infectious Agents Detected in Microbiologically Confirmed Nosocomial Infections, Down
+  to the Species", gives the infectious agents of both reports at every rank of their classification.
+  It is left out by default: the parameter `includeInfectiousAgentSpeciesTable`, the element
+  `InfectiousAgentSpecies` of both builders' `-EnableElements`, or the preset "full" adds it. A dataset
+  from before neoipcr classified the infectious agents has no such table, and the report then has none.
+- What few departments of a reference found stands without a number of its own, since its dataset holds
+  none. The Reference Report counts the infections with an infectious agent that fewer than 3
+  departments found in the row "Further infectious agents, not shown", and the Partner Report says so at
+  the empty figure beside the department's own. A resistance that only 1 or 2 departments found says "In
+  1 or 2 departments" in place of its rate, in the two tables of resistances by infectious agent and in
+  that of the completeness of testing. A resistance that no department found has its 0.
 - A unit-test suite under `reports/tests/`, run by CI, exercises the outlier framework and the
   row-identity helpers the tables render with, builds each report's resistance table and reads the
   printed columns, footnotes and widths, and resolves every identity the Partner Report's outlier
@@ -300,6 +305,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The reports' builder scripts and the localization driver leave the caller's
+  environment as they found it. A value that a build sets for one step, such
+  as the locale, reaches the processes of that step alone, and the caller's
+  environment stays as it was.
 - The reports' tables now explain their abbreviations where they first print
   them, in place of the one static note at the exposed-patients table. The
   first table a render prints that shows BSI, CVC, INV, NEC, NIV, PVC, or SSI
@@ -362,8 +371,17 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   coarse and smaller bitmap. The funding statement stands beside its middle.
 - In the PDFs of both reports, a table that fits on a page stands on one: it begins on the next page where
   the current one has not enough room for it. Where that would leave more than half a page empty, a table with
-  groups of rows, such as those of resistances, is divided between two of its groups instead. A table longer
-  than a page divides as before, and so does one directly beneath a heading, in a report that hides its texts.
+  groups of rows, such as those of resistances, is divided between two of its groups instead, and one whose
+  rows stand as a tree, such as that of the infectious agents down to the species, between two branches. A
+  table directly beneath a heading, in a report that hides its texts, stays there; it divides at such a place,
+  too, and else as before. A table longer than a page ends each of its pages at such a place, unless more than
+  half of the page would stay empty. By the same measure, a section begins on the current page where more than
+  half of that is empty, and otherwise on a new one, as every section did. In a report that hides its texts,
+  the headings above the landscape page of the infectious agents stand on that page, where they had a page to
+  themselves.
+- The title page of the Partner Report holds the table of the reports' data also where that names many
+  countries, about 40 of them. The table stood on the next page then and left the title page almost empty,
+  as one with still more names does.
 - The table of the records that the validation rules flagged names each rule and gives its number in
   parentheses, such as "Infection repeated within 14 days (49)". It gave the number alone. Each name links to
   the rule's section on the public page of the validation rules, in a released report to the page as it stood
@@ -627,7 +645,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   reference's own in the Reference Report. "No." replaces "N", standing for
   each measure's Counted, and every interval merges into the cell it
   qualifies; a department that departs from the reference is called out per
-  measure, against that measure's reference. The Reference Report's surgery
+  measure, against that measure's reference. The groups that a reference
+  dataset gives together stand in a row "Other procedures", named in a note,
+  and in the Partner Report the row of each of them points to it in place of
+  the reference's figures. The Reference Report's surgery
   paragraph now quotes the figures the engine records beside the table; the
   average it gave is reworded, not removed, and stands as the operations per
   patient operated on, while the sentence that surgical site infection rates
@@ -676,9 +697,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   factors gives the antibiotics under three headings, each of which says what
   its rows count and in what unit: the patient-days with any antibiotic, the
   days of therapy by AWaRe category, those of substances without one among them,
-  and the share of Access in all days of therapy, whose count is all days of
-  therapy and whose footnote cites the WHO and UN
-  General Assembly targets. A stored dataset of the earlier shape renders the
+  and the shares of Access, Watch, and Reserve in all days of therapy, whose
+  count is all days of therapy. A stored dataset of the earlier shape renders the
   earlier table, with its per-100 rate, its substance-days wording, and its
   rows.
 - The nosocomial infections section of both reports opens with the counts the
@@ -796,6 +816,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   has no confidence interval. A reference dataset leaves the interval out there whatever the data
   would allow, since it could give a single department's counts back. A share of patients operated on
   that has no interval no longer refers to one.
+- Both reports say of a reference's figure over surgical site infections that has no confidence interval
+  what its interval needs: a number of departments and procedures in the table of the infections' rate,
+  and a number of infections as well in the tables of secondary bloodstream infections, of
+  microbiological testing, and of the infectious agents. The reference dataset states the numbers, and the
+  Partner Report names the reference, since a department's own figure has an interval from fewer.
 - Where a department has too few infants to show how much their events cluster, the confidence interval
   of its own figure in the Partner Report follows the clustering of the same events over all patients
   of the reference dataset. Those intervals were often too narrow. A figure that enough infants carry
@@ -807,6 +832,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   "33.3 (14–57)", since its dataset stores them so: in so small a row, a decimal would still tell
   which counts the other departments can have. A dataset that holds such limits with decimals prints
   them rounded outwards. A department's own share keeps its limits at 1 decimal.
+- Both reports print a limit of a reference's pooled rate that is a whole number from 10 on without a
+  decimal, "8.3 (4.1–17)", since the dataset of the reference rounds many of them to two digits. The
+  limits that no dataset rounds so keep their decimal: a department's own, those of a share of
+  patient-days, such as that of the days with a device, and all of a dataset that the release 0.0.0.9008
+  of neoipcr calculated.
 - Both reports print the confidence intervals of the operations per patient operated on, as they do
   those of the share of patients operated on. The three columns for the quartiles of the operations
   are left out where no procedure group has them.
@@ -887,7 +917,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   stored, they name that release's methods. The Partner Report adds whether the department's own intervals
   take the clustering found in the network. The methods described the earlier intervals for every dataset.
 - The Reference Report of a birth-weight class or a gestational-age range names it on its cover and in the
-  title of the PDF or HTML file, as its citation does. The title was that of the overall report.
+  title of the PDF or HTML file, as its citation does, and also where the report carries no citation. The
+  title was that of the overall report.
 - Only a list of validation exceptions that the caller names counts, by `-ValidationExceptionFile` or the
   report's `validationExceptionFile` parameter. A render of the Partner or the Reference Report applied a file
   `validation-exceptions_ref.csv` in the folder of its sources without a word, and warned where there was none.
@@ -939,6 +970,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   of their own, so the object of each case-mix figure carried the `/Group` key
   twice, which a PDF dictionary may not have. The reports turn the driver's
   group off, so that each figure keeps its own.
+- The HTML reports no longer offer "PDF" and "MS Word" as other formats. Both links led back to the page itself,
+  since each format's file has a name of its own.
 - The Partner Certificate renders on Windows with a signature image that lies outside the folder of its
   sources. The path lost its backslashes, so that LaTeX did not find the image.
 - The builds of the Partner Certificate and of the Validation Report leave no images beside the PDF, which
@@ -996,7 +1029,7 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   prints it.
 - The Reference Report renders with the table of secondary bloodstream infections from a dataset
   that neoipcr 0.0.0.9008 stored, and from one that withholds every infectious agent, where it
-  stopped, and says of such a table that the report withholds it.
+  stopped, and says of such a table that the report does not show it.
 - The Reference Report recommends the departments' median for a comparison only where a table prints
   one, and points to a table only where that table prints figures.
 - The introduction of the Reference Report names a denominator only where the report prints a rate over it,

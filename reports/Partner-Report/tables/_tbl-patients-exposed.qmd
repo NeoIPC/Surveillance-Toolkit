@@ -58,15 +58,6 @@ if (all(pe_own_columns %in% names(pe_data))) {
       values_from = -c("factor", "measure"),
       names_glue = "{.value}_{measure}") |>
     dplyr::select(-tidyselect::starts_with("quartile_departments")) |>
-    # The pooled means print without an interval on both sides: the engine
-    # stores the mean's own bounds as missing, an interval for it would count
-    # a department's exposed patients as independent of one another. The
-    # reference's mean quartiles do carry the order-statistic intervals the
-    # engine estimates for them, and the table prints those, as it prints the
-    # share's.
-    dplyr::select(-tidyselect::any_of(as.vector(outer(
-      c("ci_lower_", "ci_upper_"),
-      c("own", "ref"), function(ci, ds) paste0(ci, ds, "_mean_days"))))) |>
     dplyr::select(-tidyselect::any_of(c(
       "n_ref_patients_exposed", "n_ref_mean_days")))
 
@@ -74,7 +65,8 @@ if (all(pe_own_columns %in% names(pe_data))) {
   # the membership filter over cols_to_drop only removes what still stands
   # under those names.
   own_ci_cols <- c(
-    "ci_lower_rate_exp", "ci_upper_rate_exp")
+    "ci_lower_rate_exp", "ci_upper_rate_exp",
+    "ci_lower_rate_days", "ci_upper_rate_days")
 
   tbl_data <- pe_wide |>
     dplyr::rename(
@@ -83,7 +75,9 @@ if (all(pe_own_columns %in% names(pe_data))) {
       ci_lower_rate_exp = "ci_lower_own_patients_exposed",
       ci_upper_rate_exp = "ci_upper_own_patients_exposed",
       count_days = "n_own_mean_days",
-      rate_days = "pooled_own_mean_days")
+      rate_days = "pooled_own_mean_days",
+      ci_lower_rate_days = "ci_lower_own_mean_days",
+      ci_upper_rate_days = "ci_upper_own_mean_days")
 
   if (has_reference) {
     tbl_data <- tbl_data |>
@@ -101,6 +95,8 @@ if (all(pe_own_columns %in% names(pe_data))) {
         q3_ci_lower_exp = "q3_ci_lower_ref_patients_exposed",
         q3_ci_upper_exp = "q3_ci_upper_ref_patients_exposed",
         pooled_days = "pooled_ref_mean_days",
+        ci_lower_pooled_days = "ci_lower_ref_mean_days",
+        ci_upper_pooled_days = "ci_upper_ref_mean_days",
         q1_days = "q1_ref_mean_days",
         q2_days = "q2_ref_mean_days",
         q3_days = "q3_ref_mean_days",
@@ -116,7 +112,8 @@ if (all(pe_own_columns %in% names(pe_data))) {
   if (!include_rate_ci) cols_to_drop <- c(cols_to_drop, own_ci_cols)
   if (!has_reference || !include_pooled_ci)
     cols_to_drop <- c(cols_to_drop,
-      "ci_lower_pooled_exp", "ci_upper_pooled_exp")
+      "ci_lower_pooled_exp", "ci_upper_pooled_exp",
+      "ci_lower_pooled_days", "ci_upper_pooled_days")
   if (!has_reference || !include_quartile_ci)
     cols_to_drop <- c(cols_to_drop, as.vector(outer(
       paste0(rep(c("q1_", "q2_", "q3_"), each = 2),
@@ -158,13 +155,10 @@ if (all(pe_own_columns %in% names(pe_data))) {
   } else {
     stats::setNames(rep(FALSE, length(pe_ref_parts)), pe_ref_parts)
   }
-  # Which parts print in which block: the shared slot's `ci_lower` prints
-  # only under the exposed share's Pooled column, and of the mean days the
-  # reference's Pooled mean carries no interval at all. The quartiles'
-  # intervals print merged into their columns in both blocks, so each
-  # block maps a bound part to the bound column of its own block: a mark
-  # of one blanks the bound, removes its cell's merged interval, and
-  # stands noted under its quartile. A mark of a part no block prints, or
+  # Which parts print in which block. The intervals print merged into the
+  # columns of their figures in both blocks, so each block maps a bound part
+  # to the bound column of its own block: a mark of one blanks the bound,
+  # removes its cell's merged interval, and stands noted under its figure. A mark of a part no block prints, or
   # one the current configuration drops, withholds a figure no cell shows,
   # so it stands unnoted; each block's reading answers only the parts
   # whose column the table now carries.
@@ -179,7 +173,8 @@ if (all(pe_own_columns %in% names(pe_data))) {
       q3 = "q3_exp", q3_ci_lower = "q3_ci_lower_exp",
       q3_ci_upper = "q3_ci_upper_exp"),
     `_days` = c(
-      pooled = "pooled_days",
+      pooled = "pooled_days", ci_lower = "ci_lower_pooled_days",
+      ci_upper = "ci_upper_pooled_days",
       q1 = "q1_days", q1_ci_lower = "q1_ci_lower_days",
       q1_ci_upper = "q1_ci_upper_days",
       q2 = "q2_days", q2_ci_lower = "q2_ci_lower_days",
@@ -196,11 +191,10 @@ if (all(pe_own_columns %in% names(pe_data))) {
   ci_pattern_text <- ci_pattern_text_inline
 
   # The interval texts the merged cells print. The department's own figures
-  # never open a side, and its pooled mean carries no interval at all; the
-  # reference's quartiles print an open lower limit as the minimum of their
-  # own measure, 0 for the exposed share and 1 for the mean days, and an
-  # open upper as open, read from the flags the engine stored under the long
-  # dataset names, which the rename above left untouched.
+  # never open a side; the reference's quartiles print an open lower limit as
+  # the minimum of their own measure, 0 for the exposed share and 1 for the
+  # mean days, and an open upper as open, read from the flags the engine stored
+  # under the long dataset names, which the rename above left untouched.
   fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   if ("ci_lower_rate_exp" %in% names(tbl_data))
     tbl_data$rate_exp_ci_text <- interval_display(
@@ -213,6 +207,17 @@ if (all(pe_own_columns %in% names(pe_data))) {
       FALSE, FALSE, minimum = 0,
       open_text = sR$interval_open, fmt = fmt_ci,
       whole = whole_percent_rows(tbl_data, suffix = "_ref_patients_exposed"))
+  if ("ci_lower_rate_days" %in% names(tbl_data))
+    tbl_data$rate_days_ci_text <- interval_display(
+      tbl_data$ci_lower_rate_days, tbl_data$ci_upper_rate_days,
+      FALSE, FALSE, minimum = 1,
+      open_text = sR$interval_open, fmt = fmt_ci)
+  if ("ci_lower_pooled_days" %in% names(tbl_data))
+    tbl_data$pooled_days_ci_text <- interval_display(
+      tbl_data$ci_lower_pooled_days, tbl_data$ci_upper_pooled_days,
+      FALSE, FALSE, minimum = 1,
+      open_text = sR$interval_open, fmt = fmt_ci,
+      reference_ratio = rounded_ratios(benchmark_data$metadata$ref))
   if ("q1_ci_lower_exp" %in% names(tbl_data)) {
     for (q in 1:3) {
       tbl_data[[paste0("q", q, "_exp_ci_text")]] <- interval_display(
@@ -319,34 +324,22 @@ if (all(pe_own_columns %in% names(pe_data))) {
       )
     )
 
-  # The department's own share, then the reference's pooled interval and its
-  # order-statistic quartile intervals; a row whose figure carries no interval
-  # keeps its cell bare.
-  if ("rate_exp_ci_text" %in% colnames(tbl$`_data`)) {
-    if (include_rate_ci) {
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = tidyselect::all_of(c("rate_exp", "rate_exp_ci_text")),
-          pattern = ci_pattern_text,
-          rows = !is.na(tbl_data$rate_exp) &
-            !is.na(tbl$`_data`$rate_exp_ci_text))
-    }
-    tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(
-      c("ci_lower_rate_exp", "ci_upper_rate_exp")))
+  # The department's own interval and the reference's pooled one, each into the
+  # cell of its figure in both blocks, then the reference's order-statistic
+  # quartile intervals; a row whose figure carries no interval keeps its cell
+  # bare. A setting without an interval has dropped its text already.
+  for (figure in c("rate_exp", "pooled_exp", "rate_days", "pooled_days")) {
+    text <- paste0(figure, "_ci_text")
+    if (!text %in% colnames(tbl$`_data`)) next
+    tbl <- tbl |>
+      gt::cols_merge(
+        columns = tidyselect::all_of(c(figure, text)),
+        pattern = ci_pattern_text,
+        rows = !is.na(tbl_data[[figure]]) & !is.na(tbl$`_data`[[text]]))
   }
-  if (has_reference && "ci_lower_pooled_exp" %in% colnames(tbl$`_data`)) {
-    if (include_pooled_ci) {
-      tbl <- tbl |>
-        gt::cols_merge(
-          columns = tidyselect::all_of(
-            c("pooled_exp", "pooled_exp_ci_text")),
-          pattern = ci_pattern_text,
-          rows = !is.na(tbl_data$pooled_exp) &
-            !is.na(tbl$`_data`$pooled_exp_ci_text))
-    }
-    tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(
-      c("ci_lower_pooled_exp", "ci_upper_pooled_exp")))
-  }
+  tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(as.vector(outer(
+    c("ci_lower_", "ci_upper_"),
+    c("rate_exp", "pooled_exp", "rate_days", "pooled_days"), paste0))))
   if (has_reference && "q1_ci_lower_exp" %in% colnames(tbl$`_data`)) {
     if (include_quartile_ci) {
       for (q in 1:3) {
@@ -381,6 +374,7 @@ if (all(pe_own_columns %in% names(pe_data))) {
   }
   tbl <- tbl |> gt::cols_hide(columns = tidyselect::any_of(c(
     "rate_exp_ci_text", "pooled_exp_ci_text",
+    "rate_days_ci_text", "pooled_days_ci_text",
     "q1_exp_ci_text", "q2_exp_ci_text", "q3_exp_ci_text",
     "q1_days_ci_text", "q2_days_ci_text", "q3_days_ci_text")))
 
@@ -401,13 +395,13 @@ if (all(pe_own_columns %in% names(pe_data))) {
   if (has_reference && include_quartile_ci &&
       any_quartile_interval(tbl_data, c("_exp", "_days"))) {
     # Each column of a share holds "(100.0–100.0)" on a line of its own, and
-    # each of the mean's quartiles "(10.0–20.0)".
+    # each of the mean days "(10.0–20.0)".
     tbl <- tbl |>
       cols_width(
-        stub() ~ pct(14.4),
-        count_exp ~ pct(5), rate_exp ~ pct(8.6), pooled_exp ~ pct(8.5),
-        q1_exp ~ pct(8.5), q2_exp ~ pct(8.5), q3_exp ~ pct(8.5),
-        count_days ~ pct(5.5), rate_days ~ pct(6.4), pooled_days ~ pct(6),
+        stub() ~ pct(14),
+        count_exp ~ pct(5), rate_exp ~ pct(8.4), pooled_exp ~ pct(8.4),
+        q1_exp ~ pct(8.4), q2_exp ~ pct(8.4), q3_exp ~ pct(8.4),
+        count_days ~ pct(5.5), rate_days ~ pct(6.7), pooled_days ~ pct(6.7),
         q1_days ~ pct(6.7), q2_days ~ pct(6.7), q3_days ~ pct(6.7))
   } else if (has_reference) {
     tbl <- tbl |>
@@ -417,6 +411,12 @@ if (all(pe_own_columns %in% names(pe_data))) {
         q1_exp ~ pct(4), q2_exp ~ pct(4), q3_exp ~ pct(4),
         count_days ~ pct(6), rate_days ~ pct(12), pooled_days ~ pct(12),
         q1_days ~ pct(4), q2_days ~ pct(4), q3_days ~ pct(4))
+    # "100.0 (99.9–100.0)" stands on one line with room from the figure beside
+    # it, where that one prints without its interval.
+    more <- 3 * (include_rate_ci - include_pooled_ci)
+    tbl <- set_column_widths(tbl, c(
+      rate_exp = 12 + more, pooled_exp = 12 - more,
+      rate_days = 12 + more, pooled_days = 12 - more))
   } else {
     tbl <- tbl |>
       cols_width(
@@ -523,68 +523,29 @@ if (all(pe_own_columns %in% names(pe_data))) {
     }
   }
 
-  # The mean days carries its own sparse-data footnote, anchored on the own
-  # count and the reference's figure as the share's is: its flag tests the
-  # equivalent number of exposed patients behind the mean, and the text speaks
-  # of the mean, not a rate. The engine stores the mean without an interval,
-  # so a stored table renders the interval-free form; the interval form stands
-  # for a row whose mean prints an interval of its own.
-  own_mean_sparse <- if (pe_flags) {
-    stored_flag(tbl_data, "sparse_data_own_mean_days") & !is.na(tbl_data$rate_days)
-  } else {
-    rep(FALSE, nrow(tbl_data))
+  # The mean days carry the same notes on their own cells, but for the text of
+  # the sparse-data one: its flag tests the equivalent number of exposed
+  # patients behind the mean, and the text speaks of the mean, not a share.
+  mean_days_note <- function(include_ci) {
+    interpolate_translation(
+      if (include_ci) sR$mean_days_footnote else sR$mean_days_footnote_no_ci,
+      threshold = sparse_threshold)
   }
-  own_mean_with_ci <- own_mean_sparse & include_rate_ci &
-    !stored_flag(tbl_data, "no_interval_own_mean_days")
-  if (any(own_mean_with_ci)) {
-    tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = interpolate_translation(
-          sR$mean_days_footnote, threshold = sparse_threshold),
-        locations = cells_body(columns = count_days, rows = own_mean_with_ci),
-        placement = "right")
-  }
-  if (any(own_mean_sparse & !own_mean_with_ci)) {
-    tbl <- tbl |>
-      gt::tab_footnote(
-        footnote = interpolate_translation(
-          sR$mean_days_footnote_no_ci, threshold = sparse_threshold),
-        locations = cells_body(
-          columns = count_days, rows = own_mean_sparse & !own_mean_with_ci),
-        placement = "right")
-  }
-  if (has_reference && "sparse_data_ref_mean_days" %in% names(tbl_data)) {
-    ref_mean_fig <- !is.na(tbl_data$pooled_days)
-    ref_mean_few_departments <-
-      stored_flag(tbl_data, "few_departments_ref_mean_days") & ref_mean_fig
-    tbl <- tbl |>
-      no_interval_notes(
-        sR, "pooled_days", ref_mean_few_departments,
-        few_departments = ref_mean_few_departments, include_ci = FALSE)
-    ref_mean_sparse <-
-      stored_flag(tbl_data, "sparse_data_ref_mean_days") & ref_mean_fig &
-      !ref_mean_few_departments
-    ref_mean_with_ci <- ref_mean_sparse & include_pooled_ci &
-      !stored_flag(tbl_data, "no_interval_ref_mean_days")
-    if (any(ref_mean_with_ci)) {
-      tbl <- tbl |>
-        gt::tab_footnote(
-          footnote = interpolate_translation(
-            sR$mean_days_footnote, threshold = sparse_threshold),
-          locations = cells_body(columns = pooled_days,
-                                 rows = ref_mean_with_ci),
-          placement = "right")
-    }
-    if (any(ref_mean_sparse & !ref_mean_with_ci)) {
-      tbl <- tbl |>
-        gt::tab_footnote(
-          footnote = interpolate_translation(
-            sR$mean_days_footnote_no_ci, threshold = sparse_threshold),
-          locations = cells_body(
-            columns = pooled_days, rows = ref_mean_sparse & !ref_mean_with_ci),
-          placement = "right")
-    }
-  }
+  tbl <- tbl |>
+    partner_own_notes(
+      tbl_data, sR, sparse_threshold, include_rate_ci,
+      figure = !is.na(tbl_data$rate_days),
+      count_column = "count_days", value_column = "rate_days",
+      suffix = "_own_mean_days",
+      sparse_text_flag = mean_days_note(include_rate_ci)) |>
+    partner_ref_notes(
+      dplyr::mutate(
+        tbl_data,
+        pooled_ref_mean_days =
+          if (has_reference) .data$pooled_days else NA_real_),
+      sR, sparse_threshold, include_pooled_ci, has_reference,
+      sparse_text = mean_days_note(include_pooled_ci),
+      suffix = "_ref_mean_days", column = "pooled_days")
 
   # The zero note explains why the reference's Q1 interval can only start at
   # zero; its counts are the row's own, so each row carries its own note, and

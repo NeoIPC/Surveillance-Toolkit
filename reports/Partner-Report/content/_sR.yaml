@@ -827,6 +827,13 @@ tbl-abr-infection-rate:
   rate_footnote_engine: >-
     {column}: The infections in your department per 1000 patient-days with at
     least one infectious agent recorded resistant in this category.
+  # Translators: the note at the empty figure of the reference, in the two
+  # tables of resistances, for a row that the reference data do not have beneath
+  # its resistance category, while the department does. A whole number replaces
+  # {departments}.
+  reference_not_shown_footnote: >-
+    Fewer than {departments} departments in the reference found an infectious
+    agent of the row to which its resistance category applies.
   ast_table_note: >-
     {reference} reports how completely susceptibility testing was performed;
     the detected resistant infectious agents and the completeness of testing
@@ -850,6 +857,12 @@ tbl-agent-per-infection-rate:
     the row; in the Total, the number of infectious agents.
   rate_footnote: "{column}: The percentage of infections in your department where this infectious agent was detected."
   rate_footnote_engine: "{column}: The Agent-per-Infection Rate for your department."
+  # Translators: the note at the empty figure of the reference for an infectious
+  # agent that the reference data give no row, while the department has one. A
+  # whole number replaces {departments}.
+  reference_not_shown_footnote: >-
+    Fewer than {departments} departments in the reference found an infectious
+    agent of the row.
 
 tbl-device-associated-incidence-density-rates:
   n_footnote: "{column}: The aggregated number of device-associated infections in your department's infants."
@@ -963,6 +976,13 @@ tbl-surgical-procedure-rates:
   # Translators: the same introduction where the table shows no reference.
   intro_no_reference: >-
     The kinds of operations in a department bear on its infection rates.
+  # Translators: the note at the empty figures of the reference for a procedure
+  # group that it gives together with others; {row} is the label of the row that
+  # has them, `joined_groups`. Put it in your language's own quotation marks.
+  joined_group_note: "The reference gives this group within “{row}”."
+  # Translators: this sentence follows the note that names those groups, at the
+  # label of the row that has them together.
+  joined_groups_own_note: "Your department's figures stand in the rows of these groups."
   # The department's own figures for the two measures; the "No." counts use the
   # shared per-measure footnotes in `common.yaml`.
   share_rate_footnote: >-

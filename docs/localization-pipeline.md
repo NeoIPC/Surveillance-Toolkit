@@ -284,10 +284,10 @@ So the answer differs **by content type**, along a line this project has already
 | keyed strings — form labels, figure text, glossary, DHIS2 metadata, app interface | strictly better; they are already keyed, and po4a is overhead |
 | document prose — the protocol | worse, unless something segments it: a po4a module for the format, prose kept in a format po4a already reads, or a conversion step |
 
-One incidental gain worth recording, because it closes a gap this repository currently carries: Typst
-ships translations of its own generated text for **af, el, et and tr**, and for **he and ar** — four of
-the five target languages for which upstream Asciidoctor has no `attributes-<lang>.adoc` at all. The
-caption gap described below would shrink to at most Nepali.
+One incidental gain worth recording: Typst ships translations of its own generated text for **af, el, et
+and tr**, and for **he and ar** — four of the five target languages for which upstream Asciidoctor has no
+`attributes-<lang>.adoc` at all. Of the captions that this repository writes itself, described below, at
+most the Nepali ones would remain.
 
 ## Rendering a translated document
 
@@ -319,16 +319,16 @@ Two consequences that are not obvious from the switches:
   captions and an English cover, with no diagnostic anywhere.
 - **A fragment that a document `include`s carries `--keep 0`**, while the document itself keeps the
   threshold. The threshold decides whether a translation is fit to publish, and that is a judgement about
-  the document, not about each fragment it assembles. German sits at 91.89 % overall and one of its
-  definitions holds two untranslated strings; at the shared threshold po4a withholds that file and the
-  whole German build fails on a missing include. Withholding a fragment protects nobody — it only decides
-  whether the reader gets that paragraph in English or gets no document at all.
+  the document, not about each fragment it assembles. In a language that clears it, two untranslated strings
+  can take a short definition below it; at the shared threshold po4a would withhold that file, and the whole
+  build of that language would fail on a missing include. Withholding a fragment protects nobody — it only
+  decides whether the reader gets that paragraph in English or gets no document at all.
 - **The strings of the reports' dates and headers carry `--keep 100`** (`reports/common-basics.yaml`). A date
   takes its order from one of them and its month from another, so a file that lacks a month prints dates in
   two languages. They stand apart from `reports/common.yaml`, whose shared threshold would keep a report's
   dates in English until most of its hundreds of strings are translated, however complete the report's own are.
 
-### The captions are translated outside this pipeline, and five languages have nobody to translate them
+### The captions are translated outside this pipeline
 
 `doc/locale/attributes-<lang>.adoc` holds the 19 attributes Asciidoctor emits as generated text — *Figure*,
 *Table*, *Note*, *Caution*, *Appendix*, *Table of Contents* and the rest. Asciidoctor's own documentation is
@@ -337,17 +337,17 @@ but requires manual configuration for HTML/PDF output", which is why the selecto
 
 Two things about that set are worth knowing before a language is switched on.
 
-**They are vendored, not authored.** Every file here — `de`, `en`, `es`, `it`, `tr`, `uk` — is byte-identical to
-Asciidoctor's own, so nothing has been translated locally and nothing needs reviewing. Of the target
-languages with no file, **`fr` exists upstream** and is a copy away. **`af`, `el`, `et`, `he` and `ne` do not
-exist upstream at all**, so 19 strings each — 95 in total — have to be translated by someone, and they sit in no
-catalogue, no component and no gate. They are part of the translation surface that nothing currently counts.
+**Where Asciidoctor has a file of its own, ours is a copy of it**, byte for byte: `de`, `en`, `es`, `fr`, `it`,
+`tr`, and `uk`. `af`, `el`, `et`, and `ne` do not exist upstream, so theirs are written here, each marked as such in
+its first line. These texts are in no catalogue and on no Weblate component, so a correction to one is an ordinary
+change to its file. The Greek and Estonian ones take the words that the reports' catalogue has for the same captions.
 
 **A missing file fails the build rather than falling back.** The selector is
-`ifdef::lang[include::attributes-{lang}.adoc[]]`, and an unresolved include is a WARN, which the protocol build
-turns into a failure by running at `--failure-level=INFO`. That is the right behaviour and it is currently
-latent: only German clears po4a's threshold, so no other language reaches the renderer. It becomes live on the
-day one does.
+`ifdef::lang[include::attributes-{lang}.adoc[]]`, and an unresolved include is an error, on which the protocol build
+stops. A language reaches the renderer as soon as its catalogue clears po4a's threshold, so a drain of translations
+alone could stop the build. `ProtocolCaptions.Tests.ps1` therefore asks for the file for every language that
+`po/documentation.po4a.cfg` names, however little of it is translated: a language that joins the configuration
+brings its captions along.
 
 **The set of rendered cultures is asserted, not observed.** `Build-NeoIPCCoreProtocol.ps1` compares what
 it discovered against `po/documentation.po4a.cfg`, the one witness to where a translated source lives that

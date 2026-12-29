@@ -7,21 +7,24 @@
 # * the prefix or suffix of its columns in the dataset (`tested_pooled`,
 #   `pooled_share`) and, in a slot that holds two measures in rows of their
 #   own, the `measure` of its rows,
-# * the reports that print an interval with it: both, none, or the Reference
-#   Report alone, and
+# * the reports that print an interval with it: both, or the Reference Report
+#   alone, and
 # * which of its rows are shares, as `whole_percent_rows()` takes the word:
 #   `TRUE`, `FALSE`, or a function of the slot's table that answers one value
-#   per row.
+#   per row, and
+# * by `ratio`, in the same form, which of the others are rates and ratios,
+#   whose limits a reference rounds (`rounded_ratios()`): all of them, but for
+#   the shares of patient-days.
 
 both_reports <- c("Reference-Report", "Partner-Report")
 
 pooled_figure <- function(reference, partner = reference, prefix = "",
                           suffix = "", interval = both_reports, share = FALSE,
-                          measure = NULL) {
+                          ratio = TRUE, measure = NULL) {
   list(columns = list("Reference-Report" = reference,
                       "Partner-Report" = partner),
        prefix = prefix, suffix = suffix, interval = interval, share = share,
-       measure = measure)
+       ratio = ratio, measure = measure)
 }
 
 # The infectious agents' shares among the infections of one type, which the
@@ -49,18 +52,19 @@ pooled_figure_cases <- function() {
     list(slot = "usage_density_rate_table",
          label = "tbl-risk-density-rates",
          figures = list(pooled_figure(
-           pooled, share = \(table) table$factor %in% "access_share"))),
+           pooled, share = \(table) table$factor %in%
+             c("access_share", "watch_share", "reserve_share"),
+           ratio = \(table) table$factor %in% c("a", "w", "r", "nc")))),
     list(slot = "patients_exposed_table",
          label = "tbl-patients-exposed",
          figures = list(
            pooled_figure("pooled_exp", share = TRUE,
                          measure = "patients_exposed"),
-           pooled_figure("pooled_days", interval = character(),
-                         measure = "mean_days"))),
+           pooled_figure("pooled_days", measure = "mean_days"))),
     list(slot = "antibiotic_utilization_table",
          label = "tbl-antibiotic-utilization",
          figures = list(
-           pooled_figure(pooled),
+           pooled_figure(pooled, ratio = \(table) table$row_type == "atc5"),
            pooled_figure("share_pooled", suffix = "_share", share = TRUE))),
     list(slot = "surgery_rate_table",
          label = "tbl-surgical-procedure-rates",
@@ -140,10 +144,16 @@ printed_quartiles <- function(figure) {
     quartiles)
 }
 
-# Which rows of a slot's table are shares under a figure's `spec`.
+# Which rows of a slot's table are shares under a figure's `spec`, and which are
+# rates or ratios.
 pooled_share_rows <- function(table, spec) {
   if (is.function(spec$share)) spec$share(table)
   else rep(spec$share, nrow(table))
+}
+pooled_ratio_rows <- function(table, spec) {
+  ratio <- if (is.function(spec$ratio)) spec$ratio(table)
+  else rep(spec$ratio, nrow(table))
+  ratio & !pooled_share_rows(table, spec)
 }
 
 # The table of one printed figure over the unwithheld base of the withheld
@@ -152,16 +162,23 @@ pooled_share_rows <- function(table, spec) {
 # * the slot's table, in which no figure keeps a flag,
 # * the rows in which the figure stands, and
 # * a function that gives the figure's column of a name.
-render_pooled_figure <- function(figure, ci, rewrite) {
+#
+# `metadata` is what the reference states of itself: of the base's, the versions
+# of the rate definitions alone, as in a class's or range's reference, which
+# states no number that an interval or a row needs.
+render_pooled_figure <- function(
+    figure, ci, rewrite,
+    metadata = withheld_base()$ref$metadata["rate_definitions"]) {
   partner <- identical(figure$report, "Partner-Report")
   slot <- figure$case$slot
   spec <- figure$spec
   side <- if (partner) "_ref" else ""
   base <- withheld_base()
   dataset <- if (partner) {
-    c(base$benchmark[slot], list(dataset_names = c("own", "ref")))
+    c(base$benchmark[slot], list(dataset_names = c("own", "ref"),
+                                 metadata = list(ref = metadata)))
   } else {
-    structure(base$ref[slot],
+    structure(c(base$ref[slot], list(metadata = metadata)),
               class = c("neoipcr_ref_ds", "neoipcr_rep_ds", "list"))
   }
   table <- dataset[[slot]]

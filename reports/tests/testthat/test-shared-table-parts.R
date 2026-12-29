@@ -52,10 +52,12 @@ table_data <- local({
       "tbl-antibiotic-utilization" = antibiotic_shape_reference(),
       "tbl-infectious-agent-detection-rate" = ref,
       "tbl-agent-per-infection-rate" = ref,
-      "tbl-abr-infection-rate" = ref,
+      # In the reference above, no department found an infectious agent, so the
+      # engine withholds these two tables.
+      "tbl-abr-infection-rate" = withheld_base()$ref,
       "tbl-organism-resistance-rate" =
         list(infectious_agent_resistance_rate_table = fixture_resistance_ref()),
-      "tbl-resistance-test-rate" = ref,
+      "tbl-resistance-test-rate" = withheld_base()$ref,
       "tbl-secondary-bsi-rates" = ref))
 })
 

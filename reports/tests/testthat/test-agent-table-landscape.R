@@ -95,7 +95,7 @@ test_that("the same table keeps the portrait widths where there is no landscape 
 
 test_that("the sentence in place of a withheld table takes no landscape page", {
   slot <- "infectious_agent_detection_rate_per_agent_table"
-  sentence <- "This report withholds this table"
+  sentence <- "This report does not show this table"
   knitted <- function(dataset) {
     report <- knit_reference_report(dataset, preset = "full", to = "latex")
     expect_null(report$message)

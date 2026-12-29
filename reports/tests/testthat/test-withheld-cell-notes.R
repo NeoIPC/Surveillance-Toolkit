@@ -685,8 +685,8 @@ test_that("the Partner detection table footnotes the cell of a withheld
 # The detection table's quartiles of the reference under the configuration
 # that prints the intervals: at the stored base the first quartile's
 # interval is open below and stands above; the standing bound belongs to
-# the blanked quartile and may not attach to its em dash, while the other
-# rows print their intervals.
+# the blanked quartile and may not attach to its em dash, while the same cell
+# prints its interval where no mark covers the quartile.
 test_that("the Partner detection table prints no interval for a withheld
            reference quartile", {
   slot <- "infectious_agent_detection_rate_per_inf_type_table"
@@ -707,9 +707,12 @@ test_that("the Partner detection table prints no interval for a withheld
   note <- "The reference dataset withholds this figure."
   fn <- cell_footnotes(tbl, header_en$q1)
   expect_equal(names(fn)[fn == note], "2")
-  q_cells <- body_cells(tbl, header_en$q1)
-  expect_false(grepl("(", q_cells[[2]], fixed = TRUE))
-  expect_match(q_cells[[3]], "\\(", label = "the standing surgical-site row")
+  expect_false(grepl("(", body_cells(tbl, header_en$q1)[[2]], fixed = TRUE))
+  unmarked <- render_case(
+    "Partner-Report", "quartiles", "benchmark_data",
+    c(base$benchmark[slot], list(dataset_names = c("own", "ref"))),
+    label = "tbl-infectious-agent-detection-rate")
+  expect_match(body_cells(unmarked, header_en$q1)[[2]], "\\(")
 })
 
 # One row per factor and measure, as the joined table arrives before the
@@ -1236,11 +1239,12 @@ test_that("the Partner detection table drops the interval of a withheld
     withheld = list(ref = ds$withheld)),
     label = "tbl-infectious-agent-detection-rate")
 
-  # The marked row shows its figure alone, noted, in both columns. The
-  # interval that stands elsewhere differs by column: the secondary-BSI
-  # row carries a Pooled interval, and the surgical-site row a first
-  # quartile one; the stored base gives every row of this reference copy
-  # an open lower first quartile bound.
+  # The marked row shows its figure alone, noted, in both columns, where the
+  # table without the marks prints both intervals.
+  unmarked <- render_case(
+    "Partner-Report", "all", "benchmark_data",
+    c(base$benchmark[slot], list(dataset_names = c("own", "ref"))),
+    label = "tbl-infectious-agent-detection-rate")
   note <- "The reference dataset withholds this figure."
   for (column in c(header_en$pooled, header_en$q1)) {
     fn <- cell_footnotes(tbl, column)
@@ -1248,11 +1252,8 @@ test_that("the Partner detection table drops the interval of a withheld
                  info = column)
     expect_false(grepl("(", body_cells(tbl, column)[[2]], fixed = TRUE),
                  label = column)
+    expect_match(body_cells(unmarked, column)[[2]], "\\(", label = column)
   }
-  expect_match(body_cells(tbl, header_en$pooled)[[1]], "\\(",
-               label = "the secondary-BSI row's Pooled interval")
-  expect_match(body_cells(tbl, header_en$q1)[[3]], "\\(",
-               label = "the surgical-site row's first quartile interval")
 })
 
 # The share set prints beside the rate's under the same leaf headers, so its

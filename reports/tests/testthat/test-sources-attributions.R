@@ -4,47 +4,61 @@
 # captured. The loop over the sources reads the same YAML parser's answer to
 # the same file the section reads, while the LPSN and ECDC expectations pin
 # what those sources' own pages say, so they fail if an entry drifts from the
-# source. The tests cover both reports the section stands in, every source's
-# name and terms, the Creative Commons entries' link requirement, the
-# translation-catalogue note's gate, the shared source note under every
-# infectious-agent table and its naming of the infectious-agent list's
-# release the dataset stores, the PDF rights statement against the page-1
-# sentence, a source the section names that the directory does not
-# carry: that must fail the render, because the section
-# otherwise prints a nameless bullet a build ships silently, and the halves'
-# visibility flags, their single-entry gates, and the refusal of a report that
-# computes no flags at all.
+# source. The tests cover both reports the section stands in: every source's
+# name and terms, the Creative Commons entries' link requirement, the sentence
+# on what the report uses a source for and the tables that do, the entry of the
+# NeoIPC list, the translation-catalogue note's gate, and the refusal of a
+# source that the section or its directory does not know. Beside the section,
+# they hold where a report uses a source, read off the rows its tables print,
+# the source notes under the tables of infectious agents, and the PDF rights
+# statement against the page-1 sentence.
+
+# Every source of the section in use, by the tables that a report can print it
+# in, as `places_of_sources()` gives them.
+all_places <- list(
+  nhsn = "tbl-incidence-density-rates",
+  neoipc_list = c("tbl-agent-per-infection-rate", "tbl-abr-infection-rate",
+                  "tbl-organism-resistance-rate"),
+  ecdc = c("tbl-agent-per-infection-rate", "tbl-abr-infection-rate",
+           "tbl-organism-resistance-rate"),
+  lpsn = "tbl-infectious-agent-species",
+  lorn = "tbl-infectious-agent-species",
+  mycobank = "tbl-infectious-agent-species",
+  ictv = "tbl-infectious-agent-species",
+  aware = c("tbl-risk-density-rates", "tbl-antibiotic-utilization"),
+  atc = "tbl-antibiotic-utilization",
+  ichi = "tbl-surgical-procedure-rates",
+  world_bank = "title-page")
 
 # The shared chunk as one report's render runs it: the harness's setup for
 # that report, the chunk purl'd and evaluated in the global environment from
 # the report's own directory (where it finds ../common/_sources.yaml, the path
 # the render gives it), and the whole section's output as one string. The
-# `language` flag is set after the harness installs, since installing resets
-# it to English; a non-English run keeps the English string resources because
-# the harness builds sR while the locale is still English and the chunk reads
-# sR, not the flag — the gate the run drives is the chunk's, not the
-# translation's. The `flags` are the seven visibility flags the report's setup
-# computes for the chunk before its chunk runs; the default stands for every
-# table printing, the state the tests of the whole section describe. Names
-# the chunk and the flags leave behind are removed again, as `render_case`
-# does.
-run_section_chunk <- function(report, language = "en", flags = list(
-    show_infectious_agent_sources = TRUE,
-    show_infectious_agent_name_sources = TRUE, show_antibiotic_sources = TRUE,
-    show_atc_source = TRUE, show_access_share_sources = TRUE,
-    show_ichi_source = TRUE, show_world_bank_source = TRUE)) {
+# language is set after the harness installs, since installing resets it to
+# English; a non-English run keeps the English string resources because the
+# harness builds sR while the locale is still English and the chunk reads sR,
+# not the language — the gate the run drives is the chunk's, not the
+# translation's. `places` and `release` are what the report's setup hands the
+# chunk; `places = NULL` leaves them out. `strings` changes the string resources,
+# as a translation does. Names the chunk leaves behind are removed again, as
+# `render_case` does.
+run_section_chunk <- function(report = "Reference-Report", language = "en",
+                              places = all_places, release = "9.9.9-test",
+                              from = report_path(report), strings = identity) {
   before <- ls(globalenv())
   on.exit({
     added <- setdiff(ls(globalenv()), before)
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup(report, "none")
-  list2env(flags, envir = globalenv())
+  assign("sR", strings(sR), envir = globalenv())
+  if (!is.null(places)) assign("source_places", places, envir = globalenv())
+  assign("infectious_agents_release", release, envir = globalenv())
   localeObj <<- list(language = language)
-  old <- setwd(report_path(report))
+  chunk <- knitr::purl(report_path("common", "_sources_attributions.Rmd"),
+                       quiet = TRUE, output = tempfile(fileext = ".R"))
+  old <- setwd(from)
   on.exit(setwd(old), add = TRUE)
-  chunk <- knitr::purl("../common/_sources_attributions.Rmd", quiet = TRUE,
-                       output = tempfile(fileext = ".R"))
   out <- capture.output(
     suppressWarnings(suppressMessages(
       eval(parse(chunk), envir = globalenv()))),
@@ -57,10 +71,13 @@ run_section_chunk <- function(report, language = "en", flags = list(
 # normalization pins the paths before any body changes the directory.
 sources_yaml_path <- normalizePath(report_path("common", "_sources.yaml"))
 common_yaml_path <- normalizePath(report_path("common.yaml"))
+sources_directory <- yaml::read_yaml(sources_yaml_path)$sources
+names(sources_directory) <- vapply(sources_directory, \(s) s$id, character(1))
+section_strings <- yaml::read_yaml(common_yaml_path)$sourcesAttributions
 
 # The rendered bullet of one source: its "* " line and the indented lines that
-# follow, up to the next bullet — or, for the section's last entry, to the
-# section's end, so anything printed after the last bullet belongs to its
+# follow, up to the next bullet or heading — or, for the section's last entry, to
+# the section's end, so anything printed after the last bullet belongs to its
 # block. A field is thus asserted on the entry it names, not merely somewhere
 # in the section, where another entry's equal licence or the translation note
 # could stand in for it. NA when the name's bullet is missing or doubled.
@@ -68,36 +85,26 @@ section_block <- function(section, name) {
   lines <- strsplit(section, "\n", fixed = TRUE)[[1]]
   starts <- which(startsWith(lines, "* ") & grepl(name, lines, fixed = TRUE))
   if (length(starts) != 1L) return(NA_character_)
-  bullets <- which(startsWith(lines, "* "))
-  later <- bullets[bullets > starts[1L]]
+  ends <- which(startsWith(lines, "* ") | startsWith(lines, "### "))
+  later <- ends[ends > starts[1L]]
   end <- if (length(later) > 0L) later[1L] - 1L else length(lines)
   paste(lines[seq.int(starts[1L], end)], collapse = "\n")
 }
 
 test_that("each report's closing section prints every source the directory names", {
-  for (report in c("Reference-Report", "Partner-Report")) {
+  # No entry stands in the directory that no report can print.
+  expect_setequal(names(sources_directory), setdiff(names(all_places), "neoipc_list"))
+  for (report in both_reports) {
     section <- run_section_chunk(report)
-    src <- yaml::read_yaml(sources_yaml_path)
-    for (s in src$sources) {
+    for (s in sources_directory) {
       block <- section_block(section, s$name)
       expect_false(is.na(block),
                    label = paste0(report, ": source `", s$id, "` prints by name"))
-      if (!is.null(s$licence)) {
-        expect_true(grepl(s$licence, block, fixed = TRUE),
-                    label = paste0(report, ": source `", s$id, "` prints its licence in its own bullet"))
-      }
-      if (!is.null(s$licence_url)) {
-        expect_true(grepl(s$licence_url, block, fixed = TRUE),
-                    label = paste0(report, ": source `", s$id,
-                                   "` links its licence designation to the licence text"))
-      }
-      if (!is.null(s$terms)) {
-        expect_true(grepl(s$terms, block, fixed = TRUE),
-                    label = paste0(report, ": source `", s$id, "` prints its terms verbatim in its own bullet"))
-      }
-      if (!is.null(s$citation)) {
-        expect_true(grepl(s$citation, block, fixed = TRUE),
-                    label = paste0(report, ": source `", s$id, "` prints its citation in its own bullet"))
+      fields <- c("url", "licence", "licence_url", "terms", "note", "disclaimer",
+                  "copyright_label", "copyright_url", "citation")
+      for (field in intersect(fields, names(s))) {
+        expect_match(block, s[[field]], fixed = TRUE,
+                     info = paste(report, s$id, field))
       }
     }
   }
@@ -126,8 +133,7 @@ test_that("every source with a Creative Commons licence carries the link to the 
   # The directory's header states the rule: a `licence:` naming a Creative
   # Commons licence carries a `licence_url:` beside it, because the licence
   # asks for its own text to be linked.
-  src <- yaml::read_yaml(sources_yaml_path)
-  for (s in src$sources) {
+  for (s in sources_directory) {
     if (!is.null(s$licence) && grepl(cc_licence_pattern, s$licence, ignore.case = TRUE)) {
       expect_false(is.null(s$licence_url),
                    label = paste0("source `", s$id, "` names a Creative Commons licence and must carry its link"))
@@ -136,520 +142,276 @@ test_that("every source with a Creative Commons licence carries the link to the 
 })
 
 test_that("the LPSN entry states its licence and its current reference", {
-  section <- run_section_chunk("Reference-Report")
+  block <- section_block(run_section_chunk(), sources_directory$lpsn$name)
   # LPSN's copyright page licenses its data CC BY-SA 4.0, asks that a use cite
   # the most recent of its references — Freese et al. (2026) — and name
   # the date of access; the catalogue's names come from its export of
   # 2 November 2026, and the entry links the page that states the terms.
-  expect_true(grepl("CC BY-SA 4.0", section, fixed = TRUE),
-              label = "the LPSN entry prints CC BY-SA 4.0")
-  expect_true(grepl("doi:10.1093/nar/gkaf1110", section, fixed = TRUE),
-              label = "the LPSN entry cites Freese et al. (2026)")
-  expect_true(grepl("2 November 2026", section, fixed = TRUE),
-              label = "the LPSN entry names the date of access")
-  expect_true(grepl("https://lpsn.dsmz.de/text/copyright", section, fixed = TRUE),
-              label = "the LPSN entry links LPSN's copyright page")
-})
-
-test_that("the closing section cites the two sources of the Access share targets", {
-  # The Access share footnote names target 4 b of the impact framework of WHO's
-  # Thirteenth General Programme of Work 2019–2023 and paragraph 64 of United
-  # Nations General Assembly resolution 79/2, and cites them through this
-  # section; the entries are printed here, not merely somewhere in the section.
-  section <- run_section_chunk("Reference-Report")
-  block <- section_block(section, "Thirteenth General Programme of Work 2019–2023")
-  expect_false(is.na(block),
-               label = "the section cites the Thirteenth General Programme of Work by its title")
-  expect_match(block, "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/", fixed = TRUE,
-               label = "the Programme of Work entry links its licence")
-  block <- section_block(section, "United Nations General Assembly resolution 79/2")
-  expect_false(is.na(block),
-               label = "the section cites United Nations General Assembly resolution 79/2")
-  expect_match(block, "https://undocs.org/A/RES/79/2", fixed = TRUE,
-               label = "the resolution entry links the official document symbol page")
+  for (text in c("CC BY-SA 4.0", "doi:10.1093/nar/gkaf1110", "2 November 2026",
+                 "https://lpsn.dsmz.de/text/copyright")) {
+    expect_match(block, text, fixed = TRUE)
+  }
 })
 
 test_that("the ECDC entry reproduces the protocol's sentence verbatim", {
-  section <- run_section_chunk("Reference-Report")
-  expect_true(
-    grepl("Reproduction is authorised, provided the source is acknowledged.",
-          section, fixed = TRUE),
-    label = "the ECDC entry quotes the protocol's sentence verbatim")
+  expect_match(
+    section_block(run_section_chunk(), sources_directory$ecdc$name),
+    "Reproduction is authorised, provided the source is acknowledged.",
+    fixed = TRUE)
 })
 
-test_that("only a translated edition prints the translation-catalogue note", {
-  section_en <- run_section_chunk("Reference-Report")
-  section_de <- run_section_chunk("Reference-Report", language = "de")
+# ── What the report uses each source for ─────────────────────────
+
+test_that("each entry says first what the report uses it for, and in which tables", {
+  section <- run_section_chunk()
+  second_line <- function(name) {
+    strsplit(section_block(section, name), "\n", fixed = TRUE)[[1L]][[2L]]
+  }
+  used <- c(
+    nhsn = paste("Used to tell recognized pathogens from common commensals in",
+                 "@tbl-incidence-density-rates."),
+    ecdc = paste("The groups of infectious agents in",
+                 "@tbl-agent-per-infection-rate, @tbl-abr-infection-rate, and",
+                 "@tbl-organism-resistance-rate follow its categories."),
+    lpsn = paste("The bacteria in @tbl-infectious-agent-species take their names",
+                 "and ranks from it."),
+    lorn = paste("The bacteria in @tbl-infectious-agent-species take the name that",
+                 "it recommends, where it recommends one."),
+    mycobank = paste("The fungi in @tbl-infectious-agent-species take their names",
+                     "and ranks from it."),
+    ictv = paste("The viruses in @tbl-infectious-agent-species take their names",
+                 "and ranks from it."),
+    aware = paste("The categories Access, Watch, and Reserve in",
+                  "@tbl-risk-density-rates and @tbl-antibiotic-utilization come",
+                  "from it."),
+    atc = paste("The groups of antibiotics in @tbl-antibiotic-utilization are",
+                "those of its 4th level."),
+    ichi = "A note beneath @tbl-surgical-procedure-rates names one of its codes.",
+    world_bank = paste("The countries of this report are listed under these",
+                       "income groups."))
+  expect_setequal(names(used), names(sources_directory))
+  for (id in names(used)) {
+    expect_identical(second_line(sources_directory[[id]]$name),
+                     paste0("  - ", used[[id]]), info = id)
+  }
+  # Every table is one of the report's, so that each reference leads somewhere.
+  labels <- grep("^tbl-", unlist(all_places), value = TRUE)
+  for (report in both_reports) {
+    files <- list.files(report_path(report, "tables"), full.names = TRUE,
+                        pattern = "[.]qmd$")
+    chunks <- unlist(lapply(files, readLines, encoding = "UTF-8"))
+    for (label in unique(labels)) {
+      expect_true(any(grepl(paste0("^#[|] label: ", label, "$"), chunks)) ||
+                    any(grepl(paste0("^```[{]r ", label, "[ ,}]"), chunks)),
+                  info = paste(report, label))
+    }
+  }
+})
+
+test_that("the NeoIPC list has an entry that leads to the sources it names", {
+  readme <- "metadata/common/infectious-agents/README.md"
+  block <- section_block(run_section_chunk(), "NeoIPC list")
+  expect_identical(
+    strsplit(block, "\n", fixed = TRUE)[[1L]][1:2],
+    c(paste0("* [NeoIPC list of infectious agents, release 9.9.9-test](",
+             "https://github.com/NeoIPC/Surveillance-Toolkit/blob/",
+             "infectious-agents-v9.9.9-test/", readme, "#data-sources)"),
+      paste("  - The infectious agents in @tbl-agent-per-infection-rate,",
+            "@tbl-abr-infection-rate, and @tbl-organism-resistance-rate are",
+            "grouped by this list, which names its sources.")))
+  # The list of today where the datasets name no one release.
+  expect_match(
+    section_block(run_section_chunk(release = NULL), "NeoIPC list"),
+    paste0("* [NeoIPC list of infectious agents](",
+           "https://github.com/NeoIPC/Surveillance-Toolkit/blob/main/", readme,
+           "#data-sources)"),
+    fixed = TRUE)
+  # The heading that the link leads to, and what the list takes from a source
+  # that has no entry of its own.
+  text <- readLines(report_path("..", readme), encoding = "UTF-8")
+  expect_true("## Data Sources" %in% text)
+  expect_true(any(grepl("^### BacDive", text)))
+})
+
+test_that("an entry prints only where the report uses its source, and a heading
+           only above an entry", {
+  headings <- c(
+    agents = paste0("### ", section_strings$infectiousAgentSources),
+    antibiotics = paste0("### ", section_strings$antibioticSources),
+    others = paste0("### ", section_strings$otherClassificationSources))
+  parts <- list(
+    agents = c("nhsn", "neoipc_list", "ecdc", "lpsn", "lorn", "mycobank", "ictv"),
+    antibiotics = c("aware", "atc"),
+    others = c("ichi", "world_bank"))
+  name_of <- function(id) {
+    if (id == "neoipc_list") "NeoIPC list of infectious agents, release" else
+      sources_directory[[id]]$name
+  }
+  for (id in names(all_places)) {
+    alone <- run_section_chunk(places = all_places[id])
+    expect_match(alone, section_strings$intro, fixed = TRUE, info = id)
+    lines <- strsplit(alone, "\n", fixed = TRUE)[[1L]]
+    expect_length(grep("^[*] ", lines), 1L)
+    expect_false(is.na(section_block(alone, name_of(id))), info = id)
+    part <- names(parts)[vapply(parts, \(ids) id %in% ids, logical(1))]
+    expect_identical(grep("^### ", lines, value = TRUE), headings[[part]],
+                     info = id)
+  }
+  # A report that uses none has no section.
+  expect_identical(run_section_chunk(places = list()), "")
+})
+
+test_that("the section refuses what it cannot print", {
+  # A setup that hands nothing over: the section would leave without a word.
+  expect_error(run_section_chunk(places = NULL),
+               class = "neoipcr_source_places_missing")
+  expect_error(run_section_chunk(places = list("tbl-antibiotic-utilization")),
+               class = "neoipcr_source_places_missing")
+  expect_error(run_section_chunk(places = "nhsn"),
+               class = "neoipcr_source_places_missing")
+  # A source that no part of the section holds.
+  expect_error(run_section_chunk(places = c(all_places, list(bacdive = "tbl-x"))),
+               "bacdive", class = "neoipcr_source_not_in_section")
+  # One that the directory does not carry.
+  dir <- withr::local_tempdir()
+  dir.create(file.path(dir, "report"))
+  dir.create(file.path(dir, "common"))
+  yaml::write_yaml(
+    list(sources = unname(sources_directory[names(sources_directory) != "nhsn"])),
+    file.path(dir, "common", "_sources.yaml"))
+  expect_error(run_section_chunk(from = file.path(dir, "report")), "nhsn",
+               class = "neoipcr_source_not_in_directory")
+})
+
+test_that("only a translated edition that prints translated names says so", {
   # The note's resource carries a {licence} placeholder; the section's chunk
   # fills it with the licence designation linked to the licence text, so the
   # translatable string holds no markdown. The expectation composes the same
   # fill the chunk performs.
-  note_resource <- yaml::read_yaml(common_yaml_path)$
-    sourcesAttributions$translationCatalogue
   licence_link <- "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
-  note <- gsub("{licence}", licence_link, note_resource, fixed = TRUE)
-  expect_false(grepl(licence_link, note_resource, fixed = TRUE),
-               label = "the translation-catalogue resource carries no markdown link itself")
-  expect_false(grepl(note, section_en, fixed = TRUE),
-               label = "the English section carries no translation-catalogue note")
-  expect_true(grepl(note, section_de, fixed = TRUE),
-              label = "a non-English edition prints the translation-catalogue note with the licence linked")
-})
-
-test_that("a source the section names that the directory does not carry fails the render", {
-  before <- ls(globalenv())
-  on.exit({
-    added <- setdiff(ls(globalenv()), before)
-    if (length(added) > 0L) rm(list = added, envir = globalenv())
-  })
-  install_render_setup("Reference-Report", "none")
-  # The section reads the seven visibility flags the report's setup computes;
-  # this fixture drives the chunk directly, so it hands in the state of a
-  # report that prints every table.
-  assign("show_infectious_agent_sources", TRUE, envir = globalenv())
-  assign("show_infectious_agent_name_sources", TRUE, envir = globalenv())
-  assign("show_antibiotic_sources", TRUE, envir = globalenv())
-  assign("show_atc_source", TRUE, envir = globalenv())
-  assign("show_access_share_sources", TRUE, envir = globalenv())
-  assign("show_ichi_source", TRUE, envir = globalenv())
-  assign("show_world_bank_source", TRUE, envir = globalenv())
-  dir <- tempfile("sources-attribution-fixture-")
-  if (!dir.create(dir, recursive = TRUE) ||
-      !dir.create(file.path(dir, "report")) ||
-      !dir.create(file.path(dir, "common"))) {
-    rlang::abort("the fixture directories of this test could not be created")
+  expect_no_match(section_strings$translationCatalogue, licence_link, fixed = TRUE)
+  note <- gsub("{licence}", licence_link, section_strings$translationCatalogue,
+               fixed = TRUE)
+  expect_no_match(run_section_chunk(), note, fixed = TRUE)
+  expect_match(run_section_chunk(language = "de"), note, fixed = TRUE)
+  # The names of the groups are translated as those of the infectious agents are.
+  for (id in c("neoipc_list", "lpsn", "mycobank", "ictv")) {
+    expect_match(run_section_chunk(language = "de", places = all_places[id]),
+                 note, fixed = TRUE, info = id)
   }
-  src <- yaml::read_yaml(sources_yaml_path)
-  src$sources <- Filter(function(s) !identical(s$id, "nhsn"), src$sources)
-  yaml::write_yaml(src, file.path(dir, "common", "_sources.yaml"))
-  chunk <- knitr::purl(report_path("common", "_sources_attributions.Rmd"),
-                       quiet = TRUE, output = tempfile(fileext = ".R"))
-  old <- setwd(file.path(dir, "report"))
-  on.exit(setwd(old), add = TRUE)
-  err <- expect_error(eval(parse(chunk), envir = globalenv()),
-                      class = "neoipcr_source_not_in_directory")
-  expect_true(grepl("nhsn", conditionMessage(err), fixed = TRUE),
-              label = "the refusal names the source the directory lacks")
+  expect_no_match(
+    run_section_chunk(language = "de",
+                      places = all_places[c("nhsn", "aware", "atc", "ichi")]),
+    note, fixed = TRUE)
 })
 
-# ── The two halves and their flags ───────────────────────────────
-#
-# The section closes both reports, but its two halves serve different tables:
-# the infectious-agent sources are the names under the three tables that carry
-# the shared source note, and the antibiotic sources those under the risk and
-# antibiotic-utilization tables. A class's report without one of those still
-# needs the other half, and the section's heading leaves only where neither
-# prints. These runs drive the chunk with the flags the report's setup is to
-# compute, and pin which entries follow the half and which follow one table
-# alone.
+test_that("the World Bank's entry speaks of a translation where one prints", {
+  note <- section_strings$incomeGroupsTranslated
+  expect_match(note, "the translation is not the World Bank's", fixed = TRUE)
+  # A language whose catalogue does not translate the names prints them in English.
+  expect_no_match(run_section_chunk(), note, fixed = TRUE)
+  expect_no_match(run_section_chunk(language = "de"), note, fixed = TRUE)
+  section <- run_section_chunk(language = "de", strings = \(strings) {
+    strings$worldBankClassNames$high_income <- "Hohes Einkommen"
+    strings
+  })
+  expect_match(section_block(section, sources_directory$world_bank$name), note,
+               fixed = TRUE)
+})
 
-sources_config <- yaml::read_yaml(common_yaml_path)
-agent_half_heading <- sources_config$sourcesAttributions$infectiousAgentSources
-antibiotic_half_heading <-
-  sources_config$sourcesAttributions$antibioticSources
-sources_directory <- yaml::read_yaml(sources_yaml_path)
-source_names <- stats::setNames(
-  vapply(sources_directory$sources, function(s) s$name, character(1)),
-  vapply(sources_directory$sources, function(s) s$id, character(1)))
-agent_name_half_ids <- c("lpsn", "lorn", "mycobank", "ictv", "ecdc", "bacdive")
-agent_half_ids <- c("nhsn", agent_name_half_ids)
-antibiotic_half_ids <- c("aware", "atc", "gpw13", "unga79_2")
-# The chunk's default state with the flags of one run merged in; every
-# unset-flag and malformed-flag test composes its list this way, so adding a
-# flag to the chunk never silently unsets one in the other tests.
-section_flags <- function(...) {
-  modifyList(list(show_infectious_agent_sources = TRUE,
-                  show_infectious_agent_name_sources = TRUE,
-                  show_antibiotic_sources = TRUE,
-                  show_atc_source = TRUE, show_access_share_sources = TRUE,
-                  show_ichi_source = TRUE, show_world_bank_source = TRUE),
-             list(...))
+# ── Where a report uses a source ─────────────────────────────────
+
+# Rows of the engine's tables by their identity, and those of a dataset that
+# neoipcr 0.0.0.9008 calculated by their path and their taxon.
+engine_rows <- function(...) {
+  ids <- c(NA, ...)
+  data.frame(node_id = ids, group = ifelse(is.na(ids), "Total", "x"))
+}
+earlier_rows <- function(...) {
+  paths <- c("", ...)
+  data.frame(.ontology_path = paths, group = "x",
+             taxon = ifelse(paths == "", "none", "genus"))
 }
 
-test_that("the infectious-agent half stands and falls with its flag", {
-  off <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_infectious_agent_sources = FALSE,
-                          show_infectious_agent_name_sources = FALSE))
-  expect_no_match(off, paste0("### ", agent_half_heading), fixed = TRUE,
-                  label = "the half's heading leaves with the half")
-  for (id in agent_half_ids) {
-    expect_no_match(off, source_names[[id]], fixed = TRUE,
-                    label = paste0("source `", id, "` leaves with the half"))
+test_that("a row tells which source gives it its name", {
+  rows <- engine_rows(
+    "bacteria", "gram_reaction|positive", "bacteria~not_shown",
+    "LPSN|genus/serratia", "LPSN|genus/serratia~n.o.s.",
+    "LPSN|genus/serratia~not_shown", "MycoBank|56219", "ICTV|ICTV19990862",
+    "NeoIPC|63")
+  expect_identical(
+    ia_row_sources(rows),
+    c(NA, "neoipc_list", "neoipc_list", NA, "lpsn", "lpsn", NA, "mycobank",
+      "ictv", NA))
+  # The rows beneath a resistance category.
+  rows <- cbind(abr = "3gcr", engine_rows("enterobacterales", "~not_shown"))
+  expect_identical(ia_row_sources(rows), c(NA, "neoipc_list", NA))
+  expect_false(ia_prints_names(rows))
+  expect_true(ia_prints_names(engine_rows("bacteria", "MycoBank|56219")))
+  expect_false(ia_prints_names(engine_rows("NeoIPC|63")))
+  # NEOIPC-PERMANENT(dataset-format): see the marker at `ia_row_sources()`.
+  rows <- earlier_rows("Bacteria", "Bacteria|Lactobacillales|Enterococcus",
+                       "Eukaryota|Fungi|Candida", "Eukaryota|NA",
+                       "Viruses|Riboviria", "3gcr|Enterococcus|~")
+  expect_identical(
+    ia_row_sources(rows),
+    c(NA, "lpsn", "lpsn", "mycobank", NA, "ictv", "lpsn"))
+  expect_true(ia_prints_names(rows))
+  # One of its own: the rows as that release stored them.
+  stored <- antibiotic_shape_reference_stored()
+  expect_identical(
+    ia_row_sources(stored$infectious_agent_detection_rate_per_agent_table),
+    c(NA, rep("lpsn", 4L)))
+})
+
+test_that("a report uses a source where a table prints something of it", {
+  places <- function(...) {
+    given <- list(...)
+    do.call(places_of_sources, utils::modifyList(
+      list(agent_tables = list(), bsi_kinds = FALSE, risk_factors = character(0),
+           antibiotic_use = FALSE, surgical_procedures = FALSE,
+           income_groups = FALSE), given))
   }
-  # The other half is untouched: the section keeps its purpose.
-  expect_match(off, paste0("### ", antibiotic_half_heading), fixed = TRUE,
-               label = "the antibiotic half stands on its own flag")
-  on <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_infectious_agent_sources = TRUE,
-                          show_antibiotic_sources = FALSE,
-                          show_atc_source = FALSE,
-                          show_access_share_sources = FALSE))
-  for (id in agent_half_ids) {
-    expect_match(on, source_names[[id]], fixed = TRUE,
-                 label = paste0("source `", id, "` prints with the half on"))
-  }
+  expect_length(places(), 0L)
+  groups <- engine_rows("bacteria", "fungi")
+  # The groups of the list, which follow ECDC's categories: no source of names.
+  expect_identical(
+    places(agent_tables = list("tbl-a" = groups, "tbl-b" = NULL, "tbl-c" = groups)),
+    list(neoipc_list = c("tbl-a", "tbl-c"), ecdc = c("tbl-a", "tbl-c")))
+  # Names, each from its own source: no fungus or virus prints, so neither of
+  # their sources stands.
+  bacteria <- engine_rows("LPSN|genus/serratia")
+  expect_identical(
+    places(agent_tables = list("tbl-a" = groups, "tbl-b" = bacteria)),
+    list(neoipc_list = "tbl-a", ecdc = "tbl-a", lpsn = "tbl-b", lorn = "tbl-b"))
+  # NEOIPC-PERMANENT(dataset-format): see the marker at `places_of_sources()`.
+  expect_identical(
+    places(agent_tables = list("tbl-a" = earlier_rows("Bacteria"),
+                               "tbl-b" = bacteria)),
+    list(lpsn = c("tbl-a", "tbl-b"), lorn = "tbl-b"))
+  expect_identical(
+    places(agent_tables = list("tbl-b" = engine_rows("MycoBank|56219"))),
+    list(mycobank = "tbl-b"))
+  expect_identical(
+    places(agent_tables = list("tbl-b" = engine_rows("ICTV|ICTV19990862"))),
+    list(ictv = "tbl-b"))
+  expect_identical(places(bsi_kinds = TRUE),
+                   list(nhsn = "tbl-incidence-density-rates"))
+  # The AWaRe categories print in both tables of antibiotics, and the ATC groups
+  # in one of them.
+  expect_identical(places(risk_factors = c("cvc", "w")),
+                   list(aware = "tbl-risk-density-rates"))
+  expect_length(places(risk_factors = c("cvc", "ab")), 0L)
+  expect_identical(
+    places(risk_factors = "a", antibiotic_use = TRUE),
+    list(aware = c("tbl-risk-density-rates", "tbl-antibiotic-utilization"),
+         atc = "tbl-antibiotic-utilization"))
+  expect_identical(places(surgical_procedures = TRUE, income_groups = TRUE),
+                   list(ichi = "tbl-surgical-procedure-rates",
+                        world_bank = "title-page"))
 })
 
-test_that("the NHSN entry follows the half and the catalogues the names", {
-  # The incidence densities classify the kinds of primary sepsis/BSI by the
-  # NHSN definitions alone: with no infectious-agent table printing, the half
-  # owes the NHSN entry and nothing else, and the catalogues behind the
-  # names no edition of this report prints stay out.
-  kinds_only <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_infectious_agent_name_sources = FALSE))
-  expect_match(kinds_only, paste0("### ", agent_half_heading), fixed = TRUE,
-               label = "the half stands on the incidence table's kinds")
-  expect_match(kinds_only, source_names[["nhsn"]], fixed = TRUE,
-               label = "the NHSN entry prints with the half")
-  for (id in agent_name_half_ids) {
-    expect_no_match(kinds_only, source_names[[id]], fixed = TRUE,
-                    label = paste0("catalogue `", id,
-                                   "` leaves where no name prints"))
-  }
-})
-
-test_that("the antibiotic half stands and falls with its flag", {
-  off <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_infectious_agent_sources = TRUE,
-                          show_antibiotic_sources = FALSE,
-                          show_atc_source = FALSE,
-                          show_access_share_sources = FALSE))
-  expect_no_match(off, paste0("### ", antibiotic_half_heading), fixed = TRUE,
-                  label = "the half's heading leaves with the half")
-  for (id in antibiotic_half_ids) {
-    expect_no_match(off, source_names[[id]], fixed = TRUE,
-                    label = paste0("source `", id, "` leaves with the half"))
-  }
-  expect_match(off, paste0("### ", agent_half_heading), fixed = TRUE,
-               label = "the infectious-agent half stands on its own flag")
-})
-
-test_that("the ATC entry follows the antibiotic table alone", {
-  # The ATC/DDD index classifies the antibiotics the utilization table groups;
-  # of the two antibiotic tables it follows only that one.
-  out <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_atc_source = FALSE))
-  expect_no_match(out, source_names[["atc"]], fixed = TRUE,
-                  label = "the ATC entry leaves when no antibiotic table prints")
-  expect_match(out, source_names[["aware"]], fixed = TRUE,
-               label = "the AWaRe entry stands on the half's own flag")
-})
-
-test_that("the Access share targets follow the risk table alone", {
-  # The Access-share footnote of the risk table names the programme of work
-  # and the resolution; the AWaRe classification prints in the antibiotic
-  # table too, so only these two entries follow the risk table alone.
-  out <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_access_share_sources = FALSE))
-  expect_no_match(out, source_names[["gpw13"]], fixed = TRUE,
-                  label = "the programme-of-work entry follows the risk table")
-  expect_no_match(out, source_names[["unga79_2"]], fixed = TRUE,
-                  label = "the resolution entry follows the risk table")
-  expect_match(out, source_names[["aware"]], fixed = TRUE,
-               label = "the AWaRe entry stays")
-  expect_match(out, source_names[["atc"]], fixed = TRUE,
-               label = "the ATC entry stays")
-})
-
-test_that("the translated-names note stands with the printed names", {
-  note_resource <- sources_config$sourcesAttributions$translationCatalogue
-  licence_link <- "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
-  note <- gsub("{licence}", licence_link, note_resource, fixed = TRUE)
-  off <- run_section_chunk(
-    "Reference-Report", language = "de",
-    flags = section_flags(show_infectious_agent_name_sources = FALSE))
-  expect_false(grepl(note, off, fixed = TRUE),
-               label = paste0("the note leaves where the half prints no name, ",
-                              "as with the incidence table's kinds alone"))
-  on <- run_section_chunk("Reference-Report", language = "de")
-  expect_true(grepl(note, on, fixed = TRUE),
-              label = "a translated edition with the names prints the note")
-})
-
-test_that("the chunk refuses a report that computes no visibility flags", {
-  # A render whose setup forgot the flags would print the whole section under
-  # a half that no table of the report needs; a loud failure is the only
-  # answer that cannot ship quietly.
-  expect_error(run_section_chunk("Reference-Report", flags = list()),
-               class = "neoipcr_sources_flags_unset")
-})
-
-test_that("a half flag set to anything but one logical value refuses the render", {
-  # A half flag the setup computed wrong — a string, a count — says nothing
-  # about the tables; taking the string TRUE for unset would print the other
-  # half alone, and taking it for set the half alone: the render refuses and
-  # names the flag either way.
-  expect_error(
-    run_section_chunk(
-      "Reference-Report",
-      flags = list(show_infectious_agent_sources = "TRUE",
-                   show_antibiotic_sources = TRUE)),
-    class = "neoipcr_sources_flag_malformed")
-  expect_error(
-    run_section_chunk(
-      "Reference-Report",
-      flags = list(show_infectious_agent_sources = TRUE,
-                   show_antibiotic_sources = c(TRUE, FALSE))),
-    class = "neoipcr_sources_flag_malformed")
-})
-
-test_that("a half flag of NA names its own refusal", {
-  # A half flag that is NA is neither the unset case (a setup that computed
-  # nothing) nor a value the chunk can read.
-  expect_error(
-    run_section_chunk(
-      "Reference-Report",
-      flags = list(show_infectious_agent_sources = NA,
-                   show_antibiotic_sources = TRUE)),
-    class = "neoipcr_sources_flag_malformed")
-})
-
-test_that("a malformed half refuses even when the other half is unset", {
-  # An unset flag must not hide a malformed one: `show_infectious_agent_sources`
-  # is absent here and `show_antibiotic_sources` is a string, and the refusal
-  # has to name the malformed one, which a guard that stopped at the first
-  # unset flag would never see.
-  expect_error(
-    run_section_chunk(
-      "Reference-Report",
-      flags = list(show_antibiotic_sources = "yes")),
-    class = "neoipcr_sources_flag_malformed")
-})
-
-test_that("an entry flag set to anything but one logical value refuses the render", {
-  # An entry flag set to a stray value says nothing about its entry: read as
-  # unset it hides the entry under a table that prints, read as set it prints
-  # the entry under a table that left.
-  expect_error(
-    run_section_chunk(
-      "Reference-Report",
-      flags = list(show_infectious_agent_sources = TRUE,
-                   show_antibiotic_sources = TRUE,
-                   show_atc_source = "yes")),
-    class = "neoipcr_sources_flag_malformed")
-})
-
-test_that("an unset entry flag refuses the render like a half flag", {
-  # The ATC switch decides one entry of the antibiotic half; a setup that
-  # stopped computing it would print the entry under a utilization table that
-  # left, so the chunk refuses rather than default it to printing.
-  missing_atc <- section_flags()
-  missing_atc$show_atc_source <- NULL
-  expect_error(
-    run_section_chunk("Reference-Report", flags = missing_atc),
-    class = "neoipcr_sources_flags_unset")
-})
-
-test_that("an unset entry flag refuses the other half's entry too", {
-  # The Access share entries are gated by the same rule as the ATC entry, and
-  # both are read before any of the half's text is written.
-  missing_access <- section_flags()
-  missing_access$show_access_share_sources <- NULL
-  expect_error(
-    run_section_chunk("Reference-Report", flags = missing_access),
-    class = "neoipcr_sources_flags_unset")
-})
-
-test_that("a malformed entry flag refuses even when its half is off", {
-  # A switch no half of this render prints is still a switch the setup got
-  # wrong, and the refusal that names it must not depend on the half.
-  expect_error(
-    run_section_chunk(
-      "Reference-Report",
-      flags = list(show_infectious_agent_sources = TRUE,
-                   show_antibiotic_sources = FALSE,
-                   show_atc_source = "yes")),
-    class = "neoipcr_sources_flag_malformed")
-})
-
-# ── The third part and its two flags ─────────────────────────────
-#
-# The third part of the section names the sources the reports draw on
-# outside the two classifications: WHO's International Classification of
-# Health Interventions (ICHI), whose code the surgical-procedure table's
-# footnote names, and the World Bank income groups, which the title page
-# groups the countries by. Each entry follows its own flag, the heading
-# stands where either does, and the refusal rules the chunk applies to
-# every flag reach these too.
-third_part_heading <- paste0("### ",
-  sources_config$sourcesAttributions$otherClassificationSources)
-ichi_note <- "Cited for the footnote of the table of surgical procedures, which names one of its codes."
-world_bank_note <- paste(
-  "Where a report gives the names of the groups in a language other than",
-  "English, the translation is not the World Bank's.")
-
-test_that("the third part stands on the ICHI flag alone", {
-  out <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_infectious_agent_sources = FALSE,
-                          show_infectious_agent_name_sources = FALSE,
-                          show_antibiotic_sources = FALSE,
-                          show_atc_source = FALSE,
-                          show_access_share_sources = FALSE,
-                          show_world_bank_source = FALSE))
-  expect_match(out, third_part_heading, fixed = TRUE,
-               label = "the third part's heading stands on its own flag")
-  expect_match(out, "WHO International Classification of Health Interventions (ICHI)",
-               fixed = TRUE, label = "the ICHI entry prints on its own flag")
-  expect_match(out, ichi_note, fixed = TRUE,
-               label = "the ICHI entry carries its note")
-  expect_no_match(out, "World Bank country and lending groups", fixed = TRUE,
-                   label = "the income-groups entry leaves with its flag")
-  expect_match(out, sources_config$sourcesAttributions$intro, fixed = TRUE,
-               label = "the section's intro stands on the third part alone")
-})
-
-test_that("the third part stands on the income-groups flag alone", {
-  out <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_infectious_agent_sources = FALSE,
-                          show_infectious_agent_name_sources = FALSE,
-                          show_antibiotic_sources = FALSE,
-                          show_atc_source = FALSE,
-                          show_access_share_sources = FALSE,
-                          show_ichi_source = FALSE))
-  expect_match(out, third_part_heading, fixed = TRUE,
-               label = "the third part's heading stands on its own flag")
-  expect_match(out, "World Bank country and lending groups", fixed = TRUE,
-               label = "the income-groups entry prints on its own flag")
-  expect_match(out, world_bank_note, fixed = TRUE,
-               label = "the income-groups entry carries its note")
-  expect_no_match(out, "WHO International Classification of Health Interventions (ICHI)",
-                  fixed = TRUE, label = "the ICHI entry leaves with its flag")
-})
-
-test_that("the third part falls with both of its flags off", {
-  out <- run_section_chunk(
-    "Reference-Report",
-    flags = section_flags(show_ichi_source = FALSE,
-                          show_world_bank_source = FALSE))
-  expect_no_match(out, "### Sources of Other Classifications", fixed = TRUE,
-                  label = "the heading leaves where neither entry prints")
-  expect_no_match(out, "WHO International Classification of Health Interventions (ICHI)",
-                  fixed = TRUE, label = "the ICHI entry leaves with both flags off")
-  expect_no_match(out, "World Bank country and lending groups", fixed = TRUE,
-                  label = "the income-groups entry leaves with both flags off")
-  expect_match(out, paste0("### ", agent_half_heading), fixed = TRUE,
-               label = "the halves stand untouched by their flags")
-})
-
-test_that("an unset third-part flag refuses the render like an entry flag", {
-  # A setup that stopped computing one of them would print the entry under
-  # material that left, so the chunk refuses rather than default it.
-  missing_ichi <- section_flags()
-  missing_ichi$show_ichi_source <- NULL
-  expect_error(
-    run_section_chunk("Reference-Report", flags = missing_ichi),
-    class = "neoipcr_sources_flags_unset")
-  missing_bank <- section_flags()
-  missing_bank$show_world_bank_source <- NULL
-  expect_error(
-    run_section_chunk("Reference-Report", flags = missing_bank),
-    class = "neoipcr_sources_flags_unset")
-})
-
-test_that("a malformed third-part flag refuses the render", {
-  expect_error(
-    run_section_chunk(
-      "Reference-Report",
-      flags = list(show_infectious_agent_sources = TRUE,
-                   show_antibiotic_sources = TRUE,
-                   show_world_bank_source = "yes")),
-    class = "neoipcr_sources_flag_malformed")
-})
-
-# The seven flags the shared chunk reads, each assigned exactly once at the
-# top level of a report's own _setup.qmd. The section's own tests set them by
-# hand, since `run_section_chunk()` does not run a report's setup; a setup
-# that lost one would only be caught by a render of the whole report. This
-# reads them where they are written, so the wiring that gives the shared
-# chunk its flags stands on its own.
-section_setup_flags <- c("show_infectious_agent_sources",
-                         "show_infectious_agent_name_sources",
-                         "show_antibiotic_sources",
-                         "show_atc_source",
-                         "show_access_share_sources",
-                         "show_ichi_source",
-                         "show_world_bank_source")
-
-test_that("each report's setup assigns every flag the shared chunk reads", {
-  for (report in c("Reference-Report", "Partner-Report")) {
-    src <- knitr::purl(report_path(report, "_setup.qmd"), quiet = TRUE,
-                       output = tempfile(fileext = ".R"))
-    assigns <- as.list(parse(src))
-    for (flag in section_setup_flags) {
-      e <- Filter(function(x) {
-        is.call(x) && identical(as.character(x[[1]]), "<-") &&
-          identical(as.character(x[[2]]), flag)
-      }, assigns)
-      expect_identical(length(e), 1L,
-                       label = paste0(report, ": `", flag,
-                                      "` is assigned exactly once"))
-    }
-  }
-})
-
-# The chunk that prints the section refuses a flag it cannot read, so a
-# report's setup must compute each of the seven as one logical value. The
-# seven assignments combine the values the setups call the prints — booleans
-# over the switches and the dataset — so those prints stand in here as
-# inputs, and what the run proves is that each setup's own assignments turn
-# them into one logical value.
-test_that("each report's setup computes the flags it hands the section", {
-  local((function() {
-    before <- ls(globalenv())
-    on.exit({
-      added <- setdiff(ls(globalenv()), before)
-      if (length(added) > 0L) rm(list = added, envir = globalenv())
-    }, add = TRUE)
-    for (report in c("Reference-Report", "Partner-Report")) {
-      install_render_setup(report, "none")
-      src <- knitr::purl(report_path(report, "_setup.qmd"), quiet = TRUE,
-                         output = tempfile(fileext = ".R"))
-      body <- Filter(function(x) {
-        is.call(x) && identical(as.character(x[[1]]), "<-") &&
-          is.symbol(x[[2]]) && as.character(x[[2]]) %in% section_setup_flags
-      }, as.list(parse(src)))
-      expect_identical(length(body), length(section_setup_flags),
-                       label = paste0(report, ": the flags are seven assignments"))
-      params <<- as.list(c(
-        includeRiskDensityRateTable = TRUE,
-        includeAntibioticUtilisationTable = TRUE,
-        includeIncidenceDensityTable = TRUE))
-      risk_table_prints <- TRUE
-      antibiotic_utilization_prints <- TRUE
-      agent_per_infection_prints <- TRUE
-      resistant_prints <- TRUE
-      infectious_agent_resistance_prints <- TRUE
-      show_section_infectious <- TRUE
-      # The two inputs the flags read besides the prints: the Access share
-      # shape of the stored utilization table and the incidence table's list
-      # kinds, as booleans over what the datasets hold. The Partner
-      # expressions read the stored tables directly, and a report rendered
-      # without a dataset stands for the empty shape.
-      access_share_prints <- TRUE
-      incidence_bsi_kinds_prints <- TRUE
-      # The surgery prose's fact and the stored dataset, as the ICHI and the
-      # income-groups assignments read them: an empty dataset stands for the
-      # shape with no countries at all, class columns included.
-      surgery_prose_names_table <- TRUE
-      benchmark_data <- NULL
-      reference_data <- NULL
-      for (assignment in body) eval(assignment, envir = environment())
-      for (flag in section_setup_flags) {
-        value <- get(flag, envir = environment())
-        expect_true(is.logical(value) && length(value) == 1L && !is.na(value),
-                    label = paste0(report, "/`", flag, "`: one logical value"))
-      }
-    }
-  })())
-})
+# ── The notes under the tables of infectious agents ──────────────
 
 # The quartile interval columns the engine stores beside each quartile: the
 # whole ABR table chunk reads them on every render, while the shared helper
@@ -663,24 +425,28 @@ abr_with_quartile_cis <- function(tbl) {
     q3_ci_lower = .data$q3, q3_ci_upper = .data$q3)
 }
 
-# The expected notes are the string resources as they stand in common.yaml,
-# with the closing section's own heading filled in for the placeholder — the
-# same fill the tables' chunk performs, so the expectation and the installed
-# note are the words a reader must see under every table that prints
-# infectious-agent names. `release_note_expected` composes the naming variant
-# the same way, from the driven version and the address of the release that
-# number names.
-note_yaml <- yaml::read_yaml(common_yaml_path)
-note_expected <- gsub("{section}", note_yaml$headings$sources_and_attributions,
-                      note_yaml$infectious_agents_source_note, fixed = TRUE)
-release_note_expected <- function(version) {
-  gsub("{release}",
-       paste0("[", version,
-              "](https://github.com/NeoIPC/Surveillance-Toolkit/releases/tag/infectious-agents-v",
-              version, ")"),
-       gsub("{section}", note_yaml$headings$sources_and_attributions,
-            note_yaml$infectious_agents_source_note_release, fixed = TRUE),
-       fixed = TRUE)
+# The notes as a reader has to see them, by whether the table prints `names` and
+# by the release that its datasets store alike, NULL where they store none.
+expected_note <- function(names, version) {
+  release <- paste0(
+    "[", version, "](https://github.com/NeoIPC/Surveillance-Toolkit/releases/tag/",
+    "infectious-agents-v", version, ")")
+  if (names && is.null(version)) {
+    paste("The infectious agents' names and groups come from the NeoIPC list of",
+          "infectious agents; the sources of the names and their terms are listed",
+          "under Sources and Attributions.")
+  } else if (names) {
+    paste("The infectious agents' names and groups come from release", release,
+          "of the NeoIPC list of infectious agents, which defines the groups; the",
+          "sources of the names and their terms are listed under Sources and",
+          "Attributions.")
+  } else if (is.null(version)) {
+    paste("The groups come from the NeoIPC list of infectious agents, which",
+          "defines them and names its sources.")
+  } else {
+    paste("The groups come from release", release, "of the NeoIPC list of",
+          "infectious agents, which defines them and names its sources.")
+  }
 }
 # One test per table, so a missing note fails its own table's test alone.
 # Every case stores a release in its dataset's metadata, and every case
@@ -689,99 +455,72 @@ release_note_expected <- function(version) {
 # the list alone and fail here, which no plain-note expectation could see.
 # The Partner cases name the reference's metadata NULL, the state where no
 # comparison was merged and the department's own release stands.
+stores_release <- list(infectious_agent_tables = list(version = "9.9.9-release-test"))
 note_cases <- list(
-  list(report = "Reference-Report", ci = "all", data = "reference_data",
+  list(report = "Reference-Report", ci = "all", names = FALSE,
        slot = "infectious_agent_detection_rate_per_agent_table",
        label = "tbl-agent-per-infection-rate",
-       fixture = fixture_agent_per_infection_typed(),
-       metadata = list(infectious_agent_tables =
-                         list(version = "9.9.9-release-test"))),
-  list(report = "Partner-Report", ci = "all", data = "benchmark_data",
+       fixture = fixture_agent_per_infection_typed()),
+  list(report = "Partner-Report", ci = "all", names = FALSE,
        slot = "infectious_agent_detection_rate_per_agent_table",
        label = "tbl-agent-per-infection-rate",
-       fixture = fixture_agent_per_infection_typed_own(),
-       metadata = list(own = list(infectious_agent_tables =
-                                    list(version = "9.9.9-release-test")),
-                       ref = NULL)),
-  list(report = "Reference-Report", ci = "none", data = "reference_data",
+       fixture = fixture_agent_per_infection_typed_own()),
+  list(report = "Reference-Report", ci = "none", names = TRUE,
        slot = "infectious_agent_resistance_rate_table",
        label = "tbl-organism-resistance-rate",
-       fixture = fixture_resistance_ref(),
-       metadata = list(infectious_agent_tables =
-                         list(version = "9.9.9-release-test"))),
-  list(report = "Partner-Report", ci = "all", data = "benchmark_data",
+       fixture = fixture_resistance_ref()),
+  list(report = "Partner-Report", ci = "all", names = TRUE,
        slot = "infectious_agent_resistance_rate_table",
        label = "tbl-organism-resistance-rate",
-       fixture = fixture_resistance_own(),
-       metadata = list(own = list(infectious_agent_tables =
-                                    list(version = "9.9.9-release-test")),
-                       ref = NULL)),
-  list(report = "Reference-Report", ci = "all", data = "reference_data",
+       fixture = fixture_resistance_own()),
+  list(report = "Reference-Report", ci = "all", names = FALSE,
        slot = "abr_infection_rate_table",
        label = "tbl-abr-infection-rate",
-       fixture = abr_with_quartile_cis(fixture_abr_infection_rate_groups()),
-       metadata = list(infectious_agent_tables =
-                         list(version = "9.9.9-release-test"))),
-  list(report = "Partner-Report", ci = "all", data = "benchmark_data",
+       fixture = abr_with_quartile_cis(fixture_abr_infection_rate_groups())),
+  list(report = "Partner-Report", ci = "all", names = TRUE,
        slot = "abr_infection_rate_table",
        label = "tbl-abr-infection-rate",
-       fixture = fixture_abr_own(),
-       metadata = list(own = list(infectious_agent_tables =
-                                    list(version = "9.9.9-release-test")),
-                       ref = NULL)))
+       fixture = fixture_abr_own()))
 for (case in note_cases) {
   test_that(paste0("the shared source note stands under the ", case$report,
                    " ", case$label), {
+    partner <- case$report == "Partner-Report"
     data <- stats::setNames(list(case$fixture), case$slot)
-    data$metadata <- case$metadata
-    tbl <- render_case(case$report, case$ci, case$data, data,
-                       label = case$label)
-    expect_true(release_note_expected("9.9.9-release-test") %in%
-                  source_note_texts(tbl),
-                label = paste0(case$report, "/`", case$slot,
-                               "`: the source note names the stored release"))
+    data$metadata <- if (partner) list(own = stores_release, ref = NULL) else
+      stores_release
+    tbl <- render_case(case$report, case$ci,
+                       if (partner) "benchmark_data" else "reference_data",
+                       data, label = case$label)
+    expect_identical(
+      intersect(c(expected_note(TRUE, "9.9.9-release-test"),
+                  expected_note(FALSE, "9.9.9-release-test")),
+                source_note_texts(tbl)),
+      expected_note(case$names, "9.9.9-release-test"))
   })
 }
 
 # The note naming the release of the list: the version comes from the stored
 # dataset's metadata (the engine's `metadata$infectious_agent_tables$version`)
-# and never from a literal, so a case drives a synthetic version through the
-# shared helper and the expected text is composed from the same string keys the
-# helper fills — the word for release, the number, and the address of the
-# release that number names, nothing else. The cases: one dataset stores a
-# release; a dataset stores none; two datasets store the same one; two datasets
-# name different ones; one of a pair stores no release, where the reader cannot
-# tell which release the tables follow and the plain sentence stands; and a
-# report without a comparison at all, whose own dataset names the one release
-# its tables follow.
+# and never from a literal. The cases: one dataset stores a release; a dataset
+# stores none; two datasets store the same one; two datasets name different ones;
+# one of a pair stores no release, where the reader cannot tell which release the
+# tables follow and the plain sentence stands; and a report without a comparison
+# at all, whose own dataset names the one release its tables follow.
+other_release <- list(infectious_agent_tables = list(version = "8.8.8-release-test"))
 release_cases <- list(
   list(name = "names the release a dataset stores",
-       metadata = list(list(infectious_agent_tables =
-                              list(version = "9.9.9-release-test"))),
-       expected = release_note_expected("9.9.9-release-test")),
+       metadata = list(stores_release), version = "9.9.9-release-test"),
   list(name = "stays the plain sentence where the dataset stores no release",
-       metadata = list(list()),
-       expected = note_expected),
+       metadata = list(list()), version = NULL),
   list(name = "names the release both its datasets store alike",
-       metadata = list(
-         list(infectious_agent_tables = list(version = "9.9.9-release-test")),
-         list(infectious_agent_tables = list(version = "9.9.9-release-test"))),
-       expected = release_note_expected("9.9.9-release-test")),
+       metadata = list(stores_release, stores_release),
+       version = "9.9.9-release-test"),
   list(name = "stays the plain sentence where its datasets name two different releases",
-       metadata = list(
-         list(infectious_agent_tables = list(version = "9.9.9-release-test")),
-         list(infectious_agent_tables = list(version = "8.8.8-release-test"))),
-       expected = note_expected),
+       metadata = list(stores_release, other_release), version = NULL),
   list(name = "stays the plain sentence where one of its datasets stores no release",
-       metadata = list(
-         list(infectious_agent_tables = list(version = "9.9.9-release-test")),
-         list()),
-       expected = note_expected),
+       metadata = list(stores_release, list()), version = NULL),
   list(name = "names the release its own dataset stores where no reference was merged",
-       metadata = list(
-         list(infectious_agent_tables = list(version = "9.9.9-release-test")),
-         NULL),
-       expected = release_note_expected("9.9.9-release-test")))
+       metadata = list(stores_release, NULL), version = "9.9.9-release-test"))
 for (case in release_cases) {
   test_that(paste0("the shared source note ", case$name), {
     before <- ls(globalenv())
@@ -790,11 +529,14 @@ for (case in release_cases) {
       if (length(added) > 0L) rm(list = added, envir = globalenv())
     })
     install_render_setup("Reference-Report", "none")
-    tbl <- add_infectious_agents_source_note(gt::gt(data.frame(x = 1)),
-                                             case$metadata)
-    texts <- source_note_texts(tbl)
-    expect_length(texts, 1L)
-    expect_identical(texts[[1]], case$expected)
+    expect_identical(stored_infectious_agents_release(case$metadata),
+                     case$version)
+    for (names in c(TRUE, FALSE)) {
+      rows <- engine_rows(if (names) "LPSN|genus/serratia" else "bacteria")
+      tbl <- add_infectious_agents_source_note(gt::gt(data.frame(x = 1)),
+                                               case$metadata, rows)
+      expect_identical(source_note_texts(tbl), expected_note(names, case$version))
+    }
   })
 }
 

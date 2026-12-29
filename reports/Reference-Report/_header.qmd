@@ -50,8 +50,7 @@ if (!review_copy && !is.null(citation_text)) {
     "", term_label(sR$headerList$citeAs, sR), "",
     paste0(":   ", citation_text))
 }
-if (show_infectious_agent_sources || show_antibiotic_sources ||
-    show_ichi_source || show_world_bank_source) {
+if (length(source_places) > 0L) {
   imprint <- c(imprint, "", interpolate_translation(
     sR$headerList$thirdPartyTermsNote,
     section = sR$headings$sources_and_attributions))

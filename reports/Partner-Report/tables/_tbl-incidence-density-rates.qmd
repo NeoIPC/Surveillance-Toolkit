@@ -105,10 +105,11 @@ if (any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own))) {
   # The interval texts the merged cells print: the department's own interval
   # never opens a side, the reference's quartiles print an open lower limit as
   # the minimum of this measure, 0, and an open upper as open.
-  fmt_ci <- function(x) format_ci_number(x, sR)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
-    partner_ref_ci_texts(sR, fmt_ci)
+    partner_ref_ci_texts(
+      sR, fmt_ci, ratio = rounded_ratios(benchmark_data$metadata$ref))
 
   tbl <- tbl_data |>
     # The footnote below reads the unclassified-agent counts from tbl_data;
@@ -357,7 +358,9 @@ if (any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own))) {
     n_unclassified <- tbl_data$n_agent_unclassified_own[tbl_data$inf == "bsi"]
     if (isTRUE(n_unclassified > 0)) {
       bsi_kinds_footnote <- interpolate_translation(
-        sR$`tbl-incidence-density-rates`$bsi_kinds_footnote,
+        if (is_count_one(n_unclassified))
+          sR$`tbl-incidence-density-rates`$bsi_kinds_footnote_one
+        else sR$`tbl-incidence-density-rates`$bsi_kinds_footnote,
         count = format_integer(n_unclassified))
     }
   }

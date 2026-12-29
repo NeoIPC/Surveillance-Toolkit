@@ -157,8 +157,9 @@ ref_empty_ga <- c(seq(203L, 322L, by = 7L), NA_real_, NA_real_)
 
 # The import of the gestational-age range: in each of 5 departments the same
 # infants, 2, 3, 4, and 5 of them in weeks 24 to 27 and one in each of weeks 28
-# to 31 and 33. Within the range every tail spans all departments, so that its
-# figure leaves out weeks 24 and 27 alone, the fullest week among them.
+# to 31 and 33. Within the range every tail spans all departments. The range's
+# figure shows week 27, at its own bound, and leaves out week 24, which the
+# overall report over the same infants leaves out as its lowest.
 range_weeks <- c(rep(24:27, times = 2:5), 28:31, 33L)
 range_dept <- rep(1:5, each = length(range_weeks))
 range_ga <- rep(7 * range_weeks + 2, times = 5L)
@@ -256,10 +257,10 @@ carried_states <- c(
     NROW(empty_ga$density) == 0L && identical(nrow(empty_ga$frequency), 0L),
   "the curve-less reference's gestational-age density piece keeps its columns" =
     all(c("gestational_age", "density") %in% names(empty_ga$density)),
-  "the range's gestational-age figure stores the counts of weeks 25 and 26 alone" =
+  "the range's gestational-age figure stores the counts of weeks 25 to 27, its highest among them" =
     identical(as.numeric(
       ref_range_ds$gestational_age_figure$frequency$gestational_age_cat),
-      7 * c(25, 26) + 3.5))
+      7 * 25:27 + 3.5))
 lost_states <- names(carried_states)[!carried_states]
 if (length(lost_states) > 0L) {
   rlang::abort(c("the calculated fixtures lost a state the tests render:",

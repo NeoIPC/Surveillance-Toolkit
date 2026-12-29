@@ -1,0 +1,59 @@
+#### `{r} sR$headings$infectious_agents_down_to_species`
+
+```{r}
+#| output: asis
+.show(params$includeMethodsTexts)
+```
+
+```{r}
+#| output: asis
+include_localised("_methods-infectious-agent-species.Rmd")
+```
+
+```{r}
+#| output: asis
+.end()
+```
+
+```{r}
+#| label: agent_species_table_state
+#| eval: !expr 'agent_species_shown'
+
+# The table of every rank is the table of the reporting groups over the other
+# version of the dataset's table, so the chunks of that one run again here, by
+# knitr's reference to a chunk, and say what they do where they stand.
+agent_table_slots <- agent_species_slots
+<<agent_table_state>>
+```
+
+```{r}
+#| output: asis
+#| label: tbl-infectious-agent-species
+#| eval: !expr 'agent_species_shown'
+#| tbl-cap: !expr 'sR$`tbl-infectious-agent-species`$`tbl-cap`'
+#| tbl-cap-location: top
+
+<<tbl-agent-per-infection-rate>>
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'agent_species_shown'
+<<agent_table_not_comparable>>
+```
+
+```{r}
+#| output: asis
+.show(params$includeOutlierInterpretation)
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'agent_species_shown'
+<<agent_table_outliers>>
+```
+
+```{r}
+#| output: asis
+.end()
+```

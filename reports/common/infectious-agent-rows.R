@@ -89,13 +89,70 @@ ia_total_rows <- function(table_data) {
   as.character(table_data$group) == "Total"
 }
 
-# The names the tables print for their rows. A dataset names its Total in
-# English whatever the report's language is, so the Total takes `total`, the
-# report's own word for it; every other row keeps the name the dataset gives.
-# A table that the calculation took every row out of has no names.
-ia_printed_names <- function(table_data, total) {
+# True for a row that counts the infections with an infectious agent of which
+# few of the reference's departments found any: the last one beneath a node, or
+# at the end of the table. It holds their number and no other figure.
+# NEOIPC-PERMANENT(dataset-format): a dataset of neoipcr 0.0.0.9008 has a row
+# for every infectious agent instead, and outlives every release.
+ia_not_shown_rows <- function(table_data) {
+  if (!"node_id" %in% names(table_data)) {
+    return(rep(FALSE, nrow(table_data)))
+  }
+  endsWith(ia_row_identities(table_data), "~not_shown")
+}
+
+# Which source of the reports' closing section each row takes its name from, by
+# the ids of that section: "neoipc_list" for a reporting group of the NeoIPC list
+# of infectious agents, those by Gram reaction and oxygen requirement included,
+# and "lpsn", "mycobank", or "ictv" for a name of theirs at any rank. NA is a row
+# without one: the Total, the row of `ia_not_shown_rows()`, and a node that the
+# NeoIPC list places among the ranks itself, such as a species complex. A node's
+# identity begins with its source, `LPSN|genus/serratia`; a group's is its key.
+# NEOIPC-PERMANENT(dataset-format): a dataset of neoipcr 0.0.0.9008 has no such
+# identities and outlives every release. Its rows go down to the species, each
+# with its path from the domain, or from the resistance category, which bacteria
+# alone have.
+ia_row_sources <- function(table_data) {
+  if (!"node_id" %in% names(table_data)) {
+    path <- as.character(table_data$.ontology_path)
+    if (length(path) == 0L) {
+      return(rep(NA_character_, nrow(table_data)))
+    }
+    domain <- sub("\\|.*$", "", path)
+    sources <- ifelse(
+      domain == "Viruses", "ictv",
+      ifelse(grepl("(^|\\|)Fungi(\\||$)", path), "mycobank",
+             ifelse(domain %in% c("", "Eukaryota"), NA_character_, "lpsn")))
+    sources[as.character(table_data$taxon) %in% "none"] <- NA_character_
+    return(sources)
+  }
+  ids <- as.character(table_data$node_id)
+  sources <- unname(c(LPSN = "lpsn", MycoBank = "mycobank", ICTV = "ictv")[
+    sub("\\|.*$", "", ids)])
+  group <- is.na(sources) & !startsWith(ids, "NeoIPC|")
+  sources[which(group)] <- "neoipc_list"
+  sources[ia_total_rows(table_data) | ia_not_shown_rows(table_data)] <-
+    NA_character_
+  sources
+}
+
+# Whether a table prints names from the sources of the NeoIPC list, and not its
+# reporting groups alone.
+ia_prints_names <- function(table_data) {
+  !"node_id" %in% names(table_data) ||
+    any(ia_row_sources(table_data) %in% c("lpsn", "mycobank", "ictv"))
+}
+
+# The names the tables print for their rows. A dataset names its Total and the
+# rows of `ia_not_shown_rows()` in English whatever the report's language is, so
+# these take `total` and `not_shown`, the report's own words for them; every
+# other row keeps the name the dataset gives. A table that the calculation took
+# every row out of has no names.
+ia_printed_names <- function(table_data, total, not_shown = NULL) {
   labels <- as.character(table_data$group)
   labels[ia_total_rows(table_data)] <- total
+  if (!is.null(not_shown))
+    labels[ia_not_shown_rows(table_data)] <- not_shown
   labels
 }
 
@@ -199,6 +256,65 @@ ia_summary_note <- function(table_data, summary, sR) {
                           last = labels[[length(labels)]])
 }
 
+# Which rows of a Partner Report's table of infectious agents the reference
+# lacks, so that they hold no figure of it: fewer of its departments than its
+# metadata ask for found an infectious agent of the row, or, in a table of
+# resistances, one that the row's category applies to. `withheld_rows` and
+# `withheld_columns` say what the reference withholds instead. Where that is the
+# pooled figure of every row, no row counts as lacking: the reference has then
+# taken rows out of the table as well, and many departments may have found an
+# infectious agent of such a row (neoipcr's API-DESIGN.md, §13.10.4).
+# NEOIPC-PERMANENT(dataset-format): a dataset of neoipcr 0.0.0.9008 states no
+# such number of departments and lacks a row only where none found one, and it
+# outlives every release.
+reference_lacks_rows <- function(table_data, metadata, withheld_rows,
+                                 withheld_columns) {
+  if (is.null(metadata$infectious_agent_minimum_departments) ||
+      withheld_columns[["pooled"]]) {
+    return(rep(FALSE, nrow(table_data)))
+  }
+  few_resistant <- table_data[["resistant_in_few_departments_ref"]]
+  lacking <- is.na(table_data$n_ref) & is.na(table_data$no_interval_ref) &
+    !withheld_rows
+  if (is.null(few_resistant)) lacking else lacking & !few_resistant %in% TRUE
+}
+
+# A built table with words in place of a reference's figure where only 1 or 2
+# of its departments found the resistance of the row: the dataset gives no
+# number of it there, and marks the row in `resistant_in_few_departments`. A
+# resistance that no department found has its 0. `suffix` is what a join gave
+# the reference's columns, and a row that the reference lacks there has no mark.
+# `column` holds the figure. A dataset of neoipcr 0.0.0.9008 has no such column,
+# and every number (NEOIPC-PERMANENT(dataset-format): it outlives every
+# release).
+few_departments_resistance <- function(gt_tbl, sR, suffix = "",
+                                       column = sR$table_headers$pooled) {
+  rows <- gt_tbl$`_data`[[paste0("resistant_in_few_departments", suffix)]]
+  if (!any(rows %in% TRUE)) {
+    return(gt_tbl)
+  }
+  gt_tbl |>
+    gt::sub_missing(columns = tidyselect::all_of(column),
+                    rows = rows %in% TRUE,
+                    missing_text = sR$resistant_in_few_departments)
+}
+
+# The built table with the column of those words wide enough for them on one
+# line, where any row has them: on two, they would make most rows of such a
+# table twice as high. In the type of these tables, a character takes up to
+# 0.72% of a portrait page's text width, and the space beside a column 3%.
+room_for_few_departments <- function(gt_tbl, sR, suffix = "",
+                                     column = sR$table_headers$pooled) {
+  rows <- gt_tbl$`_data`[[paste0("resistant_in_few_departments", suffix)]]
+  widths <- column_widths(gt_tbl)
+  least <- 3 + 0.72 * nchar(sR$resistant_in_few_departments)
+  if (!any(rows %in% TRUE) || widths[[column]] >= least) {
+    return(gt_tbl)
+  }
+  set_column_widths(
+    gt_tbl, widen_columns(widths, names(widths) == column, least))
+}
+
 # The departments behind the quartiles of the table of the infectious agents in
 # infections, as `contributors_statement()` takes them. A department enters the
 # quartiles of a row by its infections with an identified infectious agent, and
@@ -297,6 +413,20 @@ ia_landscape_calls <- function(name) {
 ia_indent_labels <- function(labels, levels) {
   extra <- ifelse(is.na(levels), 0L, as.integer(pmax(levels - 5L, 0L)))
   paste0(strrep("\u2002", extra), labels)
+}
+
+# The table with the rows of `ia_not_shown_rows()`, which `rows` marks, held to
+# the row above each in the PDF: the name of such a row does not say which
+# infectious agents it counts, so that nobody could read it at the head of a
+# page. reports/filters/keep-tables-whole.lua finds the word that this puts
+# behind the name, and divides no table above it; LaTeX prints nothing for it.
+ia_hold_to_row_above <- function(gt_tbl, rows) {
+  if (!knitr::is_latex_output() || !any(rows)) {
+    return(gt_tbl)
+  }
+  gt::text_transform(
+    gt_tbl, locations = gt::cells_stub(rows = which(rows)),
+    fn = function(name) paste0(name, "\\neoipcwithabove{}"))
 }
 
 # True for the residual (`~n.o.s.`) rows that stand above the genus: the

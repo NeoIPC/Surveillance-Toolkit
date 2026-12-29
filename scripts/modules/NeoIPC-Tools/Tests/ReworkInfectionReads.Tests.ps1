@@ -667,11 +667,11 @@ cat(if (refused_null && refused_absent && stood) "PASS" else "FAIL", "\n")
                 $text | Should -Match ('else\s*\r?\n\s+opening_omitted\(sR, ' + $flagName + ', "opening"\)') -Because "$setup puts the opening-form note, the lower-case clause the code closes, in the infectious-agent opening's place: the opening's lead-in stands before it, so a capital sentence would read wrong after the comma"
                 $text | Should -Match 'infectious_opening_clauses <- if \(!show_infectious_opening \|\|\s+!infectious_opening_printable\) "" else' -Because "$setup prints the per-type clause block only where the opening itself prints: a note already standing in the opening's place says the figures are missing, and the block would only repeat it"
                 $text | Should -Match ('else\s*\r?\n\s+opening_omitted\(sR, ' + $flagName + ', "types"\)') -Because "$setup puts the per-type figures' own sentence in the clause block's place where an opening that prints loses its type counts"
-                $flagIndex = $text.IndexOf('show_section_infectious  <-')
+                $flag = [regex]::Match($text, '(?m)^show_section_infectious +<-')
                 $selectorIndex = $text.IndexOf('severe_infections_clause(')
-                $flagIndex | Should -BeGreaterOr 0 -Because "$setup keeps the aligned section-flag block the opening flags read"
+                $flag.Success | Should -BeTrue -Because "$setup defines the section flag the opening flags read"
                 $selectorIndex | Should -BeGreaterOr 0 -Because "$setup carries the severe-infections selector call"
-                $flagIndex | Should -BeLessThan $selectorIndex -Because "$setup computes the section flags before the selectors that read them"
+                $flag.Index | Should -BeLessThan $selectorIndex -Because "$setup computes the section flags before the selectors that read them"
             }
             foreach ($content in 'Partner-Report/_content.qmd', 'Reference-Report/_content.qmd') {
                 $text = Get-ReportSource $content
@@ -910,7 +910,8 @@ Describe 'The sepsis and NEC kinds are rows of the incidence-density table' {
             $common = Get-EnglishStringLayer 'common.yaml'
             $block = $common.'tbl-incidence-density-rates'
             foreach ($key in 'bsi_recognized', 'bsi_commensal', 'bsi_clinical',
-                             'nec_surgical', 'nec_medical', 'bsi_kinds_footnote', 'nec_kinds_footnote') {
+                             'nec_surgical', 'nec_medical', 'bsi_kinds_footnote', 'bsi_kinds_footnote_one',
+                             'nec_kinds_footnote') {
                 $block.$key | Should -Not -BeNullOrEmpty -Because "common.yaml labels the $key row or footnotes the kinds"
             }
         }
@@ -957,14 +958,12 @@ Describe 'The exposed patients and their days are a table of their own' {
             $block.total_days | Should -Not -BeNullOrEmpty -Because 'the days count column is headed for the days it sums'
         }
 
-        It 'the mean days print the intervals their quartiles carry, and the pooled means print bare' {
-            # The engine stores order-statistic intervals for the quartiles of
-            # the mean days, and both tables merge them beside the quartile
-            # figures. No interval exists for the pooled mean days: the
-            # Reference drops their bounds before the table, and no rename
-            # gives the Partner's means an interval column. Bound columns and
-            # merged texts enter the table only to be merged and hidden, never
-            # to print as columns of their own.
+        It 'the mean days print their own intervals and those of their quartiles' {
+            # The engine stores an interval for each mean of days and
+            # order-statistic intervals for its quartiles, and both tables merge
+            # them beside the figures. Bound columns and merged texts enter the
+            # table only to be merged and hidden, never to print as columns of
+            # their own.
             foreach ($file in 'Reference-Report/tables/_tbl-patients-exposed.qmd',
                               'Partner-Report/tables/_tbl-patients-exposed.qmd') {
                 $text = Get-ReportSource $file
@@ -972,14 +971,15 @@ Describe 'The exposed patients and their days are a table of their own' {
                     $text | Should -Match 'paste0\("q", q, "_days"\), paste0\("q", q, "_days_ci_text"\)' -Because "$file merges the mean quartiles' stored intervals beside their figures"
                     $text | Should -Match '"q1_days_ci_text", "q2_days_ci_text", "q3_days_ci_text"' -Because 'the merged texts hide again, so no interval column stands in the rendered table'
                     $text | Should -Match 'rep\(c\("lower", "upper"\), 3\), "_days"' -Because 'the mean-days bounds hide again after the merge'
+                    $text | Should -Match 'for \(figure in c\("rate_exp", "pooled_exp", "rate_days", "pooled_days"\)\)' -Because "$file merges the means' stored intervals beside their figures"
+                    $text | Should -Match '"rate_days_ci_text", "pooled_days_ci_text"' -Because "the means' merged texts hide again"
                 } else {
                     $text | Should -Match 'c\(q1_days, q1_ci_text_days\)' -Because "$file merges the mean quartiles' stored intervals beside their figures"
                     $text | Should -Match '"q1_ci_text_days", "q2_ci_text_days", "q3_ci_text_days"' -Because 'the merged texts hide again, so no interval column stands in the rendered table'
                     $text | Should -Match '"q1_ci_lower_mean_days", "q1_ci_upper_mean_days"' -Because 'the mean-days bounds hide again after the merge'
-                    $text | Should -Match '"ci_lower_mean_days", "ci_upper_mean_days"' -Because 'the pooled mean drops its bounds before the table and prints bare'
+                    $text | Should -Match 'c\(pooled_days, pooled_ci_text_days\)' -Because "$file merges the mean's stored interval beside its figure"
+                    $text | Should -Match '"ci_lower_days", "ci_upper_days", "pooled_ci_text_days"' -Because "the mean's bounds and its merged text hide again"
                 }
-                $text | Should -Not -Match 'c\((rate|pooled)_days, [^)\r\n]*ci_' -Because "$file merges no interval beside the pooled mean days"
-                $text | Should -Not -Match 'ci_lower_rate_days|ci_lower_pooled_days' -Because "$file leaves the pooled means no interval columns"
             }
         }
 
@@ -1236,7 +1236,7 @@ cat(if (ok) "PASS" else "FAIL", "\n")
             # drop list applies: naming them by their pre-rename names lets
             # the membership filter skip them and leaves the bounds in the
             # table with their internal names.
-            $table | Should -Match 'own_ci_cols <- c\(\s*\n\s*"ci_lower_rate_exp", "ci_upper_rate_exp"\s*\)' -Because 'the department bounds are listed for dropping under the post-rename names the membership filter sees'
+            $table | Should -Match 'own_ci_cols <- c\(\s*\n\s*"ci_lower_rate_exp", "ci_upper_rate_exp",\s*\n\s*"ci_lower_rate_days", "ci_upper_rate_days"\s*\)' -Because 'the department bounds are listed for dropping under the post-rename names the membership filter sees'
             $dropIndex = $table.IndexOf('own_ci_cols <- c(')
             $useIndex = $table.IndexOf('cols_to_drop <- c(cols_to_drop, own_ci_cols)')
             $dropIndex | Should -BeGreaterOr 0 -Because 'the drop list stands in the file'

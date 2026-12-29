@@ -52,7 +52,9 @@ tbl <- tbl_data |>
       "w" ~ sR$watch,
       "r" ~ sR$reserve,
       risk_density_not_classified ~ sR$not_classified,
-      risk_density_access_share ~ sR$access))
+      risk_density_access_share ~ sR$access,
+      "watch_share" ~ sR$watch,
+      "reserve_share" ~ sR$reserve))
 
 # Keep exactly the columns laid out below. Dropping internals by name would sweep
 # every other column into the visible table, so a column the wired interval engine
@@ -91,7 +93,10 @@ tbl <- tbl |>
       tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
       minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
       whole = whole_percent_rows(
-        tbl_data, share = tbl_data$factor %in% risk_density_access_share)),
+        tbl_data, share = tbl_data$factor %in% risk_density_shares),
+      reference_ratio = rounded_ratios(
+        reference_data$metadata,
+        tbl_data$factor %in% risk_density_categories)),
     q1_ci_text = interval_display(
       tbl_data$q1_ci_lower, tbl_data$q1_ci_upper,
       stored_flag(tbl_data, "q1_ci_lower_open"),
@@ -211,7 +216,7 @@ if (rd_new_shape) {
       id = "grp_dot") |>
     tab_row_group(
       label = sR$`tbl-risk-density-rates`$antibiotics_share,
-      rows = rd_factor %in% risk_density_access_share,
+      rows = rd_factor %in% risk_density_shares,
       id = "grp_share") |>
     row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_dot",
                                "grp_share", "grp_othr"))
@@ -297,15 +302,7 @@ if (rd_new_shape) {
       footnote = md(dot_footnote),
       locations = gt::cells_stub(rows = rd_factor %in% risk_density_categories),
       placement = "right"
-    ) |>
-    tab_footnote(
-      footnote = if (shows_quartile(
-        tbl_data[rd_factor %in% risk_density_access_share, ]))
-        sR$`tbl-risk-density-rates`$access_share_footnote else
-          sR$`tbl-risk-density-rates`$access_share_footnote_no_quartiles,
-      locations = gt::cells_stub(
-        rows = rd_factor %in% risk_density_access_share),
-      placement = "right")
+    )
 } else {
   gt_tbl <- gt_tbl |>
     tab_footnote(
@@ -326,12 +323,12 @@ if (rd_new_shape) {
 # stand where the raw counts fall below the threshold, as they always did
 # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
 # reports/common/interval-flags.R).
-# The stored flag of the Access share's row stands for the share's denominator,
-# all days of therapy, as does the count that the table prints for it, so its
-# note takes the share form either way.
+# The stored flag of a share's row stands for the share's denominator, all days
+# of therapy, as does the count that the table prints for it, so its note takes
+# the share form either way.
 use_flags <- "sparse_data" %in% names(tbl_data)
 with_figure <- !is.na(tbl_data$pooled)
-access_share_row <- rd_factor %in% risk_density_access_share
+share_rows <- rd_factor %in% risk_density_shares
 sparse_rows <- if (use_flags) {
   stored_flag(tbl_data, "sparse_data") & with_figure
 } else {
@@ -348,7 +345,7 @@ df_low_rows <- if (use_flags && "df_low" %in% names(tbl_data)) {
   rep(FALSE, nrow(tbl_data))
 }
 sparse_rows <- sparse_rows & !no_interval_rows
-if (any(sparse_rows & !access_share_row)) {
+if (any(sparse_rows & !share_rows)) {
   gt_tbl <- gt_tbl |>
     gt::tab_footnote(
       footnote = interpolate_translation(
@@ -357,10 +354,10 @@ if (any(sparse_rows & !access_share_row)) {
         threshold = sparse_threshold),
       locations = cells_body(
         columns = sR$table_headers$count,
-        rows = sparse_rows & !access_share_row),
+        rows = sparse_rows & !share_rows),
       placement = "right")
 }
-if (any(sparse_rows & access_share_row)) {
+if (any(sparse_rows & share_rows)) {
   gt_tbl <- gt_tbl |>
     gt::tab_footnote(
       footnote = interpolate_translation(
@@ -370,7 +367,7 @@ if (any(sparse_rows & access_share_row)) {
         threshold = sparse_threshold),
       locations = cells_body(
         columns = sR$table_headers$count,
-        rows = sparse_rows & access_share_row),
+        rows = sparse_rows & share_rows),
       placement = "right")
 }
 if (include_pooled_ci && any(df_low_rows)) {
@@ -404,13 +401,13 @@ gt_tbl <- hide_engine_columns(gt_tbl) |>
 
 # The reference's contributors beneath the table, as the dataset carries
 # them for this slot: the exposure rows divide by patient-days and the
-# Access share by days of therapy, so its statement gives one clause per
+# shares by days of therapy, so its statement gives one clause per
 # rule, naming the rows as the stub prints them where they differ in the
 # departments that enter their quartiles. The row of any ventilatory support
 # is "Any" beneath its heading, which the statement does not have. All rows
 # share the columns of the quartiles, so each rule's clause stands where any row
 # of the table shows a quartile.
-us_days <- !access_share_row
+us_days <- !share_rows
 us_labels <- as.character(tbl$factor)
 us_labels[rd_factor == "vs"] <- sR$`tbl-risk-density-rates`$vs
 us_departments <- shown_quartile_departments(tbl_data)
@@ -422,6 +419,7 @@ contrib <- contributors_note(
          counts = us_departments[us_days]),
     list(measure = sR$contributors$measureAccessShare,
          rule = "days", units = sR$contributors$unitsDaysOfTherapy,
+         labels = us_labels[!us_days],
          counts = us_departments[!us_days])))
 if (length(contrib))
   gt_tbl <- gt_tbl |>
@@ -429,17 +427,18 @@ if (length(contrib))
 
 row_keys <- list(factor = rd_factor)
 
-# The count of the share goes with the count of any category that the dataset
-# withholds, and its cell says so unless a mark of its own does.
+# The count of the shares goes with the count of any category that the dataset
+# withholds, and the cell of each says so unless a mark of its own does.
 withheld_counts <- withheld_reference_measure(
   reference_data, "usage_density_rate_table", "n", row_keys)
+without_total <- share_rows & !withheld_counts
 if (any(withheld_counts[rd_factor %in% risk_density_categories]) &&
-    any(access_share_row & !withheld_counts))
+    any(without_total))
   gt_tbl <- gt_tbl |>
     gt::tab_footnote(
       footnote = sR$withheld_cell_note,
       locations = cells_body(columns = sR$table_headers$count,
-                             rows = access_share_row),
+                             rows = without_total),
       placement = "right")
 
 gt_tbl |>

@@ -245,6 +245,179 @@ test_that("the note on the SSIs says how many the rate leaves out because the
     withheld = mark(part = "n_present_at_surgery", keys = depth))$any)
 })
 
+# The engine gives a reference's row an interval only from a number of
+# departments and procedures on, which the dataset states, and marks a row below
+# in `below_interval_minimum`. The rows here are the four of the short table: two
+# with an interval, one below the minimum with a rate of 0, and one from few
+# departments. `ruled = FALSE` leaves the same figures as a dataset from before
+# that rule holds them.
+interval_minimum_case <- function(side, ruled) {
+  own <- identical(side$report, "Partner-Report")
+  name <- function(column) paste0(column, if (own) "_ref")
+  table <- side$table[1:4, ]
+  table[[name("pooled")]] <- c(6, 6, 0, 2.5)
+  table[[name("ci_lower")]] <- c(2.1, 2.1, NA, NA)
+  table[[name("ci_upper")]] <- c(13, 13.4, NA, NA)
+  table[[name("sparse_data")]] <- c(TRUE, FALSE, TRUE, TRUE)
+  table[[name("few_departments")]] <- c(FALSE, FALSE, FALSE, TRUE)
+  table[[name("df_low")]] <- FALSE
+  minimum <- NULL
+  if (ruled) {
+    table[[name("below_interval_minimum")]] <- c(FALSE, FALSE, TRUE, FALSE)
+    minimum <- list(
+      rate_definitions = list(ssi_rate_table = 1L),
+      ssi_rate_interval_minimum = list(
+        departments = 8L, procedures = 100L, infections = 20L))
+  }
+  list(ssi_rate_table = table,
+       metadata = if (own) list(ref = minimum) else minimum)
+}
+
+# The Partner Report's note names the reference, since the department's own rate
+# beside it has an interval from fewer procedures.
+interval_minimum_sides <- list(
+  list(report = "Reference-Report", name = "reference_data",
+       table = fixture_ssi_rate_reference(), column = "Rate", nth = 1L,
+       note = paste("A confidence interval needs at least 8 departments and",
+                    "100 procedures.")),
+  list(report = "Partner-Report", name = "benchmark_data",
+       table = fixture_ssi_rate_benchmark(), column = "pooled_ref", nth = 2L,
+       note = paste("The reference gives this rate a confidence interval only",
+                    "from 8 departments and 100 procedures on.")))
+
+test_that("a reference's rate below the minimum of its interval says what an
+           interval needs, and nothing else on its uncertainty", {
+  short <- "Fewer than 8 departments or fewer than 100 procedures contribute to this figure."
+  for (side in interval_minimum_sides) {
+    long <- side$note
+    for (ci in c("all", "none")) {
+      tbl <- render_case(side$report, ci, side$name,
+                         interval_minimum_case(side, ruled = TRUE),
+                         "tbl-ssi-rate-per-100-procedures")
+      notes <- cell_footnotes(tbl, side$column)
+      info <- paste(side$report, ci)
+      # The row from few departments takes the same note, and no row two.
+      expect_identical(notes[names(notes) %in% c("3", "4")],
+                       c("3" = if (ci == "all") long else short,
+                         "4" = if (ci == "all") long else short), info = info)
+      expect_no_match(notes_text(tbl), "Fewer than 5 departments", info = info)
+      if (ci == "all")
+        expect_identical(unname(body_cells(tbl, "Rate", nth = side$nth)),
+                         c("6.0 (2.1–13)", "6.0 (2.1–13.4)", "0.0", "2.5"),
+                         info = info)
+    }
+  }
+})
+
+test_that("a dataset from before the minimum keeps the notes of every other
+           table", {
+  # NEOIPC-PERMANENT(dataset-format): see the marker at
+  # `ssi_interval_minimum_note()`.
+  for (side in interval_minimum_sides) {
+    tbl <- render_case(side$report, "all", side$name,
+                       interval_minimum_case(side, ruled = FALSE),
+                       "tbl-ssi-rate-per-100-procedures")
+    notes <- cell_footnotes(tbl, side$column)
+    expect_match(notes[["3"]], "cannot be estimated from the data")
+    expect_match(notes[["4"]], "Fewer than 5 departments")
+    expect_no_match(notes_text(tbl), "needs at least|100 procedures")
+  }
+})
+
+# The figures over surgical site infections of the other tables, in a network
+# that has the departments for an interval but not the procedures: the rows and
+# columns that the engine marks, and no other.
+ssi_figure_note <- c(
+  "Reference-Report" = paste(
+    "A confidence interval needs at least 20 surgical site infections in the",
+    "figure, from a network with at least 8 departments and 100 procedures."),
+  "Partner-Report" = paste(
+    "The reference gives a confidence interval only for at least 20 surgical",
+    "site infections in the figure, from a network with at least 8 departments",
+    "and 100 procedures."))
+ssi_figure_note_short <- paste(
+  "Fewer than 20 surgical site infections stand in this figure, or its",
+  "network has fewer than 8 departments or 100 procedures.")
+# The rows whose cell in `column` carries the note `text`.
+ssi_noted_rows <- function(base, report, ci, label, column, text) {
+  tbl <- if (report == "Reference-Report")
+    render_case(report, ci, "reference_data", base$ref, label) else
+      render_case(report, ci, "benchmark_data", base$benchmark, label)
+  notes <- cell_footnotes(tbl, column)
+  as.integer(names(notes)[notes == text])
+}
+
+test_that("a figure over surgical site infections in another table says what
+           its interval needs", {
+  base <- withheld_base("bsi")
+  short <- ssi_figure_note_short
+  marked <- function(...) ssi_noted_rows(base, ...)
+  pooled <- header_en$pooled
+  # The rows of both tables by type of infection: SSI is the last.
+  for (report in c("Reference-Report", "Partner-Report")) {
+    for (label in c("tbl-secondary-bsi-rates",
+                    "tbl-infectious-agent-detection-rate")) {
+      expect_identical(
+        marked(report, "all", label, pooled, ssi_figure_note[[report]]), 3L,
+        info = paste(report, label))
+      expect_identical(marked(report, "none", label, pooled, short), 3L,
+                       info = paste(report, label))
+    }
+  }
+  long <- ssi_figure_note[["Reference-Report"]]
+  expect_identical(
+    marked("Reference-Report", "all", "tbl-infectious-agent-detection-rate",
+           header_en$tested, long), 3L)
+  # The reference's Tested share in the Partner Report prints no interval in
+  # any setting.
+  expect_identical(
+    marked("Partner-Report", "all", "tbl-infectious-agent-detection-rate",
+           "tested_pooled_ref", short), 3L)
+  # The column of the infectious agents found.
+  agents <- base$ref$infectious_agent_detection_rate_per_agent_table
+  expect_true(any(agents$below_interval_minimum_ssi))
+  expect_identical(
+    marked("Reference-Report", "all", "tbl-agent-per-infection-rate", "SSI",
+           long),
+    which(agents$below_interval_minimum_ssi & !is.na(agents$pooled_ssi)))
+})
+
+# All surgical site infections stand beneath the Tested share, and only the
+# tested ones beneath the Positive one, so that either can be marked alone.
+test_that("each of the two shares of the testing table has the note by its own
+           mark", {
+  slot <- "infectious_agent_detection_rate_per_inf_type_table"
+  label <- "tbl-infectious-agent-detection-rate"
+  flags <- c(pooled = "below_interval_minimum",
+             tested = "tested_below_interval_minimum")
+  sides <- list(
+    list(report = "Reference-Report", part = "ref", suffix = "",
+         tested = header_en$tested,
+         tested_note = ssi_figure_note[["Reference-Report"]]),
+    list(report = "Partner-Report", part = "benchmark", suffix = "_ref",
+         tested = "tested_pooled_ref", tested_note = ssi_figure_note_short))
+  for (side in sides) {
+    for (marked in names(flags)) {
+      base <- withheld_base("bsi")
+      for (share in names(flags)) {
+        flag <- paste0(flags[[share]], side$suffix)
+        stored <- base[[side$part]][[slot]][[flag]]
+        expect_identical(which(stored), 3L)
+        base[[side$part]][[slot]][[flag]] <- stored & share == marked
+      }
+      noted <- list(
+        pooled = ssi_noted_rows(base, side$report, "all", label,
+                                header_en$pooled,
+                                ssi_figure_note[[side$report]]),
+        tested = ssi_noted_rows(base, side$report, "all", label, side$tested,
+                                side$tested_note))
+      expect_identical(noted[[marked]], 3L, info = paste(side$report, marked))
+      expect_identical(noted[[setdiff(names(flags), marked)]], integer(0),
+                       info = paste(side$report, marked))
+    }
+  }
+})
+
 test_that("the Reference SSI table of the pooled import prints the pooled
            row naming its members, under §13.10.2 item 3", {
   tbl <- render_case("Reference-Report", "all", "reference_data", list(
@@ -756,8 +929,7 @@ test_that("the Reference SSI table notes a wholly withheld rate column at
       withheld = table_index),
       "tbl-ssi-rate-per-100-procedures",
       extras = list(includeSsiRateGroupsAndStrata = TRUE))),
-    "This report withholds this table, so that no department's figures",
-    fixed = TRUE)
+    "This report does not show this table.", fixed = TRUE)
 })
 
 test_that("the Reference SSI table notes a single withheld figure, not the

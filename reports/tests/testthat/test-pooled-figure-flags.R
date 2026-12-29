@@ -32,13 +32,8 @@ with_flag <- function(flag, spec) {
     table[[name(flag)]] <- seq_len(nrow(table)) %in% flagged
     table[[name("pooled")]][flagged] <-
       ifelse(is_share[flagged], flagged_share, flagged_other)
-    if (length(spec$interval) == 0L) {
-      # A mean, which the engine stores without an interval and says so.
-      table[[name("no_interval")]][standing] <- TRUE
-    } else {
-      table[[name("ci_lower")]][standing] <- 14
-      table[[name("ci_upper")]][standing] <- 97
-    }
+    table[[name("ci_lower")]][standing] <- 14
+    table[[name("ci_upper")]][standing] <- 97
     table
   }
 }
@@ -104,5 +99,40 @@ for (figure in printed_pooled_figures()) {
                      if (figure$interval) rows else integer(0))
     tbl <- render_pooled_figure(figure, "quartiles", flag)
     expect_identical(nrow(uncertainty_notes(tbl, pattern)), 0L)
+  })
+}
+
+# The department's own figures have notes of their own, on its flags. Each stands
+# in one of its columns: beside a figure of the reference, it would speak of that.
+for (case in pooled_figure_cases()) {
+  test_that(paste("the notes on the department's uncertainty stand at its figures:",
+                  case$label), {
+    base <- withheld_base()$benchmark
+    table <- base[[case$slot]]
+    flags <- grep(paste0("^(tested_)?(no_interval|few_departments|sparse_data|",
+                         "df_low|few_patients)(_|$)"),
+                  names(table), value = TRUE)
+    table[flags] <- FALSE
+    own_flags <- grep("_own$", flags, value = TRUE)
+    noted <- function(flag, pattern) {
+      raised <- grep(flag, own_flags, value = TRUE)
+      expect_gt(length(raised), 0L)
+      table[raised] <- TRUE
+      base[[case$slot]] <- table
+      tbl <- render_case("Partner-Report", "all", "benchmark_data", base,
+                         case$label)
+      spanners <- spanner_members(tbl)
+      own <- unlist(spanners[names(spanners) == "Your data"])
+      # The one table whose columns stand beneath no such heading.
+      if (case$label == "tbl-patients-exposed")
+        own <- c("count_exp", "rate_exp", "count_days", "rate_days")
+      notes <- uncertainty_notes(tbl, pattern)
+      expect_gt(nrow(notes), 0L)
+      expect_identical(setdiff(notes$column, own), character(0),
+                       info = paste(case$label, flag))
+    }
+    noted("no_interval", "cannot be estimated from the data")
+    noted("sparse_data", "fewer than 16 independent")
+    noted("few_patients", "Fewer than 9 infants")
   })
 }

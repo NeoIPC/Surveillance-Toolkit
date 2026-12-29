@@ -14,7 +14,8 @@
 
     The first block asserts the arguments and needs no po4a. The second, tagged po4a, runs po4a over a small
     project whose files carry one second, and needs what po4a needs: Perl with its modules, and gettext, on
-    Windows inside WSL.
+    Windows inside WSL. Its tests of the caller's environment prove on Linux alone: on Windows po4a runs
+    inside WSL, where the run touches no variable of this process, so there they pass without proving.
 
     The functions are extracted from the script by syntax tree rather than copied here, so what runs is the
     code that ships. Dot-sourcing is not available: the script executes on load.
@@ -26,6 +27,10 @@ BeforeAll {
     $script:po4aSubmodule = Join-Path $repoRoot 'tools' 'po4a'
     $script:Force = $false
     $script:DryRun = $false
+
+    # The extracted Invoke-Po4a needs Use-ScopedEnvironment from NeoIPC-Tools on the branch that is
+    # not Windows, where po4a runs as a child of this process.
+    Import-Module -Name (Join-Path $repoRoot 'scripts' 'modules' 'NeoIPC-Tools') -Force -Verbose:$false
 
     $scriptPath = Join-Path $repoRoot 'scripts' 'Invoke-Localization.ps1'
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$null, [ref]$null)
@@ -129,5 +134,37 @@ msgstr "Dem Kind geht es gut."
         (Get-Item -LiteralPath (Join-Path $projectPath 'words.de.txt')).LastWriteTimeUtc = $noon.AddHours(1)
         Invoke-Po4a -ConfigPath "$project/words.po4a.cfg" -NoUpdate *> $null
         Read-ProjectFile 'words.de.txt' | Should -Match 'Das Kind ist wohlauf\.'
+    }
+
+    It 'leaves the environment of its caller as it found it when the run <Outcome>' -ForEach @(
+        @{ Outcome = 'succeeds'; Config = 'words.po4a.cfg'; Fails = $false }
+        @{ Outcome = 'fails'; Config = 'absent.po4a.cfg'; Fails = $true }
+    ) {
+        function Get-Environment {
+            $all = [Environment]::GetEnvironmentVariables()
+            @($all.Keys | Sort-Object -CaseSensitive | ForEach-Object { "$_=$($all[$_])" })
+        }
+        $priorPerlLib = [Environment]::GetEnvironmentVariable('PERLLIB')
+        $priorPerlUnicode = [Environment]::GetEnvironmentVariable('PERL_UNICODE')
+        try {
+            # The caller carries a PERLLIB of its own, and no PERL_UNICODE: an absent variable must
+            # be absent again after the run, where present-and-empty is what a restore with $null leaves.
+            [Environment]::SetEnvironmentVariable('PERLLIB', 'the-callers-own')
+            [Environment]::SetEnvironmentVariable('PERL_UNICODE', [NullString]::Value)
+            $before = Get-Environment
+            $failure = $null
+            try { Invoke-Po4a -ConfigPath "$project/$Config" *> $null } catch { $failure = $_ }
+            [bool]$failure | Should -Be $Fails
+            # Only the names of the differing variables reach the failure text: the values can hold
+            # what a caller carried, and the log of a public build is not where to print them. The
+            # empty list is joined before the assertion, whose parameter set an empty pipeline binds not.
+            $differing = @(Compare-Object -CaseSensitive $before (Get-Environment) |
+                ForEach-Object { ($_.InputObject -split '=', 2)[0] } | Sort-Object -Unique -CaseSensitive)
+            ($differing -join ' ;; ') | Should -Be '' -Because 'every environment variable must stand after the run as before it, by name and value (=> gained or changed, <= lost or of an older value)'
+        } finally {
+            foreach ($prior in @(@('PERLLIB', $priorPerlLib), @('PERL_UNICODE', $priorPerlUnicode))) {
+                [Environment]::SetEnvironmentVariable($prior[0], ($null -eq $prior[1] ? [NullString]::Value : $prior[1]))
+            }
+        }
     }
 }

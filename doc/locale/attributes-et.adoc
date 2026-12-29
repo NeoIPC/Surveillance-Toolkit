@@ -1,0 +1,23 @@
+// Estonian translation, written for the NeoIPC Core Protocol; Asciidoctor has none
+:appendix-caption: Lisa
+:appendix-refsig: {appendix-caption}
+:caution-caption: Ettevaatust
+:chapter-signifier: Peatükk
+:chapter-refsig: {chapter-signifier}
+:example-caption: Näide
+:figure-caption: Joonis
+:important-caption: Oluline
+:last-update-label: Viimati uuendatud
+ifdef::listing-caption[:listing-caption: List]
+ifdef::manname-title[:manname-title: Nimi]
+:note-caption: Märkus
+:part-signifier: Osa
+:part-refsig: {part-signifier}
+ifdef::preface-title[:preface-title: Eessõna]
+:section-refsig: Jaotis
+:table-caption: Tabel
+:tip-caption: Nõuanne
+:toc-title: Sisukord
+:untitled-label: Pealkirjata
+:version-label: Versioon
+:warning-caption: Hoiatus

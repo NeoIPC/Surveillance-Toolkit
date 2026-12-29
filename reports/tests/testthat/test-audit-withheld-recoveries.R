@@ -601,6 +601,26 @@ test_that("a figure the twin withholds too is reported as not checked, never as 
   expect_true(all(is.na(shared$true_value)))
 })
 
+test_that("what the calculation withholds of few departments is reported as not checked", {
+  # In this reference, fewer than 3 departments found an infectious agent to
+  # which vancomycin resistance applies. The operations are withheld with their
+  # totals, as the calculation does where only 1 or 2 departments operate.
+  dataset <- withheld_base("rare")$ref
+  expect_identical(unique(dataset$withheld$key_value), "vre")
+  dataset <- neoipcr::withhold_cells(dataset, "surgery_rate_table",
+                                     keys = c(pro_cat = "overall"))
+  for (slot in c("n_surgical_departments", "n_surgical_patients",
+                 "n_surgical_procedures")) {
+    dataset <- neoipcr::withhold_cells(dataset, slot)
+  }
+  twin <- dataset
+  twin$metadata$edition_withholding <- "unwithheld"
+  findings <- audit_fx_run_engine(list(
+    overall = audit_fx_edition("overall", dataset, twin, dataset$withheld)))
+  expect_setequal(setdiff(findings$cell, 0L), unique(dataset$withheld$cell))
+  expect_identical(unique(findings$status), "not-checked")
+})
+
 test_that("an identity on a row that its table does not hold beside a removal without a key is warned of", {
   # The engine records without a key that it may have taken rows out of a
   # table, so that the index does not name them. A row that is missing there
@@ -2708,39 +2728,45 @@ test_that("the example file declares the identities that close on the five publi
                "kangaroo_care")
   within <- c("days-inv-from-vs", "days-niv-from-vs",
               paste0("days-", factors), paste0("total-days-", factors),
-              paste0("patients-exposed-", c("cvc", "pvc", "inv", "niv")))
+              paste0("patients-exposed-", c("cvc", "pvc", "inv", "niv")),
+              paste0("patients-exposed-ab-from-",
+                     c("access", "watch", "reserve"), "-share"),
+              paste0("days-", c("a", "w", "r"), "-from-share"))
+  rest_empty <- c("bw-rest-empty-n-patients", "ga-rest-empty-n-patients",
+                  paste(rep(c("bw", "ga"), each = 2L), "rest-empty",
+                        c("n-surgical-patients", "n-surgical-procedures"),
+                        sep = "-"))
   expect_identical(
     vapply(identities, function(identity) identity$name, character(1)),
-    c("bw-rest-empty-n-patients", "ga-rest-empty-n-patients",
+    c(rest_empty,
       paste(rep(published[-1], each = length(class_tables)), "contributors",
             class_tables, sep = "-"),
-      paste(rep(published, each = length(within)), within, sep = "-")))
-  subtracting <- lengths(lapply(identities[-(1:2)], `[[`, "components")) > 0L
-  expect_match(vapply(identities[-(1:2)][subtracting], `[[`, "", "name"),
-               "from-vs$")
+      paste(rep(published, each = length(within)), within, sep = "-"),
+      paste("overall", c("surgical", "operations"),
+            rep(c("patients", "procedures"), each = 2L), sep = "-")))
+  others <- identities[-seq_along(rest_empty)]
+  subtracting <- lengths(lapply(others, `[[`, "components")) > 0L
+  expect_match(vapply(others[subtracting], `[[`, "", "name"), "from-vs$")
   cited <- unlist(lapply(identities, function(identity) {
     vapply(c(list(identity$target), list(identity$total),
              identity$components),
            function(spec) spec$edition, character(1))
   }))
   expect_true(all(cited %in% published))
-  for (identity in identities[1:2]) {
-    expect_identical(
-      identity$total,
-      list(edition = "overall", table = "n_patients", part = "total",
-           keys = character()))
-    expect_identical(length(identity$components), 1L)
-    expect_identical(
-      identity$target,
-      list(edition = identity$target$edition, table = "n_patients",
-           part = "total", keys = character()))
+  for (identity in identities[seq_along(rest_empty)]) {
+    slot <- gsub("-", "_", sub("^..-rest-empty-", "", identity$name))
+    count <- function(edition) {
+      list(edition = edition, table = slot, part = "total", keys = character())
+    }
+    classes <- if (startsWith(identity$name, "bw")) {
+      c("500-999-g", "1000-1499-g")
+    } else {
+      c("24-27-weeks", "28-31-weeks")
+    }
+    expect_identical(identity$total, count("overall"))
+    expect_identical(identity$target, count(classes[[1]]))
+    expect_identical(identity$components, list(count(classes[[2]])))
   }
-  bw <- identities[[1]]
-  expect_identical(bw$target$edition, "500-999-g")
-  expect_identical(bw$components[[1]]$edition, "1000-1499-g")
-  ga <- identities[[2]]
-  expect_identical(ga$target$edition, "24-27-weeks")
-  expect_identical(ga$components[[1]]$edition, "28-31-weeks")
 })
 
 test_that("the example's identities within one report recover each figure withheld alone", {
@@ -2752,13 +2778,21 @@ test_that("the example's identities within one report recover each figure withhe
   within <- identities[vapply(identities, function(identity) {
     identity$target$edition == "overall"
   }, logical(1))]
-  expect_length(within, 22L)
+  expect_length(within, 32L)
   twin <- withheld_base()$ref
   # An import adds the days of any support up from the two kinds, while the
   # invented one gives each column days of its own.
   usage <- twin$usage_density_rate_table
   twin$usage_density_rate_table$n[usage$factor == "vs"] <-
     sum(usage$n[usage$factor %in% c("inv", "niv")])
+  # Nor does an import hold days of therapy of a patient without a day of
+  # treatment, as the invented one does.
+  statement <- twin$table_contributors
+  exposed <- twin$patients_exposed_table
+  twin$patients_exposed_table$n[
+    exposed$factor == "ab" & exposed$measure == "patients_exposed"] <-
+    statement$n_patients[statement$table == "usage_density_rate_table" &
+                           statement$row %in% "access_share"]
   for (identity in within) {
     published <- neoipcr::withhold_cells(
       twin, identity$target$table, part = identity$target$part,

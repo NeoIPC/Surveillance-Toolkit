@@ -1,7 +1,9 @@
 # The agent table takes its landscape page for itself: the section's heading
 # and texts stay on the portrait page, and the landscape page opens with the
-# table's caption, the notes following it. The antibiotic table, which runs
-# over several landscape pages anyway, still opens with its heading. A table
+# table's caption, the notes following it. In a report without the texts, the
+# headings alone would stay there, so they go onto the landscape page. The
+# antibiotic table, which runs over several landscape pages anyway, still opens
+# with its heading. A table
 # that does not print — switched off by its parameter, withheld as a whole,
 # or without rows — takes no landscape page. A section whose table fits the
 # portrait page keeps every line there, exactly as before.
@@ -115,6 +117,35 @@ test_that("the Partner report opens the agent table's landscape page after the s
   expect_lt(subheading_at, begin_at)
   expect_lt(begin_at, caption_at)
   expect_lt(caption_at, table_at)
+})
+
+test_that("without the texts, the agent table's landscape page has its headings", {
+  knit <- list(
+    "Reference-Report" = function(params) knit_reference_report(
+      withheld_marked_reference(withheld_base(), list()), params = params,
+      to = "latex"),
+    "Partner-Report" = function(params) knit_partner_report(
+      withheld_base()$benchmark, params = params, to = "latex"))
+  for (name in names(knit)) {
+    for (hidden in list(c("includeIntroductionTexts", "includeMethodsTexts"),
+                        "includeIntroductionTexts", "includeMethodsTexts")) {
+      info <- paste(name, paste(hidden, collapse = ", "))
+      report <- knit[[name]](as.list(stats::setNames(
+        rep(FALSE, length(hidden)), hidden)))
+      expect_null(report$message, info = info)
+      pages <- landscape_pages(report)
+      # One page with the table, whichever fence opens it.
+      expect_identical(
+        sum(grepl("[table tbl-agent-per-infection-rate:", pages,
+                  fixed = TRUE)), 1L, info = info)
+      expect_identical(count_in(report$text, "\\IAlandscapeBegin"),
+                       count_in(report$text, "\\IAlandscapeEnd"), info = info)
+      expect_identical(on_one_page(pages, c(
+        "\n### Infectious Agents", "\n#### Infectious Agents Detected",
+        "[table tbl-agent-per-infection-rate:")), length(hidden) == 2L,
+        info = info)
+    }
+  }
 })
 
 # The antibiotic table takes a landscape page only where the intervals of

@@ -67,9 +67,7 @@ nosocomial_severe_infections_withheld_clause_one: >-
 # Translators: this sentence stands in the place of the one that opens with
 # "In total," and gives the numbers of infectious agents and of infections
 # with one.
-infectious_agent_counts_withheld: >-
-  This report withholds the counts of infectious agents, so that no
-  department's figures can be worked out from them.
+infectious_agent_counts_withheld: This report does not show the counts of infectious agents.
 # Translators: the sentence that opens the section on infectious agents. The
 # placeholder {counts} holds the rest of the sentence with its full stop: the
 # text whose key begins with "infectious_agents_recorded" or, without figures,
@@ -96,13 +94,11 @@ overview_withheld_last_join: ", and "
 # The one sentence under the overview list, printed where any of its counts
 # is withheld; {names} stands for exactly the counts that left the list,
 # each named by the name the list gives it, so that the reader learns what
-# left the list and why.
+# left the list.
 # Translators: the placeholder names is replaced by the list of withheld
 # counts, composed with the header list's list separator and the join
 # string above; keep the sentence's own enumeration out of it.
-overview_withheld_lead: >-
-  This report withholds {names}, so that no department's figures can be
-  worked out from them.
+overview_withheld_lead: "This report does not show {names}."
 # The name the sentence above gives a withheld count, lowercase and without
 # a period, as it stands inside the enumeration; the mean surveillance time
 # is the ratio over the admissions, so it leaves with either count of that
@@ -177,14 +173,8 @@ withheld_column_note: This report withholds this column.
 withheld_row_note: This report withholds this row.
 # Translators: each of these two sentences stands in the place of a figure that
 # the report withholds, above the figure's caption.
-withheld_birth_weight_figure_note: >-
-  This report withholds the distribution of birth weights, so that no
-  department's figures can be worked out from it.
-withheld_gestational_age_figure_note: >-
-  This report withholds the distribution of gestational ages, so that no
-  department's figures can be worked out from it.
+withheld_birth_weight_figure_note: This report does not show the distribution of birth weights.
+withheld_gestational_age_figure_note: This report does not show the distribution of gestational ages.
 # Translators: this sentence stands beneath the table's caption, in place of a
 # table of which the report withholds every row.
-withheld_table_note: >-
-  This report withholds this table, so that no department's figures can be
-  worked out from it.
+withheld_table_note: This report does not show this table.

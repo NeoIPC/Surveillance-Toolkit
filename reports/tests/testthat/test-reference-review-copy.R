@@ -96,6 +96,19 @@ test_that("the review copy of a class or range names it in its title", {
   expect_match(text, "\ntitle: 'Reference Report: [^\n]*[0-9][^\n]* \\(Review Copy\\)'\n")
 })
 
+test_that("a review copy without a citation's title takes that of the report", {
+  # As the reporting service makes a report, which hands in no title.
+  own_title <- yaml::read_yaml(
+    report_path("Reference-Report", "_quarto-en.yml"))$title
+  untitled <- list(citationTitle = NULL)
+  expect_match(knit_review_copy(params = untitled),
+               paste0("\ntitle: ", own_title, " (Review Copy)\n"), fixed = TRUE)
+  text <- knit_review_copy(dataset = fixture_class_edition(),
+                           preset = "class-range-edition", params = untitled)
+  expect_match(text, paste0("\ntitle: '", own_title,
+                            ": [^\n]*[0-9][^\n]* \\(Review Copy\\)'\n"))
+})
+
 test_that("a report that is no review copy has no trace of one", {
   knitted <- knit_reference_report(
     fixture_reference_dataset(), to = "latex",

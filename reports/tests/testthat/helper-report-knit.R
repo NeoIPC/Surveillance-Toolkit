@@ -19,6 +19,7 @@ report_tables <- c(
     "includeDeviceAssociatedIncidenceDensityTable",
   "tbl-secondary-bsi-rates" = "includeSecondaryBsiRateTable",
   "tbl-agent-per-infection-rate" = "includeAgentPerInfectionRateTable",
+  "tbl-infectious-agent-species" = "includeInfectiousAgentSpeciesTable",
   "tbl-abr-infection-rate" = "includeResistantPathogenInfectionRateTable",
   "tbl-organism-resistance-rate" = "includeOrganismResistanceRateTable",
   "tbl-infectious-agent-detection-rate" =

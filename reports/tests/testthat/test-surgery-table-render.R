@@ -93,8 +93,8 @@ test_that("the Reference surgery table renders the two measures, each over its
   # one; the groups without patients carry no interval, and their zero pooled
   # figure prints bare — not a pair of parentheses around substituted dashes.
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)),
-               c("33.3 (23.9–43.9)", "8.3 (3.6–16.0)", "0.0", "0.0", "0.0",
-                 "0.0", "25.0 (14.9–37.6)", "0.0", "0.0"))
+               c("33.3 (23.9–44.0)", "8.3 (3.6–16.4)", "0.0", "0.0", "0.0",
+                 "0.0", "25.0 (14.9–38.3)", "0.0", "0.0"))
 
   # The share's quartiles stand in the overall and the hernia rows. Eighteen
   # departments leave the first quartile's interval open below and the third's
@@ -111,8 +111,8 @@ test_that("the Reference surgery table renders the two measures, each over its
   # The operations carry their intervals too, which never reach below the 1
   # operation that every patient operated on had.
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 2L)),
-               c("1.1 (1.0–1.6)", "1.0 (1.0–2.2)", rep("—", 4),
-                 "1.1 (1.0–1.7)", rep("—", 2)))
+               c("1.1 (1.0–1.6)", "1.0 (1.0–2.4)", rep("—", 4),
+                 "1.1 (1.0–1.8)", rep("—", 2)))
 
   # The footnotes: each measure's formula pinned by its full text, so an operand
   # interpolated into the wrong formula would not pass; the definition and the
@@ -176,7 +176,7 @@ test_that("the Reference surgery table explains a share from five small departme
   }
   tbl <- shown("all")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[c(1, 7)]),
-               rep("82.1 (52–97)", 2))
+               rep("82.1 (46–97)", 2))
   notes <- cell_footnotes(tbl, "pooled")
   expect_identical(unname(notes[names(notes) == "1"]), c(
     "The equivalent of fewer than 16 independent patients in the denominator; the share is uncertain, as its confidence interval shows.",
@@ -600,5 +600,48 @@ test_that("the Reference surgery table prints its no-data note for a slot
   expect_null(tbl)
   expect_match(paste(printed, collapse = "\n"),
                "No surgical procedure data available for this report.",
+               fixed = TRUE)
+})
+
+test_that("the Reference surgery table gives the groups that few departments
+           operate in together, named beneath it", {
+  stored <- surgery_engine_fixtures$reference$joined_groups
+  tbl <- render_case("Reference-Report", "all", "reference_data", stored,
+                     label = "tbl-surgical-procedure-rates")
+  rows <- as.character(tbl$`_data`$pro_cat)
+  expect_identical(rows, c(
+    "Overall", "Neurosurgery", "Non-cardiac thoracic surgery",
+    "Abdominal surgery", "Abdominal wall surgery",
+    "Inguinal and umbilical hernia repair",
+    "Skin, soft tissue, perineal, and urogenital surgery",
+    "Other procedures"))
+  expect_equal(unname(body_cells(tbl, header_en$count_no, nth = 1L)[8]), "3")
+  expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[8]),
+               "8.3 (0.8–34.5)")
+  # The groups' names hold commas, so semicolons part them.
+  expect_identical(stub_footnotes(tbl), c("8" = paste(
+    "Other procedures: Cardiac and great-vessel surgery; Head, neck, and",
+    "upper airway surgery.")))
+  expect_identical(engine_workings_shown(tbl), character(0))
+
+  # NEOIPC-PERMANENT(dataset-format): a dataset without the column that names
+  # joined groups has a row for every group and no such note.
+  mixed <- surgery_engine_fixtures$reference$mixed_quartiles
+  mixed$surgery_rate_table$joined_groups <- NULL
+  earlier <- render_case("Reference-Report", "all", "reference_data", mixed,
+                         label = "tbl-surgical-procedure-rates")
+  expect_length(earlier$`_data`$pro_cat, 9L)
+  expect_length(stub_footnotes(earlier), 0L)
+})
+
+test_that("the Reference surgery table gives way to a sentence where fewer than
+           3 departments operate", {
+  tbl <- NULL
+  printed <- capture.output(
+    tbl <- render_case("Reference-Report", "all", "reference_data",
+                       surgery_engine_fixtures$reference$few_operate,
+                       label = "tbl-surgical-procedure-rates"))
+  expect_null(tbl)
+  expect_match(paste(printed, collapse = "\n"), "does not show this table",
                fixed = TRUE)
 })

@@ -216,16 +216,10 @@ test_that("the Partner risk-density table renders the days-of-therapy shape's nc
   # count column behind the quartiles (quartile_departments_ref) stays out; a render
   # that leaves it shows that internal name among the labels.
   expect_equal(setdiff(shown_labels(tbl), unname(unlist(header_en))), character(0))
-  # The days-of-therapy footnote names the category rows it covers; the
-  # share's footnote states the reason no target is shown and the two sources by
-  # locator (the full citation for each source is given with the report's other
-  # sources, not in this table's footnote).
+  # The days-of-therapy footnote names the category rows it covers.
   notes <- unlist(tbl$`_footnotes`$footnotes)
   joined <- paste(notes, collapse = "\n")
   expect_match(joined, "days of therapy per 100 patient-days", fixed = TRUE)
-  expect_match(joined, "target 4b", fixed = TRUE)
-  expect_match(joined, "paragraph 64", fixed = TRUE)
-  expect_match(joined, "No target is shown", fixed = TRUE)
   # The footnote cross-refers the antibiotic table's scale, filled from the one
   # reader of the dataset's shape (1000 on the days-of-therapy benchmark); a leftover
   # {scale} would mean the chunk stopped filling it.
@@ -353,7 +347,7 @@ test_that("a pooled reference figure without bounds prints alone and one with bo
   amoxicillin <- which(names == "Amoxicillin")
   expect_equal(rate_pooled[oxacillin], "1000.0")
   expect_equal(rate_pooled[carbapenems], "0.0")
-  expect_equal(rate_pooled[j01cf], "1000.0 (936.6–1066.6)")
+  expect_equal(rate_pooled[j01cf], "1000.0 (936.6–1066.8)")
   expect_equal(share_pooled[oxacillin], "100.0")
   expect_equal(share_pooled[carbapenems], "0.0")
   expect_equal(share_pooled[amoxicillin], "54.3 (41.6–66.6)")
@@ -406,7 +400,7 @@ test_that("the Partner risk-density table prints a boundless pooled figure alone
   pooled <- body_cells(tbl, header_en$pooled, 1L)
   expect_equal(pooled[factors == "cvc"], "1000.0")
   expect_equal(pooled[factors == "r"], "0.0")
-  expect_equal(pooled[factors == "a"], "54.3 (43.0–67.6)")
+  expect_equal(pooled[factors == "a"], "54.3 (43.0–69.1)")
   expect_false(any(grepl("\u2014\u2013", pooled)))
 })
 
@@ -465,9 +459,10 @@ test_that("the Reference risk-density table prints a boundless pooled figure alo
   factors <- as.character(tbl$`_data`$factor)
   pooled <- body_cells(tbl, header_en$pooled, 1L)
   expect_equal(pooled[factors == "CVC"], "1000.0")
-  expect_equal(pooled[factors == "Reserve"], "0.0")
+  # The category's rate, and its share of all days of therapy.
+  expect_equal(pooled[factors == "Reserve"], c("0.0", "0.0"))
   expect_equal(pooled[bnch$usage_density_rate_table$factor == "access_share"],
-               "25.0 (19.7–31.0)")
+               "25.0 (19.7–31.3)")
   expect_false(any(grepl("\u2014\u2013", pooled)))
 })
 
@@ -561,7 +556,6 @@ test_that("an earlier-shape risk-density table groups the AWaRe rows under Antib
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_match(notes, "WHO AWaRe group", fixed = TRUE)
   expect_false(grepl("days of therapy per 100 patient-days", notes, fixed = TRUE))
-  expect_false(grepl("No target is shown", notes, fixed = TRUE))
 })
 
 # The Reference Report's own stored-shape branch of the same decision: a stored

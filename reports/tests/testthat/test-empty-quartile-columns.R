@@ -118,12 +118,9 @@ test_that("the note beneath a table names the departments that enter quartiles
   }
 })
 
-test_that("the Access share keeps its departments beside columns of quartiles, and
-           its footnote names its own quartiles alone", {
+test_that("the Access share keeps its departments beside columns of quartiles", {
   base <- withheld_base()
   strings <- yaml::read_yaml(report_path("common.yaml"))
-  with_quartiles <- strings$`tbl-risk-density-rates`$access_share_footnote
-  without <- strings$`tbl-risk-density-rates`$access_share_footnote_no_quartiles
   cases <- list(c(days = 50, share = 50), c(days = 50, share = NA),
                 c(days = NA, share = 50), c(days = NA, share = NA))
   for (report in both_reports) {
@@ -148,10 +145,6 @@ test_that("the Access share keeps its departments beside columns of quartiles, a
           grepl(strings$contributors[[clause]], note, fixed = TRUE),
           !all(is.na(case)), info = paste(info, clause))
       }
-      expect_identical(
-        intersect(c(with_quartiles, without),
-                  unlist(tbl$`_footnotes`$footnotes)),
-        if (is.na(case[["share"]])) without else with_quartiles, info = info)
     }
   }
 })
@@ -174,11 +167,10 @@ test_that("the methods texts know each figure that prints quartiles, by the
                      info = figure$name)
     expect_false(shown(!own), info = figure$name)
   }
-  # The tables of infectious agents print the reporting groups or the whole
-  # ontology, each from a table of its own.
+  # The two tables of resistances by infectious agent print the reporting
+  # groups or the whole ontology, each from a table of its own.
   on <- as.list(stats::setNames(rep(TRUE, length(parameters)), parameters))
-  for (stem in c("infectious_agent_detection_rate_per_agent",
-                 "abr_infection_rate", "infectious_agent_resistance_rate")) {
+  for (stem in c("abr_infection_rate", "infectious_agent_resistance_rate")) {
     dataset <- stats::setNames(
       list(data.frame(q2 = NA_real_), data.frame(q2 = 50)),
       paste0(stem, c("_table", "_ontology_table")))

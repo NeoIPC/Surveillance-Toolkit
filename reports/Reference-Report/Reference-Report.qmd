@@ -114,8 +114,9 @@ params:
   # @type character
   dhis2Path: NULL
 
-  # Rows of the infectious-agent tables: "groups", the reporting groups of the
-  # released classification, or "ontology", the full infectious-agent ontology.
+  # Rows of the two tables of resistances by infectious agent: "groups", the
+  # reporting groups of the released classification, or "ontology", the full
+  # infectious-agent ontology.
   # @type character
   # @values [groups, ontology]
   infectiousAgentRows: "groups"
@@ -157,6 +158,10 @@ params:
   # Include the agent-per-infection rate table.
   # @type logical
   includeAgentPerInfectionRateTable: true
+
+  # Include the table of the infectious agents at every rank down to the species.
+  # @type logical
+  includeInfectiousAgentSpeciesTable: false
 
   # Include the resistant-pathogen-infection rate table.
   # @type logical

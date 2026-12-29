@@ -63,3 +63,34 @@ test_that("the report of a class or range has the title of its citation, and
   expect_null(overall$message)
   expect_null(front_matter(overall$text))
 })
+
+test_that("the report of a class or range names it without a citation as well", {
+  # As the reporting service makes it, which hands in no title.
+  own_title <- yaml::read_yaml(
+    report_path("Reference-Report", "_quarto-en.yml"))$title
+  class_report <- knit_reference_report(fixture_class_edition(),
+                                        preset = "class-range-edition")
+  expect_null(class_report$message)
+  title <- front_matter(class_report$text)[["title"]]
+  expect_true(startsWith(title, paste0(own_title, ": ")))
+  expect_match(title, "[0-9]")
+  expect_no_match(class_report$text, paste0("*", title, "*"), fixed = TRUE)
+  expect_no_match(class_report$text, "NeoIPC Surveillance Network\\. \\*")
+  overall <- knit_reference_report(fixture_reference_dataset())
+  expect_null(overall$message)
+  expect_null(front_matter(overall$text))
+})
+
+test_that("a report takes its title from the profile of its language, or else from
+           the English one", {
+  dir <- withr::local_tempdir()
+  profile <- function(language, title) {
+    writeBin(charToRaw(enc2utf8(paste0("title: \"", title, "\"\n"))),
+             file.path(dir, sprintf("_quarto-%s.yml", language)))
+  }
+  expect_error(profile_title("de", dir), class = "neoipc_report_profile_missing")
+  profile("en", "Reference Report")
+  expect_identical(profile_title("de", dir), "Reference Report")
+  profile("de", "Referenzbericht f\u00fcr 2026")
+  expect_identical(profile_title("de", dir), "Referenzbericht f\u00fcr 2026")
+})

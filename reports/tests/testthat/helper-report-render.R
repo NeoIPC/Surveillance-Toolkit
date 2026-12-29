@@ -86,6 +86,9 @@ install_render_setup <- function(report, ci) {
   # So do the opening on infectious agents and the methods text on the
   # resistance rates, which name a withheld count and a withheld table.
   infectious_agent_counts_withheld <<- FALSE
+  # Its text above the table of infectious agents keeps the headings on the
+  # page before the table's.
+  show_infectious_opening <<- TRUE
   abr_table_withheld <<- FALSE
   refer_to_ast_table <<- FALSE
   infectious_agent_rows <<- "groups"
@@ -122,17 +125,11 @@ install_render_setup <- function(report, ci) {
   setup_def("abr_rate_slots", optional = TRUE)
   setup_def("infectious_agent_resistance_slots", optional = TRUE)
   setup_def("agent_per_infection_slots", optional = TRUE)
+  setup_def("agent_species_slots", optional = TRUE)
+  setup_def("agent_table_slots", optional = TRUE)
   setup_def("ci_pattern_text_wrap")
   setup_def("ci_pattern_text_default")
   setup_def("ci_pattern_text")
-  # The surgery chunk localizes its procedure groups through two top-level
-  # `_setup.qmd` definitions, as the surgery render tests pull them by name;
-  # every driven chunk runs in the report's full setup, so they stand here
-  # for every Partner case.
-  if (identical(report, "Partner-Report")) {
-    setup_def("localize_procedure_groups")
-    setup_def("join_group_names")
-  }
   sR <<- get_string_resources(localeObj)
   sR$decimal_mark <<- table_decimal_mark(locale_gt)
   # The names one install puts in the global environment are that file's
@@ -309,6 +306,16 @@ build_table_chunk <- function(report, label, table = NULL, preceding = TRUE) {
   # driven chunk reads them through their own labelled chunks, as the render
   # has them.
   stem_key <- sub("^tbl-", "", stem)
+  # The table of every rank runs the chunks of the table of the reporting
+  # groups over the other slot, by a reference of knitr that the purled form of
+  # its file alone cannot resolve; `test-reference-report-knit.R` and
+  # `test-partner-report-knit.R` see it resolved.
+  if (identical(stem_key, "infectious-agent-species")) {
+    assign("agent_table_slots", get("agent_species_slots", envir = globalenv()),
+           envir = globalenv())
+    return(build_table_chunk(report, "tbl-agent-per-infection-rate",
+                             preceding = preceding))
+  }
   if (identical(stem_key, "agent-per-infection-rate"))
     qmd_chunk(report_path(report, "_content.qmd"), "agent_table_state")
   if (identical(stem_key, "antibiotic-utilization"))
@@ -479,6 +486,14 @@ cell_footnotes <- function(gt_tbl, column) {
   data_notes <- notes[notes$locname == "data" & notes$colname == column, ]
   stats::setNames(as.character(data_notes$footnotes),
                   data_notes$rownum)
+}
+
+# The footnotes gt placed at the labels of rows, keyed by the row. gt records
+# these under its `stub` location.
+stub_footnotes <- function(gt_tbl) {
+  notes <- gt_tbl$`_footnotes`
+  notes <- notes[notes$locname == "stub", ]
+  stats::setNames(as.character(notes$footnotes), notes$rownum)
 }
 
 # The footnotes gt placed at column labels, keyed by the column's stored

@@ -327,7 +327,10 @@ gt_tbl <- gt_tbl |>
   no_interval_notes(
     sR, sR$table_headers$pooled, positive_no_interval,
     few_departments = stored_flag(tbl_data, "few_departments"),
-    include_ci = include_pooled_ci)
+    include_ci = include_pooled_ci,
+    below_minimum = stored_flag(tbl_data, "below_interval_minimum"),
+    minimum_note = ssi_interval_minimum_note(
+      reference_data$metadata, sR, include_pooled_ci))
 if (include_pooled_ci && any(positive_df_low))
   gt_tbl <- gt_tbl |>
     gt::tab_footnote(
@@ -373,7 +376,10 @@ if (iad_engine && "tested_pooled" %in% names(tbl_data)) {
     no_interval_notes(
       sR, sR$table_headers$tested, tested_no_interval,
       few_departments = stored_flag(tbl_data, "tested_few_departments"),
-      include_ci = include_pooled_ci)
+      include_ci = include_pooled_ci,
+      below_minimum = stored_flag(tbl_data, "tested_below_interval_minimum"),
+      minimum_note = ssi_interval_minimum_note(
+        reference_data$metadata, sR, include_pooled_ci))
   if (include_pooled_ci && any(tested_df_low))
     gt_tbl <- gt_tbl |>
       gt::tab_footnote(

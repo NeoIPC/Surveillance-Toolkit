@@ -267,7 +267,9 @@ if (abx_prints) {
   # them missing and word every open limit as a missing bound.
   built <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
-    partner_ref_ci_texts(sR, fmt_ci)
+    partner_ref_ci_texts(
+      sR, fmt_ci, ratio = rounded_ratios(
+        benchmark_data$metadata$ref, tbl_data$row_type == "atc5"))
   if (new_shape) {
     built <- built |>
       partner_own_ci_text(
