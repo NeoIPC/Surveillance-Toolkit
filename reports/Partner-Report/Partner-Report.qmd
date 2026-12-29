@@ -133,6 +133,10 @@ params:
   # @type logical
   includeAgentPerInfectionRateTable: true
 
+  # Include the table of the infectious agents at every rank down to the species.
+  # @type logical
+  includeInfectiousAgentSpeciesTable: false
+
   # Include the infectious-agent-detection rate table.
   # @type logical
   includeInfectiousAgentDetectionRateTable: true
@@ -175,8 +179,9 @@ params:
   # @type logical
   includeSecondaryBsiRateTable: true
 
-  # Rows of the infectious-agent tables: "groups", the reporting groups of the
-  # released classification, or "ontology", the full infectious-agent ontology.
+  # Rows of the two tables of resistances by infectious agent: "groups", the
+  # reporting groups of the released classification, or "ontology", the full
+  # infectious-agent ontology.
   # @type character
   # @values [groups, ontology]
   infectiousAgentRows: "groups"

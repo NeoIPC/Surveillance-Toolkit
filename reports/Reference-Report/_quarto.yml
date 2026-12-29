@@ -20,12 +20,17 @@ filters:
   - "../filters/split-gt-footnote-block.lua"
   - "../filters/hang-gt-stub-indent.lua"
   - "../filters/fix-gt-group-heading-width.lua"
-  - "../filters/keep-tables-whole.lua"
+  # Behind Quarto's own filters, which write the page breaks that it changes.
+  - path: "../filters/keep-tables-whole.lua"
+    at: post-quarto
   - "../filters/date-meta-now.lua"
 format:
   html:
     link-external-icon: true
     link-external-newwindow: true
+    # The builds give each format's file a name of its own, which Quarto does not
+    # know: its links to the other formats would lead back to the page itself.
+    format-links: false
   pdf:
     template-partials:
       - before-body.tex

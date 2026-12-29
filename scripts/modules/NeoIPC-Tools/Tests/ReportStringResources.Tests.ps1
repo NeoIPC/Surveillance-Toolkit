@@ -1925,7 +1925,7 @@ notes <- tbl[["_footnotes"]]
 note_on <- function(column) notes$footnotes[notes$colname == column]
 cat(paste(setdiff(names(tbl[["_data"]]), c("label", "records")), collapse = ","),
     identical(unlist(note_on("warned_1")),
-              as.character(interpolate_translation(strings$warned_footnote, column = strings$warned))),
+              as.character(interpolate_translation(strings$warned_footnote_earlier, column = strings$warned))),
     identical(unlist(note_on("removed_2")),
               as.character(interpolate_translation(strings$warned_absent_footnote, column = strings$removed))),
     length(note_on("removed_1")),
@@ -1947,7 +1947,7 @@ warned <- tibble::tibble(
   rule_id = c(54L, NA, NA, NA), record_kind = factor(c("enrollments", "patients", "enrollments", "events")),
   n_removed = 0L, n_exempted = 0L, n_warned = c(2L, 2L, 2L, 0L))
 strings <- sR$`tbl-validation-summary`
-removed <- as.character(interpolate_translation(strings$removed_footnote, column = strings$removed))
+removed <- as.character(interpolate_translation(strings$removed_footnote_earlier, column = strings$removed))
 absent <- as.character(interpolate_translation(strings$warned_absent_footnote, column = strings$removed))
 notes_on <- function(tbl, column) {
   notes <- tbl[["_footnotes"]]

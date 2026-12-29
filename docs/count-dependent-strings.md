@@ -59,7 +59,8 @@ the obvious heuristic, which is why the list below was built by reading the sele
 | `sparse_data_footnote` | `reports/common.yaml` | `Fewer than {threshold} events; …`. Receives the sparse-data threshold. |
 | `sparse_data_footnote_no_ci` | `reports/common.yaml` | As above, the variant rendered when confidence intervals are off. |
 | `total_only_footnote` | `reports/common.yaml` | `{count} infectious agents are “Unidentifiable”… They count in the Total only.` Receives an infectious-agent count; the noun, both verbs, and the pronoun agree with it. |
-| `block_total_only_footnote` | `reports/common.yaml` | `{count} of the infections in this Total have no row in this block…`. Receives an infection count; "have" agrees with it. |
+| `block_total_only_footnote` / `_one` | `reports/common.yaml` | `{count} of the infections in this Total have no row in this block…`. Receives an infection count; "have" agrees with it. |
+| `bsi_kinds_footnote` / `_one` | `reports/common.yaml` | `…count as recognized pathogens, the last in {count} BSIs…`. Receives a count of BSIs; the abbreviation agrees with it. |
 | `content[5]` | `reports/Partner-Certificate/content/_sR.yaml` | `…monitoring of {patient_count} newborns with birth weights…`. Receives a newborn count. |
 | `headerList.country` / `.countries` | Partner-Report, Reference-Report | Selected in R by `length(countries) > 1`. No count is printed; the noun still agrees with one. |
 | `header.department` / `.departments` | Validation-Report | Selected in R by `nrow(departments) > 1`. Same shape. |

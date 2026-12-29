@@ -451,7 +451,7 @@ with_one_clause <- function(states) {
 # The names of the device-associated rates of `devices`, as their own texts
 # give them, joined as the language joins a list.
 device_rate_names <- function(devices, sR) {
-  join_group_names(vapply(devices, function(device)
+  join_names(vapply(devices, function(device)
     sR$outlier[[paste0("pairing_dev_ass_", device)]]$metric_label,
     character(1), USE.NAMES = FALSE), sR)
 }
@@ -755,7 +755,7 @@ compose_grouped_dev_ass <- function(devices, total_device, state_map,
   pairing_of <- function(d) with_low_advice(
     sR$outlier[[paste0(pairing_prefix, d)]], state_map, d, sR)
   metric_labels <- function(devs) {
-    join_group_names(vapply(devs, function(d)
+    join_names(vapply(devs, function(d)
       sR$outlier[[paste0(pairing_prefix, d)]]$metric_label %||% d,
       character(1), USE.NAMES = FALSE), sR)
   }
@@ -1179,35 +1179,6 @@ group_outliers <- function(state_map, table_name = NULL, sR = NULL,
   return(grouped)
 }
 
-# The procedure-group codes the surgery outlier states are keyed by, as the
-# table's rows print them: the overall row named by the table's own block, the
-# groups by the shared `procedure_groups` block. A code no block names stays as
-# it stands, so a group the strings have not caught up with surfaces in the
-# prose rather than vanishing from it.
-localize_procedure_groups <- function(codes, sR) {
-  labels <- c(
-    overall = sR$`tbl-surgical-procedure-rates`$overall,
-    unlist(sR$procedure_groups, use.names = TRUE))
-  vapply(codes, function(code)
-    if (code %in% names(labels)) labels[[code]] else code, character(1))
-}
-
-# Join localized group names into one sentence. The conjunction, the
-# separator of the names before the last, and the pattern a list of three or
-# more names follows are string resources, so a translated report joins them
-# in its own language: `headerList$and` between two names,
-# `headerList$listJoin` ({rest}, {last}) for three or more, whose {rest} the
-# names before the last carry separated by `headerList$listSeparator`.
-join_group_names <- function(names, sR) {
-  n <- length(names)
-  if (n <= 1L) return(names)
-  if (n == 2L) return(paste0(names[[1L]], sR$headerList$and, names[[2L]]))
-  as.character(interpolate_translation(
-    sR$headerList$listJoin, .open = "{", .close = "}",
-    rest = paste(names[-n], collapse = sR$headerList$listSeparator),
-    last = names[[n]]))
-}
-
 # `localize_metric_name()` is sourced from `metric-states.R` at the top of
 # this file, so that the tests in `../tests/` exercise the same code.
 
@@ -1271,7 +1242,7 @@ format_outlier_text <- function(outlier_groups, sR) {
 
   # Generic summary last, naming the metrics without specific interpretation
   if (length(generic_labels) > 0) {
-    metric_names <- join_group_names(paste0('"', generic_labels, '"'), sR)
+    metric_names <- join_names(paste0('"', generic_labels, '"'), sR)
     template <- sR$outlier$generic_summary
     if (!is.null(template)) {
       parts <- c(parts, as.character(interpolate_translation(
@@ -1503,18 +1474,13 @@ abr_table_note <- table_note(
 
 # ── Section visibility flags ─────────────────────────────────────
 # A section heading is shown iff at least one table in that section
-# (or a child section) will be rendered. Computed bottom-up.
+# (or a child section) will be rendered. Computed bottom-up. Those of the
+# infections and of the infectious agents ask the dataset as well, so they
+# stand behind its import, beside `agent_species_shown`.
 show_section_surgical    <- params$includeSurgicalProcedureRateTable ||
   params$includeSsiRateTable
-show_section_infectious  <- params$includeAgentPerInfectionRateTable ||
-  params$includeResistantPathogenInfectionRateTable ||
-  params$includeOrganismResistanceRateTable
 show_section_diagnostics <- params$includeInfectiousAgentDetectionRateTable ||
   params$includeAntibioticResistanceTestRateTable
-show_section_nosocomial  <- params$includeIncidenceDensityTable ||
-  params$includeDeviceAssociatedIncidenceDensityTable ||
-  params$includeSecondaryBsiRateTable ||
-  show_section_infectious || show_section_diagnostics
 show_section_risk        <- params$includeRiskDensityRateTable ||
   params$includeAntibioticUtilisationTable ||
   show_section_surgical
@@ -1532,9 +1498,10 @@ show_section_patient_population <- params$includeIntroductionTexts ||
   ' when-meta="alwaysTrue"}\n', sep = '')
 .end <- function() cat(':::\n')
 
-# The rows the infectious-agent tables render: the reporting groups of the
-# released classification, or the full ontology when the parameter asks for
-# it. Any other value gives the groups, which both reports show by default.
+# The rows that the two tables of resistances by infectious agent render: the
+# reporting groups of the released classification, or the full ontology when the
+# parameter asks for it. Any other value gives the groups, which both reports
+# show by default.
 infectious_agent_rows <- if (identical(params$infectiousAgentRows, "ontology"))
   "ontology" else "groups"
 
@@ -1863,30 +1830,16 @@ sparse_threshold <- sparse_threshold_from(benchmark_data)
 
 ```
 
-```{r Sources section flags}
+```{r Tables that print}
 #| include: false
 
-# The closing sources section prints the half whose tables print. The
-# department's own figures print whatever the reference withholds, so what
-# decides beside a table's switch is the question its chunk asks: whether the
-# department has anything to count in it. A department without an infectious
-# agent, or without a day of antibiotics, reads that there are no data, and a
-# table that prints no name and no substance owes its sources no entry. The
-# entries that one table alone cites follow that table.
-# Within the infectious-agent half the NHSN list follows the half and the
-# catalogues behind the printed names follow the three tables on their own
-# flag: the incidence table's kinds of primary sepsis/BSI classify the
-# recognized pathogens and the common commensals by the list without
-# printing a name, and they pull the half in on the two conditions the
-# table's own chunk asks — the department has a rate to print, and the
-# stored rows carry the kinds, under the same keys the Reference Report's
-# table recodes. A department without patient-days prints no table and owes
-# no entry, as the Reference Report's withheld and empty shapes owe none.
-# The Access share targets also ask whether the stored risk table carries
-# the share row: an earlier shape prints no share footnote (at
-# `_tbl-risk-density-rates.qmd`), and the documents leave with it. The reads
-# of `benchmark_data` stand after the data chunk that assigns it, as
-# `sparse_threshold` beside them does.
+# Which tables print, for the texts that speak of them and for the closing
+# section on sources. The department's own figures print whatever the reference
+# withholds, so what decides beside a table's switch is the question its chunk
+# asks: whether the department has anything to count in it. A department without
+# an infectious agent, or without a day of antibiotics, reads that there are no
+# data. The reads of `benchmark_data` stand after the data chunk that assigns it,
+# as `sparse_threshold` beside them does.
 # The slot lists name the slots each of the three tables tries, in the order
 # it tries them; the shape checks below read them too.
 # NEOIPC-PERMANENT(dataset-format): never drop the older names from them, as
@@ -1898,10 +1851,25 @@ infectious_agent_resistance_slots <- c(if (identical(infectious_agent_rows, "ont
   "infectious_agent_resistance_rate_ontology_table",
   "infectious_agent_resistance_rate_table",
   "organism_resistance_rate_table")
-agent_per_infection_slots <- c(
-  if (identical(infectious_agent_rows, "ontology"))
-    "infectious_agent_detection_rate_per_agent_ontology_table",
-  "infectious_agent_detection_rate_per_agent_table")
+# The infectious agents found have a table of the reporting groups and one of
+# every rank down to the species, each with a switch of its own. Both build with
+# the same chunks, which read the slot from `agent_table_slots`:
+# `_tbl-infectious-agent-species.qmd` hands them that of the second.
+agent_per_infection_slots <- "infectious_agent_detection_rate_per_agent_table"
+agent_species_slots <- "infectious_agent_detection_rate_per_agent_ontology_table"
+agent_table_slots <- agent_per_infection_slots
+# NEOIPC-PERMANENT(dataset-format): never drop the second condition. A dataset
+# of neoipcr 0.0.0.9008 has the one table alone, down to the species, and
+# outlives every release.
+agent_species_shown <- isTRUE(params$includeInfectiousAgentSpeciesTable) &&
+  !is.null(benchmark_data[[agent_species_slots]])
+show_section_infectious <- params$includeAgentPerInfectionRateTable ||
+  params$includeResistantPathogenInfectionRateTable ||
+  params$includeOrganismResistanceRateTable || agent_species_shown
+show_section_nosocomial <- params$includeIncidenceDensityTable ||
+  params$includeDeviceAssociatedIncidenceDensityTable ||
+  params$includeSecondaryBsiRateTable ||
+  show_section_infectious || show_section_diagnostics
 own_table_prints <- function(switched_on, slots, count = "n_own") {
   slot <- ia_stored_slot(benchmark_data, slots)
   switched_on && !is.null(slot) &&
@@ -1910,27 +1878,22 @@ own_table_prints <- function(switched_on, slots, count = "n_own") {
 risk_table_prints <- own_table_prints(
   params$includeRiskDensityRateTable, "usage_density_rate_table",
   count = "days_own")
-antibiotic_utilization_prints <- own_table_prints(
-  params$includeAntibioticUtilisationTable, "antibiotic_utilization_table")
-agent_per_infection_prints <- own_table_prints(
-  params$includeAgentPerInfectionRateTable, agent_per_infection_slots)
-resistant_prints <- own_table_prints(
-  params$includeResistantPathogenInfectionRateTable, abr_rate_slots)
-infectious_agent_resistance_prints <- own_table_prints(
-  params$includeOrganismResistanceRateTable, infectious_agent_resistance_slots)
-show_infectious_agent_name_sources <- agent_per_infection_prints ||
-  resistant_prints || infectious_agent_resistance_prints
-show_infectious_agent_sources <- show_infectious_agent_name_sources ||
-  (params$includeIncidenceDensityTable &&
-     any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own)) &&
-     any(c("bsi_recognized", "bsi_commensal") %in%
-           as.character(
-             benchmark_data$incidence_density_rate_table$inf)))
-show_antibiotic_sources <- risk_table_prints || antibiotic_utilization_prints
-show_atc_source <- antibiotic_utilization_prints
-show_access_share_sources <- risk_table_prints &&
-  ("access_share" %in%
-     as.character(benchmark_data$usage_density_rate_table$factor))
+# The rows of the tables of infectious agents that print, under the label of each
+# table's chunk.
+printed_agent_rows <- function(switched_on, slots) {
+  if (own_table_prints(switched_on, slots))
+    benchmark_data[[ia_stored_slot(benchmark_data, slots)]]
+}
+printed_agent_tables <- list(
+  "tbl-agent-per-infection-rate" = printed_agent_rows(
+    params$includeAgentPerInfectionRateTable, agent_per_infection_slots),
+  "tbl-infectious-agent-species" = printed_agent_rows(
+    agent_species_shown, agent_species_slots),
+  "tbl-abr-infection-rate" = printed_agent_rows(
+    params$includeResistantPathogenInfectionRateTable, abr_rate_slots),
+  "tbl-organism-resistance-rate" = printed_agent_rows(
+    params$includeOrganismResistanceRateTable,
+    infectious_agent_resistance_slots))
 
 ```
 
@@ -2030,17 +1993,30 @@ surgery_table_state <- local({
 surgery_prose_names_table <- params$includeSurgicalProcedureRateTable &&
   surgery_table_state$printed
 
-# The entry for WHO's International Classification of Health Interventions
-# (ICHI) stands where the footnote of the table of surgical procedures names
-# one of its codes, which is where this prose may name the table. The entry for
-# the World Bank stands where a list on the title page names an income group:
-# the department's own countries, or the reference's. The box on the
-# composition of the dataset takes its groups from these two lists.
-show_ichi_source <- surgery_prose_names_table
-show_world_bank_source <-
-  names_an_income_group(benchmark_data$metadata$own$countries) ||
-  ("ref" %in% benchmark_data$dataset_names &&
-     names_an_income_group(benchmark_data$metadata$ref$countries))
+# What the closing section on sources names, and where the report uses it. The
+# table of incidence densities prints where the department has a rate, its rows
+# keyed by the stored `inf`, which its chunk recodes to the labels. The note that
+# names a code of WHO's International Classification of Health Interventions
+# (ICHI) stands beneath the table of surgical procedures where the prose may name
+# that table. A list on the title page names an income group for the
+# department's own countries or for the reference's.
+source_places <- places_of_sources(
+  agent_tables = printed_agent_tables,
+  bsi_kinds = params$includeIncidenceDensityTable &&
+    any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own)) &&
+    any(c("bsi_recognized", "bsi_commensal") %in%
+          benchmark_data$incidence_density_rate_table$inf),
+  risk_factors = if (risk_table_prints)
+    benchmark_data$usage_density_rate_table$factor,
+  antibiotic_use = own_table_prints(
+    params$includeAntibioticUtilisationTable, "antibiotic_utilization_table"),
+  surgical_procedures = surgery_prose_names_table,
+  income_groups =
+    names_an_income_group(benchmark_data$metadata$own$countries) ||
+    ("ref" %in% benchmark_data$dataset_names &&
+       names_an_income_group(benchmark_data$metadata$ref$countries)))
+infectious_agents_release <- stored_infectious_agents_release(
+  list(benchmark_data$metadata$own, benchmark_data$metadata$ref))
 
 # The antibiotic utilization table's methods text states the use rate's scale, so
 # it follows the department's own shape: the days-of-therapy shape counts days of

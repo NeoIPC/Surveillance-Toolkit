@@ -194,12 +194,11 @@ test_that("the overview list leaves withheld counts out and says so", {
     expect_true(grepl(sR$headerList$sumOfPatientDays, out, fixed = TRUE))
     # The note names only the terms that left the list: the withheld
     # admissions with the mean they take down, and the counts that print
-    # beside them stay unnamed. The note states the protection itself,
-    # without sending the reader to a methods text.
+    # beside them stay unnamed. The note gives no reason, and sends the reader
+    # to no methods text.
     expect_true(grepl(
-      paste0("This report withholds the number of patient admissions and ",
-             "the mean surveillance time per admission, so that no ",
-             "department's figures can be worked out from them."),
+      paste0("This report does not show the number of patient admissions and ",
+             "the mean surveillance time per admission."),
       out, fixed = TRUE))
     # The note no longer carries its four names as one fixed sentence: a
     # note for two withheld terms says nothing of the other counts.
@@ -221,9 +220,8 @@ test_that("the overview list leaves withheld counts out and says so", {
     # Two counts leave together, and the note names both: the list's own
     # figure names, joined without a comma at two.
     expect_true(grepl(
-      paste0("This report withholds the sum of patient days and the ",
-             "mean surveillance time per admission, so that no ",
-             "department's figures can be worked out from them."),
+      paste0("This report does not show the sum of patient days and the ",
+             "mean surveillance time per admission."),
       out, fixed = TRUE))
 
     # With the patients withheld, the admissions footnote compares nothing:
@@ -244,8 +242,7 @@ test_that("the overview list leaves withheld counts out and says so", {
     # The withheld patients leave alone: the admissions print beside it,
     # bare of the footnote, and the note names the one count that left.
     expect_true(grepl(
-      paste0("This report withholds the number of patient records, so that ",
-             "no department's figures can be worked out from them."),
+      "This report does not show the number of patient records.",
       out, fixed = TRUE))
 
     # The departments count is an overview count like the others: withheld,
@@ -262,8 +259,7 @@ test_that("the overview list leaves withheld counts out and says so", {
     expect_false(grepl(sR$headerList$numberOfDepartments, out, fixed = TRUE))
     expect_true(grepl(sR$headerList$numberOfPatients, out, fixed = TRUE))
     expect_true(grepl(
-      paste0("This report withholds the number of departments, so that no ",
-             "department's figures can be worked out from them."),
+      "This report does not show the number of departments.",
       out, fixed = TRUE))
 
     # Pin: a dataset with no index renders the list as it stood before the
@@ -618,10 +614,9 @@ test_that("an edition that withholds its overview's counts keeps the first sente
     expect_false(grepl(sR$headerList$numberOfAdmissions, out, fixed = TRUE))
     expect_false(grepl(sR$headerList$sumOfPatientDays, out, fixed = TRUE))
     expect_true(grepl(
-      paste0("This report withholds the number of patient records, the ",
+      paste0("This report does not show the number of patient records, the ",
              "number of patient admissions, the sum of patient days, and ",
-             "the mean surveillance time per admission, so that no ",
-             "department's figures can be worked out from them."),
+             "the mean surveillance time per admission."),
       out, fixed = TRUE))
     expect_null(sR[["nosocomial_patients_withheld_clause"]])
   })())

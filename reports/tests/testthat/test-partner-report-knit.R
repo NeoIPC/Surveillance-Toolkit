@@ -4,8 +4,8 @@
 # Each section with the first words beneath its heading, and the tables that
 # it stands for.
 partner_sections <- local({
-  agents <- c("tbl-agent-per-infection-rate", "tbl-abr-infection-rate",
-              "tbl-organism-resistance-rate")
+  agents <- c("tbl-agent-per-infection-rate", "tbl-infectious-agent-species",
+              "tbl-abr-infection-rate", "tbl-organism-resistance-rate")
   diagnostics <- c("tbl-infectious-agent-detection-rate",
                    "tbl-resistance-test-rate")
   surgery <- c("tbl-surgical-procedure-rates",
@@ -39,11 +39,12 @@ test_that("each table prints for its own parameter, and each section opens with 
   shown_in <- c(
     includeSurgicalProcedureRateTable = 1L, includeSsiRateTable = 3L,
     includeRiskDensityRateTable = 4L, includeAntibioticUtilisationTable = 5L,
-    includeInfectiousAgentDetectionRateTable = 8L,
+    includeInfectiousAgentDetectionRateTable = 11L,
     includeAntibioticResistanceTestRateTable = 9L,
     includeAgentPerInfectionRateTable = 10L,
+    includeInfectiousAgentSpeciesTable = 8L,
     includeResistantPathogenInfectionRateTable = 2L,
-    includeOrganismResistanceRateTable = 11L,
+    includeOrganismResistanceRateTable = 14L,
     includeIncidenceDensityTable = 12L,
     includeDeviceAssociatedIncidenceDensityTable = 13L,
     includeSecondaryBsiRateTable = 6L)
@@ -80,6 +81,41 @@ test_that("each table prints for its own parameter, and each section opens with 
       setdiff(intersect(sub("^@", "", pointers), names(report_tables)),
               expected),
       character(0))
+  }
+})
+
+# NEOIPC-PERMANENT(dataset-format): a stored dataset outlives every release, and
+# a report can join one with a present dataset, on either side.
+test_that("a report renders whole where neoipcr 0.0.0.9008 stored one of its two datasets", {
+  every_table <- as.list(stats::setNames(
+    rep(TRUE, length(unique(report_tables))), unique(report_tables)))
+  every_table$includeOutlierInterpretation <- TRUE
+  base <- withheld_base()
+  refused <- NULL
+  present_department <- withCallingHandlers(
+    neoipcr::get_benchmark_data(own = base$own,
+                                ref = antibiotic_shape_reference_stored()),
+    neoipcr_tables_not_comparable = function(condition) {
+      refused <<- condition
+      invokeRestart("muffleWarning")
+    })
+  # Tables under other definitions stand without the reference.
+  expect_false(is.null(refused))
+  benchmarks <- list(
+    "stored reference" = present_department,
+    "stored department" = antibiotic_shape_benchmark_earlier())
+  for (side in names(benchmarks)) {
+    report <- knit_partner_report(benchmarks[[side]], every_table,
+                                  emit_notes = TRUE)
+    expect_null(report$message, label = side)
+    expect_no_match(report$text, "\\bNULL\\b", info = side)
+    expect_match(report$text, "calculated under other rate definitions",
+                 fixed = TRUE, info = side)
+    # What the reference found says nothing of a table that it is not in.
+    expect_no_match(report$text, "departments in the reference found",
+                    fixed = TRUE, info = side)
+    if (side == "stored reference")
+      expect_setequal(knitted_tables(report), names(report_tables))
   }
 })
 

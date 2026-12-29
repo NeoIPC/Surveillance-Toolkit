@@ -273,9 +273,11 @@ param(
     [switch]
     $HideOutlierInterpretation,
 
-    # Rows of the infectious-agent tables: "groups", the reporting groups
-    # of the released classification, or "ontology", the full infectious-
-    # agent ontology. Omitted, "groups" renders, the report's default.
+    # Rows of the two tables of resistances by infectious agent: "groups",
+    # the reporting groups of the released classification, or "ontology", the
+    # full infectious-agent ontology. Omitted, "groups" renders, the report's
+    # default. The infectious agents found have a table for each: the element
+    # InfectiousAgentSpecies of -EnableElements adds the one of the ontology.
     [Parameter()]
     [ValidateSet('groups', 'ontology')]
     [string]
@@ -320,6 +322,7 @@ param(
         'IncidenceDensityRates',
         'DeviceAssociatedRates',
         'AgentPerInfectionRates',
+        'InfectiousAgentSpecies',
         'AntibioticResistanceRates',
         'OrganismResistanceRates',
         'InfectiousAgentDetectionRates',
@@ -342,6 +345,7 @@ param(
         'IncidenceDensityRates',
         'DeviceAssociatedRates',
         'AgentPerInfectionRates',
+        'InfectiousAgentSpecies',
         'AntibioticResistanceRates',
         'OrganismResistanceRates',
         'InfectiousAgentDetectionRates',
@@ -396,6 +400,7 @@ $elementMapping = @{
     'IncidenceDensityRates' = 'includeIncidenceDensityTable'
     'DeviceAssociatedRates' = 'includeDeviceAssociatedIncidenceDensityTable'
     'AgentPerInfectionRates' = 'includeAgentPerInfectionRateTable'
+    'InfectiousAgentSpecies' = 'includeInfectiousAgentSpeciesTable'
     'AntibioticResistanceRates' = 'includeResistantPathogenInfectionRateTable'
     'OrganismResistanceRates' = 'includeOrganismResistanceRateTable'
     'InfectiousAgentDetectionRates' = 'includeInfectiousAgentDetectionRateTable'
@@ -696,12 +701,10 @@ if (inherits(x, 'neoipcr_bnch_ds')) {
             $lang = $localeParts.Language
             $qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Partner-Report' -Locale $locale
 
-            # Set LC_ALL so R picks up the full locale (territory-specific resources)
-            if ($localeParts.Territory) {
-                $env:LC_ALL = "${locale}.UTF-8"
-            } else {
-                [Environment]::SetEnvironmentVariable('LC_ALL', $null, 'Process')
-            }
+            # LC_ALL goes to the render's child processes for the duration of each render: the full locale
+            # where it names a territory (R's territory-specific resources), cleared where it does not.
+            # $null in the scoping hashtable removes the variable rather than leaving it present and empty.
+            $lcAllForLocale = if ($localeParts.Territory) { "${locale}.UTF-8" } else { $null }
 
             foreach ($siteCode in $siteCodes) {
                 Write-Host "Generating partner report for $siteCode (locale: $locale)..."
@@ -803,7 +806,9 @@ if (inherits(x, 'neoipcr_bnch_ds')) {
 
                     $target = "$outFileName for site $siteCode (lang: $lang, format: $format)"
                     if ($PSCmdlet.ShouldProcess($target, "Render Partner Report")) {
-                        $result = Invoke-QuartoRender -Arguments $quartoArgs -Description $target -InformationAction $moduleInformationAction
+                        $result = Use-ScopedEnvironment -Variables @{ LC_ALL = $lcAllForLocale } -ScriptBlock {
+                            Invoke-QuartoRender -Arguments $quartoArgs -Description $target -InformationAction $moduleInformationAction
+                        }
                         $currentEntry = $currentEntry | Complete-NeoIPCBuildStep -Result $result
                         if ($result.Status -eq 'Success') {
                             $outFilePath = if ($outputDirPath) { Join-Path $outputDirPath $outFileName } else { Join-Path $reportDirPath '_output' $outFileName }

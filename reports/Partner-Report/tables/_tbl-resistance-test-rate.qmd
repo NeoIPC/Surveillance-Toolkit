@@ -189,6 +189,7 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
   tbl <- tbl |>
     gt(rowname_col = "abr") |>
     sub_missing() |>
+    few_departments_resistance(sR, "_ref") |>
     gt::tab_options(
       latex.header_repeat = TRUE,
       latex.use_longtable = TRUE,
@@ -361,6 +362,7 @@ if (!is.null(benchmark_data$resistance_test_rate_table) &&
   # The engine's workings stand beside the figures and are never printed.
   tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref")) |>
     leave_out_empty_quartiles(sR) |>
+    room_for_few_departments(sR, "_ref") |>
     open_limit_note(sR)
 
   # The contributors of the reference the benchmark joined from stand

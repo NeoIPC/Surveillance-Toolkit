@@ -124,7 +124,9 @@ test_that("no table of the two reports hands gt a locale, and each names its mar
       keep[i] <- inside
       if (grepl("^\\s*```\\{r", lines[i])) inside <- TRUE
     }
-    lines[keep]
+    # A reference to another chunk (`<<label>>`) is knitr's, and that chunk
+    # stands in a file of its own.
+    lines[keep & !grepl("^<<.*>>$", lines)]
   }
   found <- 0L
   for (file in files) {

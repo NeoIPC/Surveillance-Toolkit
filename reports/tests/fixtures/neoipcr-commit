@@ -18,4 +18,4 @@
 #      cites and that this commit no longer has.
 #   3. test-audit-engine-pins.R and test-withheld-engine-oracle.R compare the
 #      installed package's version with a literal.
-98f6b73a7aef37555b6f24f2525854aef59051ef
+0fb32eac213eeec864f01cd13ee9a0332ad8ac47

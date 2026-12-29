@@ -17,8 +17,7 @@ if (is.null(summary)) {
 } else if (!has_validation_summary(summary)) {
   no_data_table(validation_strings$pass_not_run)
 } else {
-  attr(summary, "removes_infections") <-
-    interval_engine_workings(reference_data, side = "reference")
+  attr(summary, "neoipcr_metadata") <- reference_data$metadata
   tbl <- format_validation_summary_table(
     list(summary), sR, font_size = summary_table_font_size)
   if (is.null(tbl))

@@ -1,0 +1,23 @@
+// Greek translation, written for the NeoIPC Core Protocol; Asciidoctor has none
+:appendix-caption: Παράρτημα
+:appendix-refsig: {appendix-caption}
+:caution-caption: Προσοχή
+:chapter-signifier: Κεφάλαιο
+:chapter-refsig: {chapter-signifier}
+:example-caption: Παράδειγμα
+:figure-caption: Σχήμα
+:important-caption: Σημαντικό
+:last-update-label: Τελευταία ενημέρωση
+ifdef::listing-caption[:listing-caption: Παράθεση]
+ifdef::manname-title[:manname-title: Όνομα]
+:note-caption: Σημείωση
+:part-signifier: Μέρος
+:part-refsig: {part-signifier}
+ifdef::preface-title[:preface-title: Πρόλογος]
+:section-refsig: Ενότητα
+:table-caption: Πίνακας
+:tip-caption: Συμβουλή
+:toc-title: Πίνακας περιεχομένων
+:untitled-label: Χωρίς τίτλο
+:version-label: Έκδοση
+:warning-caption: Προειδοποίηση

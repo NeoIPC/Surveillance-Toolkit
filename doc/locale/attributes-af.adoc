@@ -1,0 +1,23 @@
+// Afrikaans translation, written for the NeoIPC Core Protocol; Asciidoctor has none
+:appendix-caption: Bylaag
+:appendix-refsig: {appendix-caption}
+:caution-caption: Versigtig
+:chapter-signifier: Hoofstuk
+:chapter-refsig: {chapter-signifier}
+:example-caption: Voorbeeld
+:figure-caption: Figuur
+:important-caption: Belangrik
+:last-update-label: Laas bygewerk
+ifdef::listing-caption[:listing-caption: Lys]
+ifdef::manname-title[:manname-title: Naam]
+:note-caption: Nota
+:part-signifier: Deel
+:part-refsig: {part-signifier}
+ifdef::preface-title[:preface-title: Voorwoord]
+:section-refsig: Afdeling
+:table-caption: Tabel
+:tip-caption: Wenk
+:toc-title: Inhoudsopgawe
+:untitled-label: Sonder titel
+:version-label: Weergawe
+:warning-caption: Waarskuwing

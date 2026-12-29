@@ -310,6 +310,10 @@ code_of <- function(file) {
       if (grepl("=", header)) code <- c(code, paste0("list(", header, ")"))
     } else if (in_chunk && grepl("^\\s*```", line)) {
       in_chunk <- FALSE
+    } else if (in_chunk && grepl("^\\s*<<.+>>\\s*$", line)) {
+      # A line that names another chunk, in whose place knitr runs that chunk's code. It is no R, and
+      # the other chunk is read in its own file.
+      next
     } else if (in_chunk && !grepl("^\\s*#\\|", line)) {
       code <- c(code, line)
     } else {

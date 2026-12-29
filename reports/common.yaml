@@ -318,6 +318,7 @@ headings:
   device_associated_infections: Device-Associated Infections
   diagnostics: Diagnostics
   infectious_agents: Infectious Agents
+  infectious_agents_down_to_species: Infectious Agents Down to the Species
   infectious_agents_in_nosocomial_infections: >
     Infectious Agents Detected in Nosocomial Infections
   introduction: Introduction
@@ -849,39 +850,45 @@ not_comparable_note: >-
 residual_above_genus_footnote: >-
   Above the genus, a row marked n.o.s. counts the infectious agents recorded
   at its node that no row beneath it counts.
-# The source note printed under each infectious-agent table, in both reports, naming
-# the closing section in words so a reader can find the sources' terms. Shared because
-# both reports reproduce the list's content and the CDC requirements apply wherever
-# NHSN-derived content is reproduced.
+# The source notes printed under each infectious-agent table, in both reports. The
+# first two stand under a table that prints names of the list's sources, at any
+# rank down to the species, and name the closing section in words so a reader can
+# find the terms of those sources; the last two stand under a table of the list's
+# reporting groups alone. Of each two, the second one stands where every dataset
+# the table reads names one and the same release of the list: which infectious
+# agents a reporting group holds cannot be looked up without knowing which
+# release's groups the report followed. {release} fills with the version number
+# stored in the dataset's metadata, hyperlinked to that release's page; the code
+# builds the link, and the number and the address never translate.
 # Translators: the {section} placeholder names the report's closing section, whose own
 # heading is "Sources and Attributions"; the code fills it from that heading, so the note
 # names the section by its translated title. Keep {section} as written.
 infectious_agents_source_note: >-
   The infectious agents' names and groups come from the NeoIPC list of infectious
-  agents, whose sources and their terms are listed under {section}.
-# The same note where every dataset the tables read names one and the same
-# release of the list: which infectious agents a reporting group holds cannot be
-# looked up without knowing which release's groups the report followed. {release}
-# fills with the version number stored in the dataset's metadata, hyperlinked to
-# that release's page; the code beside these keys builds the link, and the number
-# and the address never translate.
+  agents; the sources of the names and their terms are listed under {section}.
 # Translators: keep {release} and {section} as written; {release} fills with a
 # version number like "0.2.0-alpha", hyperlinked as a whole. The word "release"
 # belongs to this sentence: give it the case and the article the version number
 # needs beside "come from", and place the number wherever the language wants it.
 infectious_agents_source_note_release: >-
   The infectious agents' names and groups come from release {release} of the
-  NeoIPC list of infectious agents, which defines the groups; its sources and
-  their terms are listed under {section}.
+  NeoIPC list of infectious agents, which defines the groups; the sources of the
+  names and their terms are listed under {section}.
+infectious_agents_groups_note: >-
+  The groups come from the NeoIPC list of infectious agents, which defines them
+  and names its sources.
+# Translators: keep {release} as written; it fills with a version number like
+# "0.2.0-alpha", hyperlinked as a whole.
+infectious_agents_groups_note_release: >-
+  The groups come from release {release} of the NeoIPC list of infectious agents,
+  which defines them and names its sources.
 # The footnotes of the intervals and flags the analysis package stores beside
 # every figure (§13.1 of its API-DESIGN.md). A table chooses the rate form, the
 # share form (whose `{units}` names the counted entity of the denominator — the
 # surgery tables pass their patients), or the mean form for its figures, and
 # the `_no_ci` form wherever it prints no interval; a row without any interval
 # of its own carries `few_departments_note` or `no_interval_note` alone — in
-# its short form wherever the table prints no interval at all. A figure whose
-# interval is absent by the design of its measure, as a mean's, carries only
-# the short form of `few_departments_note`, where it applies.
+# its short form wherever the table prints no interval at all.
 # Translators: the number {threshold} gives the sparse-data threshold in whole
 # numbers; {units} names the entity the share form's denominator counts.
 # Neither placeholder is translated, and both keep their braces.
@@ -934,8 +941,27 @@ no_interval_note_short: "Its uncertainty cannot be estimated from the data."
 # the events that the figure counts. The 5 is fixed.
 few_departments_note: "Fewer than 5 departments contribute to this figure, so it is given without a confidence interval."
 # Translators: the short form of the note above, for a figure of a table that
-# prints no confidence intervals, or of a measure that never has one.
+# prints no confidence intervals.
 few_departments_note_short: "Fewer than 5 departments contribute to this figure."
+# The notes of a figure over surgical site infections that has no interval,
+# since such a figure needs more for one than any other: the first three in the
+# table of their rate, the last three in the other tables. Of each three, the
+# second one names the reference, beside a department's own figure, which has an
+# interval from fewer, and the short one stands where the table prints no
+# confidence intervals.
+# Translators: whole numbers replace {infections}, {departments}, and
+# {procedures}. "The figure" is the one that the note stands at, and the
+# network all departments whose data the reference holds.
+ssi_rate_interval_note: "A confidence interval needs at least {departments} departments and {procedures} procedures."
+ssi_rate_interval_note_reference: "The reference gives this rate a confidence interval only from {departments} departments and {procedures} procedures on."
+ssi_rate_interval_note_short: "Fewer than {departments} departments or fewer than {procedures} procedures contribute to this figure."
+ssi_interval_note: "A confidence interval needs at least {infections} surgical site infections in the figure, from a network with at least {departments} departments and {procedures} procedures."
+ssi_interval_note_reference: "The reference gives a confidence interval only for at least {infections} surgical site infections in the figure, from a network with at least {departments} departments and {procedures} procedures."
+ssi_interval_note_short: "Fewer than {infections} surgical site infections stand in this figure, or its network has fewer than {departments} departments or {procedures} procedures."
+# Translators: these words stand in place of a rate or share of the reference
+# data in the tables of resistances, where only 1 or 2 departments found the
+# resistance of the row, which then gives no number of it.
+resistant_in_few_departments: "In 1 or 2 departments"
 # The word an open upper confidence limit prints inside the merged interval,
 # as "(2.5–open)"; the open lower limit prints the minimum of the measure
 # instead, so it needs no word.
@@ -972,13 +998,13 @@ table_headers:
 tbl-abr-infection-rate:
   block_total_only_footnote: >-
     {count} of the infections in this Total have no row in this block because
-    their resistant infectious agents are Unidentifiable, Not listed, or codes
-    the released infectious-agent list lacks.
+    their resistant infectious agents are “Unidentifiable”, “Not listed”, or
+    codes the released infectious-agent list lacks.
   # Translators: the same note for one infection.
   block_total_only_footnote_one: >-
     {count} of the infections in this Total has no row in this block because
-    its resistant infectious agents are Unidentifiable, Not listed, or codes
-    the released infectious-agent list lacks.
+    its resistant infectious agents are “Unidentifiable”, “Not listed”, or
+    codes the released infectious-agent list lacks.
   n_footnote: "{column}: The aggregated number of antibiotic-resistant infectious agents in all infections."
   n_footnote_engine: >-
     {column}: The infections in which an infectious agent at or beneath the
@@ -1179,6 +1205,14 @@ tbl-agent-per-infection-rate:
   total_footnote: >-
     {row}: The number of infectious agents per 100 microbiologically confirmed
     infections, so it can exceed 100.
+  # Translators: the row that counts what the reference data give no row of its
+  # own, beneath the group it belongs to or at the end of the table, and the
+  # note on it. {row} is the row's own label, as this string writes it, and
+  # {departments} a whole number.
+  not_shown: "Further infectious agents, not shown"
+  not_shown_footnote: >-
+    {row}: The infections with an infectious agent that fewer than
+    {departments} departments found.
   pooled_footnote: "{column}: The Agent-per-Infection Rate calculated across all infants from all departments."
   rate_denominator: "Number of infections where an infectious agent was detected"
   rate_denominator_engine: "Infections with an identified infectious agent"
@@ -1228,6 +1262,15 @@ tbl-incidence-density-rates:
     “Not listed”, “Unidentifiable”, and a positive culture whose infectious agent
     the infectious-agent list cannot classify count as recognized pathogens, the
     last in {count} BSIs; the common commensals are those the NeoIPC
+    infectious-agent list marks as such. Clinical sepsis includes sepsis without
+    a blood culture.
+  # Translators: the same note for one BSI.
+  bsi_kinds_footnote_one: >-
+    The 3 kinds of primary sepsis/BSI add up to it. A BSI with both a recognized
+    pathogen and a common commensal counts with the recognized pathogen;
+    “Not listed”, “Unidentifiable”, and a positive culture whose infectious agent
+    the infectious-agent list cannot classify count as recognized pathogens, the
+    last in {count} BSI; the common commensals are those the NeoIPC
     infectious-agent list marks as such. Clinical sepsis includes sepsis without
     a blood culture.
   bsi_kinds_footnote_no_count: >-
@@ -1314,6 +1357,10 @@ tbl-infectious-agent-detection-rate:
     columns is that of the tested infections whose test recorded an infectious
     agent, “Unidentifiable” and “Not listed” and a code the released list
     lacks included.
+tbl-infectious-agent-species:
+  tbl-cap: >-
+    Infectious Agents Detected in Microbiologically Confirmed Nosocomial
+    Infections, Down to the Species
 tbl-patients-exposed:
   mean: "Mean"
   mean_days: "Mean days per exposed patient"
@@ -1437,17 +1484,19 @@ tbl-resistance-test-rate:
   sparse_units: "infectious agents eligible for antibiotic resistance test recording"
   tbl-cap: "Antibiotic Resistance Diagnostics"
 tbl-risk-density-rates:
-  # Translators: the name of the row "Access" beneath the heading
-  # antibiotics_share of this section, in a list beneath the table, where that
-  # heading does not stand above it and "Access" alone would name the row of its
-  # days of therapy.
+  # Translators: the names of the rows "Access", "Watch", and "Reserve" beneath
+  # the heading antibiotics_share of this section, in a list beneath the table,
+  # where that heading does not stand above them and "Access" alone would name the
+  # row of its days of therapy.
   access_share: "Access, share of all days of therapy"
+  watch_share: "Watch, share of all days of therapy"
+  reserve_share: "Reserve, share of all days of therapy"
   # Translators: the next three strings are headings in the table, each above
   # its own rows: the row "Any antibiotic", the rows of the AWaRe categories, and
-  # the row "Access" as a share. Each says what its rows count and, in
-  # parentheses, in what unit. A heading may take two lines. The first counts a
-  # day once, however many antibiotics were given on it, and the second counts it
-  # once for each antibiotic.
+  # the rows "Access", "Watch", and "Reserve" as shares. Each says what its rows
+  # count and, in parentheses, in what unit. A heading may take two lines. The
+  # first counts a day once, however many antibiotics were given on it, and the
+  # second counts it once for each antibiotic.
   antibiotics_patient_days: "Antibiotics, patient-days with treatment (per 100 patient-days)"
   antibiotics_days_of_therapy: "Antibiotics, days of therapy by AWaRe category (per 100 patient-days)"
   antibiotics_share: "Antibiotics, share of all days of therapy (%)"
@@ -1489,22 +1538,7 @@ tbl-risk-density-rates:
   days_with_risk_factor: "Days with the factor, or days of therapy"
   # The numerator for a dataset stored before the days of therapy.
   days_with_risk_factor_stored: "Days with risk/protective factor"
-  # Translators: this footnote stands on the row "Access" beneath the heading
-  # antibiotics_share of this section, which gives its share of all days of
-  # therapy.
-  access_share_footnote: >-
-    No target is shown for Access, since the targets of WHO (GPW 13 impact
-    framework, target 4b) and of the UN General Assembly (resolution 79/2,
-    paragraph 64) for its share concern antibiotic use in human health as a
-    whole, not the care of high-risk neonates; the departments' quartiles are
-    the reference.
-  # The same footnote where the table shows no quartiles for that share.
-  access_share_footnote_no_quartiles: >-
-    No target is shown for Access, since the targets of WHO (GPW 13 impact
-    framework, target 4b) and of the UN General Assembly (resolution 79/2,
-    paragraph 64) for its share concern antibiotic use in human health as a
-    whole, not the care of high-risk neonates.
-  # What the denominator of Access's share counts, for the share form of the
+  # What the denominator of the shares counts, for the share form of the
   # sparse-data footnote.
   access_share_sparse_units: "days of therapy"
   kmc_day_footnote: "A kangaroo care day is recorded when the patient received intensive skin-to-skin contact for at least 2 hours on a given calendar day."
@@ -1638,6 +1672,15 @@ tbl-surgical-procedure-rates:
     {column}: The operations per patient operated on in the row's group,
     calculated across all departments in the reference data.
   overall: "Overall"
+  # Translators: the row that gives several of the procedure groups together,
+  # most often those with few operations, and the note that names them. {row} is
+  # the row's own label, as this string writes it, and {groups} the names of the
+  # groups from `procedure_groups`, separated by semicolons
+  # (`contributors: separatorClauses`).
+  joined_groups: "Other procedures"
+  joined_groups_note: >-
+    {row}:
+    {groups}.
   no_data: "No surgical procedure data available for this report."
   # Translators: "an earlier release" is an older version of the NeoIPC
   # tools; the sentence says the surgical procedure data in the database were
@@ -1703,10 +1746,12 @@ tbl-validation-summary:
   # The validation rules' names, each by the rule's number. The Validation Report's `problems` hold,
   # under the same numbers, the sentence that says what each rule checks.
   # Translators:
-  # Short names, of 3 to 6 words, for the rows of a table: keep each one short, and different from
+  # Short names, of 3 to 7 words, for the rows of a table: keep each one short, and different from
   # every other. "NEC" and "SSI" are the abbreviations of necrotizing enterocolitis and surgical site
   # infection, explained beneath the table.
   rule_names:
+    # Translators: the patient record holds no admission at all. In rule 26 the
+    # admission is there, and its admission form is missing.
     "1": "Patient without an admission"
     "2": "Surveillance ended, admission still active"
     "3": "Two different admission dates"
@@ -1731,6 +1776,8 @@ tbl-validation-summary:
     "23": "Invalid first side procedure code"
     "24": "Invalid second side procedure code"
     "25": "Surveillance end form missing"
+    # Translators: the admission is there, and the form that belongs to it is
+    # missing. In rule 1 the patient record holds no admission at all.
     "26": "Admission form missing"
     "27": "Day of life mismatch, sepsis"
     "28": "Day after admission mismatch, sepsis"
@@ -1751,9 +1798,9 @@ tbl-validation-summary:
     "43": "Long-open stay, end form missing"
     "44": "Long-open stay, end form incomplete"
     "45": "Infant too old at admission"
-    "46": "Transfer, implausible day of life"
+    "46": "Day of life at admission implausible"
     "47": "Readmission recorded as first admission"
-    "48": "Admission after the patient's death"
+    "48": "Admission on or after death"
     "49": "Infection repeated within 14 days"
     "50": "Device-associated infection without device days"
     "51": "Day count exceeds patient days"
@@ -1761,20 +1808,20 @@ tbl-validation-summary:
     "53": "Antibiotic entry with excess days"
     "54": "Antibiotic substance entered twice"
     "55": "Contradictory secondary bloodstream infection"
-    "56": "Multiple birth of one infant"
+    "56": "Multiple birth, fewer than two infants"
     "57": "Weight and gestational age missing"
     "58": "Malformed gestational age"
     "59": "Sepsis definition not met"
     "60": "NEC definition not met"
     "61": "SSI definition not met"
-    "62": "Substance days exceed antibiotic days"
-    "63": "Substance days exceed patient days"
+    "62": "Days of one antibiotic exceed antibiotic days"
+    "63": "Days of one antibiotic exceed patient days"
     "64": "Form under another department"
     "65": "Patient under another department"
     "66": "Doubtful wound class I"
     "67": "Surgical approach without operation"
     "68": "Procedure that cannot be grouped"
-    "69": "Percutaneous drainage as operation"
+    "69": "Percutaneous abdominal drainage as operation"
     "70": "SSI with two possible operations"
     "71": "SSI after same-day operations"
     "72": "SSI without an attributable operation"
@@ -1799,46 +1846,34 @@ tbl-validation-summary:
   # Keep it as written.
   total_label: "All rules – {records}"
   # Translators:
-  # A footnote on the column of removed records in the table of the records the validation rules
-  # flagged, in the Partner and Reference Reports, for data that count the records a warning flagged
-  # in a column of their own. `{column}` is replaced by that column's heading, as translated in the
-  # string "Removed". Keep it as written.
-  # "All rules" are the first words of the rows' labels, as translated in the string `total_label`.
+  # The footnotes on the columns "Removed", "Exempted", and "Warnings" of the table of the records
+  # the validation rules flagged, in the Partner and Reference Reports. "All rules" are the first
+  # words of the labels of its last rows, as translated in the string `total_label`. `{column}` is
+  # replaced by the column's heading, as translated in the string of that name. Keep it as written.
   removed_footnote: >-
+    {column}: Records that the rule flagged and that are not in the analysis.
+    The rows “All rules” count everything that the validation removed, with all
+    admissions and forms of the patients removed.
+  exempted_footnote: >-
+    {column}: Records that the rule flagged and an exception list kept. The rows
+    “All rules” count those that are in the analysis, since another rule can
+    still remove a record.
+  warned_footnote: >-
+    {column}: Records flagged by a rule that is only a warning. They may be
+    correct as entered. The rows “All rules” count those that are in the
+    analysis, since another rule can still remove a record.
+  # Translators:
+  # The same three footnotes for data built before the rows "All rules" counted what became of the
+  # records.
+  removed_footnote_earlier: >-
     {column}: Records that the rule flagged and that are not in the analysis.
     The rows “All rules” also count the admission and the patient record that
     each belongs to.
-  # Translators:
-  # The same footnote for data whose rules remove an infection alone where they flag one that came too
-  # early, too soon after another, or outside the follow-up of a surgical procedure. The rows "All
-  # rules" leave the admission and the patient of such an infection out.
-  removed_footnote_infection_alone: >-
-    {column}: Records that the rule flagged and that are not in the analysis.
-    The rows “All rules” also count the admission and the patient record that
-    each belongs to, except where the rule removes the infection alone.
-  # Translators:
-  # A footnote on the column of exempted records in the table of the records the validation rules
-  # flagged, in the Partner and Reference Reports. `{column}` is replaced by that column's heading,
-  # as translated in the string "Exempted". Keep it as written.
-  # "All rules" are the first words of the rows' labels, as translated in the string `total_label`.
-  exempted_footnote: >-
+  exempted_footnote_earlier: >-
     {column}: Records that the rule flagged and an exception list kept. The rows
     “All rules” also count the admission and the patient record that each belongs
     to. Another rule can still have removed them.
-  # Translators:
-  # The same footnote for data whose rules remove an infection alone, as in
-  # `removed_footnote_infection_alone`.
-  exempted_footnote_infection_alone: >-
-    {column}: Records that the rule flagged and an exception list kept. The rows
-    “All rules” also count the admission and the patient record that each belongs
-    to, except where the rule removes the infection alone. Another rule can
-    still have removed them.
-  # Translators:
-  # A footnote on the column of the records a warning flagged in the table of the records the
-  # validation rules flagged, in the Partner and Reference Reports. `{column}` is replaced by that
-  # column's heading, as translated in the string "Warnings". Keep it as written.
-  # "All rules" are the first words of the rows' labels, as translated in the string `total_label`.
-  warned_footnote: >-
+  warned_footnote_earlier: >-
     {column}: Records flagged by a rule that is only a warning. They may be
     correct as entered. The rows “All rules” also count the admission and the
     patient record that each belongs to. Another rule can still have removed
@@ -1847,8 +1882,8 @@ tbl-validation-summary:
   # A footnote on the column of removed records of data built before the validation counted the
   # records a warning flagged apart, in the table of the records the validation rules flagged, in
   # the Partner and Reference Reports; such a column has it in place of the footnote with the same
-  # first two sentences, `removed_footnote`. `{column}` is replaced by that column's heading, as
-  # translated in the string "Removed". Keep it as written.
+  # first two sentences, `removed_footnote_earlier`. `{column}` is replaced by that column's heading,
+  # as translated in the string "Removed". Keep it as written.
   warned_absent_footnote: >-
     {column}: Records that the rule flagged and that are not in the analysis.
     The rows “All rules” also count the admission and the patient record that
@@ -2055,6 +2090,16 @@ methods:
     challenges specific to neonates — including low blood volume reducing
     culture sensitivity and elevated contamination risk — may influence
     detection patterns.
+  # Translators: the text above the table that divides the infectious agents by
+  # every rank of their classification. "Total" is the name of its first row,
+  # and "identified" is explained in a note beneath it.
+  infectious_agent_species: >-
+    The table gives the infectious agents at every rank of their
+    classification, down to the species. Each row below the Total gives the
+    share of infections with an infectious agent of that row, among all
+    infections with an identified infectious agent. An infection counts at
+    every rank that its infectious agent belongs to, so the rows do not add up
+    to 100%.
   resistant_pathogens: >-
     This section reports the rate at which detected infectious agents fall into
     specific resistance categories. An empty table indicates that no resistant
@@ -2123,10 +2168,10 @@ methods:
     with treatment count a day once, however many antibiotics were given. The
     days of therapy count each antibiotic by itself, so that a day with two
     antibiotics counts twice. They are given for the WHO's AWaRe categories of
-    2025, per 100 patient-days and, for Access, as a share of all days of
-    therapy.
-  # The table of risk and protective factors gives days of therapy and the share
-  # of Access only in the days-of-therapy shape; the stored text names neither,
+    2025, per 100 patient-days and, for Access, Watch, and Reserve, as a share
+    of all days of therapy.
+  # The table of risk and protective factors gives days of therapy and the shares
+  # in them only in the days-of-therapy shape; the stored text names neither,
   # as the stored table carries neither.
   risk_density_stored: >-
     Exposure density rates measure the number of days a risk or protective
@@ -2176,8 +2221,8 @@ methods:
     to it. Exposures are skewed, so a few long ones raise the mean above the
     typical exposed patient's days.
 sourceLabels:
-  # The only translatable word in the closing section's per-source entries. Each
-  # source's citation, URL, licence designation, and terms live in
+  # The label before the licence in the closing section's entries. Each source's
+  # name, citation, URL, licence designation, and terms live in
   # reports/common/_sources.yaml, which no translation pipeline reads; that file holds
   # each source's own wording, or the report's own reproduction statement where a
   # source states no quotable terms of its own.
@@ -2190,6 +2235,32 @@ sourcesAttributions:
   infectiousAgentSources: Sources of the Infectious-Agent Classification
   antibioticSources: Sources of the Antibiotic Classification
   otherClassificationSources: Sources of Other Classifications
+  # The entry of the NeoIPC list of infectious agents, which has no entry in
+  # reports/common/_sources.yaml since its name is ours to translate: the second
+  # one stands where the datasets name one release of the list.
+  agentList: "NeoIPC list of infectious agents"
+  # Translators: a version number like "0.2.0-alpha" replaces {release}.
+  agentListRelease: "NeoIPC list of infectious agents, release {release}"
+  # What the report uses each source for: the sentence under the source's name,
+  # by the ids of reports/common/_sources.yaml.
+  # Translators: one reference to a table or several, such as "Table 6" or "Table 6
+  # and Table 8", replaces {tables}. "It" and "its" are the source that the sentence
+  # stands under.
+  usedFor:
+    nhsn: "Used to tell recognized pathogens from common commensals in {tables}."
+    neoipc_list: "The infectious agents in {tables} are grouped by this list, which names its sources."
+    ecdc: "The groups of infectious agents in {tables} follow its categories."
+    lpsn: "The bacteria in {tables} take their names and ranks from it."
+    lorn: "The bacteria in {tables} take the name that it recommends, where it recommends one."
+    mycobank: "The fungi in {tables} take their names and ranks from it."
+    ictv: "The viruses in {tables} take their names and ranks from it."
+    aware: "The categories Access, Watch, and Reserve in {tables} come from it."
+    atc: "The groups of antibiotics in {tables} are those of its 4th level."
+    ichi: "A note beneath {tables} names one of its codes."
+    world_bank: "The countries of this report are listed under these income groups."
+  # Shown under the World Bank's entry only where the names of its income groups
+  # stand translated in the report.
+  incomeGroupsTranslated: "The names of the groups are translated here; the translation is not the World Bank's."
   # Shown only in a translated edition. The citations and licence notices stand in
   # their original wording; what a reader reads here was translated from English.
   # Translators: the {licence} placeholder is filled with the licence's own

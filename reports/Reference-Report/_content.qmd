@@ -281,18 +281,11 @@ if (any(prints_median)) cat(sR$benchmarking_guidance, "", sep = "\n")
 # The setup of the infectious-agent table of this section, read before its
 # heading: whether that table stands wider than the portrait page decides
 # whether the table and its notes open on a landscape page of their own.
-# The version of the table the report renders: the reporting groups of the
-# released classification, or the full ontology when the parameter asks for
-# it. A dataset saved before the classification engine carries no ontology
-# version.
-# NEOIPC-PERMANENT(dataset-format): never drop this fallback. A stored
-# dataset outlives every release, and this report renders a dataset saved
-# before the engine arrived no matter how far compatibility moves on; see the
-# marker of the same scope in `_setup.qmd`.
-ia_slot <- ia_stored_slot(reference_data, agent_per_infection_slots)
+# `agent_table_slots` says which of the two tables it is; the one of every rank
+# runs this chunk again in its own file.
+ia_slot <- ia_stored_slot(reference_data, agent_table_slots)
 if (is.null(ia_slot)) {
-  abort_table_not_stored(
-    reference_data, agent_per_infection_slots[length(agent_per_infection_slots)])
+  abort_table_not_stored(reference_data, agent_table_slots)
 }
 tbl_data <- reference_data[[ia_slot]]
 
@@ -323,6 +316,16 @@ row_keys <- withheld_key_values(tbl_data, ia_slot)
 # with its heading.
 ia_landscape <- knitr::is_latex_output() && length(ia_types) > 0 &&
   !withheld_table_whole(reference_data, ia_slot, row_keys)
+# A report without the texts has only headings above that page, which would
+# stand on a portrait page alone, so they go onto it.
+ia_landscape_with_headings <- ia_landscape && !show_infectious_opening &&
+  !params$includeMethodsTexts
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'ia_landscape_calls("ia_landscape_with_headings")'
+cat(ia_landscape_open())
 ```
 
 ```{r}
@@ -353,6 +356,18 @@ include_localised("_infectious_agents.Rmd")
 ```
 
 {{< include tables/_tbl-agent-per-infection-rate.qmd >}}
+
+```{r}
+#| output: asis
+.end()
+```
+
+```{r}
+#| output: asis
+.show(agent_species_shown)
+```
+
+{{< include tables/_tbl-infectious-agent-species.qmd >}}
 
 ```{r}
 #| output: asis
@@ -522,8 +537,7 @@ include_localised("_surgery.Rmd")
 
 ```{r}
 #| output: asis
-if (show_infectious_agent_sources || show_antibiotic_sources ||
-    show_ichi_source || show_world_bank_source)
+if (length(source_places) > 0L)
   cat('::: {.content-visible when-meta="alwaysTrue"}\n\n##',
       sR$headings$sources_and_attributions, '\n\n:::\n')
 ```

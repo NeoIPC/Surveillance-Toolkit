@@ -319,28 +319,19 @@ function Invoke-Po4a {
         } else {
             Write-Host "Running po4a: $ConfigPath"
             # PERL_UNICODE=SDA: see the Windows branch — force UTF-8 so the non-ASCII
-            # --copyright-holder is not double-encoded. Restored in the finally so the caller's
-            # session is left exactly as it was found (a script run in-process shares it).
-            $priorPerlLib = $env:PERLLIB
-            $priorPerlUnicode = $env:PERL_UNICODE
+            # --copyright-holder is not double-encoded. Use-ScopedEnvironment restores the caller's
+            # environment so the session is left exactly as it was found (a script run in-process shares it).
             # The config's paths are relative to the repository root, whatever directory the caller is in.
-            Push-Location -LiteralPath $repoRoot
-            try {
-                $env:PERLLIB = $perlLib
-                $env:PERL_UNICODE = 'SDA'
-                & $po4aExe @po4aArgs
-                if ($LASTEXITCODE -ne 0) {
-                    throw "po4a failed for $ConfigPath (exit code $LASTEXITCODE)"
-                }
-            } finally {
-                Pop-Location
-                # [NullString]::Value *removes* the variable; $null would bind to [string] as '' and
-                # leave it empty-but-present, so a consumer's default-when-unset never fires.
-                foreach ($restore in @(
-                        @{ Name = 'PERLLIB';      Value = $priorPerlLib },
-                        @{ Name = 'PERL_UNICODE'; Value = $priorPerlUnicode })) {
-                    $value = if ($null -eq $restore.Value) { [NullString]::Value } else { $restore.Value }
-                    [Environment]::SetEnvironmentVariable($restore.Name, $value, 'Process')
+            Import-Module -Name (Join-Path $repoRoot 'scripts' 'modules' 'NeoIPC-Tools') -Force -Verbose:$false
+            Use-ScopedEnvironment -Variables @{ PERLLIB = $perlLib; PERL_UNICODE = 'SDA' } -ScriptBlock {
+                Push-Location -LiteralPath $repoRoot
+                try {
+                    & $po4aExe @po4aArgs
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "po4a failed for $ConfigPath (exit code $LASTEXITCODE)"
+                    }
+                } finally {
+                    Pop-Location
                 }
             }
         }

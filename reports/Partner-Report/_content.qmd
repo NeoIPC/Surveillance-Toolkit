@@ -13,6 +13,7 @@ footer_tex <- sprintf("\\renewcommand{\\FooterText}{%s}", sR$h2020_funding_state
 
 ::: {.content-visible when-format="pdf"}
 \FloatBarrier
+\neoipctitleend
 :::
 
 ```{r}
@@ -287,22 +288,13 @@ include_localised("_nosocomial_infections.Rmd")
 # The setup of the infectious-agent table of this section, read before its
 # heading: whether that table stands wider than the portrait page decides
 # whether the table and its notes open on a landscape page of their own.
-# The version of the table the report renders: the reporting groups of the
-# released classification, or the full ontology when the parameter asks for
-# it. A neoipcr that predates the classification engine carries no ontology
-# version, and the groups version is all there is to show.
-# NEOIPC-PERMANENT(dataset-format): never drop this fallback. A stored
-# dataset outlives every release, and without the fallback this report would
-# not render a dataset saved before the engine arrived when the ontology is
-# asked for; see the marker of the same scope in `_setup.qmd`.
-ia_slot <- if (identical(infectious_agent_rows, "ontology"))
-  "infectious_agent_detection_rate_per_agent_ontology_table" else
-  "infectious_agent_detection_rate_per_agent_table"
+# `agent_table_slots` says which of the two tables it is; the one of every rank
+# runs this chunk again in its own file.
+ia_slot <- agent_table_slots
 tbl_data <- benchmark_data[[ia_slot]]
-if (is.null(tbl_data)) {
-  ia_slot <- "infectious_agent_detection_rate_per_agent_table"
-  tbl_data <- benchmark_data[[ia_slot]]
-}
+# The infections with an infectious agent that few departments found have a
+# count of the reference alone, which this table does not print.
+if (!is.null(tbl_data)) tbl_data <- tbl_data[!ia_not_shown_rows(tbl_data), ]
 
 # Rows keyed by node_id come from the classification engine; rows keyed by
 # their printed label come from the taxonomy that preceded it.
@@ -330,6 +322,17 @@ ia_types <- if (ia_engine)
 # would take a landscape page of its own.
 ia_landscape <- knitr::is_latex_output() && length(ia_types) > 0 &&
   !is.null(tbl_data) && sum(tbl_data$n_own, na.rm = TRUE) > 0
+# A report without the texts has only headings above that page, which would
+# stand on a portrait page alone, so they go onto it.
+ia_landscape_with_headings <- ia_landscape &&
+  isTRUE(params$includeAgentPerInfectionRateTable) &&
+  !params$includeIntroductionTexts && !params$includeMethodsTexts
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'ia_landscape_calls("ia_landscape_with_headings")'
+cat(ia_landscape_open())
 ```
 
 ```{r}
@@ -360,6 +363,20 @@ include_localised("_infectious-agents.Rmd")
 ```
 
 {{< include tables/_tbl-agent-per-infection-rate.qmd >}}
+
+{{< pagebreak >}}
+
+```{r}
+#| output: asis
+.end()
+```
+
+```{r}
+#| output: asis
+.show(agent_species_shown)
+```
+
+{{< include tables/_tbl-infectious-agent-species.qmd >}}
 
 {{< pagebreak >}}
 
@@ -554,8 +571,7 @@ include_localised("_surgery.Rmd")
 
 ```{r}
 #| output: asis
-if (show_infectious_agent_sources || show_antibiotic_sources ||
-    show_ichi_source || show_world_bank_source)
+if (length(source_places) > 0L)
   cat('::: {.content-visible when-meta="alwaysTrue"}\n\n##',
       sR$headings$sources_and_attributions, '\n\n:::\n')
 ```

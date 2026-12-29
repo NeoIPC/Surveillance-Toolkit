@@ -64,8 +64,8 @@ title_page_dR <- function() {
 
 # One title-page case: the harness's setup, the case's citation parameters,
 # the Licence and citation chunk through them, and the header chunk's printed
-# lines back. `third_party` stands for the flags of the sources section's three
-# parts, which decide whether the reproduction note prints.
+# lines back. `third_party` says whether the closing section names a source,
+# which decides whether the reproduction note prints.
 run_title_page_case <- function(citation = list(), third_party = TRUE) {
   before <- ls(globalenv())
   on.exit({
@@ -73,10 +73,8 @@ run_title_page_case <- function(citation = list(), third_party = TRUE) {
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup("Reference-Report", "none")
-  show_infectious_agent_sources <<- third_party
-  show_antibiotic_sources <<- third_party
-  show_ichi_source <<- third_party
-  show_world_bank_source <<- third_party
+  source_places <<- if (third_party)
+    list(nhsn = "tbl-incidence-density-rates") else list()
   sR$decimal_mark <<- table_decimal_mark(locale_gt)
   params <<- citation
   reference_data <<- list(metadata = list(

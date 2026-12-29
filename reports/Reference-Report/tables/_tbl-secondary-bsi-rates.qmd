@@ -295,7 +295,10 @@ gt_tbl <- gt_tbl |>
   no_interval_notes(
     sR, sR$table_headers$pooled, no_interval_rows,
     few_departments = stored_flag(tbl_data, "few_departments"),
-    include_ci = include_pooled_ci)
+    include_ci = include_pooled_ci,
+    below_minimum = stored_flag(tbl_data, "below_interval_minimum"),
+    minimum_note = ssi_interval_minimum_note(
+      reference_data$metadata, sR, include_pooled_ci))
 
 if (sec_followup) {
   gt_tbl <- gt_tbl |>

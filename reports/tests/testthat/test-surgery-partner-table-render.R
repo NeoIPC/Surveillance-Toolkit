@@ -22,8 +22,6 @@ if (!requireNamespace("gt", quietly = TRUE)) {
 # table's chunk computes beside the gt object: the callout block is a separate
 # asis chunk the harness does not evaluate, so the chunk's outlier texts are
 # read out of the case's environment before it is cleaned.
-# `localize_procedure_groups` and `join_group_names` are read out of the
-# report's _setup.qmd like the width helpers, as the chunk calls both.
 render_partner_case <- function(ci, table, contributors = NULL) {
   before <- ls(globalenv())
   on.exit({
@@ -31,8 +29,6 @@ render_partner_case <- function(ci, table, contributors = NULL) {
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup("Partner-Report", ci)
-  setup_definition("Partner-Report", "localize_procedure_groups")
-  setup_definition("Partner-Report", "join_group_names")
   # The surgery chunk classifies each measure with the outlier framework, which
   # the render's _setup.qmd sources whole at its top. The harness pulls the
   # width helpers from _setup.qmd by name but not this standalone file, so it is
@@ -154,7 +150,7 @@ test_that("the Partner surgery table renders both measures with the reference
   expect_equal(unname(body_cells(tbl, header_en$rate, nth = 1L)[1]),
                "33.3 (4.3–77.7)")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[1]),
-               "33.3 (23.9–43.9)")
+               "33.3 (23.9–44.0)")
   expect_equal(unname(body_cells(tbl, header_en$q1, nth = 1L)[1]),
                "16.7 (0.0–16.7)")
   expect_equal(unname(body_cells(tbl, header_en$q2, nth = 1L)[7]),
@@ -166,9 +162,9 @@ test_that("the Partner surgery table renders both measures with the reference
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 2L)[1]),
                "1.1 (1.0–1.6)")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 2L)[2]),
-               "1.0 (1.0–2.2)")
+               "1.0 (1.0–2.4)")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 2L)[7]),
-               "1.1 (1.0–1.7)")
+               "1.1 (1.0–1.8)")
 
   # A zero share splices nothing the reference does not have: the department's
   # zero row carries its own interval, while the reference's zero pooled figure
@@ -180,7 +176,7 @@ test_that("the Partner surgery table renders both measures with the reference
                "0.0 (0.0–45.9)")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[3]), "0.0")
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[7]),
-               "25.0 (14.9–37.6)")
+               "25.0 (14.9–38.3)")
   expect_equal(unname(body_cells(tbl, header_en$q2, nth = 1L)[3]), "—")
   expect_equal(unname(body_cells(tbl, header_en$rate, nth = 2L)[3]), "—")
 
@@ -253,11 +249,11 @@ test_that("the Partner surgery table renders both measures with the reference
   # The reference is there to read, so the interpretation runs. The department
   # sits inside the reference's share range in hernia repair. In neurosurgery,
   # whose operations the reference flags as sparse, its share has no quartiles
-  # and lies above the interval of the pooled one, (3.6–16.0).
+  # and lies above the interval of the pooled one, (3.6–16.4).
   expect_identical(case$check, TRUE)
   expect_length(case$outlier_texts, 1L)
   expect_match(case$outlier_texts, paste0(
-    "in Neurosurgery (33.3%, upper limit 16.0%), where the reference gives no ",
+    "in Neurosurgery (33.3%, upper limit 16.4%), where the reference gives no ",
     "quartiles."), fixed = TRUE)
   # The joined reference here carries no contributors entry: the statement
   # prints nowhere, while the reference's own quartiles print on these rows —
@@ -299,7 +295,7 @@ test_that("the Partner surgery table notes each side's share by its stored flags
     "Fewer than 9 infants, or infants contributing very unequally, carry",
     "this figure, so the width of its interval is itself uncertain."))
   expect_equal(unname(body_cells(tbl, header_en$pooled, nth = 1L)[hernia]),
-               "25.0 (14–38)")
+               "25.0 (14–39)")
   expect_identical(noted(tbl, "pooled_ref", hernia), c(
     paste0(sparse, ", as its confidence interval shows."),
     paste("The pooled interval rests on fewer than 8 degrees of freedom, as",
@@ -716,14 +712,14 @@ test_that("localize_procedure_groups names the groups the shared block holds
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup("Partner-Report", "all")
-  setup_definition("Partner-Report", "localize_procedure_groups")
   expect_equal(
     unname(localize_procedure_groups(
-      c("abdominal_surgery", "retina_procedures"), sR)),
-    c(sR$procedure_groups$abdominal_surgery, "retina_procedures"))
+      c("overall", "abdominal_surgery", "joined", "retina_procedures"), sR)),
+    c("Overall", sR$procedure_groups$abdominal_surgery, "Other procedures",
+      "retina_procedures"))
 })
 
-test_that("join_group_names joins the names with the string layer's own
+test_that("join_names joins the names with the string layer's own
            conjunction and list pattern, not English ones", {
   before <- ls(globalenv())
   on.exit({
@@ -731,16 +727,15 @@ test_that("join_group_names joins the names with the string layer's own
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup("Partner-Report", "all")
-  setup_definition("Partner-Report", "join_group_names")
   names_three <- c("Allogeneic transplant", "Cardiac surgery", "Neurosurgery")
 
   # English: the shared conjunction for two names, the serial comma of a
   # longer list.
-  expect_identical(join_group_names(names_three[1:2], sR),
+  expect_identical(join_names(names_three[1:2], sR),
                    "Allogeneic transplant and Cardiac surgery")
-  expect_identical(join_group_names(names_three, sR),
+  expect_identical(join_names(names_three, sR),
                    "Allogeneic transplant, Cardiac surgery, and Neurosurgery")
-  expect_identical(join_group_names("Neurosurgery", sR), "Neurosurgery")
+  expect_identical(join_names("Neurosurgery", sR), "Neurosurgery")
 
   # A translated layer decides both the conjunction and the pattern a list of
   # three or more follows; the join carries neither English "and" nor
@@ -748,9 +743,9 @@ test_that("join_group_names joins the names with the string layer's own
   sR_de <- modifyList(sR, list(headerList = modifyList(
     sR$headerList,
     list(and = " und ", listJoin = "{rest} sowie {last}"))))
-  expect_identical(join_group_names(names_three[1:2], sR_de),
+  expect_identical(join_names(names_three[1:2], sR_de),
                    "Allogeneic transplant und Cardiac surgery")
-  expect_identical(join_group_names(names_three, sR_de),
+  expect_identical(join_names(names_three, sR_de),
                    "Allogeneic transplant, Cardiac surgery sowie Neurosurgery")
 
   # The separator among the names before the last is a string of its own: a
@@ -759,7 +754,7 @@ test_that("join_group_names joins the names with the string layer's own
   sR_zh <- modifyList(sR, list(headerList = modifyList(
     sR$headerList,
     list(listJoin = "{rest}及{last}", listSeparator = "、"))))
-  expect_identical(join_group_names(names_three, sR_zh),
+  expect_identical(join_names(names_three, sR_zh),
                    "Allogeneic transplant、Cardiac surgery及Neurosurgery")
 })
 
@@ -909,4 +904,56 @@ test_that("the operations outlier notes carry their own departing groups and
     surgery_engine_fixtures$benchmark$with_operations_outliers$surgery_rate_table)$tbl
   expect_equal(quartiles(tbl, 3L), c("2.4", "3.0", "3.6"))
   expect_equal(sum(declared_widths(tbl)), 100, tolerance = 1e-6)
+})
+
+test_that("the Partner surgery table points a group that the reference gives
+           together with others to the row that has them", {
+  joined <- surgery_engine_fixtures$benchmark$with_joined_groups
+  case <- render_partner_case("all", joined$surgery_rate_table)
+  tbl <- case$tbl
+  rows <- as.character(tbl$`_data`$pro_cat)
+  cardiac <- match("Cardiac and great-vessel surgery", rows)
+  head_neck <- match("Head, neck, and upper airway surgery", rows)
+  other <- match("Other procedures", rows)
+  expect_identical(other, 10L)
+
+  # The department's own figures stand in every group's row, and the
+  # reference's in the row of the groups together.
+  expect_equal(unname(body_cells(tbl, header_en$count_no)[c(cardiac, head_neck, other)]),
+               c("1", "0", "—"))
+  expect_equal(unname(body_cells(tbl, header_en$pooled)[c(cardiac, head_neck)]),
+               c("—", "—"))
+  expect_match(unname(body_cells(tbl, header_en$pooled)[other]), "^8\\.3")
+  note <- "The reference gives this group within “Other procedures”."
+  for (column in c("pooled_ref", "pooled_ref_operations")) {
+    notes <- cell_footnotes(tbl, column)
+    expect_setequal(names(notes)[notes == note], c(cardiac, head_neck))
+  }
+  expect_identical(unname(stub_footnotes(tbl)), paste(
+    "Other procedures: Cardiac and great-vessel surgery; Head, neck, and",
+    "upper airway surgery. Your department's figures stand in the rows of these",
+    "groups."))
+  # Neither a 0 of the department nor its procedure is judged against a
+  # reference that is not there.
+  expect_no_match(paste(case$outlier_texts, collapse = " "),
+                  "Cardiac|Head, neck|Other")
+
+  # Without a reference, no row of it stands.
+  own <- surgery_engine_fixtures$benchmark$without_reference$surgery_rate_table
+  alone <- render_partner_case("all", own)$tbl
+  expect_length(alone$`_data`$pro_cat, 9L)
+  expect_length(stub_footnotes(alone), 0L)
+})
+
+test_that("the Partner surgery table says of a reference with fewer than 3
+           operating departments that it withholds its rows", {
+  tbl <- render_case("Partner-Report", "all", "benchmark_data",
+                     surgery_engine_fixtures$benchmark$with_few_operate,
+                     label = "tbl-surgical-procedure-rates")
+  expect_equal(unname(body_cells(tbl, header_en$count_no)[1:2]), c("2", "2"))
+  expect_equal(unique(unname(body_cells(tbl, header_en$pooled))), "—")
+  notes <- cell_footnotes(tbl, "pooled_ref")
+  expect_identical(unique(unname(notes)),
+                   "The reference dataset withholds this row.")
+  expect_length(notes, 9L)
 })

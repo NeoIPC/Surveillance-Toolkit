@@ -84,6 +84,21 @@
 #      words the operations clause over a count the share clause does not
 #      share, so a wiring that read the share's count for the operations clause
 #      prints 19 where the engine gives 15.
+#  10. reference.joined_groups — six departments of six infants, three of them
+#      operated on in each. All six repair hernias and three do neurosurgery,
+#      while one alone does cardiac surgery and two others operate on head and
+#      neck: the reference gives these two groups together, in the row
+#      "joined", and no row of their own.
+#  11. benchmark.with_joined_groups — two departments of eight infants, with
+#      hernia repairs, neurosurgery, and one cardiac procedure, against scenario
+#      10: a group that the reference has joined holds the department's figures
+#      alone, 0 in the one that the department does not do, and the row "joined"
+#      the reference's alone.
+#  12. reference.few_operate — six departments of six infants, of which two
+#      operate: the reference withholds its table of operations and the three
+#      totals of the overview.
+#  13. benchmark.with_few_operate — the department dataset of scenario 1 against
+#      scenario 12.
 #
 # Run from anywhere; it locates this report tree relative to itself:
 #   NEOIPC_SRC=<neoipcr checkout> Rscript --vanilla \
@@ -582,6 +597,67 @@ if (length(failed_checks) > 0L) {
                class = "reports_fixture_generation")
 }
 
+cat("Calculating the reference datasets of few operating departments\n")
+ref_joined_ds <- calculate_reference_data(
+  make_surgery_import(
+    dept_pats = rep(6L, 6L),
+    dept_operated = rep(3L, 6L),
+    dept_ops = rep(3L, 6L),
+    op_codes = c("PAM.MK.AA", "MAA.FA.AA", "HBB.JD.AA",
+                 rep(c("PAM.MK.AA", "MAA.FA.AA", "KAA.AD.AA"), 2L),
+                 rep("PAM.MK.AA", 9L))),
+  use_cache = FALSE)
+own_joined_ds <- calculate_department_data(
+  make_surgery_import(
+    dept_pats = c(8L, 8L),
+    dept_operated = c(2L, 2L),
+    dept_ops = c(2L, 2L),
+    op_codes = c("PAM.MK.AA", "HBB.JD.AA", "PAM.MK.AA", "MAA.FA.AA")),
+  use_cache = FALSE)
+ref_few_ds <- calculate_reference_data(
+  make_surgery_import(
+    dept_pats = rep(6L, 6L),
+    dept_operated = c(3L, 2L, 0L, 0L, 0L, 0L),
+    dept_ops = c(3L, 2L, 0L, 0L, 0L, 0L)),
+  use_cache = FALSE)
+bnch_joined <- get_benchmark_data(own = own_joined_ds, ref = ref_joined_ds)
+bnch_few <- get_benchmark_data(own = own_ds, ref = ref_few_ds)
+
+joined_tbl <- ref_joined_ds$surgery_rate_table
+joined_row <- joined_tbl$pro_cat == "joined"
+joined_bnch_tbl <- bnch_joined$surgery_rate_table
+joined_bnch_groups <- joined_bnch_tbl$pro_cat %in% c(cardiac, head_neck)
+few_checks <- list(
+  # Scenario 10.
+  joined_last = identical(which(joined_row), nrow(joined_tbl)),
+  joined_names_groups = identical(joined_tbl$joined_groups[joined_row],
+                                  paste(cardiac, head_neck, sep = ",")),
+  joined_groups_gone = !any(joined_tbl$pro_cat %in% c(cardiac, head_neck)),
+  joined_operations = joined_tbl$n_operations[joined_row] == 3L,
+  joined_neuro_stands = joined_tbl$n_operations[joined_tbl$pro_cat == neuro] == 3L,
+  # Scenario 11.
+  joined_own_figures = identical(
+    joined_bnch_tbl$n_operations_own[joined_bnch_groups], c(1L, 0L)),
+  joined_reference_empty =
+    all(is.na(joined_bnch_tbl$pooled_share_ref[joined_bnch_groups])),
+  joined_row_reference_alone =
+    is.na(joined_bnch_tbl$n_operations_own[joined_bnch_tbl$pro_cat == "joined"]) &&
+    !is.na(joined_bnch_tbl$pooled_share_ref[joined_bnch_tbl$pro_cat == "joined"]),
+  # Scenarios 12 and 13.
+  few_one_empty_row = nrow(ref_few_ds$surgery_rate_table) == 1L &&
+    is.na(ref_few_ds$surgery_rate_table$n_operations),
+  few_totals_withheld = all(is.na(unlist(ref_few_ds[c(
+    "n_surgical_departments", "n_surgical_patients", "n_surgical_procedures")]))),
+  few_own_figures = identical(
+    bnch_few$surgery_rate_table$n_operations_own[1:2], c(3L, 2L)))
+failed_checks <- names(few_checks)[!vapply(few_checks, isTRUE, logical(1))]
+if (length(failed_checks) > 0L) {
+  print(as.data.frame(joined_tbl[c("pro_cat", "joined_groups", "n_operations")]))
+  rlang::abort(paste0("fixture checks of few operating departments failed: ",
+                     paste(failed_checks, collapse = ", "), "."),
+               class = "reports_fixture_generation")
+}
+
 fixtures <- list(
   department = list(
     operations_in_some_groups = own_ds),
@@ -589,12 +665,16 @@ fixtures <- list(
     mixed_quartiles = ref_mixed_ds,
     no_quartiles = ref_none_ds,
     operations_quartiles = ref_ops_ds,
-    differing_measure_counts = ref_differing_ds),
+    differing_measure_counts = ref_differing_ds,
+    joined_groups = ref_joined_ds,
+    few_operate = ref_few_ds),
   benchmark = list(
     with_reference = bnch_with,
     without_reference = bnch_without,
     with_share_outliers = bnch_share,
-    with_operations_outliers = bnch_ops))
+    with_operations_outliers = bnch_ops,
+    with_joined_groups = bnch_joined,
+    with_few_operate = bnch_few))
 
 out_path <- file.path(test_dir, "fixtures", "surgery-tables.rds")
 saveRDS(fixtures, out_path, version = 2L)

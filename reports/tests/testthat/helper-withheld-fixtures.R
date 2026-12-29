@@ -190,25 +190,25 @@ withheld_marks_recorded <- function(marks) {
 }
 
 # A suite must never stand green over a dead mark: the engine's index must
-# carry exactly the marks that were asked for and those that it adds to them,
-# the marked reference figures must stand blank in the joined tables, and no
+# carry exactly the marks of the base, those that were asked for, and those
+# that it adds to them, the marked reference figures must stand blank in the joined tables, and no
 # marker column may survive the engine's own stripping. The marked state is
 # built as the tests run, so these checks run on every build.
 withheld_marked_benchmark_check <- function(bnch, marks) {
-  recorded <- withheld_index_marks(bnch$withheld$ref)
-  wanted <- withheld_marks_recorded(marks)
-  if (!identical(length(recorded), length(wanted)) ||
-      !all(vapply(seq_along(wanted), function(i) {
-        identical(recorded[[i]]$table, wanted[[i]]$table) &&
-          identical(recorded[[i]]$part, wanted[[i]]$part) &&
-        identical(recorded[[i]]$keys,
-                  stats::setNames(if (length(wanted[[i]]$keys))
-                                    as.character(wanted[[i]]$keys)
-                                  else character(),
-                                  if (length(wanted[[i]]$keys))
-                                    names(wanted[[i]]$keys)
-                                  else character()))
-      }, logical(1)))) {
+  recorded <- unname(withheld_index_marks(bnch$withheld$ref))
+  wanted <- lapply(withheld_marks_recorded(marks), function(m) {
+    m$keys <- stats::setNames(
+      if (length(m$keys)) as.character(m$keys) else character(),
+      if (length(m$keys)) names(m$keys) else character())
+    m
+  })
+  # The engine withholds rows of the base by itself, whose marks stand first;
+  # one that the test names again stands once.
+  engine <- unname(attr(bnch, "engine_marks"))
+  asked_for <- !vapply(wanted, function(m) {
+    any(vapply(engine, identical, logical(1), m))
+  }, logical(1))
+  if (!identical(recorded, c(engine, wanted[asked_for]))) {
     rlang::abort(
       paste0("the recorded withheld index does not match the marks the test ",
              "asked for; withhold_cells() altered or dropped a coordinate."),
@@ -320,6 +320,7 @@ withheld_marked_benchmark <- function(family, marks) {
   base <- withheld_base(family)
   ref <- withheld_marked_reference(base, marks)
   bnch <- neoipcr::get_benchmark_data(own = base$own, ref = ref)
+  attr(bnch, "engine_marks") <- withheld_index_marks(base$ref$withheld)
   withheld_marked_benchmark_check(bnch, marks)
   bnch
 }

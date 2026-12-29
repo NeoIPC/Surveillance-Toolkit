@@ -84,6 +84,23 @@ Describe 'The neoipcr call surface of the reports' {
             ('Prose with `r neoipcr::exported_fun()` and `r neoipcr::gone_fun()` inside.' + "`n"))
         $script:inlineDirectory = $inlineDirectory
 
+        # A line that names another chunk is knitr's: it runs that chunk's code there, which is no R in
+        # this one. The calls around it keep their lines.
+        $referringDirectory = Join-Path $fixture 'referring'
+        New-Item -ItemType Directory -Path $referringDirectory -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $referringDirectory '_content.qmd'), (@(
+            '```{r}'
+            '#| label: shared-code'
+            'one <- neoipcr::exported_fun()'
+            '```'
+            '```{r}'
+            '<<shared-code>>'
+            'two <- neoipcr::gone_fun()'
+            '```'
+            ''
+        ) -join "`n"))
+        $script:referringDirectory = $referringDirectory
+
         # An export pattern holds a regular expression of R's, whose classes have no
         # meaning to another engine; this pattern admits any name that begins with a
         # letter, which is what the namespace loader does with it.
@@ -370,6 +387,13 @@ Describe 'The neoipcr call surface of the reports' {
         $gone.Count | Should -Be 1
         $gone[0].File | Should -Match '_content\.qmd$'
         $gone[0].Line | Should -Be 1
+    }
+
+    It 'reads the calls of a chunk that runs another one by its name, and the other''s once' {
+        $r = Invoke-SurfaceChecker -Namespace $script:namespaceFile -Reports $script:referringDirectory -Label 'the referring fixture'
+        $r.Info | Should -Match '2 calls into neoipcr'
+        $r.Findings.Called | Should -Be 'neoipcr::gone_fun'
+        $r.Findings.Line | Should -Be 7
     }
 
     It 'reads a qualified call written in a chunk option, in either form' {

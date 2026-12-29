@@ -10,6 +10,8 @@ format:
   html:
     link-external-icon: true
     link-external-newwindow: true
+    # See the Reference Report's _quarto.yml.
+    format-links: false
   pdf:
     documentclass: scrartcl
     # LuaLaTeX pinned: `pdf-standard` reaches LaTeX as \DocumentMetadata, which

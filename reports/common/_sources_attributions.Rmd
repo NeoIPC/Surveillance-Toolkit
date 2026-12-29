@@ -3,15 +3,23 @@
 
 # Reads the fixed source entries in ../common/_sources.yaml (a non-cascade, non-po4a
 # file, so its third-party names, citations, URLs, and licence terms are never sent to
-# translators) and prints each verbatim. The only translatable words come from sR: the
-# section's intro, the three subsection headings, the "Licence" label, and the
+# translators) and prints each verbatim. The translatable words come from sR: the
+# section's intro, the three subsection headings, the sentence on what the report uses
+# a source for, the entry of the NeoIPC list, the "Licence" label, and the
 # translation-catalogue note. A source states no licence or terms where its directory
 # states none, and then its linked citation alone carries the attribution; no licence
-# is invented. Each infectious-agent table's source note names this section in words:
-# gt escapes a plain `tab_source_note()` string verbatim, so an @sec- cross-reference
-# there would never resolve. The section's parts stand and fall with the material
-# that uses their sources, which each report's setup reads off its own tables and
-# pages and hands in as the flags below.
+# is invented. A source stands here only where the report prints something of it,
+# which the report's setup reads off its own tables and pages with
+# `places_of_sources()` and hands in as `source_places`, beside the release of the
+# NeoIPC list, `infectious_agents_release`, NULL where the datasets name none.
+
+if (!exists("source_places") || !is.list(source_places) ||
+    (length(source_places) > 0L && is.null(names(source_places)))) {
+  rlang::abort(
+    paste0("The sources section reads `source_places`, which the report's setup ",
+           "computes from the tables that print."),
+    class = "neoipcr_source_places_missing")
+}
 
 src <- yaml::read_yaml("../common/_sources.yaml")
 
@@ -19,12 +27,14 @@ link_or_text <- function(text, url) {
   if (is.null(url) || !nzchar(url)) text else paste0("[", text, "](", url, ")")
 }
 
-# One source as a bullet: its name linked to its page, then a nested item for each
-# field it carries — the licence under the translatable label, then its terms, note,
-# disclaimer, copyright link and citation in that source's own words.
-source_block <- function(s) {
+# One source as a bullet: its name linked to its page, then a nested item with what
+# the report uses it for and one for each field it carries — the licence under the
+# translatable label, then its terms, note, disclaimer, copyright link and citation in
+# that source's own words.
+source_block <- function(s, used_for) {
   lines <- paste0("* ", link_or_text(s$name, s$url))
   add <- function(value) lines[length(lines) + 1L] <<- paste0("  - ", value)
+  add(used_for)
   if (!is.null(s$licence)) {
     # The Creative Commons licences ask, as part of any attribution, for the
     # licence to be identified — CC BY 4.0 expressly for its URI or a hyperlink
@@ -45,122 +55,114 @@ source_block <- function(s) {
   paste(paste(lines, collapse = "\n"), "\n\n", sep = "")
 }
 
+# The entry of the NeoIPC list of infectious agents, whose README names the list's
+# own sources.
+agent_list_entry <- function() {
+  list(
+    name = if (is.null(infectious_agents_release))
+      sR$sourcesAttributions$agentList else
+        interpolate_translation(sR$sourcesAttributions$agentListRelease,
+                                release = infectious_agents_release),
+    url = infectious_agents_sources_url(infectious_agents_release))
+}
+
 by_id <- stats::setNames(src$sources, vapply(src$sources, function(s) s$id, character(1)))
-source_blocks <- function(ids) {
-  paste(vapply(ids, function(id) {
-    # A name the section lists that the directory does not carry would print an
-    # empty bullet, attributing nothing: fail the render instead.
-    entry <- by_id[[id]]
-    if (is.null(entry)) {
-      rlang::abort(
-        paste0("The sources section names source `", id,
-               "`, which ../common/_sources.yaml does not carry."),
-        class = "neoipcr_source_not_in_directory")
-    }
-    source_block(entry)
-  }, character(1)), collapse = "")
+# Whether the report prints the names of the income groups in a translation, which
+# is not the World Bank's. A language whose catalogue does not translate them yet
+# prints them in English.
+income_groups_translated <- function() {
+  english <- yaml::read_yaml("../common.yaml")$worldBankClassNames
+  !setequal(unlist(sR$worldBankClassNames), unlist(english))
 }
-
-# Every report that includes this section computes all seven visibility flags
-# in its setup before this chunk runs: the two halves on
-# `show_infectious_agent_sources` and `show_antibiotic_sources`, the
-# catalogues behind the names and groups on
-# `show_infectious_agent_name_sources`, the ATC index on `show_atc_source`,
-# the two Access share targets on `show_access_share_sources`, the entry for
-# WHO's International Classification of Health Interventions (ICHI) on
-# `show_ichi_source`, and the income groups on `show_world_bank_source`.
-# A flag of any other kind than one non-missing logical — a string, a count —
-# says nothing about its tables: read as unset it prints an entry whose table
-# left, read as set it prints a half no table needs, so the chunk refuses the
-# render and names the flag.
-read_flag <- function(name) {
-  if (!exists(name, inherits = TRUE)) return(NULL)
-  get(name, inherits = TRUE)
-}
-malformed_flag <- function(name) {
-  rlang::abort(
-    paste0("The sources section flag `", name,
-           "` must be a single logical value or unset."),
-    class = "neoipcr_sources_flag_malformed")
-}
-flag_is_set <- function(name) {
-  # Reports whether the flag is present and well-formed, not its value: a flag
-  # set to FALSE is set (its table left), and the gate must let it fall
-  # through to the half's and the entry's own `if`, which read the flag itself.
-  value <- read_flag(name)
-  if (is.null(value)) return(FALSE)
-  if (!is.logical(value) || length(value) != 1L || is.na(value)) {
-    malformed_flag(name)
+source_entry <- function(id) {
+  if (id == "neoipc_list") return(agent_list_entry())
+  # A name the section lists that the directory does not carry would print an
+  # empty bullet, attributing nothing: fail the render instead.
+  entry <- by_id[[id]]
+  if (is.null(entry)) {
+    rlang::abort(
+      paste0("The sources section names source `", id,
+             "`, which ../common/_sources.yaml does not carry."),
+      class = "neoipcr_source_not_in_directory")
   }
-  TRUE
-}
-section_flags <- c("show_infectious_agent_sources",
-                   "show_infectious_agent_name_sources",
-                   "show_antibiotic_sources",
-                   "show_atc_source", "show_access_share_sources",
-                   "show_ichi_source", "show_world_bank_source")
-if (!all(vapply(section_flags, flag_is_set, logical(1)))) {
-  rlang::abort(
-    paste0("The sources section reads the visibility flags ",
-           paste0("`", section_flags, "`", collapse = ", "),
-           ", which the report's setup computes from the tables that print."),
-    class = "neoipcr_sources_flags_unset")
+  if (id == "world_bank" && income_groups_translated()) {
+    entry$note <- sR$sourcesAttributions$incomeGroupsTranslated
+  }
+  entry
 }
 
-if (show_infectious_agent_sources || show_antibiotic_sources ||
-    show_ichi_source || show_world_bank_source) {
+# What the report uses a source for, with references to the tables that do.
+source_use <- function(id) {
+  tables <- join_names(paste0("@", source_places[[id]]), sR)
+  switch(
+    id,
+    nhsn = interpolate_translation(
+      sR$sourcesAttributions$usedFor$nhsn, tables = tables),
+    neoipc_list = interpolate_translation(
+      sR$sourcesAttributions$usedFor$neoipc_list, tables = tables),
+    ecdc = interpolate_translation(
+      sR$sourcesAttributions$usedFor$ecdc, tables = tables),
+    lpsn = interpolate_translation(
+      sR$sourcesAttributions$usedFor$lpsn, tables = tables),
+    lorn = interpolate_translation(
+      sR$sourcesAttributions$usedFor$lorn, tables = tables),
+    mycobank = interpolate_translation(
+      sR$sourcesAttributions$usedFor$mycobank, tables = tables),
+    ictv = interpolate_translation(
+      sR$sourcesAttributions$usedFor$ictv, tables = tables),
+    aware = interpolate_translation(
+      sR$sourcesAttributions$usedFor$aware, tables = tables),
+    atc = interpolate_translation(
+      sR$sourcesAttributions$usedFor$atc, tables = tables),
+    ichi = interpolate_translation(
+      sR$sourcesAttributions$usedFor$ichi, tables = tables),
+    world_bank = sR$sourcesAttributions$usedFor$world_bank)
+}
+
+# One part of the section: its heading and the entries of those of its sources that
+# the report uses, or nothing.
+source_part <- function(heading, ids) {
+  ids <- intersect(ids, names(source_places))
+  if (length(ids) == 0L) return(character(0))
+  c("### ", heading, "\n\n",
+    vapply(ids, \(id) source_block(source_entry(id), source_use(id)), character(1)))
+}
+
+section_parts <- list(
+  infectious_agents = c("nhsn", "neoipc_list", "ecdc", "lpsn", "lorn", "mycobank",
+                        "ictv"),
+  antibiotics = c("aware", "atc"),
+  others = c("ichi", "world_bank"))
+unknown <- setdiff(names(source_places), unlist(section_parts))
+if (length(unknown) > 0L) {
+  rlang::abort(
+    paste0("The sources section has no place for source `", unknown[[1L]], "`."),
+    class = "neoipcr_source_not_in_section")
+}
+
+if (length(source_places) > 0L) {
   cat(sR$sourcesAttributions$intro, "\n\n", sep = "")
-}
-
-if (show_infectious_agent_sources) {
-  cat("### ", sR$sourcesAttributions$infectiousAgentSources, "\n\n", sep = "")
-  # The NHSN list stands and falls with the half itself: the incidence
-  # densities' kinds of primary sepsis/BSI classify the recognized pathogens
-  # and the common commensals by it wherever those kinds print, with none of
-  # the three infectious-agent tables beside them. The catalogues behind the
-  # names and the groups follow those tables alone, on their own flag.
-  cat(source_blocks("nhsn"))
-  if (show_infectious_agent_name_sources) {
-    cat(source_blocks(c("lpsn", "lorn", "mycobank", "ictv", "ecdc",
-                        "bacdive")))
+  # In the PDF, no page ends between a source's name and the list beneath it.
+  if (knitr::is_latex_output()) {
+    cat("```{=latex}\n\\makeatletter\\@beginparpenalty=10000\\makeatother\n```\n\n")
   }
+  cat(source_part(sR$sourcesAttributions$infectiousAgentSources,
+                  section_parts$infectious_agents), sep = "")
+  # The names of groups and infectious agents are translated through the catalogue.
   if (!identical(localeObj$language, "en") &&
       !is.null(sR$sourcesAttributions$translationCatalogue) &&
-      show_infectious_agent_name_sources) {
+      any(c("neoipc_list", "lpsn", "mycobank", "ictv") %in% names(source_places))) {
     # The licence's own designation and its URI are not translated; the
     # resource carries the {licence} placeholder and this chunk fills it, so
     # the link stands in rendering code and never in a translatable string.
-    # The note covers the translated names of the infectious agents and so
-    # stands with this half alone.
     cat(interpolate_translation(
           sR$sourcesAttributions$translationCatalogue,
           licence = "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"),
         "\n\n", sep = "")
   }
-}
-
-if (show_antibiotic_sources) {
-  cat("### ", sR$sourcesAttributions$antibioticSources, "\n\n", sep = "")
-  # The AWaRe classification prints in both tables of this half, the ATC index
-  # in the utilization table alone, and the two Access share targets in the
-  # risk table alone.
-  antibiotic_ids <- c("aware", "atc", "gpw13", "unga79_2")
-  follows_own_table <- c(aware = TRUE, atc = show_atc_source,
-                         gpw13 = show_access_share_sources,
-                         unga79_2 = show_access_share_sources)
-  cat(source_blocks(antibiotic_ids[follows_own_table[antibiotic_ids]]))
-}
-
-if (show_ichi_source || show_world_bank_source) {
-  cat("### ", sR$sourcesAttributions$otherClassificationSources, "\n\n", sep = "")
-  # ICHI stands where the surgical-procedure rate table's footnote names one of
-  # its codes, and the income groups where a page of the report groups its
-  # countries by class: the title page, which groups the Reference Report's own
-  # list and, in the Partner Report, that department's own and the comparison's
-  # reference list.
-  third_part_ids <- c("ichi", "world_bank")
-  follows_own_table <- c(ichi = show_ichi_source,
-                         world_bank = show_world_bank_source)
-  cat(source_blocks(third_part_ids[follows_own_table[third_part_ids]]))
+  cat(source_part(sR$sourcesAttributions$antibioticSources,
+                  section_parts$antibiotics), sep = "")
+  cat(source_part(sR$sourcesAttributions$otherClassificationSources,
+                  section_parts$others), sep = "")
 }
 ```

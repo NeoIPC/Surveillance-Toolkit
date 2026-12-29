@@ -50,7 +50,11 @@
 # disagrees with. The target names the division's smaller class, where a
 # small cell is the likelier to be withheld; the check itself is symmetric,
 # and a run whose withheld count sits in the other class declares the
-# mirrored identity.
+# mirrored identity. It is declared for the patients, and, since a report can
+# withhold its surgical totals alone (neoipcr's API-DESIGN.md, §13.11.2), for
+# the patients operated on and the operations, whose equation closes when
+# nobody of the rest was operated on. The number of departments that operate
+# is no such sum, since a department can operate in both classes.
 #
 # Kind 2, the bin across the division: a class edition narrows its dataset
 # by one variable yet prints BOTH case-mix figures, so its figure of the
@@ -100,7 +104,8 @@
 #
 # Kind 5, the figures of one report that give one another back, for which the
 # engine withholds a further row or statement beside the one it has to
-# (API-DESIGN.md, §13.11.2). It is declared for each edition, in three forms:
+# (API-DESIGN.md, §13.11.2). It is declared for each edition in forms 1 to 4,
+# and in form 5 for the overall report, which alone prints the operations:
 #   1. The days with invasive and with non-invasive ventilation add up to the
 #      days with any ventilatory support, so each of the two follows from the
 #      other.
@@ -108,10 +113,18 @@
 #      days in the table of the patients exposed.
 #   3. The patients exposed to a device are the patients whom the
 #      contributors' statement of the table of device-associated infections
-#      gives for that device.
+#      gives for that device. The patients exposed to antibiotics are likewise
+#      those whom the statement of the exposure table gives for the share of
+#      the Access, the Watch, and the Reserve category.
+#   4. The days of therapy of the Access, the Watch, and the Reserve category
+#      are the count in the row of the category's share. The other direction
+#      is not declared: the shares leave together, also beside a category whose
+#      row stands and prints that count.
+#   5. The patients operated on and the operations stand twice, in the overview
+#      and in the overall row of the table of operations.
 # One more sum is not declared: the days of therapy of an AWaRe category
-# follow from the other categories' and the Access share, but the share
-# stands rounded, and the audit recovers a count from counts alone.
+# follow from the other categories' and a share, but the shares stand
+# rounded, and the audit recovers a count from counts alone.
 #
 # No engine test pins the class sums against the overall edition; this
 # audit, not the engine, is what checks that the two published classes and
@@ -138,6 +151,25 @@ audit_identities <- list(
            keys = character()))))
   # Kinds 2 and 3 stand described in the header without instances here, for
   # the reason each description gives.
+
+audit_identities <- c(audit_identities, unlist(
+  lapply(list(
+    list(name = "bw", target = "500-999-g", other = "1000-1499-g"),
+    list(name = "ga", target = "24-27-weeks", other = "28-31-weeks")),
+    function(division) {
+      lapply(c("n_surgical_patients", "n_surgical_procedures"),
+             function(table) {
+               count <- function(edition) {
+                 list(edition = edition, table = table, part = "total",
+                      keys = character())
+               }
+               list(
+                 name = paste(division$name, "rest-empty",
+                              gsub("_", "-", table), sep = "-"),
+                 target = count(division$target), total = count("overall"),
+                 components = list(count(division$other)))
+             })
+    }), recursive = FALSE))
 
 audit_identities <- c(audit_identities, unlist(
   lapply(c("500-999-g", "1000-1499-g", "24-27-weeks", "28-31-weeks"),
@@ -168,6 +200,10 @@ audit_identities <- c(audit_identities, unlist(
       list(edition = edition, table = "patients_exposed_table", part = "n",
            keys = c(factor = factor, measure = measure))
     }
+    contributors <- function(table, row) {
+      list(edition = edition, table = "table_contributors",
+           part = "n_patients", keys = c(table = table, abr = NA, row = row))
+    }
     identity <- function(name, target, total, components = list()) {
       list(name = paste(edition, name, sep = "-"), target = target,
            total = total, components = components)
@@ -192,9 +228,36 @@ audit_identities <- c(audit_identities, unlist(
         identity(
           paste("patients-exposed", device, sep = "-"),
           exposed(device, "patients_exposed"),
-          list(edition = edition, table = "table_contributors",
-               part = "n_patients",
-               keys = c(table = "dev_ass_incidence_density_rate_table",
-                        abr = NA, row = device)))
-      }))
+          contributors("dev_ass_incidence_density_rate_table", device))
+      }),
+      lapply(c("access_share", "watch_share", "reserve_share"),
+             function(share) {
+        identity(
+          paste("patients-exposed-ab-from", gsub("_", "-", share), sep = "-"),
+          exposed("ab", "patients_exposed"),
+          contributors("usage_density_rate_table", share))
+      }),
+      Map(function(category, share) {
+        identity(paste("days", category, "from-share", sep = "-"),
+                 days(category), days(share))
+      }, c("a", "w", "r"), c("access_share", "watch_share", "reserve_share"),
+      USE.NAMES = FALSE))
   }), recursive = FALSE))
+
+audit_identities <- c(audit_identities, unlist(
+  lapply(list(
+    list(name = "patients", slot = "n_surgical_patients",
+         part = "n_patients_operated"),
+    list(name = "procedures", slot = "n_surgical_procedures",
+         part = "n_operations")),
+    function(figure) {
+      overview <- list(edition = "overall", table = figure$slot,
+                       part = "total", keys = character())
+      row <- list(edition = "overall", table = "surgery_rate_table",
+                  part = figure$part, keys = c(pro_cat = "overall"))
+      list(
+        list(name = paste0("overall-surgical-", figure$name),
+             target = overview, total = row, components = list()),
+        list(name = paste0("overall-operations-", figure$name),
+             target = row, total = overview, components = list()))
+    }), recursive = FALSE))

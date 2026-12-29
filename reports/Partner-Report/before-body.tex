@@ -12,4 +12,10 @@
   % furniture) and stay out of the reading order.
   \includegraphics[alt={NeoIPC},width=6cm]{../logos/NeoIPC-Logo.pdf}
 \end{center}
-\vspace*{15\baselineskip}
+% The space gives way to a long table beneath it, such as one with the names of many
+% countries, which would otherwise stand on the next page and leave this one empty.
+% \neoipctitleend, beneath that table, ends this: what follows takes none of the space.
+\newlength{\neoipctitlegive}
+\setlength{\neoipctitlegive}{11\baselineskip}
+\newcommand*{\neoipctitleend}{\vspace{0pt minus -\neoipctitlegive}}
+\vspace*{15\baselineskip minus \neoipctitlegive}
