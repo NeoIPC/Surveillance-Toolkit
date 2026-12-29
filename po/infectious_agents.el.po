@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
 "POT-Creation-Date: 2026-12-20 14:21+0100\n"
-"PO-Revision-Date: 2026-12-29 12:27+0000\n"
+"PO-Revision-Date: 2026-12-29 15:33+0000\n"
 "Language-Team: Greek <https://hosted.weblate.org/projects/neoipc/neoipc-infectious-agents/el/>\n"
 "Language: el\n"
 "MIME-Version: 1.0\n"
@@ -1205,7 +1205,7 @@ msgstr "Ιός της εγκεφαλίτιδας του Σεντ Λούις"
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
 #, no-wrap
 msgid "St. Louis encephalitis virus"
-msgstr "Ιός της εγκεφαλίτιδας του Σεντ Λούις"
+msgstr "Ιός της εγκεφαλίτιδας του St. Louis"
 
 #. type: Hash Value: Hierarchies Children Children Children Children Children Children Children Children Children Name
 #: metadata/common/infectious-agents/NeoIPC-Infectious-Agents.yaml:1
