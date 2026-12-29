@@ -15,6 +15,18 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Added
 
+- The validation rules now have a public page, `docs/validation-rules.md`:
+  every rule with its name, number, and one-sentence summary, what a failing
+  rule takes out of the analyses — the flagged infection alone, the whole
+  patient record with its admissions and forms, or nothing — a link from each
+  rule to its explanation, and, below the rules, the explanations and the
+  correction steps the Validation Report carries.
+  `scripts/Build-ValidationRulesPage.ps1`
+  writes it, in English, from the report's own sources: the rule names in
+  `common.yaml`, the summaries in `content/_sR.yaml`, which explanation
+  belongs to which rule from `_mapping.qmd`, and the English explanation and
+  solution files. The reports' tests fail, naming the command, while the page
+  lags behind those sources, so a changed text carries its page along.
 - The case-mix figures of the Reference Report hatch the values they leave
   out, from the panel's border to the end of the curve, and their caption
   gains one sentence saying what the hatching means wherever anything is
