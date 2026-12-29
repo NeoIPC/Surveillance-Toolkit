@@ -4,7 +4,8 @@
 The PowerShell tests of the reports' landscape pages read this to hold
 that a landscape page stands upright with its footer at the bottom: the
 rotation and the size of each page, the box, direction, and text of each
-text line, and the internal links with the page each leads to.
+text line, and the internal links with the page each leads to. The test
+of a review copy reads the PDF's metadata as well.
 """
 
 import json
@@ -56,7 +57,8 @@ def main():
         "pages": [
             page_facts(page, number)
             for number, page in enumerate(document, start=1)
-        ]
+        ],
+        "metadata": document.get_xml_metadata(),
     }
     json.dump(facts, sys.stdout)
 

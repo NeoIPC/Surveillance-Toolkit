@@ -208,13 +208,26 @@
     in the year after; the render refuses a year before that one. The dataset stores neither the year nor
     the label or the DOI, so a later render of it with -DataFile needs all three again.
 
+.PARAMETER ReviewCopy
+    Mark every report of the build as a review copy, for readers who see it before it is published. The head
+    of every page of the PDF says so with the day of the render, that the figures are preliminary, and that
+    the copy is neither to be passed on nor cited; the top of the text says it once in every format, and the
+    title of the report names it as well. The licence of the report's text and its citation are left out, so
+    -CitationDoi, -EditionCitationDoi, -CitationEdition, and -CitationYear are refused beside it. The name of
+    every file that the build writes contains REVIEW-COPY, that of a dataset too, which says nothing of a
+    review copy within itself. Send the report alone, not the dataset beside it.
+
+.PARAMETER ReviewCopyNote
+    With -ReviewCopy, a sentence that stands under the mark at the top of the text, such as "The final report
+    is planned to cover the period to 31 December 2026." It prints as given in every language of the build.
+
 .PARAMETER JsonReport
     Writes the build report as a JSON file into the output directory, named with the build's UTC start time.
     Without it, the build reports itself on the console only. The report carries skippedLocales, listing every
     render the build skipped together with its format and reason, an entry whose format is empty standing for
     every format of its locale, and standing empty when the build skipped nothing, so a reader of the report
-    can tell why fewer files exist than the build was asked to write. Four further fields stand only where
-    they apply: editions, with the dataset, the number of contributing departments, and the DOI of each report
+    can tell why fewer files exist than the build was asked to write. Five further fields stand only where
+    they apply: reviewCopy, true for a build with -ReviewCopy; editions, with the dataset, the number of contributing departments, and the DOI of each report
     of a set, as far as the build got to them, and with notForPublication, the reason, where one is not to be
     published; unwithheldTwins, with the twins and the audit's command; notForPublication, the reason for a
     single report or, where the build renders none from it, for its dataset; and leftBehind, the datasets and
@@ -362,6 +375,13 @@ param(
     [Parameter()]
     [ValidateRange(1000, 9999)]
     [int]$CitationYear,
+    # Marks the reports as review copies, preliminary and neither to be passed on nor cited.
+    [Parameter()]
+    [switch]$ReviewCopy,
+    # A sentence under that mark at the top of the text.
+    [Parameter()]
+    [ValidateNotNullOrWhiteSpace()]
+    [string]$ReviewCopyNote,
     [Parameter()]
     [ValidateSet('all', 'none', 'rate', 'pooled', 'quartiles')]
     [string[]]$ConfidenceIntervals,
@@ -518,6 +538,22 @@ if ($EditionCitationDoi) {
     $editionDois = Resolve-NeoIPCReferenceEditionDoi -Value $EditionCitationDoi -Slug (@('overall') + $referenceEditionSlugs)
 }
 
+# A review copy prints no citation, so whoever gives a part of one means the published report.
+if ($ReviewCopy) {
+    $citationParameters = @('CitationDoi', 'EditionCitationDoi', 'CitationEdition', 'CitationYear') |
+        Where-Object { $PSBoundParameters.ContainsKey($_) }
+    if ($citationParameters) {
+        throw ("-ReviewCopy leaves out the citation; it cannot be combined with -{0}." -f ($citationParameters -join ', -'))
+    }
+}
+if ($ReviewCopyNote) {
+    if (-not $ReviewCopy) {
+        throw '-ReviewCopyNote gives the sentence under the mark of a review copy, which this build does not make without -ReviewCopy.'
+    }
+    # A line break, which the render cannot take, ends the build here and not after the import.
+    $null = Format-QmdParamValue -Name 'ReviewCopyNote' -Value $ReviewCopyNote
+}
+
 # Resolve the named preset to its render parameters here, so a name the presets file
 # does not carry ends the build before it starts asking for credentials. The
 # parameters seed $qmdParams below, under the explicit assignments, which win.
@@ -618,7 +654,10 @@ if (-not [string]::IsNullOrWhiteSpace($ValidationExceptionFile)) {
     }
 }
 
-$buildReportFilePath = Join-Path $outputDirPath "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report-Build.json"
+# Every file of the build has a name that begins so, and those of a review copy say what they are, since on
+# somebody's disk one could be taken for the published report.
+$reportNameStem = "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report$(if ($ReviewCopy) { '.REVIEW-COPY' })"
+$buildReportFilePath = Join-Path $outputDirPath "$reportNameStem-Build.json"
 
 $quartoCmd = Get-Command -Name quarto -ErrorAction SilentlyContinue
 if (-not $quartoCmd) {
@@ -711,7 +750,6 @@ if ($isDataFileMode) {
     # no json stays an intermediate, removed when the build ends clean.
     $needsJson = $true
 
-    $reportNameStem = "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report"
     # The overall report carries no slug, in a set as in a build of its own; the
     # class and range editions carry theirs beside the stem.
     $jsonFilePath = Join-Path $outputDirPath "$reportNameStem$(& $editionNameSuffixOf $requestedEdition).json"
@@ -852,6 +890,9 @@ if ($CitationDoi) { $qmdParams['citationDoi'] = $CitationDoi }
 # title only in the overall edition, which the report's setup decides.
 if ($CitationEdition) { $qmdParams['citationEdition'] = $CitationEdition }
 if ($CitationYear) { $qmdParams['citationYear'] = $CitationYear }
+# The call's alone, whatever a preset holds, since the names of the files follow the call.
+$qmdParams['reviewCopy'] = [bool]$ReviewCopy
+$qmdParams['reviewCopyNote'] = $ReviewCopyNote
 # Parameter binding is not case-sensitive, the report setup's comparison is:
 # forward the lower-cased values it takes.
 if ($ConfidenceIntervals) {
@@ -1253,7 +1294,7 @@ try {
                     $renderLabel = if ($null -ne $editionRound) { "$format for $locale ($editionRound edition)" } else { "$format for $locale" }
                     Write-Progress -Activity 'Reference Report Build' `
                         -Status "Rendering $renderLabel" -PercentComplete $percentComplete
-                    $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Reference-Report${editionNameSuffix}.${locale}.${format}"
+                    $outFileName = "${reportNameStem}${editionNameSuffix}.${locale}.${format}"
                     $outFilePath = Join-Path $outputDirPath $outFileName
                     $quartoArgs = @('render', $qmdFileName, '--profile', $profileName, '--to', $format, '-o', $outFileName)
                     # Quarto names an HTML report's figure files after the .qmd, not after the output,
@@ -1348,6 +1389,7 @@ finally {
     # nothing: a reader finding no key cannot tell a clean build from a report written
     # before the field existed.
     $extraFields = [ordered]@{ skippedLocales = @($skippedLocales) }
+    if ($ReviewCopy) { $extraFields['reviewCopy'] = $true }
     if ($null -ne $editionReport) {
         # editions maps each edition's slug to its dataset path and its
         # contributing-department count.

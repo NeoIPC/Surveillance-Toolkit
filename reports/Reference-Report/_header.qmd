@@ -32,17 +32,20 @@ base <- c(
   paste0(":   ",dR$gestationalAgeFilter)
 )
 
-# The licence and the copyright holder always print; the citation prints when the
+# The copyright holder always prints; the licence and the citation print but in a
+# review copy, which is neither to be passed on nor cited, and the citation when the
 # build handed in a title. The note under them points the reader to the closing
 # section, which carries the attributions in full; it prints on the same
 # condition as that section, so the cover never points at a section the report
 # left out.
 imprint <- c(
-  "", term_label(sR$headerList$licenceLabel, sR), "",
-  paste0(":   ", sR$headerList$licenceText),
+  if (!review_copy) {
+    c("", term_label(sR$headerList$licenceLabel, sR), "",
+      paste0(":   ", sR$headerList$licenceText))
+  },
   "", term_label(sR$headerList$copyrightHolderLabel, sR), "",
   paste0(":   ", copyright_holder))
-if (!is.null(citation_text)) {
+if (!review_copy && !is.null(citation_text)) {
   imprint <- c(imprint,
     "", term_label(sR$headerList$citeAs, sR), "",
     paste0(":   ", citation_text))

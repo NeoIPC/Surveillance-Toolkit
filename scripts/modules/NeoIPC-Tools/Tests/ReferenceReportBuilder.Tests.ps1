@@ -2144,6 +2144,64 @@ for (spec in strsplit(commandArgs(trailingOnly = TRUE), "|", fixed = TRUE)) {
         }
     }
 
+    Context 'A build of review copies' {
+        It 'marks <What> in its parameters, its file names, and its build report' -ForEach @(
+            @{ What = 'the report of a stored dataset'; Count = 1; Arguments = { @('-DataFile', $Dataset5) } }
+            @{ What = 'every report and dataset of a set'; Count = 5; Arguments = { @('-Token', $SyntheticToken, '-EditionSet') } }
+        ) {
+            Remove-Item -LiteralPath $QuartoLog, $RscriptLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive "out-review-$Count"
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 (@(
+                    '-OutputDir', $out, '-JsonReport', '-ReviewCopy',
+                    '-ReviewCopyNote', "The final report's period: to 31 December 2026.") + (& $Arguments)) $null
+            $result.Exit | Should -Be 0 -Because (& $ChildText $result.Lines)
+            $params = & $QuartoParams $QuartoLog
+            @($params | Where-Object { $_ -ceq 'reviewCopy:true' }).Count | Should -Be $Count
+            $notes = @($params | Where-Object { $_ -like 'reviewCopyNote:*' })
+            $notes.Count | Should -Be $Count
+            & $ReadQuartoParamValue $notes[0] | Should -BeExactly "The final report's period: to 31 December 2026."
+            $rendered = @(Get-Content -LiteralPath $QuartoLog | Where-Object { $_ -like '*.pdf' })
+            $rendered.Count | Should -Be $Count
+            $rendered | Should -MatchExactly 'Reference-Report\.REVIEW-COPY\.(.+\.)?en\.pdf$'
+            $files = @(Get-ChildItem -LiteralPath $out -File)
+            $files.Name | Should -MatchExactly 'Reference-Report\.REVIEW-COPY[.-]'
+            $report = $files | Where-Object Name -Like '*-Build.json' | Get-Content -Raw | ConvertFrom-Json
+            $report.reviewCopy | Should -BeTrue
+        }
+
+        It 'marks nothing in any other build' {
+            Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
+            $out = Join-Path $TestDrive 'out-no-review'
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $null @(
+                '-DataFile', $Dataset5, '-OutputDir', $out, '-JsonReport')
+            $result.Exit | Should -Be 0
+            $params = & $QuartoParams $QuartoLog
+            $params | Should -Contain 'reviewCopy:false'
+            @($params | Where-Object { $_ -like 'reviewCopyNote:*' }).Count | Should -Be 0
+            Get-Content -LiteralPath $QuartoLog -Raw | Should -Not -Match 'REVIEW-COPY'
+            $file = Get-ChildItem -LiteralPath $out -File
+            $file.Name | Should -Match 'Reference-Report-Build\.json$'
+            ($file | Get-Content -Raw | ConvertFrom-Json).PSObject.Properties.Name | Should -Not -Contain 'reviewCopy'
+        }
+
+        It 'refuses <What> before any child runs' -ForEach @(
+            @{ What = 'a DOI'; Arguments = @('-ReviewCopy', '-CitationDoi', '10.5281/zenodo.1'); Message = 'cannot be combined with -CitationDoi' }
+            @{ What = 'the DOIs of a set'; Arguments = @('-ReviewCopy', '-EditionSet', '-EditionCitationDoi', 'overall=10.5281/zenodo.1,500-999-g=,1000-1499-g=,24-27-weeks=,28-31-weeks='); Message = 'cannot be combined with -EditionCitationDoi' }
+            @{ What = 'the label and the year of a citation'; Arguments = @('-ReviewCopy', '-CitationEdition', 'January 2027', '-CitationYear', '2027'); Message = 'cannot be combined with -CitationEdition, -CitationYear' }
+            @{ What = 'the note of a review copy without one'; Arguments = @('-ReviewCopyNote', 'Text.'); Message = 'does not make without -ReviewCopy' }
+            @{ What = 'an empty note'; Arguments = @('-ReviewCopy', '-ReviewCopyNote', ' '); Message = 'ReviewCopyNote' }
+            @{ What = 'a note of two lines'; Arguments = @('-ReviewCopy', '-ReviewCopyNote', "One.`nTwo."); Message = 'a line break or separator' }
+        ) {
+            Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
+            $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 (@(
+                '-Token', $SyntheticToken, '-OutputDir', (Join-Path $TestDrive 'out-review-refused')) + $Arguments) $null
+            $result.Exit | Should -Not -Be 0
+            & $ChildText $result.Lines | Should -Match ([regex]::Escape($Message))
+            Test-Path -LiteralPath $RscriptLog | Should -BeFalse
+            Test-Path -LiteralPath $QuartoLog | Should -BeFalse
+        }
+    }
+
     Context 'A DOI given in the wrong place, or a value that cannot be right' {
         It 'refuses <What> before any child runs' -ForEach @(
             @{ What = 'a year of publication with two digits'; Arguments = @('-CitationYear', '27'); Message = 'CitationYear' }

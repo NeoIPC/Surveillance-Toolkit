@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-28 21:39+0100\n"
+"POT-Creation-Date: 2026-12-29 10:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -1865,6 +1865,18 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Above the genus, a row marked n.o.s. counts the infectious agents recorded at its node that no row beneath it counts."
+msgstr ""
+
+#. type: Hash Value: review_copy_mark
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Review copy of {date}. Preliminary figures. Not for distribution or citation."
+msgstr ""
+
+#. type: Hash Value: review_copy_title
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{title} (Review Copy)"
 msgstr ""
 
 #. type: Hash Value: severe_infection_counts_omitted
