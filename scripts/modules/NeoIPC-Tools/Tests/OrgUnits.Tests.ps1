@@ -517,13 +517,16 @@ InModuleScope 'NeoIPC-Tools' {
                     @(Get-Message $hostLines | Where-Object { $_ }) | Should -BeNullOrEmpty
                 }
 
+                # A builder sets its own ErrorActionPreference to Continue, so -ErrorAction does not keep
+                # its reasons out of the run's output, where they read like failures of the run: the
+                # cases that provoke one drop the error stream, and -ErrorVariable still collects it.
                 It 'gives the reason of a render that fails on the error stream, and no host line, with -Quiet' {
                     Mock Invoke-QuartoRender { [pscustomobject]@{ Status = 'Error'; ExitCode = 1; Messages = @() } }
                     $global:LASTEXITCODE = 0
                     $errorRecords = @()
                     $hostLines = & $script:Certificate 'A. Signatory' $script:Signature -DepartmentCode '^DEPT_A1$' `
                         -Dhis2Hostname $script:Host1 -Quiet -OutputDir (Join-Path $TestDrive 'out') `
-                        -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1
+                        -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1 2>$null
                     @(Get-Message $hostLines | Where-Object { $_ }) | Should -BeNullOrEmpty
                     $messages = @($errorRecords | ForEach-Object { $_.Exception.Message })
                     $messages | Should -Contain 'Quarto render failed for DEPT_A1 (exit code 1).'
@@ -623,7 +626,7 @@ InModuleScope 'NeoIPC-Tools' {
                     $global:LASTEXITCODE = 0
                     $errorRecords = @()
                     $null = & $script:ValidationReport -SiteCodeFilter '^DEPT_A1$' -Dhis2Hostname $script:Host1 `
-                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1
+                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1 2>$null
                     $messages = @($errorRecords | ForEach-Object { $_.Exception.Message })
                     $messages | Should -Contain 'Quarto render failed for DEPT_A1.'
                     $messages | Should -Contain 'Build status: failed'
@@ -636,7 +639,7 @@ InModuleScope 'NeoIPC-Tools' {
                     $global:LASTEXITCODE = 0
                     $errorRecords = @()
                     $hostLines = & $script:ValidationReport -SiteCodeFilter '^DEPT_A1$' -Dhis2Hostname $script:Host1 -Quiet `
-                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1
+                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1 2>$null
                     @(Get-Message $hostLines | Where-Object { $_ }) | Should -BeNullOrEmpty
                     $messages = @($errorRecords | ForEach-Object { $_.Exception.Message })
                     $messages | Should -Contain 'Quarto render failed for DEPT_A1.'
@@ -698,7 +701,7 @@ InModuleScope 'NeoIPC-Tools' {
                     $global:LASTEXITCODE = 0
                     $errorRecords = @()
                     $hostLines = & $script:PatientDataReport 'P-001' 'DEPT_A1' -Dhis2Hostname $script:Host1 -Quiet `
-                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1
+                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1 2>$null
                     @(Get-Message $hostLines | Where-Object { $_ }) | Should -BeNullOrEmpty
                     $messages = @($errorRecords | ForEach-Object { $_.Exception.Message })
                     $messages | Should -Contain 'Quarto render failed for P-001 (exit code 1).'
@@ -723,7 +726,7 @@ InModuleScope 'NeoIPC-Tools' {
                     $global:LASTEXITCODE = 0
                     $errorRecords = @()
                     $hostLines = & $script:ReferenceReport -Dhis2Hostname $script:Host1 -Quiet `
-                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1
+                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1 2>$null
                     @(Get-Message $hostLines | Where-Object { $_ }) | Should -BeNullOrEmpty
                     $messages = @($errorRecords | ForEach-Object { $_.Exception.Message })
                     $messages | Should -Contain 'Quarto render failed for en/pdf.'
@@ -758,7 +761,7 @@ InModuleScope 'NeoIPC-Tools' {
                     $global:LASTEXITCODE = 0
                     $errorRecords = @()
                     $hostLines = & $script:PartnerReport '^DEPT_A1$' -Dhis2Hostname $script:Host1 -Quiet `
-                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1
+                        -OutputDir (Join-Path $TestDrive 'out') -ErrorAction SilentlyContinue -ErrorVariable errorRecords -WarningAction SilentlyContinue 6>&1 2>$null
                     @(Get-Message $hostLines | Where-Object { $_ }) | Should -BeNullOrEmpty
                     $messages = @($errorRecords | ForEach-Object { $_.Exception.Message })
                     $messages | Should -Contain 'ERROR [partner-report] the data read failed'
