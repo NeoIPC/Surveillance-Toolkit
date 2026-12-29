@@ -180,14 +180,14 @@ test_that("the notes on the rate and on the count say what each heading's rows c
     # The headings say it, so no sentence beneath the table does.
     expect_no_match(paste(source_note_texts(tbl), collapse = " "),
                     "Days with any antibiotic", fixed = TRUE, info = report)
-    # A mark at each of the two rows called "Access", under its own heading, and
-    # none on a target at the other shares, for which no target is known.
+    # The note on the days of therapy stands at the rows of the categories, and
+    # the rows of their shares have none.
     notes <- tbl$`_footnotes`
     marked <- function(text) notes$rownum[
       notes$locname == "stub" & grepl(text, notes$footnotes, fixed = TRUE)]
     table <- exposure_dataset(report)$usage_density_rate_table
-    expect_identical(as.character(table$factor[marked("No target is shown for")]),
-                     "access_share", info = report)
+    expect_false(any(risk_density_shares %in% table$factor[marked("")]),
+                 info = report)
     expect_setequal(
       as.character(table$factor[marked("each substance counted on each")]),
       categories)

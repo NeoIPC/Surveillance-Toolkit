@@ -82,8 +82,12 @@ BeforeAll {
     # with descenders, from where the page has room for the table to where it has none.
     $script:Edge = 0..59 | ForEach-Object { [pscustomobject]@{ Name = "edge$_"; Height = 455 + $_ / 2 } }
     # Five lines of notes at the end of a page, for each height of the space above them, from where the page
-    # holds them all to where the last two go on to the next. A table follows them, or a section.
-    $script:Over = 0..35 | ForEach-Object { [pscustomobject]@{ Name = "over$_"; Height = 590 + $_ } }
+    # holds them all to where the last two go on to the next. A table follows them, or a section. Once more with
+    # a space that can shrink, as those of a report's page can, so that the page may hold more than its height.
+    $script:Over = 0..35 | ForEach-Object { [pscustomobject]@{ Name = "over$_"; Height = 590 + $_; Shrink = 0 } }
+    $script:Shrunk = 0..65 | ForEach-Object { [pscustomobject]@{ Name = "shrunk$_"; Height = 590 + $_; Shrink = 30 } }
+    # Tables of nearly a page's height with a heading above them, the lower the less of the page is left.
+    $script:Headed = 60, 110, 120, 130, 140 | ForEach-Object { [pscustomobject]@{ Name = "headed$_"; Above = $_ } }
 
     # The page of every row, by table, in the order in which the pages went out, and what the log complains of.
     function script:Get-RowPage {
@@ -123,17 +127,24 @@ BeforeAll {
                 "\clearpage\vspace*{${height}pt}\noindent\marked{$($step.Name)}{0}Text, by which a page goes deeper.\par"
                 Get-TableSource -Name $step.Name -Rows 10
             }
-            '\clearpage\vspace*{60mm}\section{Heading\marked{headed}{0}}'
-            Get-TableSource -Name headed -Rows 40 -Group 10
-            foreach ($above in 60, 140) {
+            foreach ($step in $script:Headed) {
+                "\clearpage\vspace*{$($step.Above)mm}\section{Heading\marked{$($step.Name)}{0}}"
+                Get-TableSource -Name $step.Name -Rows 30 -Group 5
+            }
+            # Nothing stands above this table, on a page that is empty but for what prints nothing.
+            '\clearpage\marked{top}{0}'
+            Get-TableSource -Name top -Rows 170 -Group 10
+            # Five millimetres above and beneath the middle of the page.
+            foreach ($above in 60, 109, 119, 140) {
                 "\clearpage\vspace*{${above}mm}\noindent\marked{section$above}{0}Text.\par\neoipcnewpage"
                 "\section{Heading\marked{section$above}{1}}Text.\par"
             }
-            foreach ($step in $script:Over) {
+            foreach ($step in @($script:Over) + $script:Shrunk) {
                 foreach ($what in 'table', 'section') {
-                    "\clearpage\noindent\marked{$what$($step.Name)}{0}Text.\par\vspace*{$($step.Height)pt}"
-                    @('Note.\par') * 4
-                    "\marked{$what$($step.Name)}{100}Note.\par"
+                    "\clearpage\noindent\marked{$what$($step.Name)}{0}Text.\par\vspace*{$($step.Height)pt minus $($step.Shrink)pt}"
+                    # A line goes deeper by the letters y, p, and g.
+                    @('Note, by a page.\par') * 4
+                    "\marked{$what$($step.Name)}{100}Note, by a page.\par"
                     if ($what -eq 'table') { Get-TableSource -Name "table$($step.Name)" -Rows 5 }
                     else { "\neoipcnewpage\section{Heading\marked{section$($step.Name)}{1}}Text.\par" }
                 }
@@ -266,6 +277,7 @@ Describe 'A table in LaTeX' {
         @{ Name = 'longbranches'; What = 'branches'; Last = 175; Size = 7 }
         @{ Name = 'longgroups'; What = 'groups'; Last = 170; Size = 10 }
         @{ Name = 'longfoot'; What = 'groups'; Last = 170; Size = 10 }
+        @{ Name = 'top'; What = 'groups'; Last = 170; Size = 10 }
     ) {
         $text, $rows = $script:With.Pages[$Name].Where({ $_.Row -eq 0 }, 'Split')
         $rows.Row | Should -Be (1..$Last)
@@ -317,22 +329,32 @@ Describe 'A table in LaTeX' {
         $script:With.Pages.heading[1].Page | Should -Be $script:With.Pages.heading[0].Page
     }
 
-    It 'is divided between two groups of its rows directly beneath a heading, too' {
-        $heading, $rows = $script:With.Pages.headed.Where({ $_.Row -eq 0 }, 'Split')
-        $rows.Row | Should -Be (1..40)
-        $byGroup = $rows | Group-Object { [int][math]::Floor(($_.Row - 1) / 10) } |
-            ForEach-Object { @($_.Group.Page | Select-Object -Unique) -join '+' }
-        $byGroup | Select-Object -Unique | Should -Be @("$($heading[0].Page)", "$($heading[0].Page + 1)")
-        # LaTeX itself tears a group there.
-        $before = $script:Without.Pages.headed.Where({ $_.Row -ge 1 }) |
-            Group-Object { [int][math]::Floor(($_.Row - 1) / 10) } |
-            ForEach-Object { @($_.Group.Page | Select-Object -Unique).Count }
-        $before | Should -Contain 2
+    It 'is divided between two groups of its rows directly beneath a heading, too, however low that stands' {
+        $torn = foreach ($step in $script:Headed) {
+            $heading, $rows = $script:With.Pages[$step.Name].Where({ $_.Row -eq 0 }, 'Split')
+            $rows.Row | Should -Be (1..30)
+            $byGroup = $rows | Group-Object { [int][math]::Floor(($_.Row - 1) / 5) } |
+                ForEach-Object { @($_.Group.Page | Select-Object -Unique) -join '+' }
+            $byGroup | Select-Object -Unique |
+                Should -Be @("$($heading[0].Page)", "$($heading[0].Page + 1)") -Because "the space above the heading is $($step.Above) mm high"
+            $before = $script:Without.Pages[$step.Name].Where({ $_.Row -ge 1 }) |
+                Group-Object { [int][math]::Floor(($_.Row - 1) / 5) } |
+                ForEach-Object { @($_.Group.Page | Select-Object -Unique).Count }
+            [pscustomobject]@{ Above = $step.Above; Torn = $before -contains 2 }
+        }
+        # LaTeX itself tears a group there, in the lower half of the page as well.
+        $torn.Where({ $_.Torn }).Above | Should -Not -BeNullOrEmpty
+        $torn.Where({ $_.Torn -and $_.Above -gt 118 }) | Should -Not -BeNullOrEmpty
     }
 
-    It 'follows notes that go on to the next page, and leaves no page for them alone: <_>' -ForEach 'table', 'section' {
-        $carried = foreach ($step in $script:Over) {
-            $marks = $script:With.Pages["$_$($step.Name)"]
+    It 'follows notes that go on to the next page, and leaves no page for them alone: <What>, <Space>' -ForEach @(
+        @{ What = 'table'; Space = 'a fixed space above them'; Steps = 'Over' }
+        @{ What = 'section'; Space = 'a fixed space above them'; Steps = 'Over' }
+        @{ What = 'table'; Space = 'one that can shrink'; Steps = 'Shrunk' }
+        @{ What = 'section'; Space = 'one that can shrink'; Steps = 'Shrunk' }
+    ) {
+        $carried = foreach ($step in (Get-Variable -Name $Steps -Scope Script -ValueOnly)) {
+            $marks = $script:With.Pages["$What$($step.Name)"]
             $first = $marks.Where({ $_.Row -eq 0 })[0].Page
             $last = $marks.Where({ $_.Row -eq 100 })[0].Page
             $marks.Where({ $_.Row -in 1..5 }).Page | Select-Object -Unique |
@@ -350,8 +372,12 @@ Describe 'A table in LaTeX' {
 Describe 'A section that a report begins on a new page' {
     It 'begins on the present one where that has more than half of its height left' {
         if (-not $script:HasLatex) { Set-ItResult -Skipped -Because 'LuaLaTeX is not installed'; return }
-        $script:With.Pages.section60.Page | Select-Object -Unique | Should -HaveCount 1
-        $script:With.Pages.section140[1].Page | Should -Be ($script:With.Pages.section140[0].Page + 1)
+        foreach ($name in 'section60', 'section109') {
+            $script:With.Pages[$name].Page | Select-Object -Unique | Should -HaveCount 1 -Because $name
+        }
+        foreach ($name in 'section119', 'section140') {
+            $script:With.Pages[$name][1].Page | Should -Be ($script:With.Pages[$name][0].Page + 1) -Because $name
+        }
     }
 }
 

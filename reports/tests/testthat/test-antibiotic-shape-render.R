@@ -216,16 +216,10 @@ test_that("the Partner risk-density table renders the days-of-therapy shape's nc
   # count column behind the quartiles (quartile_departments_ref) stays out; a render
   # that leaves it shows that internal name among the labels.
   expect_equal(setdiff(shown_labels(tbl), unname(unlist(header_en))), character(0))
-  # The days-of-therapy footnote names the category rows it covers; the
-  # share's footnote states the reason no target is shown and the two sources by
-  # locator (the full citation for each source is given with the report's other
-  # sources, not in this table's footnote).
+  # The days-of-therapy footnote names the category rows it covers.
   notes <- unlist(tbl$`_footnotes`$footnotes)
   joined <- paste(notes, collapse = "\n")
   expect_match(joined, "days of therapy per 100 patient-days", fixed = TRUE)
-  expect_match(joined, "target 4b", fixed = TRUE)
-  expect_match(joined, "paragraph 64", fixed = TRUE)
-  expect_match(joined, "No target is shown", fixed = TRUE)
   # The footnote cross-refers the antibiotic table's scale, filled from the one
   # reader of the dataset's shape (1000 on the days-of-therapy benchmark); a leftover
   # {scale} would mean the chunk stopped filling it.
@@ -562,7 +556,6 @@ test_that("an earlier-shape risk-density table groups the AWaRe rows under Antib
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_match(notes, "WHO AWaRe group", fixed = TRUE)
   expect_false(grepl("days of therapy per 100 patient-days", notes, fixed = TRUE))
-  expect_false(grepl("No target is shown", notes, fixed = TRUE))
 })
 
 # The Reference Report's own stored-shape branch of the same decision: a stored

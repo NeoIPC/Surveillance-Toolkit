@@ -571,8 +571,7 @@ include_localised("_surgery.Rmd")
 
 ```{r}
 #| output: asis
-if (show_infectious_agent_sources || show_antibiotic_sources ||
-    show_ichi_source || show_world_bank_source)
+if (length(source_places) > 0L)
   cat('::: {.content-visible when-meta="alwaysTrue"}\n\n##',
       sR$headings$sources_and_attributions, '\n\n:::\n')
 ```

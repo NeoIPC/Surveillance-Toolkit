@@ -3,8 +3,13 @@
 # registered in po/reports.po4a.cfg, so its third-party names, citations, URLs, and
 # licence terms are never sent to translators. The section's R chunk reads it with a
 # YAML parser and prints each entry's terms verbatim; the section's own translatable
-# words — its intro, the three subsection headings, the "Licence" label, and the
-# translation-catalogue note — stand in common.yaml.
+# words — its intro, the three subsection headings, what the report uses each source
+# for, the "Licence" label, and the translation-catalogue note — stand in common.yaml,
+# and so does the entry of the NeoIPC list of infectious agents. An entry prints only
+# in a report that prints something of its source. What the NeoIPC list settles from
+# its sources, such as the oxygen requirement of a bacterium, for which it consults
+# BacDive, is the list's own: its entry stands for them and links the list's README,
+# which names them.
 #
 # A source carries a `licence:` (a short licence designation) or a `terms:` (a full
 # reproduction sentence) only where reproduction is permitted. A `licence:` of a
@@ -110,16 +115,6 @@ sources:
       European intensive care units: HAI-Net ICU protocol, version 2.3. Stockholm:
       ECDC; 2025. doi:10.2900/7455254.
 
-  - id: bacdive
-    name: "BacDive"
-    url: "https://bacdive.dsmz.de/"
-    licence: "CC BY 4.0"
-    licence_url: "https://creativecommons.org/licenses/by/4.0/"
-    citation: >-
-      Schober I, Koblitz J, Sardà Carbasse J, et al. BacDive in 2025: the core database
-      for prokaryotic strain data. Nucleic Acids Res. 2025;53(D1):D748-D756.
-      doi:10.1093/nar/gkae959.
-
   - id: aware
     name: "WHO AWaRe classification of antibiotics, 2025"
     url: "https://doi.org/10.2471/B09489"
@@ -129,32 +124,6 @@ sources:
       The selection and use of essential medicines, 2025: WHO AWaRe (access, watch,
       reserve) classification of antibiotics for evaluation and monitoring of use.
       Geneva: World Health Organization; 2025. https://doi.org/10.2471/B09489.
-
-  - id: gpw13
-    name: "Thirteenth General Programme of Work 2019–2023: promote health, keep the world safe, serve the vulnerable"
-    url: "https://www.who.int/publications/i/item/thirteenth-general-programme-of-work-2019-2023"
-    licence: "CC BY-NC-SA 3.0 IGO"
-    licence_url: "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/"
-    note: >-
-      Cited for the note on Access in the table of risk and protective factors,
-      which names WHO's target, the impact framework's target 4 b: "ACCESS group
-      antibiotics at ≥60% of overall antibiotic consumption" (indicator 4 b.1).
-    citation: >-
-      World Health Organization. Thirteenth General Programme of Work 2019–2023:
-      promote health, keep the world safe, serve the vulnerable. Geneva: World
-      Health Organization; 2019. Publication No.: WHO/PRP/18.1.
-
-  - id: unga79_2
-    name: "Political declaration of the high-level meeting on antimicrobial resistance: United Nations General Assembly resolution 79/2"
-    url: "https://undocs.org/A/RES/79/2"
-    note: >-
-      Cited for the note on Access in the table of risk and protective factors,
-      which names the UN's target. Paragraph 64 of the resolution asks for at
-      least 70% overall human antibiotic use globally by 2030.
-    citation: >-
-      United Nations General Assembly. Political declaration of the high-level
-      meeting on antimicrobial resistance: resolution 79/2. A/RES/79/2.
-      11 October 2024.
 
   - id: atc
     name: "WHO ATC/DDD index"
@@ -176,9 +145,6 @@ sources:
     url: "https://www.who.int/standards/classifications/international-classification-of-health-interventions"
     licence: "CC BY-ND 3.0 IGO"
     licence_url: "https://creativecommons.org/licenses/by-nd/3.0/igo/"
-    note: >-
-      Cited for the footnote of the table of surgical procedures, which names one
-      of its codes.
     citation: >-
       International Classification of Health Interventions (ICHI), World Health
       Organization (WHO) draft 2021. Licensed under the Creative Commons
@@ -193,9 +159,6 @@ sources:
     url: "https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups"
     licence: "CC BY 4.0"
     licence_url: "https://creativecommons.org/licenses/by/4.0/"
-    note: >-
-      Where a report gives the names of the groups in a language other than
-      English, the translation is not the World Bank's.
     citation: >-
       The World Bank. World Bank country and lending groups. Washington, DC:
       The World Bank.

@@ -101,6 +101,48 @@ ia_not_shown_rows <- function(table_data) {
   endsWith(ia_row_identities(table_data), "~not_shown")
 }
 
+# Which source of the reports' closing section each row takes its name from, by
+# the ids of that section: "neoipc_list" for a reporting group of the NeoIPC list
+# of infectious agents, those by Gram reaction and oxygen requirement included,
+# and "lpsn", "mycobank", or "ictv" for a name of theirs at any rank. NA is a row
+# without one: the Total, the row of `ia_not_shown_rows()`, and a node that the
+# NeoIPC list places among the ranks itself, such as a species complex. A node's
+# identity begins with its source, `LPSN|genus/serratia`; a group's is its key.
+# NEOIPC-PERMANENT(dataset-format): a dataset of neoipcr 0.0.0.9008 has no such
+# identities and outlives every release. Its rows go down to the species, each
+# with its path from the domain, or from the resistance category, which bacteria
+# alone have.
+ia_row_sources <- function(table_data) {
+  if (!"node_id" %in% names(table_data)) {
+    path <- as.character(table_data$.ontology_path)
+    if (length(path) == 0L) {
+      return(rep(NA_character_, nrow(table_data)))
+    }
+    domain <- sub("\\|.*$", "", path)
+    sources <- ifelse(
+      domain == "Viruses", "ictv",
+      ifelse(grepl("(^|\\|)Fungi(\\||$)", path), "mycobank",
+             ifelse(domain %in% c("", "Eukaryota"), NA_character_, "lpsn")))
+    sources[as.character(table_data$taxon) %in% "none"] <- NA_character_
+    return(sources)
+  }
+  ids <- as.character(table_data$node_id)
+  sources <- unname(c(LPSN = "lpsn", MycoBank = "mycobank", ICTV = "ictv")[
+    sub("\\|.*$", "", ids)])
+  group <- is.na(sources) & !startsWith(ids, "NeoIPC|")
+  sources[which(group)] <- "neoipc_list"
+  sources[ia_total_rows(table_data) | ia_not_shown_rows(table_data)] <-
+    NA_character_
+  sources
+}
+
+# Whether a table prints names from the sources of the NeoIPC list, and not its
+# reporting groups alone.
+ia_prints_names <- function(table_data) {
+  !"node_id" %in% names(table_data) ||
+    any(ia_row_sources(table_data) %in% c("lpsn", "mycobank", "ictv"))
+}
+
 # The names the tables print for their rows. A dataset names its Total and the
 # rows of `ia_not_shown_rows()` in English whatever the report's language is, so
 # these take `total` and `not_shown`, the report's own words for them; every

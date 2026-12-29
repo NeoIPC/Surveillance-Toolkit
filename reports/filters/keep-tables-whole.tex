@@ -36,16 +36,23 @@
 % The heights of a table's head and foot, on its first page and on its last.
 \newcommand*\neoipc@height@of@head{%
   \ifvoid\LT@firsthead\ht\LT@head+\dp\LT@head\else\ht\LT@firsthead+\dp\LT@firsthead\fi}
-\newcommand*\neoipc@height@of@table{\dimexpr\LTpre+\ht\z@+\dp\z@
+\newcommand*\neoipc@height@of@table{\dimexpr\neoipc@space@above+\ht\z@+\dp\z@
   +\neoipc@height@of@head
   +\ifvoid\LT@lastfoot\ht\LT@foot+\dp\LT@foot\else\ht\LT@lastfoot+\dp\LT@lastfoot\fi\relax}
+% On a page that holds nothing yet, \pagegoal is \maxdimen, and TeX drops the
+% space above the table.
+\newcommand*\neoipc@space@above{\ifdim\pagegoal<\maxdimen\LTpre\else\z@\fi}
 % What the page has left. \pagetotal lacks the depth of the last line above the
 % table, which counts as soon as the table stands beneath it.
-\newcommand*\neoipc@rest@of@page{\dimexpr\pagegoal-\pagetotal-\pagedepth\relax}
+\newcommand*\neoipc@rest@of@page{%
+  \ifdim\pagegoal<\maxdimen\dimexpr\pagegoal-\pagetotal-\pagedepth\relax\else\@colht\fi}
 % Have TeX end a page that holds more lines than it has room for, such as the
 % notes of a table. It does so only at the next place where a page may end, and
-% until then \pagetotal counts the lines that go on to the next page.
-\newcommand*\neoipc@settle@page{\penalty\z@}
+% until then \pagetotal counts the lines that go on to the next page. The empty
+% space before that place has the depth of the last line count there: a page
+% whose spaces can shrink just enough for the lines without it would stay open,
+% and end only at the page break that follows, with those lines alone on the next.
+\newcommand*\neoipc@settle@page{\vskip\z@\penalty\z@}
 % Among the rows in the box \z@, all measures in scaled points:
 %
 % neoipc_divide_rows() ends the page at the last marked place that is no further
@@ -114,10 +121,12 @@
 }
 % What the rows of a table have as their room on its first page.
 \newcommand*\neoipc@room@for@rows{\dimexpr\neoipc@rest@of@page
-  -\LTpre-(\neoipc@height@of@head)-\ht\LT@foot-\dp\LT@foot\relax}
+  -\neoipc@space@above-(\neoipc@height@of@head)-\ht\LT@foot-\dp\LT@foot\relax}
+% A table beneath a heading stays on the page in any case, so it is divided
+% however little of the page is left.
 \newcommand*\neoipc@divide@or@move{%
   \@tempcnta\z@
-  \ifdim\neoipc@rest@of@page>.5\@colht
+  \ifdim\ifneoipc@beneath@heading\maxdimen\else\neoipc@rest@of@page\fi>.5\@colht
     \@tempcnta\directlua{neoipc_divide_rows(\number\neoipc@room@for@rows)}\relax
   \fi
   \ifnum\@tempcnta=\z@

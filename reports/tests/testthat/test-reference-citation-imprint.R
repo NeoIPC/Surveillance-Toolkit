@@ -73,14 +73,13 @@ run_citation_case <- function(citation = list(), narrowed = FALSE,
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup("Reference-Report", "none")
-  # The header prints the third-party reproduction note under the closing
-  # sources section's two half-flags, and the chunk refuses the render on a
-  # missing flag; this extraction has no `_setup.qmd` before it to compute
-  # them. Both are set here, so the note prints as it does for any report
-  # whose tables print — these cases assert the imprint's lines, not the
-  # note. The name sweep on exit takes them out with the other globals.
-  show_infectious_agent_sources <<- TRUE
-  show_antibiotic_sources <<- TRUE
+  # The header prints the third-party reproduction note where the closing
+  # section names a source, which the report's `_setup.qmd` computes; this
+  # extraction runs without it. One source is named here, so the note prints
+  # as it does for any report whose tables print — these cases assert the
+  # imprint's lines, not the note. The name sweep on exit takes it out with
+  # the other globals.
+  source_places <<- list(nhsn = "tbl-incidence-density-rates")
   sR$decimal_mark <<- table_decimal_mark(locale_gt)
   params <<- citation
   reference_data <<- list(metadata = list(

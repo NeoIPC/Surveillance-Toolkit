@@ -502,7 +502,7 @@ if (surgery_table_state$printed) {
             operations_below_pooled =
               sR$outlier$surgery_operations_below_pooled),
           .open = "{", .close = "}",
-          groups = join_group_names(groups, sR))))
+          groups = join_names(groups, sR))))
     }
   }
 

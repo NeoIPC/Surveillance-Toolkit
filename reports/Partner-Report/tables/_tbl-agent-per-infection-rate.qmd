@@ -605,7 +605,8 @@ if (!is.null(tbl_data) &&
 
   tbl <- add_infectious_agents_source_note(
     tbl,
-    list(benchmark_data$metadata$own, benchmark_data$metadata$ref))
+    list(benchmark_data$metadata$own, benchmark_data$metadata$ref),
+    tbl_data)
 
   # n.o.s. definition source note: the engine marks a residual row by its
   # identity, the older table by its taxon. The footnote beside `nos_footnote`

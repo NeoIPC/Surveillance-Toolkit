@@ -129,13 +129,6 @@ install_render_setup <- function(report, ci) {
   setup_def("ci_pattern_text_wrap")
   setup_def("ci_pattern_text_default")
   setup_def("ci_pattern_text")
-  # The surgery chunk joins the names of its procedure groups through a
-  # top-level `_setup.qmd` definition, as the surgery render tests pull it by
-  # name; every driven chunk runs in the report's full setup, so it stands here
-  # for every Partner case.
-  if (identical(report, "Partner-Report")) {
-    setup_def("join_group_names")
-  }
   sR <<- get_string_resources(localeObj)
   sR$decimal_mark <<- table_decimal_mark(locale_gt)
   # The names one install puts in the global environment are that file's

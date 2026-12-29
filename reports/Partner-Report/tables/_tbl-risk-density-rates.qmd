@@ -358,15 +358,6 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
         locations = gt::cells_stub(
           rows = rd_factor %in% risk_density_categories),
         placement = "right"
-      ) |>
-      tab_footnote(
-        footnote = if (shows_quartile(
-          tbl_data[rd_factor %in% risk_density_access_share, ], "_ref"))
-          sR$`tbl-risk-density-rates`$access_share_footnote else
-            sR$`tbl-risk-density-rates`$access_share_footnote_no_quartiles,
-        locations = gt::cells_stub(
-          rows = rd_factor %in% risk_density_access_share),
-        placement = "right"
       )
   } else {
     tbl <- tbl |>

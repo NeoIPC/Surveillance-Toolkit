@@ -27,12 +27,6 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   and the Commission is not responsible for any use that may be made of the
   information it contains. The reports by birth weight and gestational age carry
   it too, and no other report does.
-- The closing section "Sources and Attributions" of the Partner and Reference
-  Reports has a third part, "Sources of Other Classifications". It names the
-  International Classification of Health Interventions (ICHI) of the World
-  Health Organization, where the footnote of the table of surgical procedures
-  gives one of its codes, and the World Bank's country and lending groups,
-  where the title page groups the countries by them.
 - The birth-weight and gestational-age case-mix figures of the Partner and
   Reference Reports describe their values to a screen reader in the HTML reports,
   not just their construction. The PDFs carry no structure tags, so the
@@ -56,18 +50,19 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   reproduces third-party content licensed for non-commercial use, may be used
   only for non-commercial purposes, beside the edition's citation and its DOI
   where the render was given one. A closing section, "Sources and Attributions",
-  lists every source the reports' classifications, names, and figures draw on,
-  each with the terms it gives — the infectious-agent catalogues, the AWaRe
-  classification, and the ATC/DDD index among them — and the two documents
-  behind the Access share's targets; a translated edition notes there that its
-  infectious-agent names come from the
-  list's translation catalogue. The section stands in two halves, for the
-  infectious agents and for the antibiotics, and lists only the sources that a
-  printed table rests on, so the report of a birth-weight class or a
-  gestational-age range lists fewer of them. The three infectious-agent tables
-  of both reports say where the names they print come from, with the release
-  of the list and a link to its page where the dataset stores the release. The
-  Reference Report's
+  names each source that something in the report comes from, says what the report
+  uses it for and in which tables, and gives the terms of the source: the
+  classifications of the infections, the infectious agents, and the antibiotics,
+  the code of the operations that a note names, and the income groups of the
+  countries. A source that nothing in the report comes from is not named. So the
+  sources of the names of infectious agents (LPSN, MycoBank, and ICTV) stand only
+  in a report whose tables go down to the species and print a name of theirs; in
+  every other, the NeoIPC list of infectious agents stands for them, with its
+  release and a link to the sources that it names. A translated edition notes in
+  the section that its names come from the list's translation catalogue. The
+  infectious-agent tables of both reports say where their groups and names come
+  from, with the release of the list and a link to its page where the dataset
+  stores the release. The Reference Report's
   licence also reaches its PDF's own metadata, as a rights statement that
   declares its own language and without a licence URL.
 - The text Quarto generates when a report renders — the contents
@@ -373,7 +368,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   the headings above the landscape page of the infectious agents stand on that page, where they had a page to
   themselves.
 - The title page of the Partner Report holds the table of the reports' data also where that names many
-  countries. The table stood on the next page then and left the title page almost empty.
+  countries, about 40 of them. The table stood on the next page then and left the title page almost empty,
+  as one with still more names does.
 - The table of the records that the validation rules flagged names each rule and gives its number in
   parentheses, such as "Infection repeated within 14 days (49)". It gave the number alone. Each name links to
   the rule's section on the public page of the validation rules, in a released report to the page as it stood
@@ -690,8 +686,7 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   its rows count and in what unit: the patient-days with any antibiotic, the
   days of therapy by AWaRe category, those of substances without one among them,
   and the shares of Access, Watch, and Reserve in all days of therapy, whose
-  count is all days of therapy; the footnote on that of Access cites the WHO and
-  UN General Assembly targets. A stored dataset of the earlier shape renders the
+  count is all days of therapy. A stored dataset of the earlier shape renders the
   earlier table, with its per-100 rate, its substance-days wording, and its
   rows.
 - The nosocomial infections section of both reports opens with the counts the
@@ -963,6 +958,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   of their own, so the object of each case-mix figure carried the `/Group` key
   twice, which a PDF dictionary may not have. The reports turn the driver's
   group off, so that each figure keeps its own.
+- The HTML reports no longer offer "PDF" and "MS Word" as other formats. Both links led back to the page itself,
+  since each format's file has a name of its own.
 - The Partner Certificate renders on Windows with a signature image that lies outside the folder of its
   sources. The path lost its backslashes, so that LaTeX did not find the image.
 - The builds of the Partner Certificate and of the Validation Report leave no images beside the PDF, which

@@ -302,15 +302,7 @@ if (rd_new_shape) {
       footnote = md(dot_footnote),
       locations = gt::cells_stub(rows = rd_factor %in% risk_density_categories),
       placement = "right"
-    ) |>
-    tab_footnote(
-      footnote = if (shows_quartile(
-        tbl_data[rd_factor %in% risk_density_access_share, ]))
-        sR$`tbl-risk-density-rates`$access_share_footnote else
-          sR$`tbl-risk-density-rates`$access_share_footnote_no_quartiles,
-      locations = gt::cells_stub(
-        rows = rd_factor %in% risk_density_access_share),
-      placement = "right")
+    )
 } else {
   gt_tbl <- gt_tbl |>
     tab_footnote(

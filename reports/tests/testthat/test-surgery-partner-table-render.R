@@ -22,8 +22,6 @@ if (!requireNamespace("gt", quietly = TRUE)) {
 # table's chunk computes beside the gt object: the callout block is a separate
 # asis chunk the harness does not evaluate, so the chunk's outlier texts are
 # read out of the case's environment before it is cleaned.
-# `join_group_names` is read out of the report's _setup.qmd like the width
-# helpers, as the chunk calls it.
 render_partner_case <- function(ci, table, contributors = NULL) {
   before <- ls(globalenv())
   on.exit({
@@ -31,7 +29,6 @@ render_partner_case <- function(ci, table, contributors = NULL) {
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup("Partner-Report", ci)
-  setup_definition("Partner-Report", "join_group_names")
   # The surgery chunk classifies each measure with the outlier framework, which
   # the render's _setup.qmd sources whole at its top. The harness pulls the
   # width helpers from _setup.qmd by name but not this standalone file, so it is
@@ -722,7 +719,7 @@ test_that("localize_procedure_groups names the groups the shared block holds
       "retina_procedures"))
 })
 
-test_that("join_group_names joins the names with the string layer's own
+test_that("join_names joins the names with the string layer's own
            conjunction and list pattern, not English ones", {
   before <- ls(globalenv())
   on.exit({
@@ -730,16 +727,15 @@ test_that("join_group_names joins the names with the string layer's own
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup("Partner-Report", "all")
-  setup_definition("Partner-Report", "join_group_names")
   names_three <- c("Allogeneic transplant", "Cardiac surgery", "Neurosurgery")
 
   # English: the shared conjunction for two names, the serial comma of a
   # longer list.
-  expect_identical(join_group_names(names_three[1:2], sR),
+  expect_identical(join_names(names_three[1:2], sR),
                    "Allogeneic transplant and Cardiac surgery")
-  expect_identical(join_group_names(names_three, sR),
+  expect_identical(join_names(names_three, sR),
                    "Allogeneic transplant, Cardiac surgery, and Neurosurgery")
-  expect_identical(join_group_names("Neurosurgery", sR), "Neurosurgery")
+  expect_identical(join_names("Neurosurgery", sR), "Neurosurgery")
 
   # A translated layer decides both the conjunction and the pattern a list of
   # three or more follows; the join carries neither English "and" nor
@@ -747,9 +743,9 @@ test_that("join_group_names joins the names with the string layer's own
   sR_de <- modifyList(sR, list(headerList = modifyList(
     sR$headerList,
     list(and = " und ", listJoin = "{rest} sowie {last}"))))
-  expect_identical(join_group_names(names_three[1:2], sR_de),
+  expect_identical(join_names(names_three[1:2], sR_de),
                    "Allogeneic transplant und Cardiac surgery")
-  expect_identical(join_group_names(names_three, sR_de),
+  expect_identical(join_names(names_three, sR_de),
                    "Allogeneic transplant, Cardiac surgery sowie Neurosurgery")
 
   # The separator among the names before the last is a string of its own: a
@@ -758,7 +754,7 @@ test_that("join_group_names joins the names with the string layer's own
   sR_zh <- modifyList(sR, list(headerList = modifyList(
     sR$headerList,
     list(listJoin = "{rest}及{last}", listSeparator = "、"))))
-  expect_identical(join_group_names(names_three, sR_zh),
+  expect_identical(join_names(names_three, sR_zh),
                    "Allogeneic transplant、Cardiac surgery及Neurosurgery")
 })
 
