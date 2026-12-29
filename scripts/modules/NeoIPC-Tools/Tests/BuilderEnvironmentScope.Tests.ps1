@@ -93,8 +93,10 @@ exit 0
 '@ | Set-Content -LiteralPath (Join-Path $script:RscriptStubsDir 'Rscript.ps1') -Encoding utf8NoBOM
 
     $script:EnvSnapshot = {
+        # One element per variable, not one joined string: a value that carries newlines must stay
+        # one element, so a change to it cannot cancel out against another variable's line.
         @([Environment]::GetEnvironmentVariables('Process').GetEnumerator() |
-            Sort-Object Name | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join "`n"
+            Sort-Object Name | ForEach-Object { "$($_.Key)=$($_.Value)" })
     }
 
     # One run of one builder in a runspace of this process, with the caller's environment seeded:
@@ -153,17 +155,22 @@ exit 0
     }
 
     # The two assertion texts every builder context repeats: the environment must come back
-    # identical, naming the entries that differ when it does not, and the stub must have seen the
-    # render without an LC_ALL of its own while the caller's sentinel stood outside the run.
+    # identical, and the stub must have seen the render without an LC_ALL of its own while the
+    # caller's sentinel stood outside the run. A failure names the variables that differ, never
+    # their values: a build's environment can carry a real credential, and a failing run writes
+    # its assertion text into the log of a public build.
+    # Compares whole KEY=VALUE elements case-sensitively: a value restored with changed letter
+    # case is a changed value, on Linux a name with changed case a changed name.
     $script:EnvironmentDifference = {
         param($Result)
-        if ($Result.Before -ceq $Result.After) { return 'identical' }
-        $differences = @(Compare-Object ($Result.Before -split "`n") ($Result.After -split "`n"))
-        'differing entries: ' + (($differences | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }) -join ' ;; ')
+        @(Compare-Object -CaseSensitive $Result.Before $Result.After |
+            ForEach-Object { "$($_.SideIndicator) $(($_.InputObject -split '=', 2)[0])" } | Sort-Object -Unique -CaseSensitive)
     }
     $script:AssertEnvironmentUnchanged = {
         param($Result)
-        $Result.After | Should -BeExactly $Result.Before -Because (& $EnvironmentDifference $Result)
+        # An empty pipeline binds no parameter set for Should, so the list of differing names is
+        # joined to one string before the assertion.
+        (& $EnvironmentDifference $Result) -join ' ;; ' | Should -Be '' -Because 'every environment variable must stand after the run as before it, by name and value (=> gained or changed, <= lost or of an older value)'
     }
     $script:AssertRenderSawLcAllRemoved = {
         param($QuartoLog)
@@ -346,7 +353,7 @@ Describe 'Invoke-WithNeoIPCAuth scopes the credential to the script block' {
             $after = & $EnvSnapshot
             $fromChild | Should -BeExactly $SyntheticToken -Because 'the child of the build must see the resolved credential'
             $env:NEOIPC_DHIS2_TOKEN | Should -BeExactly 'caller-kept' -Because 'the caller''s own value must stand after the call'
-            $after | Should -BeExactly $before -Because (& $EnvironmentDifference @{ Before = $before; After = $after })
+            & $AssertEnvironmentUnchanged @{ Before = $before; After = $after }
         } finally {
             [Environment]::SetEnvironmentVariable('CI', [NullString]::Value, 'Process')
             [Environment]::SetEnvironmentVariable('LC_ALL', [NullString]::Value, 'Process')
@@ -362,7 +369,7 @@ Describe 'Invoke-WithNeoIPCAuth scopes the credential to the script block' {
             $auth = Resolve-NeoIPCAuth -Token $SyntheticToken
             { Invoke-WithNeoIPCAuth -Auth $auth -ScriptBlock { throw 'the build fails' } } | Should -Throw 'the build fails'
             $after = & $EnvSnapshot
-            $after | Should -BeExactly $before -Because (& $EnvironmentDifference @{ Before = $before; After = $after })
+            & $AssertEnvironmentUnchanged @{ Before = $before; After = $after }
         } finally {
             [Environment]::SetEnvironmentVariable('CI', [NullString]::Value, 'Process')
             [Environment]::SetEnvironmentVariable('NEOIPC_DHIS2_TOKEN', [NullString]::Value, 'Process')
@@ -382,19 +389,11 @@ Describe 'Invoke-WithNeoIPCAuth scopes the credential to the script block' {
             $after = & $EnvSnapshot
             $seenByChild | Should -BeExactly 'absent' -Because 'a variable cleared for the build must be gone from its children, not present and empty'
             $env:NEOIPC_TEST_KEEP | Should -BeExactly 'caller' -Because 'the caller''s own value must stand again after the call'
-            $after | Should -BeExactly $before -Because (& $EnvironmentDifference @{ Before = $before; After = $after })
+            & $AssertEnvironmentUnchanged @{ Before = $before; After = $after }
         } finally {
             [Environment]::SetEnvironmentVariable('CI', [NullString]::Value, 'Process')
             [Environment]::SetEnvironmentVariable('NEOIPC_DHIS2_TOKEN', [NullString]::Value, 'Process')
             [Environment]::SetEnvironmentVariable('NEOIPC_TEST_KEEP', [NullString]::Value, 'Process')
         }
     }
-}
-
-Describe 'Invoke-Localization leaves the caller''s environment alone' -Skip:$true {
-    # The environment writes of Invoke-Po4a belong to its non-Windows branch, which this test run
-    # cannot enter, whose po4a checkout the suite does not provision, and whose real run would
-    # rewrite the catalogue-owned files under po/. The helper tests cover save, set, and restore of
-    # PERLLIB and PERL_UNICODE, and the AST gate covers the absence of any bare write in the file.
-    It 'is covered by the AST gate and the helper tests, not by a run here' { }
 }
