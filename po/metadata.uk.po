@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
 "POT-Creation-Date: 2026-12-28 20:26+0100\n"
-"PO-Revision-Date: 2026-12-28 17:06+0000\n"
+"PO-Revision-Date: 2026-12-29 19:32+0000\n"
 "Language-Team: Ukrainian <https://hosted.weblate.org/projects/neoipc/neoipc-dhis2-metadata/uk/>\n"
 "Language: uk\n"
 "MIME-Version: 1.0\n"
@@ -72,19 +72,13 @@ msgctxt "dataElements/NEOIPC_BSI_AB_TREATMENT/SHORT_NAME"
 msgid "NeoIPC BSI AB treatment"
 msgstr "NeoIPC BSI Антибіотикотерапія"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_BSI_AB_TREATMENT/FORM_NAME"
-#| msgid "Intravenous antibiotic therapy for five or more days initiated"
 msgctxt "dataElements/NEOIPC_BSI_AB_TREATMENT/FORM_NAME"
 msgid "Systemic antibiotic therapy for five or more days initiated"
-msgstr "Розпочато внутрішньовенну антибіотикотерапію тривалістю пʼять або більше днів"
+msgstr "Розпочато системну антибіотикотерапію тривалістю пʼять або більше днів"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_BSI_AB_TREATMENT/DESCRIPTION"
-#| msgid "Antibiotic treatment for at least five days was initiated. The day of the first dose and the day of the last dose are counted. Days where no dose was administered between the first and the last dose (e.g., skipped doses because of high drug levels in therapeutic drug monitoring) are counted as if a dose had been administered. Days after the last dose are not counted regardless of the patient's measured or assumed drug level. If the infant died, was discharged, or transferred before the end of the five-day course of intravenous antibiotics, this condition is met if treatment was scheduled for five days or more."
 msgctxt "dataElements/NEOIPC_BSI_AB_TREATMENT/DESCRIPTION"
 msgid "Antibiotic treatment for at least five days was initiated. The day of the first dose and the day of the last dose are counted. Days where no dose was administered between the first and the last dose (e.g., skipped doses because of high drug levels in therapeutic drug monitoring) are counted as if a dose had been administered. Days after the last dose are not counted regardless of the patient's measured or assumed drug level. If the infant died, was discharged, or transferred before the end of the five-day course of systemic antibiotics, this condition is met if treatment was scheduled for five days or more."
-msgstr "Розпочато антибіотикотерапію тривалістю щонайменше пʼять днів. День введення першої дози та день введення останньої дози враховуються. Дні між першою та останньою дозами, коли препарат не вводили (напр., дозу пропущено через високий рівень препарату за результатами терапевтичного лікарського моніторингу), рахуються так, ніби дозу було введено. Дні після останньої дози не враховуються, незалежно від виміряного або передбачуваного рівня препарату в пацієнта. Якщо дитина померла, була виписана або переведена до завершення пʼятиденного курсу внутрішньовенних антибіотиків, цю умову виконано, якщо лікування було призначено на пʼять або більше днів."
+msgstr "Розпочато антибіотикотерапію тривалістю щонайменше пʼять днів. День введення першої дози та день введення останньої дози враховуються. Дні між першою та останньою дозами, коли препарат не вводили (напр., дозу пропущено через високий рівень препарату за результатами терапевтичного лікарського моніторингу), рахуються так, ніби дозу було введено. Дні після останньої дози не враховуються, незалежно від виміряного або передбачуваного рівня препарату в пацієнта. Якщо дитина померла, була виписана або переведена до завершення пʼятиденного курсу системної антибіотикотерапії, цю умову виконано, якщо лікування було призначено на пʼять або більше днів."
 
 msgctxt "dataElements/NEOIPC_BSI_ACIDOSIS/NAME"
 msgid "NeoIPC BSI Acidosis"
@@ -162,12 +156,9 @@ msgctxt "dataElements/NEOIPC_BSI_DEV_ASS/FORM_NAME"
 msgid "Vascular catheter association"
 msgstr "Звʼязок із судинним катетером"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_BSI_DEV_ASS/DESCRIPTION"
-#| msgid "An infection is considered as vascular catheter-associated if the catheter has been present for at least three consecutive days on the day of infection (=first symptoms or first positive diagnostic test; e.g. culture) or the day before. Both, central venous catheter (CVC) association and peripheral venous catheter (PVC) association are recorded. If a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI."
 msgctxt "dataElements/NEOIPC_BSI_DEV_ASS/DESCRIPTION"
 msgid "An infection is considered as vascular catheter-associated if the catheter has been present for at least three consecutive days on the infection date (the day of the first symptoms or, without symptoms, the day the specimen of the first positive culture was collected) or the day before. Both, central venous catheter (CVC) association and peripheral venous catheter (PVC) association are recorded. If a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI."
-msgstr "Інфекція вважається повʼязаною із судинним катетером, якщо на день виникнення інфекції (= перші симптоми або перший позитивний результат діагностичного дослідження, напр. посіву) або на попередній день катетер перебував у судині щонайменше три дні поспіль. Зазначають як звʼязок із центральним венозним катетером (ЦВК), так і звʼязок із периферичним венозним катетером (ПВК). Якщо в пацієнта, у якого розвинулася інфекція кровотоку, виконано критерії звʼязку і з ПВК, і з ЦВК, пристроєм із відносно вищим ризиком інфекції вважається ЦВК, і інфекцію кровотоку слід зазначити як повʼязану з ЦВК."
+msgstr "Інфекція вважається повʼязаною із судинним катетером, якщо на дату виникнення інфекції (день появи перших симптомів або, якщо симптомів немає, день взяття зразка, посів якого першим дав позитивний результат) або на попередній день катетер перебував у судині щонайменше три дні поспіль. Зазначають як звʼязок із центральним венозним катетером (ЦВК), так і звʼязок із периферичним венозним катетером (ПВК). Якщо в пацієнта, у якого розвинулася інфекція кровотоку, виконано критерії звʼязку і з ПВК, і з ЦВК, пристроєм із відносно вищим ризиком інфекції вважається ЦВК, і інфекцію кровотоку слід зазначити як повʼязану з ЦВК."
 
 msgctxt "dataElements/NEOIPC_BSI_DOL/NAME"
 msgid "NeoIPC BSI Day of life"
@@ -829,12 +820,9 @@ msgctxt "dataElements/NEOIPC_HAP_DEVICE_ASSOCIATION/FORM_NAME"
 msgid "Device association"
 msgstr "Звʼязок із пристроєм"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_HAP_DEVICE_ASSOCIATION/DESCRIPTION"
-#| msgid "A pneumonia is considered as device-associated if the patient had invasive ventilation or non-invasive ventilatory support for at least 3 consecutive days on the day of infection (=first symptoms or first positive culture) or the day before. Ventilation via endotracheal or tracheostomy tube is considered as invasive ventilation. CPAP or High-Flow Nasal Cannula is considered as non-invasive ventilation. Note: If both invasive and non-invasive ventilation were used intermittently, a pneumonia should be recorded as INV-associated pneumonia."
 msgctxt "dataElements/NEOIPC_HAP_DEVICE_ASSOCIATION/DESCRIPTION"
 msgid "A pneumonia is considered as device-associated if the patient had invasive ventilation or non-invasive ventilatory support for at least 3 consecutive days on the infection date (the day of the first symptoms or, without symptoms, the day the specimen of the first positive culture or other microbiological test at the primary infection site was collected) or the day before. Ventilation via endotracheal or tracheostomy tube is considered as invasive ventilation. CPAP or High-Flow Nasal Cannula is considered as non-invasive ventilation. Note: The days of invasive and non-invasive ventilation are counted separately. If a pneumonia meets the criteria for both, it should be recorded as INV-associated pneumonia."
-msgstr "Пневмонія вважається повʼязаною із пристроєм, якщо в день виникнення інфекції (= перші симптоми або перша позитивна культура) або напередодні пацієнт перебував на інвазивній ШВЛ або неінвазивній дихальній підтримці щонайменше 3 дні поспіль. Вентиляція через ендотрахеальну або трахеостомічну трубку вважається інвазивною ШВЛ. CPAP або носові канюлі з високим потоком вважаються неінвазивною дихальною підтримкою. Примітка: якщо інвазивну ШВЛ і неінвазивну дихальну підтримку застосовували поперемінно, пневмонію слід зазначити як повʼязану з інвазивною ШВЛ."
+msgstr "Пневмонія вважається повʼязаною із пристроєм, якщо на дату виникнення інфекції (день появи перших симптомів або, якщо симптомів немає, день взяття з місця первинної інфекції зразка, посів або інше мікробіологічне дослідження якого першим дало позитивний результат) або на попередній день пацієнт перебував на інвазивній ШВЛ або неінвазивній дихальній підтримці щонайменше 3 дні поспіль. Вентиляція через ендотрахеальну або трахеостомічну трубку вважається інвазивною ШВЛ. CPAP або носові канюлі з високим потоком вважаються неінвазивною дихальною підтримкою. Примітка: дні інвазивної ШВЛ і дні неінвазивної дихальної підтримки рахують окремо. Якщо виконано критерії звʼязку пневмонії і з інвазивною ШВЛ, і з неінвазивною дихальною підтримкою, її слід зазначити як повʼязану з інвазивною ШВЛ."
 
 msgctxt "dataElements/NEOIPC_HAP_DOL/NAME"
 msgid "NeoIPC HAP Day of life"
@@ -1390,7 +1378,7 @@ msgstr "Початок або посилення дихальної підтри
 
 msgctxt "dataElements/NEOIPC_HAP_RESPIRATORY_SUPPORT/DESCRIPTION"
 msgid "New initiation of respiratory support or escalation of existing level of respiratory support* for ≥ 2 days after at least 2 days of stability or improvement. *Increase in the need for FiO₂ by ≥ 0.25 (25 points) within 24 hours (daily minimum FiO₂ values must be taken into account), or start of non-invasive ventilatory support (excluding switch from invasive ventilation), or start of invasive mechanical ventilation (including switch from non-invasive ventilatory support)."
-msgstr ""
+msgstr "Початок дихальної підтримки або посилення наявного рівня дихальної підтримки* тривалістю ≥ 2 дні після щонайменше 2 днів стабільного стану або поліпшення. *Зростання потреби в FiO₂ на ≥ 0,25 (25 пунктів) протягом 24 годин (слід враховувати мінімальні добові значення FiO₂), або початок неінвазивної дихальної підтримки (крім переходу з інвазивної ШВЛ), або початок інвазивної ШВЛ (зокрема перехід із неінвазивної дихальної підтримки)."
 
 msgctxt "dataElements/NEOIPC_HAP_SECONDARY_BSI/NAME"
 msgid "NeoIPC HAP Secondary bloodstream infection"
@@ -1404,12 +1392,9 @@ msgctxt "dataElements/NEOIPC_HAP_SECONDARY_BSI/FORM_NAME"
 msgid "Secondary bloodstream infection"
 msgstr "Вторинна інфекція кровотоку"
 
-#, fuzzy
-#| msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/DESCRIPTION"
-#| msgid "Secondary BSI that is thought to be seeded from the SSI. A BSI can be attributed to a SSI if it occurs in a 17-day period that includes the day of infection (=first SSI symptoms), 3 days prior, and 13 days after. Follow-up for secondary BSI is not mandatory."
 msgctxt "dataElements/NEOIPC_HAP_SECONDARY_BSI/DESCRIPTION"
 msgid "A BSI that is thought to be seeded from this hospital-acquired pneumonia. A BSI can be attributed to the pneumonia if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the pneumonia. If an infectious agent was also identified from the respiratory tract, at least one infectious agent from the blood specimen must match one identified there. If none was identified there, the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI)."
-msgstr "Вторинна інфекція кровотоку, імовірно зумовлена ІОХВ. Інфекцію кровотоку можна вважати повʼязаною з ІОХВ, якщо вона виникає в межах 17-денного періоду, який охоплює день виникнення інфекції (= перші симптоми ІОХВ), 3 дні до нього та 13 днів після нього. Подальше спостереження щодо вторинної інфекції кровотоку не є обовʼязковим."
+msgstr "Інфекція кровотоку, імовірно зумовлена цією госпітальною пневмонією. Інфекцію кровотоку можна вважати повʼязаною з пневмонією, якщо збудника виявлено в зразку крові, узятому в межах 17-денного періоду – від 3-го дня перед датою виникнення пневмонії до 13-го дня після цієї дати. Якщо збудника виявлено також у дихальних шляхах, щонайменше один збудник зі зразка крові має збігатися з одним із виявлених там. Якщо там збудника не виявлено, результат дослідження крові має відповідати одному з визначень лабораторно підтвердженої інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_1/NAME"
 msgid "NeoIPC HAP Secondary BSI organism 1"
@@ -1423,12 +1408,9 @@ msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_1/FORM_NAME"
 msgid "Organism 1"
 msgstr "Мікроорганізм 1"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_1/DESCRIPTION"
-#| msgid "The first pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_1/DESCRIPTION"
 msgid "The first infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Перший збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Перший збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_1_3GCR/NAME"
 msgid "NeoIPC HAP Secondary BSI organism 1 3GCR"
@@ -1538,12 +1520,9 @@ msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_2/FORM_NAME"
 msgid "Organism 2"
 msgstr "Мікроорганізм 2"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_2/DESCRIPTION"
-#| msgid "The second pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_2/DESCRIPTION"
 msgid "The second infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Другий збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Другий збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_2_3GCR/NAME"
 msgid "NeoIPC HAP Secondary BSI organism 2 3GCR"
@@ -1653,12 +1632,9 @@ msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_3/FORM_NAME"
 msgid "Organism 3"
 msgstr "Мікроорганізм 3"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_3/DESCRIPTION"
-#| msgid "The third pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_3/DESCRIPTION"
 msgid "The third infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Третій збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Третій збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_HAP_SEC_BSI_PATHOGEN_3_3GCR/NAME"
 msgid "NeoIPC HAP Secondary BSI organism 3 3GCR"
@@ -1988,12 +1964,9 @@ msgctxt "dataElements/NEOIPC_NEC_SECONDARY_BSI/FORM_NAME"
 msgid "Secondary bloodstream infection"
 msgstr "Вторинна інфекція кровотоку"
 
-#, fuzzy
-#| msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_SEC_BSI/DESCRIPTION"
-#| msgid "Secondary BSI that is thought to be seeded from the NEC or its complications (e.g., peritonitis after perforation). A BSI can be attributed to a NEC if it occurs in a 17-day period that includes the day of infection (=first NEC symptoms), 3 days prior, and 13 days after. Follow-up for secondary BSI is not mandatory."
 msgctxt "dataElements/NEOIPC_NEC_SECONDARY_BSI/DESCRIPTION"
 msgid "A BSI that is thought to be seeded from this NEC. A BSI can be attributed to the NEC if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the NEC (the day of the first symptoms or, without symptoms, the day of the imaging, operation, or pathological examination that showed the NEC). No match with an infectious agent from the primary infection site is required, since the NEC form records none, but the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI)."
-msgstr "Вторинна інфекція кровотоку, імовірно зумовлена НЕК або його ускладненнями (напр., перитонітом після перфорації). Інфекцію кровотоку можна вважати повʼязаною з НЕК, якщо вона виникає в межах 17-денного періоду, який охоплює день виникнення інфекції (= перші симптоми НЕК), 3 дні до нього та 13 днів після нього. Подальше спостереження щодо вторинної інфекції кровотоку не є обовʼязковим."
+msgstr "Інфекція кровотоку, імовірно зумовлена цим НЕК. Інфекцію кровотоку можна вважати повʼязаною з НЕК, якщо збудника виявлено в зразку крові, узятому в межах 17-денного періоду – від 3-го дня перед датою виникнення НЕК (день появи перших симптомів або, якщо симптомів немає, день візуалізаційного дослідження, операції чи патологоанатомічного дослідження, під час якого виявлено НЕК) до 13-го дня після цієї дати. Збіг зі збудником із місця первинної інфекції не потрібен, оскільки у формі НЕК його не зазначають, проте результат дослідження крові має відповідати одному з визначень лабораторно підтвердженої інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_1/NAME"
 msgid "NeoIPC NEC Secondary BSI organism 1"
@@ -2007,12 +1980,9 @@ msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_1/FORM_NAME"
 msgid "Organism 1"
 msgstr "Мікроорганізм 1"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_1/DESCRIPTION"
-#| msgid "The first pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_1/DESCRIPTION"
 msgid "The first infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Перший збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Перший збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_1_3GCR/NAME"
 msgid "NeoIPC NEC Secondary BSI organism 1 3GCR"
@@ -2122,12 +2092,9 @@ msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_2/FORM_NAME"
 msgid "Organism 2"
 msgstr "Мікроорганізм 2"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_2/DESCRIPTION"
-#| msgid "The second pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_2/DESCRIPTION"
 msgid "The second infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Другий збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Другий збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_2_3GCR/NAME"
 msgid "NeoIPC NEC Secondary BSI organism 2 3GCR"
@@ -2237,12 +2204,9 @@ msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_3/FORM_NAME"
 msgid "Organism 3"
 msgstr "Мікроорганізм 3"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_3/DESCRIPTION"
-#| msgid "The third pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_3/DESCRIPTION"
 msgid "The third infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Третій збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Третій збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_NEC_SEC_BSI_PATHOGEN_3_3GCR/NAME"
 msgid "NeoIPC NEC Secondary BSI organism 3 3GCR"
@@ -2464,9 +2428,6 @@ msgctxt "dataElements/NEOIPC_SSI_INFECTION_PRESENT/FORM_NAME"
 msgid "Infection present at time of surgery"
 msgstr "Інфекція на момент операції"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_SSI_INFECTION_PRESENT/DESCRIPTION"
-#| msgid "Select \"Yes\" only if the evidence of infection seen (seen) during the surgical procedure applies to the depth of the SSI attributed to the procedure. For example, if a patient has a documented intra-abdominal infection at the time of surgery and later returns with an organ/space infection, Set \"Infection present at the time of surgery\" to \"Yes\". If a patient has a documented intra-abdominal infection at the time of surgery and later returns with superficial or deep incisional infection, select \"No\" for \"Infection present at time of surgery\"."
 msgctxt "dataElements/NEOIPC_SSI_INFECTION_PRESENT/DESCRIPTION"
 msgid "Select \"Yes\" only if the evidence of infection seen during the surgical procedure applies to the depth of the SSI attributed to the procedure. For example, if a patient has a documented intra-abdominal infection at the time of surgery and later returns with an organ/space infection, select \"Yes\" for \"Infection present at time of surgery\". If a patient has a documented intra-abdominal infection at the time of surgery and later returns with superficial or deep incisional infection, select \"No\" for \"Infection present at time of surgery\"."
 msgstr "Вибирайте «Так», лише якщо ознаки інфекції, виявлені під час хірургічного втручання, стосуються тієї самої глибини, що й ІОХВ, яку повʼязують із цим втручанням. Наприклад, якщо в пацієнта на момент операції задокументовано внутрішньочеревну інфекцію, а згодом він повертається з інфекцією органа/порожнини, виберіть для поля «Інфекція на момент операції» значення «Так». Якщо в пацієнта на момент операції задокументовано внутрішньочеревну інфекцію, а згодом він повертається з поверхневою або глибокою інфекцією розрізу, виберіть для поля «Інфекція на момент операції» значення «Ні»."
@@ -3047,12 +3008,9 @@ msgctxt "dataElements/NEOIPC_SSI_SEC_BSI/FORM_NAME"
 msgid "Secondary bloodstream infection"
 msgstr "Вторинна інфекція кровотоку"
 
-#, fuzzy
-#| msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/DESCRIPTION"
-#| msgid "Secondary BSI that is thought to be seeded from the SSI. A BSI can be attributed to a SSI if it occurs in a 17-day period that includes the day of infection (=first SSI symptoms), 3 days prior, and 13 days after. Follow-up for secondary BSI is not mandatory."
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI/DESCRIPTION"
 msgid "A BSI that is thought to be seeded from this SSI. A BSI can be attributed to the SSI if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the SSI (the day of the first symptoms; without symptoms, the day the specimen of the first positive culture or other microbiological test was collected or, without either, the day of the imaging, operation, or pathological examination that showed the SSI; if the SSI reaches a deeper level, the day the criteria for that level were first met). If an infectious agent was also identified from the surgical site, at least one infectious agent from the blood specimen must match one identified there. If none was identified there, the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI)."
-msgstr "Вторинна інфекція кровотоку, імовірно зумовлена ІОХВ. Інфекцію кровотоку можна вважати повʼязаною з ІОХВ, якщо вона виникає в межах 17-денного періоду, який охоплює день виникнення інфекції (= перші симптоми ІОХВ), 3 дні до нього та 13 днів після нього. Подальше спостереження щодо вторинної інфекції кровотоку не є обовʼязковим."
+msgstr "Інфекція кровотоку, імовірно зумовлена цією ІОХВ. Інфекцію кровотоку можна вважати повʼязаною з ІОХВ, якщо збудника виявлено в зразку крові, узятому в межах 17-денного періоду – від 3-го дня перед датою виникнення ІОХВ (день появи перших симптомів; якщо симптомів немає – день взяття зразка, посів або інше мікробіологічне дослідження якого першим дало позитивний результат, а якщо немає й такого результату – день візуалізаційного дослідження, операції чи патологоанатомічного дослідження, під час якого виявлено ІОХВ; якщо ІОХВ поширюється на глибший рівень – день, коли вперше виконано критерії для цього рівня) до 13-го дня після цієї дати. Якщо збудника виявлено також в області хірургічного втручання, щонайменше один збудник зі зразка крові має збігатися з одним із виявлених там. Якщо там збудника не виявлено, результат дослідження крові має відповідати одному з визначень лабораторно підтвердженої інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_1/NAME"
 msgid "NeoIPC SSI Secondary BSI organism 1"
@@ -3066,12 +3024,9 @@ msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_1/FORM_NAME"
 msgid "Organism 1"
 msgstr "Мікроорганізм 1"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_1/DESCRIPTION"
-#| msgid "The first pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_1/DESCRIPTION"
 msgid "The first infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Перший збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Перший збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_1_3GCR/NAME"
 msgid "NeoIPC SSI Secondary BSI organism 1 3GCR"
@@ -3181,12 +3136,9 @@ msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_2/FORM_NAME"
 msgid "Organism 2"
 msgstr "Мікроорганізм 2"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_2/DESCRIPTION"
-#| msgid "The second pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_2/DESCRIPTION"
 msgid "The second infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Другий збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Другий збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_2_3GCR/NAME"
 msgid "NeoIPC SSI Secondary BSI organism 2 3GCR"
@@ -3296,12 +3248,9 @@ msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_3/FORM_NAME"
 msgid "Organism 3"
 msgstr "Мікроорганізм 3"
 
-#, fuzzy
-#| msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_3/DESCRIPTION"
-#| msgid "The third pathogen detected in a blood culture in a secondary sepsis."
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_3/DESCRIPTION"
 msgid "The third infectious agent identified from the blood specimen of the secondary BSI."
-msgstr "Третій збудник, виявлений у культурі крові при вторинному сепсисі."
+msgstr "Третій збудник, виявлений у зразку крові при вторинній інфекції кровотоку."
 
 msgctxt "dataElements/NEOIPC_SSI_SEC_BSI_PATHOGEN_3_3GCR/NAME"
 msgid "NeoIPC SSI Secondary BSI organism 3 3GCR"
@@ -4509,7 +4458,7 @@ msgstr "Клінічні/лабораторні критерії виконан�
 
 msgctxt "programRuleActions/BXpXjk9mKRe/CONTENT"
 msgid "The definition for LCBSI caused by common commensals is not met. If a common commensal was recovered from only 1 blood or CSF culture specimen and no systemic antibiotic treatment for 5 days or more was initiated, it requires at least 2 clinical or laboratory features of generalized infection and at least 1 laboratory finding. Marked as present (features / laboratory findings): "
-msgstr ""
+msgstr "Випадок не відповідає визначенню лабораторно підтвердженої інфекції кровотоку, спричиненої типовими коменсалами. Якщо типовий коменсал виділено лише з 1 зразка для посіву крові або спинномозкової рідини і не розпочато системної антибіотикотерапії тривалістю 5 днів або більше, воно вимагає щонайменше 2 клінічних або лабораторних ознак генералізованої інфекції та щонайменше 1 ознаки за лабораторними даними. Кількість ознак, позначених як наявні (генералізованої інфекції / за лабораторними даними): "
 
 msgctxt "programRuleActions/Brz79iM3TLB/CONTENT"
 msgid "Invalid input format. Use 'ww+d', where 'ww' is full weeks of pregnancy in the range from 20-49 and 'd' is additional days (incomplete weeks) in the range from 0-6."
@@ -4537,7 +4486,7 @@ msgstr "Кількість днів годування грудним молок
 
 msgctxt "programRuleActions/JbaukVydfAi/CONTENT"
 msgid "The definition for clinical sepsis is not met. It requires that systemic antibiotic treatment for 5 days or more was initiated, and at least 2 clinical or laboratory features of generalized infection. Features marked as present (all laboratory findings, including the platelet count, together count as 1): "
-msgstr ""
+msgstr "Випадок не відповідає визначенню клінічно встановленого сепсису. Воно вимагає, щоб було розпочато системну антибіотикотерапію тривалістю 5 днів або більше, а також наявності щонайменше 2 клінічних або лабораторних ознак генералізованої інфекції. Кількість ознак, позначених як наявні (усі лабораторні дані, зокрема кількість тромбоцитів, разом рахуються як 1): "
 
 msgctxt "programRuleActions/Jn6lZgdzVok/CONTENT"
 msgid "The sum of NIV days and INV days must be less than or equal to patient days"
@@ -4665,7 +4614,7 @@ msgstr "Кількість днів НДП має бути меншою за к�
 
 msgctxt "programRuleActions/xIxsIs9vFvk/CONTENT"
 msgid "The definition for LCBSI caused by common commensals is not met. If the same common commensal was recovered from at least 2 blood or CSF culture specimens collected on separate occasions, or if systemic antibiotic treatment for 5 days or more was initiated, it requires at least 2 clinical or laboratory features of generalized infection. Features marked as present (all laboratory findings, including the platelet count, together count as 1): "
-msgstr ""
+msgstr "Випадок не відповідає визначенню лабораторно підтвердженої інфекції кровотоку, спричиненої типовими коменсалами. Якщо той самий типовий коменсал виділено щонайменше з 2 зразків для посіву крові або спинномозкової рідини, узятих окремо в різний час, або якщо розпочато системну антибіотикотерапію тривалістю 5 днів або більше, воно вимагає щонайменше 2 клінічних або лабораторних ознак генералізованої інфекції. Кількість ознак, позначених як наявні (усі лабораторні дані, зокрема кількість тромбоцитів, разом рахуються як 1): "
 
 msgctxt "programRuleActions/yMTehPQzjJZ/CONTENT"
 msgid "Imaging and clinical findings criterion fulfilled"
@@ -4711,9 +4660,6 @@ msgctxt "programStageSections/NEOIPC_HAP_STG_SECT_MAIN/NAME"
 msgid "Hospital-Acquired Pneumonia"
 msgstr "Госпітальна пневмонія"
 
-#, fuzzy
-#| msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/NAME"
-#| msgid "Secondary bloodstream infection (BSI)"
 msgctxt "programStageSections/NEOIPC_HAP_STG_SECT_SEC_BSI/NAME"
 msgid "Secondary bloodstream infection (BSI)"
 msgstr "Вторинна інфекція кровотоку"
@@ -4738,19 +4684,13 @@ msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_MAIN/NAME"
 msgid "Necrotizing Enterocolitis (NEC)"
 msgstr "Некротизуючий ентероколіт (НЕК)"
 
-#, fuzzy
-#| msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/NAME"
-#| msgid "Secondary bloodstream infection (BSI)"
 msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_SEC_BSI/NAME"
 msgid "Secondary bloodstream infection (BSI)"
 msgstr "Вторинна інфекція кровотоку"
 
-#, fuzzy
-#| msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_SEC_BSI/DESCRIPTION"
-#| msgid "Secondary BSI that is thought to be seeded from the NEC or its complications (e.g., peritonitis after perforation). A BSI can be attributed to a NEC if it occurs in a 17-day period that includes the day of infection (=first NEC symptoms), 3 days prior, and 13 days after. Follow-up for secondary BSI is not mandatory."
 msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_SEC_BSI/DESCRIPTION"
 msgid "Secondary BSI that is thought to be seeded from the NEC or its complications (e.g., peritonitis after perforation). A BSI can be attributed to the NEC if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the NEC. No match with an infectious agent from the primary infection site is required, since the NEC form records none, but the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI). Follow-up for secondary BSI is not mandatory."
-msgstr "Вторинна інфекція кровотоку, імовірно зумовлена НЕК або його ускладненнями (напр., перитонітом після перфорації). Інфекцію кровотоку можна вважати повʼязаною з НЕК, якщо вона виникає в межах 17-денного періоду, який охоплює день виникнення інфекції (= перші симптоми НЕК), 3 дні до нього та 13 днів після нього. Подальше спостереження щодо вторинної інфекції кровотоку не є обовʼязковим."
+msgstr "Вторинна інфекція кровотоку, імовірно зумовлена НЕК або його ускладненнями (напр., перитонітом після перфорації). Інфекцію кровотоку можна вважати повʼязаною з НЕК, якщо збудника виявлено в зразку крові, узятому в межах 17-денного періоду – від 3-го дня перед датою виникнення НЕК до 13-го дня після цієї дати. Збіг зі збудником із місця первинної інфекції не потрібен, оскільки у формі НЕК його не зазначають, проте результат дослідження крові має відповідати одному з визначень лабораторно підтвердженої інфекції кровотоку. Подальше спостереження щодо вторинної інфекції кровотоку не є обовʼязковим."
 
 msgctxt "programStageSections/NEOIPC_NEC_STG_SECT_SURG_PATH_FINDINGS/NAME"
 msgid "Surgical or Pathological Findings"
@@ -4796,12 +4736,9 @@ msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/NAME"
 msgid "Secondary bloodstream infection (BSI)"
 msgstr "Вторинна інфекція кровотоку"
 
-#, fuzzy
-#| msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/DESCRIPTION"
-#| msgid "Secondary BSI that is thought to be seeded from the SSI. A BSI can be attributed to a SSI if it occurs in a 17-day period that includes the day of infection (=first SSI symptoms), 3 days prior, and 13 days after. Follow-up for secondary BSI is not mandatory."
 msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SEC_BSI/DESCRIPTION"
 msgid "Secondary BSI that is thought to be seeded from the SSI. A BSI can be attributed to the SSI if an infectious agent was identified from a blood specimen collected in the 17-day period from 3 days before to 13 days after the infection date of the SSI. If an infectious agent was also identified from the surgical site, at least one infectious agent from the blood specimen must match one identified there. If none was identified there, the finding from the blood must meet one of the definitions of a laboratory-confirmed bloodstream infection (LCBSI). Follow-up for secondary BSI is not mandatory."
-msgstr "Вторинна інфекція кровотоку, імовірно зумовлена ІОХВ. Інфекцію кровотоку можна вважати повʼязаною з ІОХВ, якщо вона виникає в межах 17-денного періоду, який охоплює день виникнення інфекції (= перші симптоми ІОХВ), 3 дні до нього та 13 днів після нього. Подальше спостереження щодо вторинної інфекції кровотоку не є обовʼязковим."
+msgstr "Вторинна інфекція кровотоку, імовірно зумовлена ІОХВ. Інфекцію кровотоку можна вважати повʼязаною з ІОХВ, якщо збудника виявлено в зразку крові, узятому в межах 17-денного періоду – від 3-го дня перед датою виникнення ІОХВ до 13-го дня після цієї дати. Якщо збудника виявлено також в області хірургічного втручання, щонайменше один збудник зі зразка крові має збігатися з одним із виявлених там. Якщо там збудника не виявлено, результат дослідження крові має відповідати одному з визначень лабораторно підтвердженої інфекції кровотоку. Подальше спостереження щодо вторинної інфекції кровотоку не є обовʼязковим."
 
 msgctxt "programStageSections/NEOIPC_SSI_STG_SECT_SUPERFICIAL_INCISIONAL/NAME"
 msgid "Superficial Incisional SSI"
