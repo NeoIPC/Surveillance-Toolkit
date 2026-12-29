@@ -797,16 +797,19 @@ $quartoVerbosityArgs = switch ($logLevel) {
 
 Invoke-WithNeoIPCAuth -Auth $authForEnv -ExtraEnvVars @{ 'LC_ALL' = $null; 'NEOIPC_BACKUP_PASSWORD' = $null; 'NEOIPC_LOG_LEVEL' = $logLevel } -ScriptBlock {
 
+# The typed password reaches the data child in NEOIPC_BACKUP_PASSWORD, scoped to the call of that child
+# by Use-ScopedEnvironment below, so it never stays in the session the build runs in.
+$backupPassword = $null
 if (-not $isDataFileMode -and $BackupDataset -and [string]::IsNullOrWhiteSpace($env:NEOIPC_BACKUP_PASSWORD)) {
     $secureBackupPassword = Read-Host -Prompt 'Backup password' -AsSecureString
-    $env:NEOIPC_BACKUP_PASSWORD =
+    $backupPassword =
         [System.Net.NetworkCredential]::new('', $secureBackupPassword).Password
-    if ([string]::IsNullOrWhiteSpace($env:NEOIPC_BACKUP_PASSWORD)) {
+    if ([string]::IsNullOrWhiteSpace($backupPassword)) {
         throw 'The archive of -BackupDataset needs a password.'
     }
     # The command line of cmd, by which the data step starts 7-Zip on Windows, changes a password
     # with one of these, and the archive would not open with the one that was typed.
-    if ($IsWindows -and $env:NEOIPC_BACKUP_PASSWORD -match '["%\r\n]|\\$') {
+    if ($IsWindows -and $backupPassword -match '["%\r\n]|\\$') {
         throw 'On Windows, the password of the archive cannot contain a quotation mark ("), a percent sign (%), or a line break, or end in a backslash (\).'
     }
 }
@@ -995,7 +998,9 @@ try {
             if ($Dhis2Hostname) { $rArgs += @('--host', $Dhis2Hostname) }
             if ($Dhis2Port) { $rArgs += @('--port', $Dhis2Port) }
             if ($Dhis2Path) { $rArgs += @('--path', $Dhis2Path) }
-            $rResult = Invoke-Rscript -Arguments $rArgs -Command $rscriptCmd -Description "Generate-ReferenceData.R" -InformationAction $moduleInformationAction
+            $rResult = Use-ScopedEnvironment -Variables @{ NEOIPC_BACKUP_PASSWORD = $backupPassword } -ScriptBlock {
+                Invoke-Rscript -Arguments $rArgs -Command $rscriptCmd -Description "Generate-ReferenceData.R" -InformationAction $moduleInformationAction
+            }
             if ($rResult.Status -eq 'Error') {
                 throw "Generate-ReferenceData.R failed (exit code $($rResult.ExitCode))."
             }
@@ -1212,13 +1217,10 @@ try {
                 continue
             }
 
-            # Set LC_ALL so R picks up the full locale (territory-specific resources)
-            if ($localeParts.Territory) {
-                $env:LC_ALL = "${locale}.UTF-8"
-            } else {
-                # Let the QMD file set its own default LC_ALL
-                [Environment]::SetEnvironmentVariable('LC_ALL', $null, 'Process')
-            }
+            # LC_ALL goes to the render's child processes for the duration of each render: the full locale
+            # where it names a territory (R's territory-specific resources), cleared where it does not —
+            # removed rather than left present and empty, so the QMD file can set its own default LC_ALL.
+            $lcAllForLocale = if ($localeParts.Territory) { "${locale}.UTF-8" } else { $null }
 
             foreach ($editionRound in $renderEditions) {
                 # The class and range editions render with the edition preset seeded beneath every
@@ -1288,7 +1290,9 @@ try {
                     $quartoArgs += $quartoArgsCommon
                     if ($PSCmdlet.ShouldProcess($outFilePath, "Render $renderLabel")) {
                         Write-Verbose "Rendering $renderLabel"
-                        $renderResult = Invoke-QuartoRender -Arguments $quartoArgs -Description $renderLabel -InformationAction $moduleInformationAction
+                        $renderResult = Use-ScopedEnvironment -Variables @{ LC_ALL = $lcAllForLocale } -ScriptBlock {
+                            Invoke-QuartoRender -Arguments $quartoArgs -Description $renderLabel -InformationAction $moduleInformationAction
+                        }
                         if ($renderResult.Status -eq 'Error') {
                             $errors += $renderResult.Messages
                             throw "Quarto render failed for $locale/$format."

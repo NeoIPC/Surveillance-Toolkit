@@ -297,6 +297,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The reports' builder scripts and the localization driver leave the caller's
+  environment as they found it. A value that a build sets for one step, such
+  as the locale, reaches the processes of that step alone, and the caller's
+  environment stays as it was.
 - The reports' tables now explain their abbreviations where they first print
   them, in place of the one static note at the exposed-patients table. The
   first table a render prints that shows BSI, CVC, INV, NEC, NIV, PVC, or SSI

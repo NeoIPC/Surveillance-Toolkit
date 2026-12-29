@@ -245,11 +245,10 @@ try {
 
     $localeParts = Split-NeoIPCLocale -Locale $OutputLocale
 
-    if ($localeParts.Territory) {
-        $env:LC_ALL = "${OutputLocale}.UTF-8"
-    } else {
-        [Environment]::SetEnvironmentVariable('LC_ALL', $null, 'Process')
-    }
+    # LC_ALL goes to the child process for the duration of its run: the full locale where the locale
+    # names a territory (R's territory-specific resources), cleared where it does not. $null in the
+    # scoping hashtable removes the variable rather than leaving it present and empty.
+    $lcAllForLocale = if ($localeParts.Territory) { "${OutputLocale}.UTF-8" } else { $null }
 
     if ($OutputFormat -eq 'json') {
         $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Patient-Data-Report_${PatientId}.json"
@@ -267,7 +266,9 @@ try {
             if ($Dhis2Port) { $rArgs += @('--port', $Dhis2Port) }
             if ($Dhis2Path) { $rArgs += @('--path', $Dhis2Path) }
             $rArgs += $rscriptVerbosityArgs
-            $rResult = Invoke-Rscript -Arguments $rArgs -Description "Generate-PatientData.R" -InformationAction $moduleInformationAction
+            $rResult = Use-ScopedEnvironment -Variables @{ LC_ALL = $lcAllForLocale } -ScriptBlock {
+                Invoke-Rscript -Arguments $rArgs -Description "Generate-PatientData.R" -InformationAction $moduleInformationAction
+            }
             if ($rResult.Status -eq 'Error') {
                 $errMsg = "Generate-PatientData.R failed (exit code $($rResult.ExitCode))."
                 Write-Error $errMsg
@@ -294,7 +295,9 @@ try {
             if ($Dhis2Port) { $quartoArgs += @('-P', "dhis2Port:$Dhis2Port") }
             if ($Dhis2Path) { $quartoArgs += @('-P', "dhis2Path:$(Format-QmdParamValue -Name dhis2Path -Value $Dhis2Path)") }
             $quartoArgs += $quartoVerbosityArgs
-            $result = Invoke-QuartoRender -Arguments $quartoArgs -Description "patient data report for $PatientId" -InformationAction $moduleInformationAction
+            $result = Use-ScopedEnvironment -Variables @{ LC_ALL = $lcAllForLocale } -ScriptBlock {
+                Invoke-QuartoRender -Arguments $quartoArgs -Description "patient data report for $PatientId" -InformationAction $moduleInformationAction
+            }
             if ($result.Status -eq 'Error') {
                 $errMsg = "Quarto render failed for $PatientId (exit code $($result.ExitCode))."
                 Write-Error $errMsg
