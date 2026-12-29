@@ -33,6 +33,11 @@ params:
   # @type logical
   reviewCopy: false
 
+  # The day that the mark of a review copy names; NULL names that of the render,
+  # in UTC.
+  # @type Date
+  reviewCopyDate: NULL
+
   # A sentence printed under the mark at the top of a review copy; NULL leaves
   # it out.
   # @type character

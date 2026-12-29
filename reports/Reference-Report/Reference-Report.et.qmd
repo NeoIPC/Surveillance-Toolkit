@@ -8,6 +8,7 @@ params:
   citationEdition: NULL
   citationYear: NULL
   reviewCopy: false
+  reviewCopyDate: NULL
   reviewCopyNote: NULL
   reportingPeriodFrom: NULL
   reportingPeriodTo: NULL

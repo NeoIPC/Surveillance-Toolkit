@@ -32,7 +32,7 @@ if (review_copy) {
   }
   cat("::: {.callout-important appearance=\"simple\"}\n",
       "**", escape_markdown_translation(review_copy_mark), "**\n",
-      if (!is.null(review_copy_note)) c("\n", escape_markdown(review_copy_note), "\n"),
+      if (!is.null(review_copy_note)) c("\n", review_copy_note, "\n"),
       ":::\n\n", sep = "")
 }
 ```

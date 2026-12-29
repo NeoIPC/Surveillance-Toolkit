@@ -210,7 +210,7 @@
 
 .PARAMETER ReviewCopy
     Mark every report of the build as a review copy, for readers who see it before it is published. The head
-    of every page of the PDF says so with the day of the render, that the figures are preliminary, and that
+    of every page of the PDF says so with the day of the build in UTC, that the figures are preliminary, and that
     the copy is neither to be passed on nor cited; the top of the text says it once in every format, and the
     title of the report names it as well. The licence of the report's text and its citation are left out, so
     -CitationDoi, -EditionCitationDoi, -CitationEdition, and -CitationYear are refused beside it. The name of
@@ -219,7 +219,9 @@
 
 .PARAMETER ReviewCopyNote
     With -ReviewCopy, a sentence that stands under the mark at the top of the text, such as "The final report
-    is planned to cover the period to 31 December 2026." It prints as given in every language of the build.
+    is planned to cover the period to 31 December 2026.", in one line. It prints in every language of the
+    build, untranslated and without any formatting. Its quotation marks, dashes, and ellipses are set as in
+    the rest of the report, and every other character prints as given.
 
 .PARAMETER JsonReport
     Writes the build report as a JSON file into the output directory, named with the build's UTC start time.
@@ -550,7 +552,10 @@ if ($ReviewCopyNote) {
     if (-not $ReviewCopy) {
         throw '-ReviewCopyNote gives the sentence under the mark of a review copy, which this build does not make without -ReviewCopy.'
     }
-    # A line break, which the render cannot take, ends the build here and not after the import.
+    # What the render cannot take ends the build here and not after the import.
+    if ($ReviewCopyNote -match '[\n\v\f\r\u0085\u2028\u2029]') {
+        throw '-ReviewCopyNote takes one line. Write the note as one paragraph without a line break, also at its end.'
+    }
     $null = Format-QmdParamValue -Name 'ReviewCopyNote' -Value $ReviewCopyNote
 }
 
@@ -893,6 +898,8 @@ if ($CitationYear) { $qmdParams['citationYear'] = $CitationYear }
 # The call's alone, whatever a preset holds, since the names of the files follow the call.
 $qmdParams['reviewCopy'] = [bool]$ReviewCopy
 $qmdParams['reviewCopyNote'] = $ReviewCopyNote
+# The day in the names of the files, the same in every report of the build.
+$qmdParams['reviewCopyDate'] = if ($ReviewCopy) { $scriptTimestamp.Substring(0, 10) }
 # Parameter binding is not case-sensitive, the report setup's comparison is:
 # forward the lower-cased values it takes.
 if ($ConfidenceIntervals) {

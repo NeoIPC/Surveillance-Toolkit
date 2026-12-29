@@ -2165,6 +2165,11 @@ for (spec in strsplit(commandArgs(trailingOnly = TRUE), "|", fixed = TRUE)) {
             $rendered | Should -MatchExactly 'Reference-Report\.REVIEW-COPY\.(.+\.)?en\.pdf$'
             $files = @(Get-ChildItem -LiteralPath $out -File)
             $files.Name | Should -MatchExactly 'Reference-Report\.REVIEW-COPY[.-]'
+            # Every report of the build names the day in the names of the files.
+            $days = @($params | Where-Object { $_ -like 'reviewCopyDate:*' } | ForEach-Object { & $ReadQuartoParamValue $_ })
+            $days.Count | Should -Be $Count
+            $files.Name | ForEach-Object { $_.Substring(0, 10) } | Should -BeIn $days
+            @($days | Select-Object -Unique).Count | Should -Be 1
             $report = $files | Where-Object Name -Like '*-Build.json' | Get-Content -Raw | ConvertFrom-Json
             $report.reviewCopy | Should -BeTrue
         }
@@ -2177,7 +2182,7 @@ for (spec in strsplit(commandArgs(trailingOnly = TRUE), "|", fixed = TRUE)) {
             $result.Exit | Should -Be 0
             $params = & $QuartoParams $QuartoLog
             $params | Should -Contain 'reviewCopy:false'
-            @($params | Where-Object { $_ -like 'reviewCopyNote:*' }).Count | Should -Be 0
+            @($params | Where-Object { $_ -match '^reviewCopy(Note|Date):' }).Count | Should -Be 0
             Get-Content -LiteralPath $QuartoLog -Raw | Should -Not -Match 'REVIEW-COPY'
             $file = Get-ChildItem -LiteralPath $out -File
             $file.Name | Should -Match 'Reference-Report-Build\.json$'
@@ -2190,7 +2195,8 @@ for (spec in strsplit(commandArgs(trailingOnly = TRUE), "|", fixed = TRUE)) {
             @{ What = 'the label and the year of a citation'; Arguments = @('-ReviewCopy', '-CitationEdition', 'January 2027', '-CitationYear', '2027'); Message = 'cannot be combined with -CitationEdition, -CitationYear' }
             @{ What = 'the note of a review copy without one'; Arguments = @('-ReviewCopyNote', 'Text.'); Message = 'does not make without -ReviewCopy' }
             @{ What = 'an empty note'; Arguments = @('-ReviewCopy', '-ReviewCopyNote', ' '); Message = 'ReviewCopyNote' }
-            @{ What = 'a note of two lines'; Arguments = @('-ReviewCopy', '-ReviewCopyNote', "One.`nTwo."); Message = 'a line break or separator' }
+            @{ What = 'a note of two lines'; Arguments = @('-ReviewCopy', '-ReviewCopyNote', "One.`nTwo."); Message = 'as one paragraph without a line break' }
+            @{ What = 'a note with a line break at its end'; Arguments = @('-ReviewCopy', '-ReviewCopyNote', "One.`r`n"); Message = 'as one paragraph without a line break' }
         ) {
             Remove-Item -LiteralPath $RscriptLog, $QuartoLog -ErrorAction SilentlyContinue
             $result = & $InvokeBuilder $StubsDir $QuartoLog $RscriptLog $Dataset5 (@(

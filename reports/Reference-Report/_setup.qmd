@@ -1062,12 +1062,25 @@ if (!is.null(citation_text) && length(range_terms) > 0L) {
 
 # A review copy says what it is in the head of every page of the PDF and at the top
 # of the text, and in its title, which replaces the one that the chunk above has set.
+# Its day is one in UTC, as that of the time of creation and that in the file's name are:
+# the build's, so that all its reports carry the same, or else that of this render.
 review_copy_mark <- if (review_copy) {
-  interpolate_translation(sR$review_copy_mark,
-                          date = format_date_named(Sys.Date(), sR))
+  interpolate_translation(
+    sR$review_copy_mark,
+    date = format_date_named(
+      as.Date(params$reviewCopyDate %||% lubridate::now("UTC")), sR))
 }
+# The note is set like the report's own sentences, with their quotation marks and
+# dashes. The font of the PDF would turn a backtick into a quotation mark.
 review_copy_note <- if (review_copy) {
   citation_scalar("reviewCopyNote", params$reviewCopyNote)
+}
+if (!is.null(review_copy_note)) {
+  review_copy_note <- escape_markdown_translation(review_copy_note)
+  if (knitr::is_latex_output()) {
+    review_copy_note <- gsub("\\`", "`\\textasciigrave{}`{=latex}",
+                             review_copy_note, fixed = TRUE)
+  }
 }
 if (review_copy && !is.null(citation_title)) {
   review_copy_title <- interpolate_translation(sR$review_copy_title,

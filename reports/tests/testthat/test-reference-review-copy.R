@@ -21,28 +21,47 @@ count_of <- function(text, what) {
   lengths(regmatches(text, gregexpr(what, text, fixed = TRUE)))
 }
 
-# The day of the render, which can change while a report is knitted.
 mark_pattern <- paste0(
   "Review copy of [0-9]{1,2} [A-Z][a-z]+ 20[0-9]{2}\\. Preliminary figures\\. ",
   "Not for distribution or citation\\.")
 
 test_that("a review copy says so once at the top of the text, with its note, and in its title", {
-  before <- Sys.Date()
-  text <- knit_review_copy()
+  text <- knit_review_copy(params = list(reviewCopyDate = "2027-01-04"))
   mark <- regmatches(text, gregexpr(mark_pattern, text))[[1L]]
   expect_length(mark, 1L)
-  year <- format(before, "%Y")
-  expect_match(mark, paste0(as.integer(format(before, "%d")), " |",
-                            as.integer(format(Sys.Date(), "%d")), " "))
-  expect_true(grepl(year, mark, fixed = TRUE) ||
-                grepl(format(Sys.Date(), "%Y"), mark, fixed = TRUE))
-  # The note stands as it was typed, under the mark and above the header.
-  note <- regexpr("The final report covers \\*all\\* of 2026\\_27\\.", text,
+  expect_match(mark, "Review copy of 4 January 2027.", fixed = TRUE)
+  # The note's characters stand for themselves, under the mark and above the header.
+  note <- regexpr("The final report covers \\*all\\* of 2026\\_27.", text,
                   fixed = TRUE)
   expect_gt(note, regexpr(mark_pattern, text))
   expect_lt(note, regexpr("\nCreated:\n", text, fixed = TRUE))
   expect_match(text, "\ntitle: Reference Report (Review Copy)\n", fixed = TRUE)
   expect_no_match(text, "\\ohead", fixed = TRUE)
+})
+
+test_that("a render by itself names the day in UTC, wherever the computer stands", {
+  # At any moment, the day differs from that in UTC in one of these two zones.
+  for (zone in c("Pacific/Kiritimati", "Etc/GMT+12")) {
+    withr::local_timezone(zone)
+    before <- lubridate::now("UTC")
+    mark <- regmatches(text <- knit_review_copy(), regexpr(mark_pattern, text))
+    # The day can change while the report is knitted.
+    days <- vapply(c(before, lubridate::now("UTC")), function(instant) {
+      day <- as.POSIXlt(instant, tz = "UTC")
+      paste(day$mday, month.name[day$mon + 1L], day$year + 1900L)
+    }, character(1))
+    expect_true(any(startsWith(mark, paste0("Review copy of ", days, "."))),
+                label = paste(mark, "in", zone))
+  }
+})
+
+test_that("the PDF of a review copy keeps a backtick of the note, which its font would change", {
+  note <- "See \"Methods\" and `d`."
+  expect_match(knit_review_copy(params = list(reviewCopyNote = note)),
+               "See \"Methods\" and \\`d\\`.", fixed = TRUE)
+  expect_match(knit_review_copy(to = "latex", params = list(reviewCopyNote = note)),
+               paste0("See \"Methods\" and `\\textasciigrave{}`{=latex}d",
+                      "`\\textasciigrave{}`{=latex}."), fixed = TRUE)
 })
 
 test_that("the PDF of a review copy repeats the mark in the page head and states no licence", {

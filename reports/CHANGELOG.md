@@ -17,7 +17,7 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 - The Reference Report can be built as a review copy, for readers who see it
   before it is published (`Build-ReferenceReport.ps1 -ReviewCopy`). The head of
-  every page of the PDF says so, with the day of the render, that the figures are
+  every page of the PDF says so, with the day of the build, that the figures are
   preliminary, and that the copy is neither to be passed on nor cited; the top of
   the text says it once in every format, with a further sentence where
   `-ReviewCopyNote` gives one. The report's title and the names of all files of
