@@ -26,6 +26,22 @@ format:
     mainfont: "Noto Sans"
     sansfont: "Noto Sans"
     monofont: "Noto Sans"
+    # Noto Sans has no glyph for signs like "≥", "≤", "→" or "✓", none for
+    # Devanagari, and none for Hebrew, Arabic, Chinese or Japanese: without
+    # a fallback each of them prints as an empty box and breaks the PDF/A
+    # declaration above. These three fonts therefore belong to this render
+    # the way Noto Sans does — an installed font named here that the machine
+    # lacks ends the render with a fatal error, so a missing one fails the
+    # build rather than the page. The reporting image has them.
+    # Hebrew and Arabic are deliberately not listed: the PDF does not set
+    # right-to-left text, so their letters would come out in the wrong
+    # order. What no fallback covers (Hebrew, Arabic, Chinese, Japanese,
+    # emoji) is announced instead — the build warns, and the HTML copy shows
+    # the text whole.
+    mainfontfallback:
+      - "Noto Sans Math:"
+      - "Noto Sans Symbols 2:"
+      - "Noto Sans Devanagari:mode=harf"
     fontsize: 10pt
     papersize: a4paper
     fig-pos: 'H'

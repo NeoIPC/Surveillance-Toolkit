@@ -73,12 +73,19 @@ if (patient_found) {
   enrollment <- ds$enrollments |>
     dplyr::filter(patient_key == pk)
 
-  # One order for every section of the copy: by admission date, then by
-  # stay key. A stay's heading is built once here, so every section that
+  # One order for every section of the copy: by admission date, then by the
+  # moment the stay's record was created, then by the stay key. The moment
+  # recorded is a stored fact that never moves, while the stay key is the
+  # import's own and differs between two reads of the same record; two stays
+  # sharing an admission date would otherwise change numbers from one copy
+  # to the next. A stay's heading is built once here, so every section that
   # stands under stay headings numbers a shared admission date the same
   # way and a value cannot drift to another stay's heading.
-  stays_ordered <- enrollment |>
-    dplyr::arrange(.data$enrolledAt, .data$enrollment_key)
+  # The creation stamp is a timestamp, so the import returns it only when
+  # asked; a record read without timestamps has none, and its stays are then
+  # ordered by admission date and stay key alone.
+  order_on <- intersect(c("enrolledAt", "createdAt", "enrollment_key"), names(enrollment))
+  stays_ordered <- dplyr::arrange(enrollment, dplyr::pick(dplyr::all_of(order_on)))
   stay_headings <- dplyr::transmute(
     stays_ordered,
     enrollment_key = .data$enrollment_key,
@@ -88,15 +95,77 @@ if (patient_found) {
   # admissions on the same day of different years into one numbered group.
   stay_dates <- as.character(stays_ordered$enrolledAt)
   shared <- duplicated(stay_dates) | duplicated(stay_dates, fromLast = TRUE)
+  # A stay whose admission date the record does not hold keeps the NA
+  # heading, which the printers turn into words: a paste0 would turn that
+  # NA into the string "NA", which no copy may print. Two such stays would
+  # print the same words, so they carry their position in this column, and
+  # the printers number them with the `*_numbered` string.
+  stay_headings$stay_number <- NA_integer_
+  dateless <- is.na(stay_dates)
+  # `duplicated()` takes missing values for equal, so from the second
+  # dateless stay on `shared` is true for them, while `ave()` leaves the
+  # missing group and gives those rows their position over all stays: the
+  # missing-heading test below keeps them out of the paste, and their
+  # number is their position among the dateless rows themselves, set
+  # separately, which the order of the stays already gives.
   if (any(shared)) {
     position <- ave(seq_along(stay_dates), stay_dates, FUN = seq_along)
-    stay_headings$heading[shared] <-
-      paste0(stay_headings$heading[shared], " (", position[shared], ")")
+    numbered <- which(shared & !is.na(stay_headings$heading))
+    stay_headings$heading[numbered] <-
+      paste0(stay_headings$heading[numbered], " (", position[numbered], ")")
+  }
+  if (sum(dateless) > 1) {
+    stay_headings$stay_number[dateless] <- seq_len(sum(dateless))
   }
 
   events <- ds$events |>
     dplyr::filter(patient_key == pk) |>
     dplyr::arrange(occurredAt)
+
+  # The record's internal notes, ordered by the moment they were stored.
+  # Whoever hands the copy out reads these first: a note is free text and
+  # can name other people, whose rights limit what the copy may hold.
+  # The notes tables stand in the imported dataset only when the import
+  # asked for those note kinds; a record read without them is handed out
+  # without notes.
+  stay_notes <- if ("enrollment_notes" %in% names(ds)) {
+    ds$enrollment_notes |>
+      dplyr::semi_join(enrollment, dplyr::join_by(enrollment_key)) |>
+      dplyr::arrange(.data$storedAt, .data$value)
+  } else {
+    dplyr::tibble(
+      enrollment_key = integer(), value = character(),
+      storedAt = as.POSIXct(character()))
+  }
+  form_notes <- if ("eventNotes" %in% names(ds)) {
+    ds$eventNotes |>
+      dplyr::semi_join(events, dplyr::join_by(event_key)) |>
+      dplyr::arrange(.data$storedAt, .data$value)
+  } else {
+    dplyr::tibble(
+      event_key = integer(), value = character(),
+      storedAt = as.POSIXct(character()))
+  }
+  n_record_notes <- nrow(stay_notes) + nrow(form_notes)
+  if (n_record_notes > 0) {
+    # The wrapper reads this line back from the render's output and prints
+    # its own advisory, since a copy carrying notes must not leave the
+    # department unread. A warning, not an information line: `-Quiet` on the
+    # wrapper keeps warnings, and whoever hands the copy out must learn of
+    # the notes.
+    logWarn("The record holds {n_record_notes} free-text note(s).")
+    # With a log file set the logger writes to that file and prints nothing
+    # on the console, while the wrapper reads the child's own streams; the
+    # line is therefore written to stderr there in the logger's own shape.
+    # It goes to stderr as written text, not through message(): knitr routes
+    # a chunk's messages into the log at INFO level, which would both muffle
+    # the line the wrapper reads and mark it INFO.
+    if (nzchar(Sys.getenv("NEOIPC_LOG_FILE"))) {
+      writeLines(sprintf(
+        "WARN [patient-data-report] The record holds %d free-text note(s).",
+        n_record_notes), stderr())
+    }
+  }
 
   admission <- ds$admissionData |>
     dplyr::semi_join(events, dplyr::join_by(event_key))
@@ -125,10 +194,131 @@ if (patient_found) {
   pathogens <- ds$infectiousAgentFindings |>
     dplyr::semi_join(events, dplyr::join_by(event_key))
 
-  # `ds$eventDetails` was merged into `ds$events` in the neoipcr
-  # schema arc (phase-b-event-details). Entity-level timestamps
-  # (`createdAt`, `updatedAt`) and user-attribution fields now live on
-  # `events` directly; downstream code reads them off `events`.
+  # The free-text names typed for an infectious agent no list entry answers,
+  # on this patient's findings only. The table stands in the dataset only
+  # when the import asked for those names.
+  unknown_names <- if ("unknownPathogenNames" %in% names(ds)) {
+    ds$unknownPathogenNames |>
+      dplyr::semi_join(pathogens, dplyr::join_by(agent_finding_key))
+  } else {
+    dplyr::tibble(agent_finding_key = integer(), name = character())
+  }
+
+  # Noto Sans and the three fallback fonts of the PDF format cover the
+  # letters of no other script and the signs without a script of their own;
+  # Hebrew, Arabic, Chinese, Japanese, and emoji stand outside them and
+  # would print as empty boxes — silently, and at the cost of the PDF/A
+  # declaration the file carries. The HTML copy shows such text whole, so
+  # the build says, for a PDF, which records need the HTML copy read with
+  # them. The free texts the copy prints are the notes and the names typed
+  # for infectious agents; no text of the record itself enters the message,
+  # which may reach a log.
+  # PCRE compiles a plain-ASCII pattern outside UTF mode, where a \\x{…}
+  # beyond U+00FF is refused and `enc2utf8()` cannot mark an all-ASCII
+  # string. The emoji range therefore stands written with its real code
+  # points, which makes the pattern UTF-8 on every platform.
+  unrenderable_re <- paste0(
+    "[^\\p{Latin}\\p{Greek}\\p{Cyrillic}\\p{Devanagari}\\p{Common}\\p{Inherited}]",
+    "|[", intToUtf8(0x1F000), "-", intToUtf8(0x1FAFF), "]")
+  n_unrenderable <- sum(grepl(unrenderable_re,
+    c(stay_notes$value, form_notes$value, unknown_names$name),
+    perl = TRUE))
+  if (n_unrenderable > 0 && knitr::is_latex_output()) {
+    logWarn("The record holds free text in {n_unrenderable} place(s) that the PDF cannot show; the HTML copy shows it whole.")
+    if (nzchar(Sys.getenv("NEOIPC_LOG_FILE"))) {
+      writeLines(sprintf(
+        "WARN [patient-data-report] The record holds free text in %d place(s) that the PDF cannot show; the HTML copy shows it whole.",
+        n_unrenderable), stderr())
+    }
+  }
+
+  # The copy is handed out as complete, so every form of the record must
+  # stand under a stay the copy prints. Every section follows the stage's
+  # events, so a form whose stay stands always prints: what can still print
+  # nowhere is a form whose stay is missing, a note whose stay is gone from
+  # the record, and a note whose form is gone from the import — the last
+  # outside this patient's note table, dataset-wide, and possibly another
+  # patient's, since the note tables carry no patient key. The import cannot
+  # produce any of the three; if it hands one over, the build stops and
+  # names the counts of the kinds at fault. No value of the record enters
+  # the message, which may reach a log.
+  orphan_keys <- setdiff(
+    unique(stats::na.omit(events$enrollment_key)),
+    stay_headings$enrollment_key)
+  forms_without_stay <- events |>
+    dplyr::filter(
+      .data$event_type_key %in%
+        c("adm", "bsi", "nec", "hap", "ssi", "pro", "end"),
+      is.na(.data$enrollment_key) |
+        .data$enrollment_key %in% orphan_keys)
+  printed_form_keys <- setdiff(
+    events$event_key[events$event_type_key %in%
+      c("adm", "bsi", "nec", "hap", "ssi", "pro", "end")],
+    forms_without_stay$event_key)
+  form_notes_unprinted <-
+    # Every note of this patient whose form prints nowhere, which means
+    # the form stands without a stay: the sections print every other form.
+    sum(!(form_notes$event_key %in% printed_form_keys))
+  notes_without_form_dataset <-
+    # A note whose form is gone from the import reaches no copy of any
+    # patient. The import of a whole department carries notes of every
+    # patient, so this count says nothing about whose note it is.
+    if ("eventNotes" %in% names(ds)) {
+      sum(!(ds$eventNotes$event_key %in% ds$events$event_key))
+    } else {
+      0L
+    }
+  stay_notes_without_stay <- if ("enrollment_notes" %in% names(ds)) {
+    # Counted against the stays themselves, not the events: a stay can
+    # carry a note and no form at all, and its note must not print nowhere.
+    # A note without a stay key prints nowhere too, so it counts.
+    sum(!(ds$enrollment_notes$enrollment_key %in%
+            ds$enrollments$enrollment_key))
+  } else {
+    0L
+  }
+  if (nrow(forms_without_stay) > 0 || form_notes_unprinted > 0 ||
+      notes_without_form_dataset > 0 || stay_notes_without_stay > 0) {
+    kind_stages <- list(c("adm"), c("bsi", "nec", "hap", "ssi"), "pro",
+      "end")
+    kind_words <- c("admission form", "infection form", "operation",
+      "surveillance-end form")
+    fault_parts <- character()
+    for (k in seq_along(kind_stages)) {
+      n <- sum(forms_without_stay$event_type_key %in% kind_stages[[k]])
+      if (n > 0) {
+        fault_parts <- c(fault_parts, paste0(
+          n, " ", kind_words[[k]], if (n == 1L) "" else "s"))
+      }
+    }
+    if (form_notes_unprinted > 0) {
+      fault_parts <- c(fault_parts, paste0(
+        form_notes_unprinted, " note",
+        if (form_notes_unprinted == 1L) "" else "s",
+        " on a form that prints nowhere"))
+    }
+    if (notes_without_form_dataset > 0) {
+      # The note tables carry no patient key, so the build cannot say whose
+      # note this is: it may belong to a patient the copy is not about.
+      fault_parts <- c(fault_parts, paste0(
+        notes_without_form_dataset, " note",
+        if (notes_without_form_dataset == 1L) "" else "s",
+        " without a form in this department's import, which may concern",
+        " another patient"))
+    }
+    if (stay_notes_without_stay > 0) {
+      fault_parts <- c(fault_parts, paste0(
+        stay_notes_without_stay, " note",
+        if (stay_notes_without_stay == 1L) "" else "s",
+        " on a stay that prints nowhere"))
+    }
+    stop(paste0(
+      "Forms of this record would print nowhere: ",
+      paste(fault_parts, collapse = ", "),
+      ". Every form must stand under a stay the copy prints; the build ",
+      "stopped rather than hand out a copy that hides a stored form."),
+      call. = FALSE)
+  }
 
   department <- ds$metadata$departments |>
     dplyr::filter(department_key == patient$department_key)

@@ -1224,6 +1224,86 @@ escape_markdown <- function(x)
   gsub("([[:punct:]])", "\\\\\\1", gsub("[[:space:]]+", " ", x, perl = TRUE),
        perl = TRUE)
 
+#' Escape free text of several lines for Pandoc Markdown, keeping its lines.
+#'
+#' A stored free text — a note a department left, a typed infectious-agent
+#' name — keeps the line breaks its author gave it, so each line is escaped
+#' on its own. The text prints as a list item in places, so its continuation
+#' lines stand indented by two spaces, which keeps them inside the item; a
+#' blank line inside the text ends a paragraph and stands empty, with no
+#' hard break before it; blank lines at either end of the text stand for
+#' nothing and go. Lines of one paragraph are joined with Markdown hard
+#' breaks (two trailing spaces). `escape_markdown()` cannot stand in: it
+#' collapses a line break into a space first, so the author's lines would
+#' come out as one.
+#' A word longer than one LaTeX line is given break points, but only where
+#' the render is the LaTeX one: see `allow_latex_word_breaks()`.
+#' @param x character vector
+#' @return the vector with each line escaped and the text shaped as above
+escape_markdown_lines <- function(x) {
+  # A missing entry stands for text that is not there: coerced, it would
+  # become the string "NA" and print as a value.
+  x[is.na(x)] <- ""
+  vapply(strsplit(x, "\n", fixed = TRUE),
+    function(lines) {
+      lines <- allow_latex_word_breaks(escape_markdown(lines))
+      filled <- which(nzchar(trimws(lines)))
+      if (length(filled) == 0L) return("")
+      lines <- lines[filled[[1]]:filled[[length(filled)]]]
+      out <- character(length(lines))
+      for (k in seq_along(lines)) {
+        if (!nzchar(trimws(lines[[k]]))) {
+          out[[k]] <- ""
+        } else {
+          indent <- if (k == 1L) "" else "  "
+          hard_break <- if (k < length(lines) &&
+            nzchar(trimws(lines[[k + 1L]]))) "  " else ""
+          out[[k]] <- paste0(indent, lines[[k]], hard_break)
+        }
+      }
+      paste(out, collapse = "\n")
+    },
+    character(1), USE.NAMES = FALSE)
+}
+
+# A word with no break opportunity longer than this cannot be hyphenated
+# and runs off the LaTeX page, where a word is set on one line.
+.LATEX_WORD_BREAK_LIMIT <- 40L
+
+# Break points for LaTeX inside over-long words, as raw-LaTeX spans that
+# Pandoc hands the engine and drops elsewhere, so a very long word a note
+# or a typed name holds — a web address, a file name — still wraps in the
+# PDF. On already-escaped text only: a span must never fall between an
+# escape's backslash and the character it escapes, so the word is walked
+# in escape pairs.
+allow_latex_word_breaks <- function(escaped) {
+  if (!knitr::is_latex_output()) return(escaped)
+  vapply(strsplit(escaped, " ", fixed = TRUE), function(words) {
+    paste(vapply(words, function(word) {
+      chars <- strsplit(word, "", fixed = TRUE)[[1]]
+      if (length(chars) <= .LATEX_WORD_BREAK_LIMIT) return(word)
+      chunks <- character(0)
+      current <- ""
+      i <- 1L
+      while (i <= length(chars)) {
+        unit_len <- if (identical(chars[[i]], "\\")) 2L else 1L
+        unit <- paste0(chars[i:min(i + unit_len - 1L, length(chars))],
+          collapse = "")
+        if (nzchar(current) &&
+            nchar(current) + unit_len > .LATEX_WORD_BREAK_LIMIT) {
+          chunks <- c(chunks, current)
+          current <- unit
+        } else {
+          current <- paste0(current, unit)
+        }
+        i <- i + unit_len
+      }
+      chunks <- c(chunks, current)
+      paste(chunks, collapse = "`\\allowbreak{}`{=latex}")
+    }, character(1), USE.NAMES = FALSE), collapse = " ")
+  }, character(1), USE.NAMES = FALSE)
+}
+
 #' Format integer with locale-specific thousand separator
 #' @param x numeric value to format
 #' @param big_mark thousand separator character

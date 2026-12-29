@@ -9,6 +9,15 @@
 #
 # Language: en
 
+# Stands above the values of one admission form when a stay holds more than
+# one stored form, so their values cannot be read as one form's; {date}
+# carries the form's event date.
+# Translators: a line above the values of one admission form; "stay" is the
+# stay of a patient under surveillance at one department.
+admission_form_of: "Admission form of {date}"
+# Translators: prints in place of `admission_form_of` for a form whose event
+# carries no event date.
+admission_form_without_date: "Admission form without a date"
 admission_type:
   delivery_room: "Inborn (delivered at this hospital)"
   day_of_birth: "Transferred on day of birth"
@@ -37,15 +46,72 @@ field:
   resistance: "Resistance"
   sex: "Sex"
   source: "Source"
+  # Names the surveillance stay (the admission to the department) an audit
+  # entry belongs to, wherever the copy must tell the stays of one admission
+  # date apart. The heading and line that name a stay by itself are
+  # `stay_from`, not this word.
+  # Translators: a column heading; the stay of a patient under
+  # surveillance, not a hotel or conference stay.
+  stay: "Stay"
   surveillance_end_date: "Surveillance end date"
   surveillance_end_reason: "Reason"
   updated_at: "Last modified"
 generated_on: "Generated on {date}"
 gestational_age_format: "{weeks}+{days}"
 no_audit_data: "No audit trail data available."
+# Stands where a record holds a stay but no form stored on it: there is
+# nothing to list. `no_audit_data` stays for a record read without its
+# stored times, where the copy cannot tell a form from none.
+# Translators: the closing line of a copy that lists no form of the record.
+audit_no_forms: "No form is recorded, so there is nothing to list here."
+# Says of an infection form that names no infectious agent and holds no other
+# value that the copy has nothing further to show from it.
+# Translators: stands under an infection form that records nothing beyond
+# its date and stay.
+no_form_values: "Nothing further is recorded on this form."
 no_infections: "No infections recorded for this patient."
 no_procedures: "No surgical procedures recorded for this patient."
-not_available: "N/A"
+# Heads the free-text notes a department stored on a stay or a form; each
+# note prints under this heading with the moment it was stored, never its
+# author.
+# Translators: a heading over a list of notes left by staff in the
+# surveillance application.
+notes: "Notes"
+# Name the notes of a stay, of its admission form, of one operation, or of
+# one stage's form, so the reader of a stay with several operations learns
+# which form each note stands under. {date} carries the form's event date,
+# {form} one of the form_names words.
+# Translators: labels over the list of free-text notes of one stay or one
+# form; "stay" is the stay of a patient under surveillance.
+notes_on_admission: "Notes on the admission form"
+notes_on_form: "Notes on the {form} of {date}"
+# Translators: prints instead of `notes_on_form` for a form entered back
+# without its event date, which the record may lack (see the report's
+# date_or_not_recorded). {form} is the words naming the form, as in
+# `notes_on_form`.
+notes_on_form_without_date: "Notes on the {form} (date not recorded)"
+notes_on_operation: "Notes on the operation of {date}"
+# Translators: prints instead of `notes_on_operation` for an operation form
+# entered back without its date.
+notes_on_operation_without_date: "Notes on the operation (date not recorded)"
+notes_on_stay: "Notes on the stay"
+form_names:
+  end: "surveillance-end form"
+  hap: "pneumonia form"
+  nec: "necrotizing enterocolitis form"
+  sepsis: "sepsis form"
+  ssi: "surgical site infection form"
+# Stands wherever a stored value the copy must show was left empty: a cell
+# of a table, the moment of a note. The copy never prints "NA".
+# Translators: a table cell and a parenthetical stamp standing for a value
+# the department left blank.
+not_recorded: "Not recorded"
+# Translators: prints in an infectious-agent cell of an infection form when
+# the form recorded a code for the agent and the list of infectious agents
+# no longer has it — the code an option carried before it was retired, kept
+# by a form entered back when the option existed. {code} is the code the
+# form holds.
+agent_code_not_in_list: "Code {code}, not in the list of infectious agents"
 pathogen_source:
   blood: "Blood"
   blood_and_cerebrospinal_fluid: "Blood and cerebrospinal fluid"
@@ -75,6 +141,36 @@ sex:
   female: "Female"
   male: "Male"
   undetermined: "Undetermined"
+# Says in words, for a reader who does not know DHIS2's statuses, that the
+# department cancelled a stay's entry; it stands under the stay's own heading.
+# Translators: "stay" is a patient's time under surveillance at one
+# department, from admission to the end of that surveillance. What was
+# cancelled is the entry in the surveillance, never the stay itself.
+stay_cancelled_notice: "The department cancelled this stay's entry in the surveillance."
+# Names a stay by itself: the bold line above a form and the headings under
+# Admission. Says in plain words that the stay goes on from the day named.
+# Translators: {date} is the day of admission, and the stay goes on from
+# there; a number in brackets can follow the date, so the words must keep
+# the date (with its possible number) readable wherever it stands.
+stay_from: "Stay from {date}"
+# Translators: prints in place of `stay_from` for a stay whose admission date
+# the record does not hold; the copy still hands the stay out.
+stay_without_date: "Stay (admission date not recorded)"
+# Translators: prints in place of `stay_without_date` when the copy holds
+# more than one stay without an admission date: they carry a number, as the
+# stays sharing one admission date do, so the reader can tell them apart.
+# {number} is that number.
+stay_without_date_numbered: "Stay {number} (admission date not recorded)"
+# Explains the numbers that distinguish two stays admitted on one day; the
+# copy prints it under Admission only where such numbers in fact stand.
+# Translators: (1), (2) are the numbers that follow the date in the stay
+# headings named by `stay_from`.
+stays_numbered: "Stays that began on the same day are numbered (1), (2), and so on."
+# Names the substance of an antibiotic day count that was stored without one,
+# as the label before the count: "Substance not recorded: 7 days".
+# Translators: the day count follows after a colon; the department stored the
+# number of days but left the substance blank.
+substance_not_recorded: "Substance not recorded"
 subtitle: "NeoIPC Surveillance — GDPR Art. 15(3) Data Export"
 surveillance_end_reason:
   discharge_or_transfer: "Discharge/Transfer"

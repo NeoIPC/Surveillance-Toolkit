@@ -166,3 +166,20 @@ Describe ("The {0} sets its PDF fonts from the reports' families" -f '<_>') -For
         $overrides | Should -BeNullOrEmpty
     }
 }
+
+# The Patient-Data-Report prints free text typed by the entering person, so its
+# PDF falls back to three families beyond Noto Sans for the signs of mathematics,
+# of the symbol blocks, and for Devanagari. Without them each such sign prints
+# as an empty box, silently, and the file fails the PDF/A-4 check the reports
+# declare. A font of the list the machine lacks ends the render with a fatal
+# error, which is why the reporting image installs all three; the render itself,
+# not this gate, proves the glyphs.
+Describe 'The Patient-Data-Report names the fallback families of its PDF' {
+    It 'falls back to the three families that cover the signs Noto Sans lacks' {
+        $quartoPath = Join-Path $reportsDir 'Patient-Data-Report' '_quarto.yml'
+        $config = Get-Content -Raw -LiteralPath $quartoPath | ConvertFrom-Yaml
+        $fallback = $config['format']['pdf']['mainfontfallback']
+        $fallback | Should -Be @('Noto Sans Math:', 'Noto Sans Symbols 2:',
+            'Noto Sans Devanagari:mode=harf')
+    }
+}

@@ -261,11 +261,57 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   holds. The date bounds reach data acquisition and the report as ISO `yyyy-MM-dd`, and a build
   refuses a reversed range rather than quietly selecting no record.
 - The Patient Data Report shows every stay of a person, cancelled stays
-  included, which its standalone generator asks the import for as well. In the
-  sections on admission and on the end of surveillance, each stay stands under
-  a heading of its own, in the same order; stays of the same admission date
-  carry a number, and a cancelled stay says that it was cancelled. An
-  antibiotic substance stored without its number of days is named, too.
+   included, which its standalone generator asks the import for as well. In the
+   sections on admission and on the end of surveillance, each stay is named by
+   itself in the words "Stay from" with the day it began, under a heading of its
+   own and above every form, in the same order; two stays of one day carry a
+   number, and a sentence under the admission heading explains those numbers
+   wherever they stand. Where the record holds no admission date, more than one
+   such stay is numbered too, each named "Stay (admission date not recorded)"
+   with its number and one such stay named without one. A cancelled stay says
+   that it was cancelled. An antibiotic substance stored without its number of
+   days is named, too.
+- The same report now prints the free-text notes stored on a person's stays
+   and forms, never naming who entered one. The infection, surgical
+   procedures, and surveillance-end sections follow their stage's own forms,
+   so a form prints wherever the record holds it — one holding
+   infectious agents alone, substance days alone, or nothing but a note — and
+   a form that holds neither value nor note is printed as one without values.
+   A note enters the document escaped and keeps its line breaks, its empty
+   line keeping its paragraphs apart, and a word too long for the page — a web
+   address — is broken across its lines in the PDF; a note stored without its
+   text, or with an empty one, says "Not recorded" beside its moment. A name
+   typed for an infectious agent stands alone where no list entry answers it
+   and beside "Not listed" where the form held one, the code of an agent the
+   list no longer carries stands as a code, and a stored value left empty says
+   "Not recorded" rather than "NA" — only where neither a name nor a code was
+   recorded; a missing sex, birth weight, gestational age, or audit-trail
+   moment reads "Not recorded" as the rest of the copy does. A form entered
+   back without its date, and a stay whose admission date the record does not
+   hold, are still handed out, and the lines that would name them by that date
+   say in words that it is missing rather than print "NA". Where a stay holds
+   several forms of one kind, every form prints its own values, each under a
+   line naming its date; each note is named by its form and, where the record
+   holds one, by its date; and a cancelled stay is named as the department's
+   cancelled entry in the surveillance. The audit trail of a record whose stay
+   holds no form says that no form is recorded rather than offer a missing
+   audit. Every infection, procedure,
+   and audit-trail row names the stay it belongs to, and stays of one admission
+   date number in the order in which their records were created. The PDF of this
+   report now falls back to Noto Sans Math, Noto Sans Symbols 2, and Noto Sans
+   Devanagari for what Noto Sans has no letter or sign for, so the signs of
+   mathematics and the Devanagari letters print instead of standing as empty
+   boxes; the build of a record holding free text no font of the PDF can show —
+   Hebrew and Arabic, Chinese and Japanese, emoji — says so, for the HTML copy
+   shows that text whole, and the warning stands with the one for notes. The
+   JSON copy carries
+   the notes likewise, without whoever entered them: no staff attribution
+   stands anywhere in it, and a note's moment carries its zone. A build that
+   generated the copy of a record holding notes warns whoever runs it: notes
+   are staff free text and can name other people, whose rights limit what the
+   handed-out copy may contain (Article 15, paragraph 4 of the GDPR). The
+   warning stands under `-Quiet`, and the build report of `-JsonReport` carries
+   the number of notes.
 - Where po4a has never written a locale's Quarto profile, `Build-ReferenceReport.ps1` now renders
   that locale from the English profile's title: it writes the title into a metadata file for the
   render, asks before the write under `-Confirm`, and skips the locale with its reason recorded

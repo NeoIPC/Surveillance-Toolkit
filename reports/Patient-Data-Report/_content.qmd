@@ -31,12 +31,18 @@ ga_days <- patient$total_gestation_days %% 7
 ga_display <- if (!is.na(patient$total_gestation_days)) {
   interpolate_translation(sR$gestational_age_format, weeks = ga_weeks, days = ga_days)
 } else {
-  sR$not_available
+  sR$not_recorded
 }
 
 sex_code <- as.character(patient$sex)
 sex_key <- switch(sex_code, f = "female", m = "male", u = "undetermined", sex_code)
-sex_display <- sR$sex[[sex_key]] %||% sex_code
+sex_display <- if (is.na(sex_code)) {
+  # A sex the record does not hold reads as not recorded, as every other
+  # missing value does; the lookup of an unknown code keeps its words.
+  as.character(sR$not_recorded)
+} else {
+  sR$sex[[sex_key]] %||% sex_code
+}
 
 dept_name <- if (nrow(department) > 0) department$displayName else ""
 hosp_name <- if (nrow(hospital) > 0) hospital$displayName else ""
@@ -53,7 +59,8 @@ demo_df <- tibble::tibble(
   Value = c(
     patient$patient_id,
     sex_display,
-    as.character(patient$birth_weight),
+    if (is.na(patient$birth_weight)) as.character(sR$not_recorded) else
+      as.character(patient$birth_weight),
     as.character(ga_display),
     dept_name,
     hosp_name
@@ -64,11 +71,94 @@ knitr::kable(demo_df, col.names = NULL)
 ```
 
 ```{r}
+#| label: Form Printers
+#| output: asis
+#| eval: !expr 'patient_found'
+
+# Printers shared by every later section, defined once before the stays are
+# first listed. A form stands under the heading of the stay it was made on,
+# and a note stands under what it notes, with the moment it was stored.
+# The words that name a stay by itself, from one place, so the bold line
+# above a form and the heading over a stay's body can never part.
+# Where a date of a form or a stay stands in a field or a table cell. A
+# scheduled form in a program that registers patients carries no event date
+# (event/DateValidator.java at 2.40.12), and a stay's admission date can be
+# left empty too; neither prints as a bare NA. Lines that name a form or a
+# stay by its date carry their own words instead (the `*_without_date`
+# strings).
+date_or_not_recorded <- function(dates) {
+  purrr::map_chr(dates, function(date) {
+    if (is.na(date)) sR$not_recorded else format_date_named(date, sR)
+  })
+}
+
+stay_from_line <- function(heading, number = NA_integer_) {
+  if (is.na(heading)) {
+    if (is.na(number)) {
+      as.character(interpolate_translation(sR$stay_without_date))
+    } else {
+      # More than one stay stands without an admission date: plain words
+      # would name them alike, so they carry the number the setup gave them.
+      as.character(interpolate_translation(
+        sR$stay_without_date_numbered, number = number))
+    }
+  } else {
+    as.character(interpolate_translation(sR$stay_from, date = heading))
+  }
+}
+
+print_stay_line <- function(heading, cancelled, number = NA_integer_) {
+  cat("\n**", stay_from_line(heading, number), "**\n\n", sep = "")
+  if (cancelled) cat(sR$stay_cancelled_notice, "\n\n", sep = "")
+}
+
+print_notes <- function(notes, label = NULL) {
+  if (nrow(notes) == 0) return(invisible(NULL))
+  cat("\n**", label %||% sR$notes, "**\n\n", sep = "")
+  for (j in seq_len(nrow(notes))) {
+    # The note's own text is what somebody typed: it enters the document
+    # escaped, with its line breaks kept. A stamp that was not stored says
+    # so in words, and never "NA". A note stored without a text says the
+    # same words in place of the text: neither an "NA" nor a bare stamp.
+    text <- notes$value[[j]]
+    if (is.na(text) || !nzchar(trimws(text))) {
+      text <- sR$not_recorded
+    }
+    stamp <- if (is.na(notes$storedAt[[j]])) sR$not_recorded else
+      format_timestamp_named(notes$storedAt[[j]], sR)
+    # An empty line after each note: the next note, or whatever follows
+    # the list, stands clear of the one before it.
+    cat("- ", escape_markdown_lines(text), " (", stamp, ")\n\n", sep = "")
+  }
+}
+
+# The label of one form's notes, naming the stage's form and its date, so a
+# stay with several forms of one stage shows whose note stands where. Takes
+# the form's raw date: a form entered back without one is named by the words
+# that fit a dateless form, never by a bare NA.
+form_note_label <- function(form_words, date) {
+  if (is.na(date)) {
+    as.character(interpolate_translation(sR$notes_on_form_without_date,
+      form = form_words))
+  } else {
+    as.character(interpolate_translation(sR$notes_on_form, form = form_words,
+      date = format_date_named(date, sR)))
+  }
+}
+```
+
+```{r}
 #| label: Enrollment and Admission
 #| output: asis
 #| eval: !expr 'patient_found'
 
 cat("\n\n## ", sR$admission_sc, "\n\n")
+
+# The numbers that distinguish stays admitted on one day are explained
+# once, and only where such numbers in fact stand in this copy.
+if (any(grepl(" \\([0-9]+\\)$", stay_headings$heading))) {
+  cat(sR$stays_numbered, "\n\n", sep = "")
+}
 
 if (nrow(enrollment) > 0) {
   # The copy answers the whole person: every stay of theirs renders under a
@@ -76,49 +166,100 @@ if (nrow(enrollment) > 0) {
   # form's event, so a value can never stand at the wrong stay. The stays
   # stand in the one order the setup built, and a cancelled stay is named as
   # such in words, beside the stays that ended.
-  forms_by_stay <- admission |>
-    dplyr::inner_join(
-      events |> dplyr::select("event_key", "enrollment_key"),
-      dplyr::join_by("event_key"))
+  # The forms are the admission events, and the stored values join them: a
+  # form whose record holds no value row at all is still a form, and the
+  # copy has to show it rather than drop it with the join.
+  forms_by_stay <- events |>
+    dplyr::filter(.data$event_type_key == "adm") |>
+    dplyr::select("event_key", "enrollment_key", "occurredAt") |>
+    dplyr::left_join(admission, by = "event_key")
 
   for (stay_index in seq_len(nrow(stay_headings))) {
     enr <- enrollment |>
       dplyr::filter(.data$enrollment_key ==
         stay_headings$enrollment_key[[stay_index]])
-    cat("\n### ", stay_headings$heading[[stay_index]], "\n\n", sep = "")
+    cat("\n### ", stay_from_line(stay_headings$heading[[stay_index]],
+      stay_headings$stay_number[[stay_index]]),
+      "\n\n", sep = "")
     if (identical(as.character(enr$status), "CANCELLED")) {
       cat(sR$stay_cancelled_notice, "\n\n", sep = "")
     }
     enr_df <- tibble::tibble(
       Field = c(sR$field$enrolled_at),
-      Value = c(format_date_named(enr$enrolledAt, sR))
+      Value = c(date_or_not_recorded(enr$enrolledAt))
     )
 
-    adm <- forms_by_stay |>
+    adm_forms <- forms_by_stay |>
       dplyr::filter(.data$enrollment_key == enr$enrollment_key)
-    if (nrow(adm) > 0) {
-      adm <- adm[1, ]
+    # The values one admission form stored, as the two-column table the
+    # copy prints: only the fields it holds, never the padded NA of a
+    # missing one.
+    admission_form_values <- function(form) {
       adm_fields <- c()
       adm_values <- c()
-      if ("type" %in% names(adm) && !is.na(adm$type)) {
-        type_code <- as.character(adm$type)
+      if ("type" %in% names(form) && !is.na(form$type)) {
+        type_code <- as.character(form$type)
         type_key <- switch(type_code, "1" = "delivery_room", "2" = "day_of_birth",
                            "3" = "after_day_of_birth", type_code)
         type_label <- sR$admission_type[[type_key]] %||% type_code
         adm_fields <- c(adm_fields, sR$field$admission_type)
         adm_values <- c(adm_values, type_label)
       }
-      if ("dol" %in% names(adm) && !is.na(adm$dol)) {
+      if ("dol" %in% names(form) && !is.na(form$dol)) {
         adm_fields <- c(adm_fields, sR$field$day_of_life)
-        adm_values <- c(adm_values, as.character(adm$dol))
+        adm_values <- c(adm_values, as.character(form$dol))
       }
-      if (length(adm_fields) > 0) {
+      tibble::tibble(Field = adm_fields, Value = adm_values)
+    }
+
+    # A row index into a zero-row tibble yields one padded row of `NA`s,
+    # not the empty row a data frame would, so the tests below read
+    # `nrow(adm_forms)` and never this row.
+    if (nrow(adm_forms) <= 1) {
+      if (nrow(adm_forms) == 1) {
         enr_df <- dplyr::bind_rows(enr_df,
-          tibble::tibble(Field = adm_fields, Value = adm_values))
+          admission_form_values(adm_forms[1, ]))
+      }
+      print(knitr::kable(enr_df, col.names = NULL))
+    } else {
+      # More than one admission form stands on this stay: their values
+      # cannot read as one form's, so each form's own values print under a
+      # line naming the form's date, and the reader learns which form
+      # stored which value.
+      print(knitr::kable(enr_df, col.names = NULL))
+      for (form_index in seq_len(nrow(adm_forms))) {
+        form <- adm_forms[form_index, ]
+        form_line <- if (is.na(form$occurredAt)) {
+          as.character(interpolate_translation(
+            sR$admission_form_without_date))
+        } else {
+          as.character(interpolate_translation(sR$admission_form_of,
+            date = format_date_named(form$occurredAt, sR)))
+        }
+        cat("\n**", form_line, "**\n\n", sep = "")
+        form_values <- admission_form_values(form)
+        if (nrow(form_values) == 0) {
+          # A form with nothing stored says so: a table of empty cells
+          # would show the reader nothing and name nothing.
+          cat(sR$no_form_values, "\n\n", sep = "")
+        } else {
+          print(knitr::kable(form_values, col.names = NULL))
+        }
       }
     }
 
-    print(knitr::kable(enr_df, col.names = NULL))
+    # A note stored on an admission form belongs to the stay and prints
+    # under its heading, whichever of the stay's admission forms the values
+    # were read from: the note of a second form must not print nowhere.
+    print_notes(form_notes |>
+      dplyr::filter(.data$event_key %in% adm_forms$event_key),
+      sR$notes_on_admission)
+
+    # The stay's internal notes stand under its own heading, each with the
+    # moment it was stored and no author named.
+    print_notes(stay_notes |>
+      dplyr::filter(.data$enrollment_key == enr$enrollment_key),
+      sR$notes_on_stay)
   }
 }
 ```
@@ -138,7 +279,47 @@ format_pathogens <- function(agent_findings, agents) {
 
   result <- agent_findings |>
     dplyr::mutate(pathogen_key = as.character(pathogen_key)) |>
-    dplyr::left_join(agents, by = "pathogen_key") |>
+    dplyr::left_join(agents, by = "pathogen_key")
+  # The word typed for an agent no list entry answers crosses over beside
+  # the finding it stands on, before the copy names the agent: it may stand
+  # alone there, and only the typed word is free text and gets escaped; the
+  # catalogue names are the report's own words.
+  if (nrow(unknown_names) > 0 &&
+      "agent_finding_key" %in% names(result)) {
+    result <- result |>
+      dplyr::left_join(
+        # The typed name alone crosses over: the typed-name table's own
+        # `name` column would collide with the catalogue name and have the
+        # join rename both.
+        unknown_names |>
+          dplyr::transmute(agent_finding_key = .data$agent_finding_key,
+            typed_name = escape_markdown_lines(.data$name)),
+        dplyr::join_by("agent_finding_key"))
+  } else {
+    result <- result |> dplyr::mutate(typed_name = NA_character_)
+  }
+  # The copy names an agent by, in one order wherever a name prints:
+  # (1) the list's name, with the typed word beside it where the form held
+  # one — where the list's entry is "Not listed", that word is the
+  # department's name for the agent, and it must not be lost; (2) the typed
+  # word alone, where the finding has no entry in the list at all — it is
+  # what the department wrote; (3) the code the form recorded, where the
+  # list no longer has it — something was recorded, and the copy does not
+  # deny it; (4) the wording for a name not recorded, and this only where
+  # neither a name nor a code was recorded. The cell never carries "NA".
+  result <- result |>
+    dplyr::mutate(name = dplyr::case_when(
+      !is.na(.data$name) & !is.na(.data$typed_name) ~
+        paste0(.data$name, " (", .data$typed_name, ")"),
+      !is.na(.data$name) ~ .data$name,
+      !is.na(.data$typed_name) ~ .data$typed_name,
+      !is.na(.data$pathogen_key) & nzchar(.data$pathogen_key) ~
+        purrr::map_chr(.data$pathogen_key, function(code)
+          as.character(interpolate_translation(sR$agent_code_not_in_list,
+            code = code))),
+      TRUE ~ sR$not_recorded)) |>
+    dplyr::select(-"typed_name")
+  result <- result |>
     dplyr::mutate(
       resistance_flags = purrr::pmap_chr(
         list(
@@ -161,10 +342,14 @@ format_pathogens <- function(agent_findings, agents) {
       )
     )
 
-  if ("source" %in% names(result)) {
+  if ("source" %in% names(result) &&
+      !all(is.na(dplyr::pull(result, "source")))) {
+    # A source code the list does not name, or none at all, says so in
+    # words; the table never carries "NA".
     result <- result |>
       dplyr::mutate(
         source_label = purrr::map_chr(as.character(source), function(code) {
+          if (is.na(code)) return(sR$not_recorded)
           source_key <- switch(code, "B" = "blood", "C" = "cerebrospinal_fluid",
                                "B+C" = "blood_and_cerebrospinal_fluid",
                                "U" = "upper_respiratory_tract", "L" = "lower_respiratory_tract",
@@ -184,7 +369,11 @@ format_pathogens <- function(agent_findings, agents) {
   }
 }
 
-has_infections <- any(nrow(bsi) > 0, nrow(nec) > 0, nrow(hap) > 0, nrow(ssi) > 0)
+# An infection was recorded wherever a form of an infection stage stands —
+# the stage's own tables only fill in once a form answers their questions, so
+# a form holding just an infectious agent, or nothing yet, would otherwise
+# leave the copy saying no infection was recorded at all.
+has_infections <- any(events$event_type_key %in% c("bsi", "nec", "hap", "ssi"))
 
 if (!has_infections) {
   cat(sR$no_infections, "\n")
@@ -194,29 +383,65 @@ if (!has_infections) {
 ```{r}
 #| label: BSI
 #| output: asis
-#| eval: !expr 'patient_found && nrow(bsi) > 0'
+#| eval: !expr 'patient_found && any(events$event_type_key == "bsi")'
 
 cat("\n\n### ", sR$primary_sepsis_bsi_sc, "\n\n")
 
-for (i in seq_len(nrow(bsi))) {
-  ev <- events |> dplyr::filter(event_key == bsi$event_key[i])
-  cat("**", sR$field$event_date, ":** ", format_date_named(ev$occurredAt, sR), "\n\n", sep = "")
+# The forms stand in the shared stay order, each under the heading of the
+# stay it was made on. The loop follows the stage's events rather than its
+# table: a form holding just an infectious agent, or nothing yet, has no row
+# there, and a copy of the whole record has to show such a form all the
+# same.
+for (stay_index in seq_len(nrow(stay_headings))) {
+  stay_events <- events |>
+    dplyr::filter(.data$event_type_key == "bsi",
+      .data$enrollment_key == stay_headings$enrollment_key[[stay_index]])
+  for (i in seq_len(nrow(stay_events))) {
+    ev <- stay_events[i, ]
+    print_stay_line(stay_headings$heading[[stay_index]],
+      identical(as.character(enrollment$status[
+        enrollment$enrollment_key == ev$enrollment_key]), "CANCELLED"),
+      stay_headings$stay_number[[stay_index]])
+    cat("**", sR$field$event_date, ":** ",
+        date_or_not_recorded(ev$occurredAt), "\n\n", sep = "")
 
-  bsi_pathogens <- pathogens |>
-    dplyr::filter(event_key == bsi$event_key[i], !secondary_bsi)
-  if (nrow(bsi_pathogens) > 0) {
-    ptbl <- format_pathogens(bsi_pathogens, infectious_agents)
-    if (!is.null(ptbl)) print(knitr::kable(ptbl))
-    cat("\n\n")
-  }
+    # An unset secondary flag is no secondary infection, as neoipcr's own
+    # validation treats it; the two splits together hold every row.
+    bsi_pathogens <- pathogens |>
+      dplyr::filter(event_key == ev$event_key,
+        !dplyr::coalesce(.data$secondary_bsi, FALSE))
+    if (nrow(bsi_pathogens) > 0) {
+      ptbl <- format_pathogens(bsi_pathogens, infectious_agents)
+      if (!is.null(ptbl)) print(knitr::kable(ptbl))
+      cat("\n\n")
+    }
 
-  bsi_sec <- pathogens |>
-    dplyr::filter(event_key == bsi$event_key[i], secondary_bsi)
-  if (nrow(bsi_sec) > 0) {
-    cat("#### ", sR$section$secondary_bsi, "\n\n")
-    ptbl <- format_pathogens(bsi_sec, infectious_agents)
-    if (!is.null(ptbl)) print(knitr::kable(ptbl))
-    cat("\n\n")
+    bsi_sec <- pathogens |>
+      dplyr::filter(event_key == ev$event_key,
+        dplyr::coalesce(.data$secondary_bsi, FALSE))
+    if (nrow(bsi_sec) > 0) {
+      cat("#### ", sR$section$secondary_bsi, "\n\n")
+      ptbl <- format_pathogens(bsi_sec, infectious_agents)
+      if (!is.null(ptbl)) print(knitr::kable(ptbl))
+      cat("\n\n")
+    }
+
+    # A form that answered no question of the stage and found no infectious
+    # agent still stands in the copy, saying so in words — but not a form
+    # that holds a note, for the note is an answer the copy shows. The words
+    # say nothing further IS RECORDED on the form: a row in the stage's own
+    # table is an answered question even where this section prints none of
+    # its values, so the line stands only for a form with neither a row of
+    # the table, nor an agent, nor a note.
+    own_notes <- form_notes |> dplyr::filter(.data$event_key == ev$event_key)
+    if (nrow(bsi_pathogens) == 0 && nrow(bsi_sec) == 0 &&
+        nrow(bsi |> dplyr::filter(event_key == ev$event_key)) == 0 &&
+        nrow(own_notes) == 0) {
+      cat(sR$no_form_values, "\n\n", sep = "")
+    }
+
+    print_notes(own_notes, form_note_label(sR$form_names$sepsis,
+      ev$occurredAt))
   }
 }
 ```
@@ -224,21 +449,45 @@ for (i in seq_len(nrow(bsi))) {
 ```{r}
 #| label: NEC
 #| output: asis
-#| eval: !expr 'patient_found && nrow(nec) > 0'
+#| eval: !expr 'patient_found && any(events$event_type_key == "nec")'
 
 cat("\n\n### ", sR$necrotizing_enterocolitis_sc, "\n\n")
 
-for (i in seq_len(nrow(nec))) {
-  ev <- events |> dplyr::filter(event_key == nec$event_key[i])
-  cat("**", sR$field$event_date, ":** ", format_date_named(ev$occurredAt, sR), "\n\n", sep = "")
+# The loop follows the stage's events, as the sepsis section's does: a NEC
+# form that answered none of the stage's own questions has no row in its
+# table, and a note or a secondary agent on it must still reach the copy.
+for (stay_index in seq_len(nrow(stay_headings))) {
+  stay_events <- events |>
+    dplyr::filter(.data$event_type_key == "nec",
+      .data$enrollment_key == stay_headings$enrollment_key[[stay_index]])
+  for (i in seq_len(nrow(stay_events))) {
+    ev <- stay_events[i, ]
+    print_stay_line(stay_headings$heading[[stay_index]],
+      identical(as.character(enrollment$status[
+        enrollment$enrollment_key == ev$enrollment_key]), "CANCELLED"),
+      stay_headings$stay_number[[stay_index]])
+    cat("**", sR$field$event_date, ":** ",
+        date_or_not_recorded(ev$occurredAt), "\n\n", sep = "")
 
-  nec_sec <- pathogens |>
-    dplyr::filter(event_key == nec$event_key[i], secondary_bsi)
-  if (nrow(nec_sec) > 0) {
-    cat("#### ", sR$section$secondary_bsi, "\n\n")
-    ptbl <- format_pathogens(nec_sec, infectious_agents)
-    if (!is.null(ptbl)) print(knitr::kable(ptbl))
-    cat("\n\n")
+    nec_sec <- pathogens |>
+      dplyr::filter(event_key == ev$event_key,
+        dplyr::coalesce(.data$secondary_bsi, FALSE))
+    if (nrow(nec_sec) > 0) {
+      cat("#### ", sR$section$secondary_bsi, "\n\n")
+      ptbl <- format_pathogens(nec_sec, infectious_agents)
+      if (!is.null(ptbl)) print(knitr::kable(ptbl))
+      cat("\n\n")
+    }
+
+    own_notes <- form_notes |> dplyr::filter(.data$event_key == ev$event_key)
+    if (nrow(nec_sec) == 0 &&
+        nrow(nec |> dplyr::filter(event_key == ev$event_key)) == 0 &&
+        nrow(own_notes) == 0) {
+      cat(sR$no_form_values, "\n\n", sep = "")
+    }
+
+    print_notes(own_notes, form_note_label(sR$form_names$nec,
+      ev$occurredAt))
   }
 }
 ```
@@ -246,29 +495,54 @@ for (i in seq_len(nrow(nec))) {
 ```{r}
 #| label: HAP
 #| output: asis
-#| eval: !expr 'patient_found && nrow(hap) > 0'
+#| eval: !expr 'patient_found && any(events$event_type_key == "hap")'
 
 cat("\n\n### ", sR$pneumonia_sc, "\n\n")
 
-for (i in seq_len(nrow(hap))) {
-  ev <- events |> dplyr::filter(event_key == hap$event_key[i])
-  cat("**", sR$field$event_date, ":** ", format_date_named(ev$occurredAt, sR), "\n\n", sep = "")
+# The loop follows the stage's events, as the sepsis section's does: a form
+# that answered none of the stage's own questions has no row in its table,
+# and a note on it must still reach the copy.
+for (stay_index in seq_len(nrow(stay_headings))) {
+  stay_events <- events |>
+    dplyr::filter(.data$event_type_key == "hap",
+      .data$enrollment_key == stay_headings$enrollment_key[[stay_index]])
+  for (i in seq_len(nrow(stay_events))) {
+    ev <- stay_events[i, ]
+    print_stay_line(stay_headings$heading[[stay_index]],
+      identical(as.character(enrollment$status[
+        enrollment$enrollment_key == ev$enrollment_key]), "CANCELLED"),
+      stay_headings$stay_number[[stay_index]])
+    cat("**", sR$field$event_date, ":** ",
+        date_or_not_recorded(ev$occurredAt), "\n\n", sep = "")
 
-  hap_pathogens <- pathogens |>
-    dplyr::filter(event_key == hap$event_key[i], !secondary_bsi)
-  if (nrow(hap_pathogens) > 0) {
-    ptbl <- format_pathogens(hap_pathogens, infectious_agents)
-    if (!is.null(ptbl)) print(knitr::kable(ptbl))
-    cat("\n\n")
-  }
+    hap_pathogens <- pathogens |>
+      dplyr::filter(event_key == ev$event_key,
+        !dplyr::coalesce(.data$secondary_bsi, FALSE))
+    if (nrow(hap_pathogens) > 0) {
+      ptbl <- format_pathogens(hap_pathogens, infectious_agents)
+      if (!is.null(ptbl)) print(knitr::kable(ptbl))
+      cat("\n\n")
+    }
 
-  hap_sec <- pathogens |>
-    dplyr::filter(event_key == hap$event_key[i], secondary_bsi)
-  if (nrow(hap_sec) > 0) {
-    cat("#### ", sR$section$secondary_bsi, "\n\n")
-    ptbl <- format_pathogens(hap_sec, infectious_agents)
-    if (!is.null(ptbl)) print(knitr::kable(ptbl))
-    cat("\n\n")
+    hap_sec <- pathogens |>
+      dplyr::filter(event_key == ev$event_key,
+        dplyr::coalesce(.data$secondary_bsi, FALSE))
+    if (nrow(hap_sec) > 0) {
+      cat("#### ", sR$section$secondary_bsi, "\n\n")
+      ptbl <- format_pathogens(hap_sec, infectious_agents)
+      if (!is.null(ptbl)) print(knitr::kable(ptbl))
+      cat("\n\n")
+    }
+
+    own_notes <- form_notes |> dplyr::filter(.data$event_key == ev$event_key)
+    if (nrow(hap_pathogens) == 0 && nrow(hap_sec) == 0 &&
+        nrow(hap |> dplyr::filter(event_key == ev$event_key)) == 0 &&
+        nrow(own_notes) == 0) {
+      cat(sR$no_form_values, "\n\n", sep = "")
+    }
+
+    print_notes(own_notes, form_note_label(sR$form_names$hap,
+      ev$occurredAt))
   }
 }
 ```
@@ -276,29 +550,54 @@ for (i in seq_len(nrow(hap))) {
 ```{r}
 #| label: SSI
 #| output: asis
-#| eval: !expr 'patient_found && nrow(ssi) > 0'
+#| eval: !expr 'patient_found && any(events$event_type_key == "ssi")'
 
 cat("\n\n### ", sR$surgical_site_infection_sc, "\n\n")
 
-for (i in seq_len(nrow(ssi))) {
-  ev <- events |> dplyr::filter(event_key == ssi$event_key[i])
-  cat("**", sR$field$event_date, ":** ", format_date_named(ev$occurredAt, sR), "\n\n", sep = "")
+# The loop follows the stage's events, as the sepsis section's does: an SSI
+# form holding infectious agents alone has no row in its table, and those
+# agents must reach the copy all the same.
+for (stay_index in seq_len(nrow(stay_headings))) {
+  stay_events <- events |>
+    dplyr::filter(.data$event_type_key == "ssi",
+      .data$enrollment_key == stay_headings$enrollment_key[[stay_index]])
+  for (i in seq_len(nrow(stay_events))) {
+    ev <- stay_events[i, ]
+    print_stay_line(stay_headings$heading[[stay_index]],
+      identical(as.character(enrollment$status[
+        enrollment$enrollment_key == ev$enrollment_key]), "CANCELLED"),
+      stay_headings$stay_number[[stay_index]])
+    cat("**", sR$field$event_date, ":** ",
+        date_or_not_recorded(ev$occurredAt), "\n\n", sep = "")
 
-  ssi_pathogens <- pathogens |>
-    dplyr::filter(event_key == ssi$event_key[i], !secondary_bsi)
-  if (nrow(ssi_pathogens) > 0) {
-    ptbl <- format_pathogens(ssi_pathogens, infectious_agents)
-    if (!is.null(ptbl)) print(knitr::kable(ptbl))
-    cat("\n\n")
-  }
+    ssi_pathogens <- pathogens |>
+      dplyr::filter(event_key == ev$event_key,
+        !dplyr::coalesce(.data$secondary_bsi, FALSE))
+    if (nrow(ssi_pathogens) > 0) {
+      ptbl <- format_pathogens(ssi_pathogens, infectious_agents)
+      if (!is.null(ptbl)) print(knitr::kable(ptbl))
+      cat("\n\n")
+    }
 
-  ssi_sec <- pathogens |>
-    dplyr::filter(event_key == ssi$event_key[i], secondary_bsi)
-  if (nrow(ssi_sec) > 0) {
-    cat("#### ", sR$section$secondary_bsi, "\n\n")
-    ptbl <- format_pathogens(ssi_sec, infectious_agents)
-    if (!is.null(ptbl)) print(knitr::kable(ptbl))
-    cat("\n\n")
+    ssi_sec <- pathogens |>
+      dplyr::filter(event_key == ev$event_key,
+        dplyr::coalesce(.data$secondary_bsi, FALSE))
+    if (nrow(ssi_sec) > 0) {
+      cat("#### ", sR$section$secondary_bsi, "\n\n")
+      ptbl <- format_pathogens(ssi_sec, infectious_agents)
+      if (!is.null(ptbl)) print(knitr::kable(ptbl))
+      cat("\n\n")
+    }
+
+    own_notes <- form_notes |> dplyr::filter(.data$event_key == ev$event_key)
+    if (nrow(ssi_pathogens) == 0 && nrow(ssi_sec) == 0 &&
+        nrow(ssi |> dplyr::filter(event_key == ev$event_key)) == 0 &&
+        nrow(own_notes) == 0) {
+      cat(sR$no_form_values, "\n\n", sep = "")
+    }
+
+    print_notes(own_notes, form_note_label(sR$form_names$ssi,
+      ev$occurredAt))
   }
 }
 ```
@@ -310,7 +609,11 @@ for (i in seq_len(nrow(ssi))) {
 
 cat("\n\n## ", sR$surgical_procedures, "\n\n")
 
-if (nrow(surgery) == 0) {
+# Whether operations were recorded is decided from the stage's events, not
+# its table: a procedure form that answered none of the table's questions
+# has no row there, yet the audit trail lists its form, and the copy must
+# not say none were recorded above that.
+if (!any(events$event_type_key == "pro")) {
   cat(sR$no_procedures, "\n")
 } else {
   # The procedure's body-site group in this report's own words, one value for
@@ -333,61 +636,105 @@ if (nrow(surgery) == 0) {
   procedure_codes <- function(main, side1, side2) {
     vapply(seq_along(main), function(i) {
       codes <- c(main[i], side1[i], side2[i])
-      paste(codes[!is.na(codes) & nzchar(codes)], collapse = ", ")
+      codes <- codes[!is.na(codes) & nzchar(codes)]
+      if (length(codes) == 0) return(sR$not_recorded)
+      paste(codes, collapse = ", ")
     }, character(1), USE.NAMES = FALSE)
   }
 
-  surgery_display <- surgery |>
-    dplyr::left_join(events |> dplyr::select(event_key, occurredAt),
-      by = "event_key") |>
+  # The forms stand as the stage's events record them, whether or not the
+  # stage's table holds a row: a form that answered none of its questions
+  # still happened, and the audit trail lists it.
+  surgery_forms <- events |>
+    dplyr::filter(.data$event_type_key == "pro") |>
+    dplyr::left_join(
+      surgery |> dplyr::select("event_key", "main_procedure_code",
+        "side_procedure_code_1", "side_procedure_code_2"),
+      dplyr::join_by("event_key")) |>
     dplyr::mutate(
-      .keep = "none",
-      !!sR$field$procedure_date := format_date_named(occurredAt, sR),
-      !!sR$field$procedure_code := procedure_codes(
+      procedure_date = date_or_not_recorded(occurredAt),
+      procedure_code = procedure_codes(
         main_procedure_code, side_procedure_code_1, side_procedure_code_2),
-      !!sR$field$procedure_group := procedure_group_label(
-        main_procedure_code, side_procedure_code_1, side_procedure_code_2)
-    )
-  knitr::kable(surgery_display)
+      procedure_group = procedure_group_label(
+        main_procedure_code, side_procedure_code_1, side_procedure_code_2))
+
+  # Each operation stands under the heading of the stay it was made on, in
+  # the shared stay order: an operation at a stay cancelled by mistake must
+  # not read as one of the completed stays.
+  for (stay_index in seq_len(nrow(stay_headings))) {
+    rows <- surgery_forms |>
+      dplyr::filter(.data$enrollment_key ==
+        stay_headings$enrollment_key[[stay_index]])
+    if (nrow(rows) == 0) next
+    cat("\n### ", stay_from_line(stay_headings$heading[[stay_index]],
+      stay_headings$stay_number[[stay_index]]),
+      "\n\n", sep = "")
+    if (identical(as.character(enrollment$status[
+        enrollment$enrollment_key ==
+          stay_headings$enrollment_key[[stay_index]]]), "CANCELLED")) {
+      cat(sR$stay_cancelled_notice, "\n\n", sep = "")
+    }
+    print(knitr::kable(rows |> dplyr::transmute(
+      !!sR$field$procedure_date := .data$procedure_date,
+      !!sR$field$procedure_code := .data$procedure_code,
+      !!sR$field$procedure_group := .data$procedure_group)))
+    for (i in seq_len(nrow(rows))) {
+      # The operation's own note label: a form entered back without its
+      # date is named by the words that fit a dateless form.
+      label <- if (is.na(rows$occurredAt[[i]])) {
+        as.character(interpolate_translation(
+          sR$notes_on_operation_without_date))
+      } else {
+        as.character(interpolate_translation(sR$notes_on_operation,
+          date = rows$procedure_date[[i]]))
+      }
+      print_notes(form_notes |>
+        dplyr::filter(.data$event_key == rows$event_key[[i]]), label)
+    }
+  }
 }
 ```
 
 ```{r}
 #| label: Surveillance End
 #| output: asis
-#| eval: !expr 'patient_found && nrow(surveillance_end) > 0'
+#| eval: !expr 'patient_found && any(events$event_type_key == "end")'
 
 cat("\n\n## ", sR$surveillance_end_sc, "\n\n")
 
-# Every stay of theirs that ended under surveillance has its own end form,
-# and the copy of the whole record renders all of them: each form stands
-# under the heading of the stay it ends, in the one order the setup built,
-# and its device and substance values are read from that form alone. A stay
-# cancelled after its end form stands under that heading with the stay
-# named as cancelled.
+# Every end form of the record renders: each form stands under the heading
+# of the stay it ends, in the one order the setup built, and its device and
+# substance values are read from that form alone. The forms stand as the
+# stage's events record them, whether or not the stage's table holds a row:
+# a form storing substance days alone has no row there, and those days
+# would print nowhere. A stay cancelled after its end form stands under
+# that heading with the stay named as cancelled. The stay's status travels
+# under its own name: the events table carries a status of its own, and a
+# join would otherwise rename both away.
 se_forms <- stay_headings |>
   dplyr::inner_join(
-    surveillance_end |>
+    events |>
+      dplyr::filter(.data$event_type_key == "end") |>
+      dplyr::select("event_key", "enrollment_key", "occurredAt") |>
       dplyr::inner_join(
-        events |> dplyr::select("event_key", "enrollment_key", "occurredAt"),
-        dplyr::join_by("event_key")) |>
-      dplyr::inner_join(
-        enrollment |> dplyr::select("enrollment_key", "status"),
+        enrollment |>
+          dplyr::select("enrollment_key", stay_status = "status"),
         dplyr::join_by("enrollment_key")),
-    dplyr::join_by("enrollment_key"))
+    dplyr::join_by("enrollment_key")) |>
+  dplyr::left_join(surveillance_end, dplyr::join_by("event_key"))
 
 format_days_value <- function(n) paste0(n, sR$unit_separator, sR$days)
 
 for (se_index in seq_len(nrow(se_forms))) {
   se <- se_forms[se_index, ]
-  cat("\n### ", se$heading, "\n\n", sep = "")
-  if (identical(as.character(se$status), "CANCELLED")) {
+  cat("\n### ", stay_from_line(se$heading, se$stay_number), "\n\n", sep = "")
+  if (identical(as.character(se$stay_status), "CANCELLED")) {
     cat(sR$stay_cancelled_notice, "\n\n", sep = "")
   }
 
   # Summary table: date, reason, patient days
   se_fields <- c(sR$field$surveillance_end_date)
-  se_values <- c(format_date_named(se$occurredAt, sR))
+  se_values <- c(date_or_not_recorded(se$occurredAt))
 
   if ("reason" %in% names(se) && !is.na(se$reason)) {
     reason_code <- as.character(se$reason)
@@ -440,10 +787,12 @@ for (se_index in seq_len(nrow(se_forms))) {
   # Antibiotics subsection: the total of antibiotic days and the form's
   # substances are each stored on their own, so each prints only where it
   # is stored. A form whose total is blank but that names substances prints
-  # them without the total line.
+  # them without the total line. A row that stores days without naming a
+  # substance is stored nonetheless, and the JSON copy holds it, so the
+  # report keeps it too and names the absent substance in words.
   subst <- substance_days |>
     dplyr::filter(.data$event_key == se$event_key,
-      !is.na(.data$substance_code))
+      !is.na(.data$substance_code) | !is.na(.data$days))
 
   if (("ab_days" %in% names(se) && !is.na(se$ab_days)) || nrow(subst) > 0) {
     cat("\n\n#### ", sR$antibiotics_sc, "\n\n")
@@ -459,9 +808,14 @@ for (se_index in seq_len(nrow(se_forms))) {
 
       subst_named <- subst |>
         dplyr::left_join(substance_names, by = c("substance_code" = "code")) |>
-        dplyr::mutate(name = dplyr::coalesce(displayName, substance_code))
+        dplyr::mutate(
+          name = ifelse(is.na(.data$substance_code),
+            sR$substance_not_recorded,
+            dplyr::coalesce(.data$displayName, .data$substance_code)))
       # A substance whose day count is not stored is stored nonetheless:
-      # the copy names it and leaves the absent day count out.
+      # the copy names it and leaves the absent day count out. A row that
+      # stores days without a substance is named as a substance no one
+      # recorded, so its day count still reaches the copy.
       for (j in seq_len(nrow(subst_named))) {
         if (is.na(subst_named$days[[j]]))
           cat("  - ", subst_named$name[[j]], "\n", sep = "")
@@ -470,7 +824,23 @@ for (se_index in seq_len(nrow(se_forms))) {
             format_days_value(subst_named$days[[j]]), "\n", sep = "")
       }
     }
+
   }
+
+  own_notes <- form_notes |> dplyr::filter(.data$event_key == se$event_key)
+
+  # A form that answered none of the stage's questions, stored no substance,
+  # and holds no note still stands in the copy, saying so in words; only the
+  # date is never a value.
+  if (length(se_fields) == 1L && nrow(subst) == 0 && nrow(own_notes) == 0) {
+    cat(sR$no_form_values, "\n\n", sep = "")
+  }
+
+  # A note stored on the surveillance end form belongs to it and prints
+  # with it, as at every other form — also on a form that holds no
+  # antibiotic substance at all, where no antibiotics section is printed.
+  print_notes(own_notes, form_note_label(sR$form_names$end,
+    se$occurredAt))
 }
 ```
 
@@ -492,20 +862,46 @@ if (nrow(events) > 0 && "createdAt" %in% names(events)) {
     ssi = sR$surgical_site_infection_sc
   )
 
-  # `createdAt` / `updatedAt` moved from `ds$eventDetails` onto
-  # `ds$events` in the neoipcr schema arc (phase-b-event-details).
+  # The stay's heading stands beside the event: two stays sharing an
+  # admission date would otherwise leave the admission rows of the one and
+  # the other word for word alike.
   audit_rows <- events |>
     dplyr::mutate(
       type_label = purrr::map_chr(
         as.character(event_type_key),
         ~ event_type_labels[[.x]] %||% .x)) |>
+    # A left join: an event whose stay is not among the copy's keeps its
+    # trail row with an empty Stay cell, since the trail lists stored
+    # events. An empty cell means only an event outside the copy's stays:
+    # a stay that is among them prints here what its section's heading
+    # prints, its admission date missing or not.
+    dplyr::left_join(
+      stay_headings |>
+        dplyr::select("enrollment_key", "heading", "stay_number") |>
+        dplyr::mutate(has_stay = TRUE),
+      dplyr::join_by("enrollment_key")) |>
     dplyr::transmute(
       !!sR$field$event_type := type_label,
-      !!sR$field$event_date := format_date_named(occurredAt, sR),
-      !!sR$headerList$created := format_timestamp_named(createdAt, sR),
-      !!sR$field$updated_at := format_timestamp_named(updatedAt, sR)
+      !!sR$field$stay := dplyr::if_else(
+        dplyr::coalesce(.data$has_stay, FALSE),
+        purrr::map2_chr(.data$heading, .data$stay_number, stay_from_line),
+        ""
+      ),
+      !!sR$field$event_date := date_or_not_recorded(occurredAt),
+      !!sR$headerList$created := purrr::map_chr(
+        createdAt,
+        \(t) if (is.na(t)) as.character(sR$not_recorded) else
+          format_timestamp_named(t, sR)),
+      !!sR$field$updated_at := purrr::map_chr(
+        updatedAt,
+        \(t) if (is.na(t)) as.character(sR$not_recorded) else
+          format_timestamp_named(t, sR))
     )
   knitr::kable(audit_rows)
+} else if (nrow(events) == 0) {
+  # A stay of the record stands, but no form was ever stored on it: the
+  # copy says there is nothing to list, not that times are unreadable.
+  cat(as.character(sR$audit_no_forms), "\n")
 } else {
   cat(sR$no_audit_data, "\n")
 }

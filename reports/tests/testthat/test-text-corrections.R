@@ -416,7 +416,9 @@ test_that("the reference report prints no reporting-period line", {
 
 # The certificate and the patient data report print their dates through the
 # named helpers rather than the machine's locale: the certificate's date
-# line once, the patient data report at every instant it states.
+# line once, the patient data report at every instant it states. The floor
+# is the number of named calls the report file holds: a place that starts
+# printing a date in another way has to turn this test red.
 test_that("the certificate and the patient data report print named dates", {
   count_calls <- function(txt, pat) {
     m <- gregexpr(pat, txt, fixed = TRUE)[[1]]
@@ -430,5 +432,6 @@ test_that("the certificate and the patient data report print named dates", {
     readLines(report_file("Patient-Data-Report", "_content.qmd"),
               warn = FALSE), collapse = "\n")
   expect_gte(count_calls(patients, "format_date_named(") +
-               count_calls(patients, "format_timestamp_named("), 10L)
+               count_calls(patients, "format_timestamp_named(") +
+               count_calls(patients, "date_or_not_recorded("), 14L)
 })

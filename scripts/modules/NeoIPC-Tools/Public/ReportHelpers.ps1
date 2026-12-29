@@ -88,6 +88,80 @@ function Test-NeoIPCRenderAnnouncement {
 
 <#
 .SYNOPSIS
+Whether an output line announces a Patient Data Report record that holds notes.
+
+.DESCRIPTION
+Build-PatientDataReport.ps1 tests every line of a successful child build against this
+classifier and, on a match, advises whoever hands the copy out that notes are free text
+and can name other people. The report's `_setup.qmd` and its standalone generator
+Generate-PatientData.R log the count through logWarn, which the wrapper's `-Quiet`
+keeps, and echo it to the standard error when a log file swallows the console; both
+prefix the level and the report's namespace, so the line reads:
+
+    WARN [patient-data-report] The record holds 3 free-text note(s).
+
+The count must be at least 1: a record announcing zero notes announces nothing, and
+"holds 0 free-text note(s)" matching would advise on an empty record.
+
+.PARAMETER Line
+One line of the child build's output, ANSI colour sequences included.
+#>
+function Test-NeoIPCRecordNotesAnnouncement {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory, ValueFromPipeline)]
+        [AllowEmptyString()]
+        [string]$Line
+    )
+
+    process {
+        # \e is .NET's escape-character class, so the pattern needs no literal ESC.
+        $ansi = '^(\e\[[0-9;]*m)*'
+        # The namespace keeps the advisory on this report: another report announcing the
+        # same sentence of its own record must not raise it on a Patient Data Report build.
+        $Line -match "${ansi}WARN \[patient-data-report\] The record holds [1-9][0-9]* free-text note\(s\)\."
+    }
+}
+
+<#
+.SYNOPSIS
+Whether an output line announces a Patient Data Report PDF that cannot show some of its free text.
+
+.DESCRIPTION
+Build-PatientDataReport.ps1 tests every line of a successful child build against this
+classifier and, on a match, advises whoever hands the copy out that the PDF shows that
+text as empty boxes and the HTML copy shows it whole. The report's `_setup.qmd` weighs
+the record's free texts against the scripts its fonts cover — Hebrew, Arabic, Chinese,
+Japanese, and emoji stand outside them — and logs the count of the texts outside through
+logWarn for a PDF render, echoing it to the standard error when a log file swallows the
+console; both prefix the level and the report's namespace, so the line reads:
+
+    WARN [patient-data-report] The record holds free text in 2 place(s) that the PDF cannot show; the HTML copy shows it whole.
+
+The count must be at least 1: a record announcing zero places announces nothing, and
+"holds 0 place(s)" matching would advise on a record the fonts cover.
+
+.PARAMETER Line
+One line of the child build's output, ANSI colour sequences included.
+#>
+function Test-NeoIPCUnrenderableTextAnnouncement {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory, ValueFromPipeline)]
+        [AllowEmptyString()]
+        [string]$Line
+    )
+
+    process {
+        $ansi = '^(\e\[[0-9;]*m)*'
+        $Line -match "${ansi}WARN \[patient-data-report\] The record holds free text in [1-9][0-9]* place\(s\) that the PDF cannot show"
+    }
+}
+
+<#
+.SYNOPSIS
 Whether a render output line is the head of a Quarto warning of several lines.
 
 .DESCRIPTION

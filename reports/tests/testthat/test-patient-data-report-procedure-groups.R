@@ -3,7 +3,10 @@
 # for the import a render would run: the body-site group each procedure joins
 # from all three of its ICHI codes, the notices that stand where a procedure
 # records no code, records no surgical procedure, or matches no group, the ICHI
-# codes each row prints, and each infection's agent under its concept name.
+# codes each row prints, and each infection's agent under its concept name. The
+# NEC and HAP sections stand here too, since the captured record holds no form
+# of either stage: each names the stay its form was made on — in the words that
+# mark a cancelled stay — and prints the notes stored on the form.
 #
 #   Rscript reports/tests/run-report-tests.R
 
@@ -53,6 +56,11 @@ pdr_setup <- function() {
   localeObj <<- list(language = "en")
   sR <<- get_string_resources(localeObj)
   patient_found <<- TRUE
+  # The typed names of agents the list does not hold, as the setup's import
+  # binds them; the sections reach this whenever a finding's agent comes
+  # from the list.
+  unknown_names <<- tibble::tibble(agent_finding_key = integer(),
+                                   name = character())
   empty <- tibble::tibble(event_key = character())
   bsi <<- empty
   nec <<- empty
@@ -73,7 +81,19 @@ test_that("the Surgical Procedures section groups a procedure by all three of
 
   events <<- tibble::tibble(
     event_key = paste0("s", 1:5),
+    enrollment_key = "1",
+    event_type_key = "pro",
     occurredAt = as.Date("2026-01-05"))
+  # One stay: the heading stands as the setup builds it from the import's
+  # enrolments, the events as the import hands them — every form stands
+  # under the heading of the stay it was made on, so the section iterates
+  # the stay headings.
+  stay_headings <<- tibble::tibble(enrollment_key = "1",
+                                  heading = "5 January 2026")
+  enrollment <<- tibble::tibble(enrollment_key = "1", status = "COMPLETED")
+  form_notes <<- tibble::tibble(
+    event_key = character(), value = character(),
+    storedAt = as.POSIXct(character()))
   surgery <<- tibble::tibble(
     event_key = paste0("s", 1:5),
     main_procedure_code = c("HIJ.LA.AF", "HIJ.LA.AF", "ZZZ.ZZ.ZZ",
@@ -89,7 +109,10 @@ test_that("the Surgical Procedures section groups a procedure by all three of
   # parser, so the split is the reader's own, checked against known labels at
   # each column position. strsplit drops the trailing field the closing pipe
   # leaves, so only the leading one is removed here.
-  suppressMessages(capture.output(surgery_md <- pdr_eval_chunk("Surgical Procedures")))
+  surgery_md <- suppressMessages(capture.output({
+    pdr_eval_chunk("Form Printers")
+    pdr_eval_chunk("Surgical Procedures")
+  }))
   body <- surgery_md[grepl("^\\|", surgery_md) & !grepl("^[| :.-]+$", surgery_md)]
   rows <- lapply(body, function(line) trimws(strsplit(line, "|", fixed = TRUE)[[1]][-1L]))
   header <- rows[[1L]]
@@ -119,10 +142,11 @@ test_that("the Surgical Procedures section groups a procedure by all three of
 
   # The Code column lists every code the procedure records, so the codes printed
   # are those that decided the group: both codes on procedure 1, the second side
-  # code alone on procedure 5, and nothing on procedure 4, which records none.
+  # code alone on procedure 5. Procedure 4 records none, and its cell says the
+  # plain phrase rather than standing empty.
   expect_equal(code_of[[1L]], "HIJ.LA.AF, KBF.LI.AA")
   expect_equal(code_of[[5L]], "KBF.LI.AA")
-  expect_equal(code_of[[4L]], "")
+  expect_equal(code_of[[4L]], sR$not_recorded)
 })
 
 test_that("the infections section names each infectious agent by its concept name", {
@@ -143,12 +167,22 @@ test_that("the infections section names each infectious agent by its concept nam
                  !mapply(grepl, pool$name, pool$concept_name, MoreArgs = list(fixed = TRUE)) &
                  !mapply(grepl, pool$concept_name, pool$name, MoreArgs = list(fixed = TRUE)), ]
   agent <- pool[1L, ]
-  events <<- tibble::tibble(event_key = "e1", occurredAt = as.Date("2026-02-01"))
+  events <<- tibble::tibble(event_key = "e1", enrollment_key = "1",
+                            event_type_key = "bsi",
+                            occurredAt = as.Date("2026-02-01"))
+  # The BSI forms stand under the stay they were made on, as in the record.
+  stay_headings <<- tibble::tibble(enrollment_key = "1",
+                                  heading = "1 February 2026")
+  enrollment <<- tibble::tibble(enrollment_key = "1", status = "COMPLETED")
+  form_notes <<- tibble::tibble(
+    event_key = character(), value = character(),
+    storedAt = as.POSIXct(character()))
   bsi <<- tibble::tibble(event_key = "e1")
   pathogens <<- tibble::tibble(
     event_key = "e1", secondary_bsi = FALSE, pathogen_key = agent$id)
 
   printed <- capture.output({
+    pdr_eval_chunk("Form Printers")
     pdr_eval_chunk("Infections")
     pdr_eval_chunk("BSI")
   })
@@ -158,4 +192,76 @@ test_that("the infections section names each infectious agent by its concept nam
   # join on the differing concept id would print neither.
   expect_true(any(grepl(agent$concept_name, printed, fixed = TRUE)))
   expect_false(any(grepl(agent$name, printed, fixed = TRUE)))
+})
+
+test_that("the NEC and HAP sections name each form's stay in words and print
+           the notes standing on that form", {
+  before <- ls(globalenv())
+  pdr_setup()
+  on.exit({
+    added <- setdiff(ls(globalenv()), before)
+    if (length(added) > 0L) rm(list = added, envir = globalenv())
+  })
+
+  # One cancelled stay carrying one NEC and one HAP form, each with a note:
+  # the captured record holds no form of either stage, so the case stands
+  # them in. The stay line, the cancellation in words, and the notes have to
+  # reach both sections just as they reach the stages the record holds.
+  stay_headings <<- tibble::tibble(enrollment_key = "1",
+                                  heading = "3 March 2026")
+  enrollment <<- tibble::tibble(enrollment_key = "1", status = "CANCELLED",
+                               enrolledAt = as.Date("2026-03-03"))
+  events <<- tibble::tibble(
+    event_key = c("n1", "p1"), enrollment_key = "1",
+    event_type_key = c("nec", "hap"),
+    occurredAt = as.Date(c("2026-03-04", "2026-03-05")))
+  admission <<- tibble::tibble(event_key = character())
+  nec <<- tibble::tibble(event_key = "n1")
+  hap <<- tibble::tibble(event_key = "p1")
+  pathogens <<- tibble::tibble(event_key = character(),
+                              secondary_bsi = logical(),
+                              pathogen_key = integer())
+  nec_at <- as.POSIXct("2026-03-04 09:15", tz = "UTC")
+  hap_at <- as.POSIXct("2026-03-05 16:40", tz = "UTC")
+  form_notes <<- tibble::tibble(
+    event_key = c("n1", "p1"),
+    value = c("Note on the NEC form.", "Note on the HAP form."),
+    storedAt = c(nec_at, hap_at))
+  stay_notes <<- tibble::tibble(
+    enrollment_key = integer(), value = character(),
+    storedAt = as.POSIXct(character()))
+
+  capture.output(pdr_eval_chunk("Form Printers"))
+  # The chunk that defines the stay join the two sections call; its own
+  # section output is captured aside, so the assertions read them alone.
+  capture.output(pdr_eval_chunk("Enrollment and Admission"))
+  nec_body <- paste(capture.output(pdr_eval_chunk("NEC")), collapse = "\n")
+  hap_body <- paste(capture.output(pdr_eval_chunk("HAP")), collapse = "\n")
+
+  stay_line <- paste0("**", stay_from_line("3 March 2026"), "**")
+  for (body in c(nec_body, hap_body)) {
+    expect_match(body, stay_line, fixed = TRUE)
+    expect_match(body, sR$stay_cancelled_notice, fixed = TRUE)
+  }
+  # The notes enter the document escaped, as every free text does.
+  expect_match(nec_body, escape_markdown_lines("Note on the NEC form."),
+    fixed = TRUE)
+  expect_match(nec_body, format_timestamp_named(nec_at, sR), fixed = TRUE)
+  expect_no_match(nec_body, escape_markdown_lines("Note on the HAP form."),
+    fixed = TRUE)
+  expect_match(hap_body, escape_markdown_lines("Note on the HAP form."),
+    fixed = TRUE)
+  expect_match(hap_body, format_timestamp_named(hap_at, sR), fixed = TRUE)
+  expect_no_match(hap_body, escape_markdown_lines("Note on the NEC form."),
+    fixed = TRUE)
+
+  # Each form carries its own event date and not the other's.
+  expect_match(nec_body, format_date_named(as.Date("2026-03-04"), sR),
+    fixed = TRUE)
+  expect_no_match(nec_body, format_date_named(as.Date("2026-03-05"), sR),
+    fixed = TRUE)
+  expect_match(hap_body, format_date_named(as.Date("2026-03-05"), sR),
+    fixed = TRUE)
+  expect_no_match(hap_body, format_date_named(as.Date("2026-03-04"), sR),
+    fixed = TRUE)
 })

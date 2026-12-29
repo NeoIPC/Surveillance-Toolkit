@@ -21,11 +21,29 @@
 # responses with the Patient Data Report's own dataset options, read from its
 # `_setup.qmd` assignment, captured by `generate-cancelled-stays-import.R`
 # beside the fixture at the commit `neoipcr-commit` names. The record carries
-# a completed stay beside a cancelled stay whose admission form stays open and
-# a cancelled stay without any form, two stays of one admission date — one
-# completed, one cancelled and carrying its own end and infection forms —
-# antibiotic substances of which one is stored without a day count, and a
-# patient held by a cancelled stay alone; it drives the Patient Data Report's
+# a completed birth stay with two infection forms — one holding an infectious
+# agent alone, one holding no value at all — a surgical operation, and a
+# surveillance-end form; a cancelled stay beside a completed one of the same
+# later admission date, with an open admission form, an open infection form,
+# an operation, and a surveillance-end form all standing on it; a cancelled
+# stay whose admission form stays open but whose surveillance-end form was
+# completed, which further carries a sepsis form whose infectious agent is a
+# word typed at the form with no code beside it and a surgical-site
+# infection form whose secondary-bloodstream-infection element holds an
+# agent code no list entry carries any more; a cancelled stay without any
+# form; a surgical-site infection
+# form on each of the two stays of one date, one naming an infectious agent
+# and one not; antibiotic substances of which one is stored without a day
+# count, a day count of which one is stored without a substance, and a
+# substance code no served option names any more on the cancelled stay's
+# form, which totals zero days; one free-text note on the birth stay and a
+# cancellation comment on each of the four cancelled stays, free-text notes
+# on the birth stay's admission form and infection form, and on one
+# completed
+# surveillance-end form that holds no antibiotic substance at all; and a
+# patient held by a cancelled stay alone. Every stay records the moment it
+# was created, and for the two stays of one date those moments fall in the
+# order opposite to the stay keys' own. It drives the Patient Data Report's
 # cancelled-stay render tests.
 
 fixture_import_exposure_patients <- function() {

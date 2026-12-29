@@ -135,48 +135,124 @@ pk <- patient$patient_key
 department <- ds$metadata$departments |>
   dplyr::filter(department_key == patient$department_key)
 
-result <- list(
-  patient = patient,
-  enrollment = ds$enrollments |> dplyr::filter(patient_key == pk),
-  events = ds$events |> dplyr::filter(patient_key == pk),
-  admission = ds$admissionData |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  surveillanceEnd = ds$surveillanceEndData |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  sepsis = ds$sepsisData |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  nec = ds$necData |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  pneumonia = ds$pneumoniaData |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  ssi = ds$ssiData |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  surgery = ds$surgeryData |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  substanceDays = ds$substanceDays |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  infectiousAgentFindings = ds$infectiousAgentFindings |>
-    dplyr::semi_join(ds$events |> dplyr::filter(patient_key == pk),
-      by = "event_key"),
-  department = department,
-  # Under the full department tier the hospital key sits on the department,
-  # not on the patient. A department without a hospital exports an empty
-  # `hospital`.
-  hospital = ds$metadata$hospitals |>
-    dplyr::semi_join(department, dplyr::join_by(hospital_key),
-                     na_matches = "never")
-)
+# Staff attribution columns dropped from the copy. A note or a form records
+# who stored and who last changed it; those are staff keys, and an Article 15
+# copy of the person's own record carries none of them — the same rule the
+# note tables follow, applied to every table. The creation and update
+# moments are kept; only the person keys go.
+staff_key_columns <- function(tb) {
+  nms <- names(tb)
+  suffixed <- grep("_(storedBy|createdBy|updatedBy|completedBy)$", nms, value = TRUE)
+  bare <- intersect(nms, c("storedBy", "createdBy", "updatedBy", "completedBy"))
+  union(suffixed, bare)
+}
+
+strip_staff_keys <- function(tb) {
+  drop <- staff_key_columns(tb)
+  if (length(drop) == 0) tb else dplyr::select(tb, -dplyr::all_of(drop))
+}
+
+# The patient's note tables for the copy. A note is staff free text and can
+# name other people, whose rights limit what the copy may contain; the
+# author columns are pseudonymized keys, but keys still, so the copy carries
+# neither. An import carries a notes table only for the note kinds it asked
+# for, and a copy of a dataset without one holds no notes.
+patient_note_tables <- function(ds, pk) {
+  tables <- list()
+  if ("enrollment_notes" %in% names(ds)) {
+    tables$enrollmentNotes <- ds$enrollment_notes |>
+      dplyr::semi_join(
+        ds$enrollments |> dplyr::filter(patient_key == pk),
+        by = "enrollment_key") |>
+      strip_staff_keys()
+  }
+  if ("eventNotes" %in% names(ds)) {
+    tables$eventNotes <- ds$eventNotes |>
+      dplyr::semi_join(
+        ds$events |> dplyr::filter(patient_key == pk),
+        by = "event_key") |>
+      strip_staff_keys()
+  }
+  tables
+}
+
+# The free-text names typed for infectious agents no list entry answers, for
+# this patient's findings only. The copy prints the typed name beside
+# "Not listed", and the JSON carries the table so the person sees the word
+# the hospital wrote. It stands in the dataset only when the import asked for
+# those names.
+patient_unknown_names <- function(ds, pk) {
+  if (!("unknownPathogenNames" %in% names(ds))) {
+    return(dplyr::tibble(agent_finding_key = integer(), name = character()))
+  }
+  patient_findings <- ds$infectiousAgentFindings |>
+    dplyr::semi_join(
+      ds$events |> dplyr::filter(patient_key == pk),
+      by = "event_key")
+  ds$unknownPathogenNames |>
+    dplyr::semi_join(patient_findings, by = "agent_finding_key")
+}
+
+# One patient's whole copy: every stay, cancelled ones included, and each
+# stage's forms the person's events record, over the note tables and the
+# typed names. Staff attribution is stripped from every table alike.
+patient_result <- function(ds, pk, patient, department) {
+  ev <- ds$events |> dplyr::filter(patient_key == pk)
+  by_event <- function(tb) strip_staff_keys(
+    ds[[tb]] |> dplyr::semi_join(ev, by = "event_key"))
+  result <- list(
+    patient = strip_staff_keys(patient),
+    enrollment = strip_staff_keys(
+      ds$enrollments |> dplyr::filter(patient_key == pk)),
+    events = strip_staff_keys(ev),
+    admission = by_event("admissionData"),
+    surveillanceEnd = by_event("surveillanceEndData"),
+    sepsis = by_event("sepsisData"),
+    nec = by_event("necData"),
+    pneumonia = by_event("pneumoniaData"),
+    ssi = by_event("ssiData"),
+    surgery = by_event("surgeryData"),
+    substanceDays = by_event("substanceDays"),
+    infectiousAgentFindings = by_event("infectiousAgentFindings"),
+    department = strip_staff_keys(department),
+    # Under the full department tier the hospital key sits on the department,
+    # not on the patient. A department without a hospital exports an empty
+    # `hospital`.
+    hospital = strip_staff_keys(
+      ds$metadata$hospitals |>
+        dplyr::semi_join(department, dplyr::join_by(hospital_key),
+                         na_matches = "never")),
+    unknownPathogenNames = patient_unknown_names(ds, pk)
+  )
+  c(result, patient_note_tables(ds, pk))
+}
+
+result <- patient_result(ds, pk, patient, department)
+
+# The wrapper Build-PatientDataReport.ps1 recognizes a note-bearing record
+# through Test-NeoIPCRecordNotesAnnouncement, which matches this sentence
+# verbatim. The report's `_setup.qmd` announces the same sentence, and the
+# unit tests pin the two together. A warning, not an information line:
+# `-Quiet` on the wrapper keeps warnings, and whoever hands the copy out must
+# learn of the notes.
+n_record_notes <- sum(vapply(patient_note_tables(ds, pk), nrow, integer(1)))
+if (n_record_notes > 0) {
+  logWarn("The record holds {n_record_notes} free-text note(s).")
+  # With a log file set the logger writes to that file and prints nothing on
+  # the console, while the wrapper reads this process's own streams; the
+  # line is written to stderr there in the logger's own shape. It goes as
+  # written text, not through message(), which the logger's message handler
+  # would log again at INFO.
+  if (nzchar(Sys.getenv("NEOIPC_LOG_FILE"))) {
+    writeLines(sprintf(
+      "WARN [patient-data-report] The record holds %d free-text note(s).",
+      n_record_notes), stderr())
+  }
+}
 
 out <- jsonlite::toJSON(result, pretty = TRUE, auto_unbox = TRUE,
-  Date = "ISO8601", POSIXt = "ISO8601", null = "null", na = "null")
+  Date = "ISO8601", POSIXt = "ISO8601", null = "null", na = "null",
+  UTC = TRUE)
 
 output_path <- as_null(args$output, "output")
 if (is.null(output_path)) {
