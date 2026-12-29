@@ -360,7 +360,7 @@ This rule removes the whole patient record, with its admissions and forms.
 
 Explanation: [The Admission Occurred After Day of Life 120](#sec-problem-details-23)
 
-### <a id="rule-46"></a>Transfer, implausible day of life (46)
+### <a id="rule-46"></a>Day of life at admission implausible (46)
 
 The day of life at admission of an infant transferred or readmitted after the day of birth is missing or below 2.
 
@@ -376,7 +376,7 @@ This rule removes the whole patient record, with its admissions and forms.
 
 Explanation: [A Later Enrolment Is Recorded as an Admission From the Delivery Room or on the Day of Birth](#sec-problem-details-25)
 
-### <a id="rule-48"></a>Admission after the patient's death (48)
+### <a id="rule-48"></a>Admission on or after death (48)
 
 The enrolment is dated on or after the patient’s recorded death.
 
@@ -440,7 +440,7 @@ This rule removes the whole patient record, with its admissions and forms.
 
 Explanation: [The Secondary Bloodstream Infection Item Disagrees With the Infectious Agents Recorded](#sec-problem-details-31)
 
-### <a id="rule-56"></a>Multiple birth of one infant (56)
+### <a id="rule-56"></a>Multiple birth, fewer than two infants (56)
 
 A patient recorded as part of a multiple birth has fewer than two infants at birth.
 
@@ -488,7 +488,7 @@ This rule removes the whole patient record, with its admissions and forms.
 
 Explanation: [A Surgical Site Infection Form Does Not Meet the Definition of the Type It Records](#sec-problem-details-37)
 
-### <a id="rule-62"></a>Substance days exceed antibiotic days (62)
+### <a id="rule-62"></a>Days of one antibiotic exceed antibiotic days (62)
 
 The entries of one antibiotic substance together record more days than the total antibiotic days.
 
@@ -496,7 +496,7 @@ This rule removes the whole patient record, with its admissions and forms.
 
 Explanation: [The Antibiotic Substance Entries Are Inconsistent](#sec-problem-details-30)
 
-### <a id="rule-63"></a>Substance days exceed patient days (63)
+### <a id="rule-63"></a>Days of one antibiotic exceed patient days (63)
 
 The entries of one antibiotic substance together record more days than the patient days.
 
@@ -544,7 +544,7 @@ A rule that is only a warning removes nothing, and an exception list can keep a 
 
 Explanation: [The Codes of a Surgical Procedure Leave a Question Open](#sec-problem-details-38)
 
-### <a id="rule-69"></a>Percutaneous drainage as operation (69)
+### <a id="rule-69"></a>Percutaneous abdominal drainage as operation (69)
 
 A surgical procedure carries a percutaneous abdominal drainage, which is no surgical procedure.
 
