@@ -642,6 +642,6 @@ test_that("the Reference surgery table gives way to a sentence where fewer than
                        surgery_engine_fixtures$reference$few_operate,
                        label = "tbl-surgical-procedure-rates"))
   expect_null(tbl)
-  expect_match(paste(printed, collapse = "\n"), "withholds this table",
+  expect_match(paste(printed, collapse = "\n"), "does not show this table",
                fixed = TRUE)
 })

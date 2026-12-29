@@ -986,13 +986,13 @@ table_headers:
 tbl-abr-infection-rate:
   block_total_only_footnote: >-
     {count} of the infections in this Total have no row in this block because
-    their resistant infectious agents are Unidentifiable, Not listed, or codes
-    the released infectious-agent list lacks.
+    their resistant infectious agents are “Unidentifiable”, “Not listed”, or
+    codes the released infectious-agent list lacks.
   # Translators: the same note for one infection.
   block_total_only_footnote_one: >-
     {count} of the infections in this Total has no row in this block because
-    its resistant infectious agents are Unidentifiable, Not listed, or codes
-    the released infectious-agent list lacks.
+    its resistant infectious agents are “Unidentifiable”, “Not listed”, or
+    codes the released infectious-agent list lacks.
   n_footnote: "{column}: The aggregated number of antibiotic-resistant infectious agents in all infections."
   n_footnote_engine: >-
     {column}: The infections in which an infectious agent at or beneath the
@@ -1250,6 +1250,15 @@ tbl-incidence-density-rates:
     “Not listed”, “Unidentifiable”, and a positive culture whose infectious agent
     the infectious-agent list cannot classify count as recognized pathogens, the
     last in {count} BSIs; the common commensals are those the NeoIPC
+    infectious-agent list marks as such. Clinical sepsis includes sepsis without
+    a blood culture.
+  # Translators: the same note for one BSI.
+  bsi_kinds_footnote_one: >-
+    The 3 kinds of primary sepsis/BSI add up to it. A BSI with both a recognized
+    pathogen and a common commensal counts with the recognized pathogen;
+    “Not listed”, “Unidentifiable”, and a positive culture whose infectious agent
+    the infectious-agent list cannot classify count as recognized pathogens, the
+    last in {count} BSI; the common commensals are those the NeoIPC
     infectious-agent list marks as such. Clinical sepsis includes sepsis without
     a blood culture.
   bsi_kinds_footnote_no_count: >-
@@ -1740,10 +1749,12 @@ tbl-validation-summary:
   # The validation rules' names, each by the rule's number. The Validation Report's `problems` hold,
   # under the same numbers, the sentence that says what each rule checks.
   # Translators:
-  # Short names, of 3 to 6 words, for the rows of a table: keep each one short, and different from
+  # Short names, of 3 to 7 words, for the rows of a table: keep each one short, and different from
   # every other. "NEC" and "SSI" are the abbreviations of necrotizing enterocolitis and surgical site
   # infection, explained beneath the table.
   rule_names:
+    # Translators: the patient record holds no admission at all. In rule 26 the
+    # admission is there, and its admission form is missing.
     "1": "Patient without an admission"
     "2": "Surveillance ended, admission still active"
     "3": "Two different admission dates"
@@ -1768,6 +1779,8 @@ tbl-validation-summary:
     "23": "Invalid first side procedure code"
     "24": "Invalid second side procedure code"
     "25": "Surveillance end form missing"
+    # Translators: the admission is there, and the form that belongs to it is
+    # missing. In rule 1 the patient record holds no admission at all.
     "26": "Admission form missing"
     "27": "Day of life mismatch, sepsis"
     "28": "Day after admission mismatch, sepsis"
@@ -1788,9 +1801,9 @@ tbl-validation-summary:
     "43": "Long-open stay, end form missing"
     "44": "Long-open stay, end form incomplete"
     "45": "Infant too old at admission"
-    "46": "Transfer, implausible day of life"
+    "46": "Day of life at admission implausible"
     "47": "Readmission recorded as first admission"
-    "48": "Admission after the patient's death"
+    "48": "Admission on or after death"
     "49": "Infection repeated within 14 days"
     "50": "Device-associated infection without device days"
     "51": "Day count exceeds patient days"
@@ -1798,20 +1811,20 @@ tbl-validation-summary:
     "53": "Antibiotic entry with excess days"
     "54": "Antibiotic substance entered twice"
     "55": "Contradictory secondary bloodstream infection"
-    "56": "Multiple birth of one infant"
+    "56": "Multiple birth, fewer than two infants"
     "57": "Weight and gestational age missing"
     "58": "Malformed gestational age"
     "59": "Sepsis definition not met"
     "60": "NEC definition not met"
     "61": "SSI definition not met"
-    "62": "Substance days exceed antibiotic days"
-    "63": "Substance days exceed patient days"
+    "62": "Days of one antibiotic exceed antibiotic days"
+    "63": "Days of one antibiotic exceed patient days"
     "64": "Form under another department"
     "65": "Patient under another department"
     "66": "Doubtful wound class I"
     "67": "Surgical approach without operation"
     "68": "Procedure that cannot be grouped"
-    "69": "Percutaneous drainage as operation"
+    "69": "Percutaneous abdominal drainage as operation"
     "70": "SSI with two possible operations"
     "71": "SSI after same-day operations"
     "72": "SSI without an attributable operation"

@@ -316,6 +316,16 @@ row_keys <- withheld_key_values(tbl_data, ia_slot)
 # with its heading.
 ia_landscape <- knitr::is_latex_output() && length(ia_types) > 0 &&
   !withheld_table_whole(reference_data, ia_slot, row_keys)
+# A report without the texts has only headings above that page, which would
+# stand on a portrait page alone, so they go onto it.
+ia_landscape_with_headings <- ia_landscape && !show_infectious_opening &&
+  !params$includeMethodsTexts
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'ia_landscape_calls("ia_landscape_with_headings")'
+cat(ia_landscape_open())
 ```
 
 ```{r}

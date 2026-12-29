@@ -910,7 +910,8 @@ Describe 'The sepsis and NEC kinds are rows of the incidence-density table' {
             $common = Get-EnglishStringLayer 'common.yaml'
             $block = $common.'tbl-incidence-density-rates'
             foreach ($key in 'bsi_recognized', 'bsi_commensal', 'bsi_clinical',
-                             'nec_surgical', 'nec_medical', 'bsi_kinds_footnote', 'nec_kinds_footnote') {
+                             'nec_surgical', 'nec_medical', 'bsi_kinds_footnote', 'bsi_kinds_footnote_one',
+                             'nec_kinds_footnote') {
                 $block.$key | Should -Not -BeNullOrEmpty -Because "common.yaml labels the $key row or footnotes the kinds"
             }
         }

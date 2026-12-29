@@ -86,6 +86,9 @@ install_render_setup <- function(report, ci) {
   # So do the opening on infectious agents and the methods text on the
   # resistance rates, which name a withheld count and a withheld table.
   infectious_agent_counts_withheld <<- FALSE
+  # Its text above the table of infectious agents keeps the headings on the
+  # page before the table's.
+  show_infectious_opening <<- TRUE
   abr_table_withheld <<- FALSE
   refer_to_ast_table <<- FALSE
   infectious_agent_rows <<- "groups"

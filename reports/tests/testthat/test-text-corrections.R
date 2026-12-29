@@ -347,6 +347,7 @@ test_that("the note on the kinds of sepsis/BSI counts only what there was", {
       }
       texts <- sR$`tbl-incidence-density-rates`
       expect_match(note_for(2L), "the last in 2 BSIs;", fixed = TRUE, info = report)
+      expect_match(note_for(1L), "the last in 1 BSI;", fixed = TRUE, info = report)
       expect_identical(note_for(0L), texts$bsi_kinds_footnote_no_count, info = report)
       expect_identical(note_for(NA_integer_), texts$bsi_kinds_footnote_no_count,
                        info = report)

@@ -215,8 +215,9 @@ test_that("the notes on what counts in a Total alone speak of one as of one", {
             "listed\u201d, or not in the released list. It counts in the Total",
             "only."),
       paste("1 of the infections in this Total has no row in this block because",
-            "its resistant infectious agents are Unidentifiable, Not listed, or",
-            "codes the released infectious-agent list lacks.")), info = report)
+            "its resistant infectious agents are \u201cUnidentifiable\u201d,",
+            "\u201cNot listed\u201d, or codes the released infectious-agent",
+            "list lacks.")), info = report)
     expect_match(noted(report, 2L), "^2 (infectious agents are|.* have no row)")
   }
 })

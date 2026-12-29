@@ -75,6 +75,9 @@ BeforeAll {
     # The same table once more for each height of the text above it, in steps finer than the depth of a line
     # with descenders, from where the page has room for the table to where it has none.
     $script:Edge = 0..59 | ForEach-Object { [pscustomobject]@{ Name = "edge$_"; Height = 455 + $_ / 2 } }
+    # Five lines of notes at the end of a page, for each height of the space above them, from where the page
+    # holds them all to where the last two go on to the next. A table follows them, or a section.
+    $script:Over = 0..35 | ForEach-Object { [pscustomobject]@{ Name = "over$_"; Height = 590 + $_ } }
 
     # The page of every row, by table, in the order in which the pages went out, and what the log complains of.
     function script:Get-RowPage {
@@ -84,7 +87,7 @@ BeforeAll {
             '\documentclass[10pt]{scrartcl}'
             '\usepackage[margin=30mm,heightrounded,a4paper]{geometry}'
             '\usepackage{longtable,booktabs,array,calc,caption,pdflscape}'
-            $WithPiece ? "\input{$($script:Piece -replace '\\', '/')}" : '\newcommand\neoipcgroup{}'
+            $WithPiece ? "\input{$($script:Piece -replace '\\', '/')}" : '\newcommand\neoipcgroup{}\newcommand\neoipcnewpage{\newpage}'
             '\newcommand\marked[2]{\write-1{MARK #1 #2 PAGE \thepage.}}'
             # The height of a table's rows, which stand in the box \z@ when it begins to print them.
             '\makeatletter\let\test@LT@start\LT@start'
@@ -113,6 +116,21 @@ BeforeAll {
                 $height = $step.Height.ToString([cultureinfo]::InvariantCulture)
                 "\clearpage\vspace*{${height}pt}\noindent\marked{$($step.Name)}{0}Text, by which a page goes deeper.\par"
                 Get-TableSource -Name $step.Name -Rows 10
+            }
+            '\clearpage\vspace*{60mm}\section{Heading\marked{headed}{0}}'
+            Get-TableSource -Name headed -Rows 40 -Group 10
+            foreach ($above in 60, 140) {
+                "\clearpage\vspace*{${above}mm}\noindent\marked{section$above}{0}Text.\par\neoipcnewpage"
+                "\section{Heading\marked{section$above}{1}}Text.\par"
+            }
+            foreach ($step in $script:Over) {
+                foreach ($what in 'table', 'section') {
+                    "\clearpage\noindent\marked{$what$($step.Name)}{0}Text.\par\vspace*{$($step.Height)pt}"
+                    @('Note.\par') * 4
+                    "\marked{$what$($step.Name)}{100}Note.\par"
+                    if ($what -eq 'table') { Get-TableSource -Name "table$($step.Name)" -Rows 5 }
+                    else { "\neoipcnewpage\section{Heading\marked{section$($step.Name)}{1}}Text.\par" }
+                }
             }
             '\end{document}'
         ) -join "`n"
@@ -251,8 +269,41 @@ Describe 'A table in LaTeX' {
         $script:With.Pages.heading[1].Page | Should -Be $script:With.Pages.heading[0].Page
     }
 
+    It 'is divided between two groups of its rows directly beneath a heading, too' {
+        $heading, $rows = $script:With.Pages.headed.Where({ $_.Row -eq 0 }, 'Split')
+        $rows.Row | Should -Be (1..40)
+        $byGroup = $rows | Group-Object { [int][math]::Floor(($_.Row - 1) / 10) } |
+            ForEach-Object { @($_.Group.Page | Select-Object -Unique) -join '+' }
+        $byGroup | Select-Object -Unique | Should -Be @("$($heading[0].Page)", "$($heading[0].Page + 1)")
+        # LaTeX itself tears a group there.
+        $before = $script:Without.Pages.headed.Where({ $_.Row -ge 1 }) |
+            Group-Object { [int][math]::Floor(($_.Row - 1) / 10) } |
+            ForEach-Object { @($_.Group.Page | Select-Object -Unique).Count }
+        $before | Should -Contain 2
+    }
+
+    It 'follows notes that go on to the next page, and leaves no page for them alone: <_>' -ForEach 'table', 'section' {
+        $carried = foreach ($step in $script:Over) {
+            $marks = $script:With.Pages["$_$($step.Name)"]
+            $first = $marks.Where({ $_.Row -eq 0 })[0].Page
+            $last = $marks.Where({ $_.Row -eq 100 })[0].Page
+            $marks.Where({ $_.Row -in 1..5 }).Page | Select-Object -Unique |
+                Should -Be ($first + 1) -Because "the space above the notes is $($step.Height) pt high"
+            $last -gt $first
+        }
+        $carried | Select-Object -Unique | Should -Be $false, $true -Because 'the steps go over the edge'
+    }
+
     It 'runs over no page' {
         $script:With.Complaints | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'A section that a report begins on a new page' {
+    It 'begins on the present one where that has more than half of its height left' {
+        if (-not $script:HasLatex) { Set-ItResult -Skipped -Because 'LuaLaTeX is not installed'; return }
+        $script:With.Pages.section60.Page | Select-Object -Unique | Should -HaveCount 1
+        $script:With.Pages.section140[1].Page | Should -Be ($script:With.Pages.section140[0].Page + 1)
     }
 }
 
@@ -294,7 +345,8 @@ Describe 'The filter that keeps tables whole' {
             '\end{longtable}'
         ) -join "`n"
         [System.IO.File]::WriteAllText($path,
-            "---`ntitle: Small`nfilters:`n  - `"$filter`"`n---`n`nText.`n`n``````{=latex}`n$table`n```````n`n``````{=latex}`n$tree`n```````n")
+            ("---`ntitle: Small`nfilters:`n  - path: `"$filter`"`n    at: post-quarto`n---`n`nText.`n`n" +
+             "``````{=latex}`n$table`n```````n`n{{< pagebreak >}}`n`n``````{=latex}`n$tree`n```````n"))
         $said = & quarto render $path --to latex 2>&1 | Out-String
         $LASTEXITCODE | Should -Be 0 -Because $said
         $tex = [System.IO.File]::ReadAllText((Join-Path $TestDrive 'small.tex'))
@@ -307,6 +359,9 @@ Describe 'The filter that keeps tables whole' {
         # Where a branch of the tree ends, by its points as by its en spaces.
         @([regex]::Matches($tex, '\\noalign\{\\neoipcgroup\}[^\n]*?([\w ]+)\}? &').ForEach({ $_.Groups[1].Value.Trim() })) |
             Should -Be 'Second family', 'Fungi', 'Unknown'
+        # The page break of the shortcode is the piece's own.
+        $tex.Substring($body) | Should -Match '(?m)^\\neoipcnewpage\{\}$'
+        $tex.Substring($body) | Should -Not -Match '\\newpage'
     }
 
     It 'is named by every report that repairs gt''s footnotes' {
@@ -316,7 +371,9 @@ Describe 'The filter that keeps tables whole' {
         }
         $repairing.Report | Should -Be 'Partner-Report', 'Reference-Report'
         foreach ($one in $repairing) {
-            $one.Filters | Should -Contain '../filters/keep-tables-whole.lua' -Because $one.Report
+            $entry = @($one.Filters.Where({ $_ -is [System.Collections.IDictionary] -and $_.path -eq '../filters/keep-tables-whole.lua' }))
+            $entry | Should -HaveCount 1 -Because $one.Report
+            $entry[0].at | Should -Be 'post-quarto' -Because 'no page break of the shortcode stands in the document before'
         }
     }
 }

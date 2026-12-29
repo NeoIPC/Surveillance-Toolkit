@@ -13,6 +13,7 @@ footer_tex <- sprintf("\\renewcommand{\\FooterText}{%s}", sR$h2020_funding_state
 
 ::: {.content-visible when-format="pdf"}
 \FloatBarrier
+\neoipctitleend
 :::
 
 ```{r}
@@ -321,6 +322,17 @@ ia_types <- if (ia_engine)
 # would take a landscape page of its own.
 ia_landscape <- knitr::is_latex_output() && length(ia_types) > 0 &&
   !is.null(tbl_data) && sum(tbl_data$n_own, na.rm = TRUE) > 0
+# A report without the texts has only headings above that page, which would
+# stand on a portrait page alone, so they go onto it.
+ia_landscape_with_headings <- ia_landscape &&
+  isTRUE(params$includeAgentPerInfectionRateTable) &&
+  !params$includeIntroductionTexts && !params$includeMethodsTexts
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'ia_landscape_calls("ia_landscape_with_headings")'
+cat(ia_landscape_open())
 ```
 
 ```{r}

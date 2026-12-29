@@ -6,8 +6,13 @@
 row_note <- "This report withholds this row."
 column_note <- "This report withholds this column."
 figure_note <- "This report withholds this figure."
-table_note <- paste("This report withholds this table, so that no",
-                    "department's figures can be worked out from it.")
+table_note <- "This report does not show this table."
+# How many tables a knitted report gives that sentence in place of. It stands
+# there once for the PDF, which centres it, and once for every other format.
+tables_not_shown <- function(text) {
+  lengths(regmatches(text, gregexpr(paste("\\centering", table_note), text,
+                                    fixed = TRUE)))
+}
 
 rates <- c("N", "Pooled", "Q₁", "Q₂", "Q₃")
 
@@ -300,8 +305,7 @@ test_that("the report whose surgical site infection rate is withheld says so whe
   text <- collapse_ws(report$text)
   # The table of the infectious agents down to the species, those of the
   # resistance, and that of the surgical site infections.
-  expect_identical(lengths(regmatches(text, gregexpr(table_note, text,
-                                                     fixed = TRUE))), 5L)
+  expect_identical(tables_not_shown(text), 5L)
   expect_identical(
     intersect(c("tbl-infectious-agent-species",
                 "tbl-abr-infection-rate", "tbl-organism-resistance-rate",
@@ -311,16 +315,15 @@ test_that("the report whose surgical site infection rate is withheld says so whe
   expect_no_match(text, "An empty table indicates", fixed = TRUE)
   expect_no_match(text, "Resistance testing completeness is reported",
                   fixed = TRUE)
-  expect_match(text, paste(
-    "This report withholds the counts of infectious agents, so that no",
-    "department's figures can be worked out from them."), fixed = TRUE)
+  expect_match(text, "This report does not show the counts of infectious agents.",
+               fixed = TRUE)
   expect_no_match(text, "In total,", fixed = TRUE)
   expect_no_match(text, "incomplete or inconsistent", fixed = TRUE)
 
   # Nothing of it stands in the report of the same dataset unmarked.
   report <- knit_reference_report(withheld_base()$ref, preset = "full")
   text <- collapse_ws(report$text)
-  expect_no_match(text, "This report withholds", fixed = TRUE)
+  expect_no_match(text, "This report (withholds|does not show)")
   expect_match(text, "An empty table indicates", fixed = TRUE)
   expect_match(text, "Resistance testing completeness is reported",
                fixed = TRUE)
@@ -422,7 +425,7 @@ test_that("a report whose every infectious agent leaves with the surgical site i
   expect_null(report$message)
   expect_true("tbl-agent-per-infection-rate" %in% knitted_tables(report))
   expect_match(collapse_ws(report$text),
-               "This report withholds the counts of infectious agents,",
+               "This report does not show the counts of infectious agents.",
                fixed = TRUE)
 })
 
@@ -438,7 +441,8 @@ test_that("the opening on infectious agents reads each count that a mark withhol
       table = slot, part = part,
       keys = unlist(base$ref[[slot]][total, c("node_id", "group")]))))
     text <- collapse_ws(knit_reference_report(dataset, preset = "full")$text)
-    expect_match(text, "This report withholds the counts of infectious agents,",
+    expect_match(text,
+                 "This report does not show the counts of infectious agents.",
                  fixed = TRUE, info = part)
     expect_no_match(text, "incomplete or inconsistent", fixed = TRUE,
                     info = part)
@@ -504,9 +508,8 @@ test_that("a class that withholds its patients prints neither figure nor table o
   text <- collapse_ws(report$text)
   for (variable in c("birth weights", "gestational ages")) {
     expect_match(text, paste0(
-      "This report withholds the distribution of ", variable,
-      ", so that no department's figures can be worked out from it. ",
-      "Distribution of ", variable,
+      "This report does not show the distribution of ", variable,
+      ". Distribution of ", variable,
       " of the infants included in this report."), fixed = TRUE)
   }
   expect_no_match(text, "Not enough data", fixed = TRUE)
@@ -519,6 +522,5 @@ test_that("a class that withholds its patients prints neither figure nor table o
     "notes of each table name them."), fixed = TRUE)
   expect_identical(knitted_tables(report),
                    "tbl-device-associated-incidence-density-rates")
-  expect_identical(lengths(regmatches(text, gregexpr(table_note, text,
-                                                     fixed = TRUE))), 3L)
+  expect_identical(tables_not_shown(text), 3L)
 })

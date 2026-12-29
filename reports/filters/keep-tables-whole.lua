@@ -1,7 +1,8 @@
 -- Hands LaTeX the piece that keeps a table on one page where it fits on one, and
 -- marks the places between a table's groups of rows, or between the branches of
--- a table whose rows stand as a tree, where the piece may divide it;
--- keep-tables-whole.tex, beside this file, says when.
+-- a table whose rows stand as a tree, where the piece may divide it. The page
+-- breaks between the reports' sections become the piece's own, which leaves no
+-- page almost empty; keep-tables-whole.tex, beside this file, says when.
 if not FORMAT:match("latex") then
   return {}
 end
@@ -73,12 +74,16 @@ end
 --- head opens the part on the next. It lies beneath the rule's space as well,
 --- since booktabs would set more of it before anything else than that space. A
 --- table without such headings has its marks between the branches of its rows.
+--- A page break of Quarto's `pagebreak` shortcode becomes the piece's own.
 ---
 --- @param el pandoc.RawBlock
 --- @return pandoc.RawBlock|nil the rewritten block, or nil where nothing is
 function RawBlock(el)
   if el.format ~= "latex" and el.format ~= "tex" then
     return nil
+  end
+  if el.text:match("^%s*\\newpage%s*{}%s*$") then
+    return pandoc.RawBlock(el.format, "\\neoipcnewpage{}")
   end
   local text, count = el.text:gsub(RULE .. HEADING, function(rule, heading)
     return rule .. MARK .. heading

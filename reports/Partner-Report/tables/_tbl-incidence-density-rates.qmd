@@ -357,7 +357,9 @@ if (any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own))) {
     n_unclassified <- tbl_data$n_agent_unclassified_own[tbl_data$inf == "bsi"]
     if (isTRUE(n_unclassified > 0)) {
       bsi_kinds_footnote <- interpolate_translation(
-        sR$`tbl-incidence-density-rates`$bsi_kinds_footnote,
+        if (is_count_one(n_unclassified))
+          sR$`tbl-incidence-density-rates`$bsi_kinds_footnote_one
+        else sR$`tbl-incidence-density-rates`$bsi_kinds_footnote,
         count = format_integer(n_unclassified))
     }
   }

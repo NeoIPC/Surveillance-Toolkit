@@ -366,8 +366,13 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   the current one has not enough room for it. Where that would leave more than half a page empty, a table with
   groups of rows, such as those of resistances, is divided between two of its groups instead, and one whose
   rows stand as a tree, such as that of the infectious agents down to the species, between two branches. A
-  table longer than a page divides as before, and so does one directly beneath a heading, in a report that
-  hides its texts.
+  table directly beneath a heading, in a report that hides its texts, stays there; it divides at such a place,
+  too, and else as before, as does a table longer than a page. By the same measure, a section begins on the
+  current page where more than half of that is empty, and otherwise on a new one, as every section did. In a
+  report that hides its texts, the headings above the landscape page of the infectious agents stand on that
+  page, where they had a page to themselves.
+- The title page of the Partner Report holds the table of the reports' data also where that names many
+  countries. The table stood on the next page then and left the title page almost empty.
 - The table of the records that the validation rules flagged names each rule and gives its number in
   parentheses, such as "Infection repeated within 14 days (49)". It gave the number alone. Each name links to
   the rule's section on the public page of the validation rules, in a released report to the page as it stood
@@ -1011,7 +1016,7 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   prints it.
 - The Reference Report renders with the table of secondary bloodstream infections from a dataset
   that neoipcr 0.0.0.9008 stored, and from one that withholds every infectious agent, where it
-  stopped, and says of such a table that the report withholds it.
+  stopped, and says of such a table that the report does not show it.
 - The Reference Report recommends the departments' median for a comparison only where a table prints
   one, and points to a table only where that table prints figures.
 - The introduction of the Reference Report names a denominator only where the report prints a rate over it,

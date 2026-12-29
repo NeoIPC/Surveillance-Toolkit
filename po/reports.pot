@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-28 23:37+0100\n"
+"POT-Creation-Date: 2026-12-29 08:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -2062,13 +2062,13 @@ msgstr ""
 #. type: Hash Value: tbl-abr-infection-rate block_total_only_footnote
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{count} of the infections in this Total have no row in this block because their resistant infectious agents are Unidentifiable, Not listed, or codes the released infectious-agent list lacks."
+msgid "{count} of the infections in this Total have no row in this block because their resistant infectious agents are “Unidentifiable”, “Not listed”, or codes the released infectious-agent list lacks."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate block_total_only_footnote_one
 #: reports/common.yaml:1
 #, no-wrap
-msgid "{count} of the infections in this Total has no row in this block because its resistant infectious agents are Unidentifiable, Not listed, or codes the released infectious-agent list lacks."
+msgid "{count} of the infections in this Total has no row in this block because its resistant infectious agents are “Unidentifiable”, “Not listed”, or codes the released infectious-agent list lacks."
 msgstr ""
 
 #. type: Hash Value: tbl-abr-infection-rate n_footnote
@@ -2495,6 +2495,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "The 3 kinds of primary sepsis/BSI add up to it. A BSI with both a recognized pathogen and a common commensal counts with the recognized pathogen; “Not listed”, “Unidentifiable”, and a positive culture whose infectious agent the infectious-agent list cannot classify count as recognized pathogens; the common commensals are those the NeoIPC infectious-agent list marks as such. Clinical sepsis includes sepsis without a blood culture."
+msgstr ""
+
+#. type: Hash Value: tbl-incidence-density-rates bsi_kinds_footnote_one
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The 3 kinds of primary sepsis/BSI add up to it. A BSI with both a recognized pathogen and a common commensal counts with the recognized pathogen; “Not listed”, “Unidentifiable”, and a positive culture whose infectious agent the infectious-agent list cannot classify count as recognized pathogens, the last in {count} BSI; the common commensals are those the NeoIPC infectious-agent list marks as such. Clinical sepsis includes sepsis without a blood culture."
 msgstr ""
 
 #. type: Hash Value: tbl-incidence-density-rates bsi_recognized
@@ -3838,7 +3844,7 @@ msgstr ""
 #. type: Hash Value: tbl-validation-summary rule_names 46
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Transfer, implausible day of life"
+msgid "Day of life at admission implausible"
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary rule_names 47
@@ -3850,7 +3856,7 @@ msgstr ""
 #. type: Hash Value: tbl-validation-summary rule_names 48
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Admission after the patient's death"
+msgid "Admission on or after death"
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary rule_names 49
@@ -3904,7 +3910,7 @@ msgstr ""
 #. type: Hash Value: tbl-validation-summary rule_names 56
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Multiple birth of one infant"
+msgid "Multiple birth, fewer than two infants"
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary rule_names 57
@@ -3946,13 +3952,13 @@ msgstr ""
 #. type: Hash Value: tbl-validation-summary rule_names 62
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Substance days exceed antibiotic days"
+msgid "Days of one antibiotic exceed antibiotic days"
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary rule_names 63
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Substance days exceed patient days"
+msgid "Days of one antibiotic exceed patient days"
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary rule_names 64
@@ -3988,7 +3994,7 @@ msgstr ""
 #. type: Hash Value: tbl-validation-summary rule_names 69
 #: reports/common.yaml:1
 #, no-wrap
-msgid "Percutaneous drainage as operation"
+msgid "Percutaneous abdominal drainage as operation"
 msgstr ""
 
 #. type: Hash Value: tbl-validation-summary rule_names 7
@@ -5768,7 +5774,7 @@ msgstr ""
 msgid ""
 "Unless stated otherwise below, the NeoIPC validation rules were applied to your department's data before any figure in this report was calculated.\n"
 "`r validation_effect_text(benchmark_data$validationSummary$own, interval_engine_workings(benchmark_data, side = \"own\"), sR)`\n"
-"@tbl-validation-summary shows, for each rule that flagged a record, how many records of which kind it removed, exempted, or flagged as a warning, and the totals across all rules; where the report compares your department with reference data that carry a summary of their own, it is shown alongside.\n"
+"@tbl-validation-summary shows, for each rule that flagged a record, how many records of which kind were removed, exempted, or flagged as a warning, and the totals across all rules; where the report compares your department with reference data that carry a summary of their own, it is shown alongside.\n"
 msgstr ""
 
 #. type: Plain text
@@ -6395,7 +6401,7 @@ msgstr ""
 #. type: Hash Value: infectious_agent_counts_withheld
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "This report withholds the counts of infectious agents, so that no department's figures can be worked out from them."
+msgid "This report does not show the counts of infectious agents."
 msgstr ""
 
 #. type: Hash Value: infectious_opening_overall
@@ -6443,7 +6449,7 @@ msgstr ""
 #. type: Hash Value: overview_withheld_lead
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "This report withholds {names}, so that no department's figures can be worked out from them."
+msgid "This report does not show {names}."
 msgstr ""
 
 #. type: Hash Value: overview_withheld_names meanSurveillanceTime
@@ -6533,7 +6539,7 @@ msgstr ""
 #. type: Hash Value: withheld_birth_weight_figure_note
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "This report withholds the distribution of birth weights, so that no department's figures can be worked out from it."
+msgid "This report does not show the distribution of birth weights."
 msgstr ""
 
 #. type: Hash Value: withheld_cell_note
@@ -6551,7 +6557,7 @@ msgstr ""
 #. type: Hash Value: withheld_gestational_age_figure_note
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "This report withholds the distribution of gestational ages, so that no department's figures can be worked out from it."
+msgid "This report does not show the distribution of gestational ages."
 msgstr ""
 
 #. type: Hash Value: withheld_row_note
@@ -6563,7 +6569,7 @@ msgstr ""
 #. type: Hash Value: withheld_table_note
 #: reports/Reference-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "This report withholds this table, so that no department's figures can be worked out from it."
+msgid "This report does not show this table."
 msgstr ""
 
 #. type: Plain text
@@ -6590,7 +6596,7 @@ msgstr ""
 msgid ""
 "Unless stated otherwise below, the NeoIPC validation rules were applied to the data of every department contributing to the reference data before any value in this report was calculated.\n"
 "`r validation_effect_text(reference_data$validationSummary, interval_engine_workings(reference_data, side = \"reference\"), sR)`\n"
-"@tbl-validation-summary shows, for each rule that flagged a record, how many records of which kind it removed, exempted, or flagged as a warning, and the totals across all rules.\n"
+"@tbl-validation-summary shows, for each rule that flagged a record, how many records of which kind were removed, exempted, or flagged as a warning, and the totals across all rules.\n"
 msgstr ""
 
 #. type: Plain text

@@ -874,8 +874,7 @@ test_that("the Reference SSI table notes a wholly withheld rate column at
       withheld = table_index),
       "tbl-ssi-rate-per-100-procedures",
       extras = list(includeSsiRateGroupsAndStrata = TRUE))),
-    "This report withholds this table, so that no department's figures",
-    fixed = TRUE)
+    "This report does not show this table.", fixed = TRUE)
 })
 
 test_that("the Reference SSI table notes a single withheld figure, not the

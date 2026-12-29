@@ -32,7 +32,7 @@ include_localised("_methods-agent-per-infection.Rmd")
 
 ```{r}
 #| output: asis
-#| eval: !expr 'isTRUE(params$includeAgentPerInfectionRateTable) && ia_landscape_calls("ia_landscape")'
+#| eval: !expr 'isTRUE(params$includeAgentPerInfectionRateTable) && ia_landscape_calls("ia_landscape") && !ia_landscape_calls("ia_landscape_with_headings")'
 cat(ia_landscape_open())
 ```
 

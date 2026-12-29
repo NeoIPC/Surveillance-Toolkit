@@ -7,13 +7,18 @@
 % the whole table is known there, with every line that a cell wraps to: where it
 % is more than the page has left and no more than a page holds, a new page
 % begins before the table, as longtable itself does it where not even the first
-% row fits. A table longer than a page divides as before, and so does one that
-% stands directly beneath a heading, which would stay behind alone.
+% row fits. A table longer than a page divides as before.
 %
 % Where the new page would leave more than half of the present one empty, a table
 % whose rows stand in groups is divided between two of them instead, after as
 % many as the page has room for, and one whose rows stand as a tree, such as the
 % infectious agents down to the species, between two branches.
+%
+% A table directly beneath a heading, which would stay behind alone, begins no
+% new page. It divides at such a place, too, or else as before.
+%
+% By the same measure, a section that the reports begin on a new page begins on
+% the present one where that would stay more than half empty.
 \usepackage{longtable}
 \makeatletter
 % The place between the rule above a group and the group's heading, or between
@@ -29,6 +34,10 @@
 % What the page has left. \pagetotal lacks the depth of the last line above the
 % table, which counts as soon as the table stands beneath it.
 \newcommand*\neoipc@rest@of@page{\dimexpr\pagegoal-\pagetotal-\pagedepth\relax}
+% Have TeX end a page that holds more lines than it has room for, such as the
+% notes of a table. It does so only at the next place where a page may end, and
+% until then \pagetotal counts the lines that go on to the next page.
+\newcommand*\neoipc@settle@page{\penalty\z@}
 % End the page at the last marked place among the rows in the box \z@ that is
 % no further down than `room`, in scaled points, and say whether there is one.
 \directlua{
@@ -56,19 +65,25 @@
     \@tempcnta\directlua{neoipc_divide_rows(\number\dimexpr\neoipc@rest@of@page
       -\LTpre-(\neoipc@height@of@head)-\ht\LT@foot-\dp\LT@foot\relax)}\relax
   \fi
-  \ifnum\@tempcnta=\z@\vfil\break\fi}
+  \ifnum\@tempcnta=\z@
+    \ifneoipc@beneath@heading\else\vfil\break\fi
+  \fi}
 % longtable forgets at its beginning that a heading stands directly above it.
 \newif\ifneoipc@beneath@heading
 \AddToHook{env/longtable/begin}{\let\ifneoipc@beneath@heading\if@nobreak}
 \newcommand*\neoipc@keep@table@whole{%
   \endgraf
-  \ifneoipc@beneath@heading\else
-    \ifdim\neoipc@height@of@table>\neoipc@rest@of@page
-      \ifdim\neoipc@height@of@table<\@colht
-        \neoipc@divide@or@move
-      \fi
+  \ifneoipc@beneath@heading\else\neoipc@settle@page\fi
+  \ifdim\neoipc@height@of@table>\neoipc@rest@of@page
+    \ifdim\neoipc@height@of@table<\@colht
+      \neoipc@divide@or@move
     \fi
   \fi}
 \let\neoipc@LT@start\LT@start
 \def\LT@start{\neoipc@keep@table@whole\neoipc@LT@start}
+% The page break before a section, which the filter puts in the place of
+% \newpage: none where the page has more than half of its height left, as after
+% the last notes of a table.
+\newcommand*\neoipcnewpage{\endgraf\neoipc@settle@page
+  \ifdim\neoipc@rest@of@page>.5\@colht\else\newpage\fi}
 \makeatother
