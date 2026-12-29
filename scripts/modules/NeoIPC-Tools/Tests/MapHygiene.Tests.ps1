@@ -205,6 +205,7 @@ Public/Auth.ps1|Resolve-NeoIPCAuth|server|splat
 Public/BuildReport.ps1|Get-NeoIPCParameterSnapshot|snapshot|shape
 Public/BuildReport.ps1|Write-NeoIPCBuildReport|buildReport|shape
 Public/DataElements.ps1|Get-NeoIPCDataElementCodes|getParams|query
+Public/EnvironmentScoping.ps1|Use-ScopedEnvironment|helperSaved|handle
 Public/Generation.ps1|New-NeoIPCPathogenDataElement|de|shape
 Public/Generation.ps1|New-NeoIPCPathogenFieldGatingRule|action|shape
 Public/Generation.ps1|New-NeoIPCPathogenFieldGatingRule|rule|shape
@@ -289,7 +290,7 @@ Public/Regeneration.ps1|Update-NeoIPCGeneratedMetadataDirectory|genArgs|splat
 Public/ReportEdition.ps1|Get-NeoIPCReportPreset|parameters|shape
 Public/ReportEdition.ps1|Resolve-NeoIPCReferenceEditionDoi|dois|handle
 Public/ReportEdition.ps1|Resolve-NeoIPCReferenceEditionDoi|given|handle
-Public/ReportHelpers.ps1|Invoke-WithNeoIPCAuth|saved|handle
+Public/ReportHelpers.ps1|Invoke-WithNeoIPCAuth|scoped|handle
 Public/Tracker.ps1|Read-EnrolmentInfo|dates|query
 Public/Tracker.ps1|Read-EnrolmentInfo|endpoint|splat
 Public/Tracker.ps1|Read-EnrolmentInfo|given|shape

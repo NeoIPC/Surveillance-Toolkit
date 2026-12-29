@@ -167,8 +167,11 @@ function Resolve-NeoIPCReportHostname {
 Run a script block with NeoIPC auth environment variables scoped.
 
 .DESCRIPTION
-Saves current NEOIPC_DHIS2_* env vars, sets them from the Auth hashtable,
-runs the script block, then restores original env vars in a finally block.
+Applies the env vars of the resolved auth (and any -ExtraEnvVars) for the
+duration of the script block and restores the caller's process environment
+afterwards through Use-ScopedEnvironment. The four NEOIPC_DHIS2_* variables
+are cleared for the duration before the resolved auth sets the ones its type
+uses, so an inherited credential cannot reach a child process of the build.
 
 This allows R/Quarto child processes to pick up credentials via neoipcr's
 get_auth_data() without passing them on the command line.
@@ -196,56 +199,34 @@ function Invoke-WithNeoIPCAuth {
         [hashtable]$ExtraEnvVars
     )
 
-    $envNames = @(
-        'NEOIPC_DHIS2_TOKEN',
-        'NEOIPC_DHIS2_USER',
-        'NEOIPC_DHIS2_PASSWORD',
-        'NEOIPC_DHIS2_SESSION_ID'
-    )
+    # Every auth variable is cleared for the duration before the resolved one is set, so a value the
+    # caller's session carried cannot reach a child of the build. $null in this hashtable means cleared;
+    # Use-ScopedEnvironment removes the variable rather than leaving it present and empty. A new
+    # hashtable, not the caller's -ExtraEnvVars: the merge below must not write into the caller's own.
+    $scoped = @{
+        'NEOIPC_DHIS2_TOKEN' = $null
+        'NEOIPC_DHIS2_USER' = $null
+        'NEOIPC_DHIS2_PASSWORD' = $null
+        'NEOIPC_DHIS2_SESSION_ID' = $null
+    }
+
+    # Set env vars matching the resolved auth type
+    if ($Auth.AuthType -eq 'Token') {
+        $scoped['NEOIPC_DHIS2_TOKEN'] = $Auth.Token
+    }
+    elseif ($Auth.AuthType -eq 'Basic') {
+        $scoped['NEOIPC_DHIS2_USER'] = $Auth.Username
+        $scoped['NEOIPC_DHIS2_PASSWORD'] = Get-NeoIPCAuthPassword -Auth $Auth
+    }
+
+    # Extra env vars win over the auth values, as they did when the two were applied in sequence.
     if ($ExtraEnvVars) {
-        $envNames += $ExtraEnvVars.Keys
-        $envNames = $envNames | Select-Object -Unique
-    }
-
-    # Save current values
-    $saved = @{}
-    foreach ($name in $envNames) {
-        $saved[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
-    }
-
-    try {
-        # Clear all auth env vars first. [NullString]::Value removes a variable; $null would bind as '' and leave it
-        # present but empty, here and in the caller's session afterwards.
-        foreach ($name in @('NEOIPC_DHIS2_TOKEN', 'NEOIPC_DHIS2_USER',
-                           'NEOIPC_DHIS2_PASSWORD', 'NEOIPC_DHIS2_SESSION_ID')) {
-            [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
-        }
-
-        # Set env vars matching the resolved auth type
-        if ($Auth.AuthType -eq 'Token') {
-            $env:NEOIPC_DHIS2_TOKEN = $Auth.Token
-        }
-        elseif ($Auth.AuthType -eq 'Basic') {
-            $env:NEOIPC_DHIS2_USER = $Auth.Username
-            $env:NEOIPC_DHIS2_PASSWORD = Get-NeoIPCAuthPassword -Auth $Auth
-        }
-
-        # Set extra env vars
-        if ($ExtraEnvVars) {
-            foreach ($kvp in $ExtraEnvVars.GetEnumerator()) {
-                [Environment]::SetEnvironmentVariable($kvp.Key, $kvp.Value ?? [NullString]::Value, 'Process')
-            }
-        }
-
-        # Execute the script block
-        & $ScriptBlock
-    }
-    finally {
-        # Restore original env vars
-        foreach ($name in $saved.Keys) {
-            [Environment]::SetEnvironmentVariable($name, $saved[$name] ?? [NullString]::Value, 'Process')
+        foreach ($kvp in $ExtraEnvVars.GetEnumerator()) {
+            $scoped[$kvp.Key] = $kvp.Value
         }
     }
+
+    Use-ScopedEnvironment -Variables $scoped -ScriptBlock $ScriptBlock
 }
 
 <#

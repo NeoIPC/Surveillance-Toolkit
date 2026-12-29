@@ -64,6 +64,7 @@
         'Resolve-NeoIPCLocaleQmd'
         'Resolve-NeoIPCReportFolder'
         'Initialize-NeoIPCReportFolder'
+        'Use-ScopedEnvironment'
         # ReportEdition
         'Get-NeoIPCReportPreset'
         'Get-NeoIPCComparedReferenceName'
