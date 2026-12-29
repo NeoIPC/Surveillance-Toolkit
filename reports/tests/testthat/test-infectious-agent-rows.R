@@ -202,3 +202,19 @@ test_that("folding keeps an identity ASCII where Turkish casing is in effect", {
   names(state_map) <- "neoipc|63"
   expect_identical(first_state(state_map, "NeoIPC|63"), "above_q3")
 })
+
+test_that("no document shows the table down to the species unless it is asked for", {
+  for (report in both_reports) {
+    documents <- list.files(
+      report_path(report), full.names = TRUE,
+      pattern = paste0("^", report, "([.][A-Za-z-]+)?[.]qmd$"))
+    expect_true(paste0(report, ".qmd") %in% basename(documents))
+    for (document in documents) {
+      lines <- readLines(document, encoding = "UTF-8")
+      front <- lines[seq(2L, which(lines == "---")[[2L]] - 1L)]
+      params <- yaml::yaml.load(paste(front, collapse = "\n"))$params
+      expect_false(params$includeInfectiousAgentSpeciesTable,
+                   info = basename(document))
+    }
+  }
+})

@@ -108,7 +108,8 @@ if (any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own))) {
   fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
-    partner_ref_ci_texts(sR, fmt_ci)
+    partner_ref_ci_texts(
+      sR, fmt_ci, ratio = rounded_ratios(benchmark_data$metadata$ref))
 
   tbl <- tbl_data |>
     # The footnote below reads the unclassified-agent counts from tbl_data;

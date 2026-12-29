@@ -94,7 +94,7 @@ if (is.null(pe_data)) {
   tbl_data$pooled_ci_text_days <- interval_display(
     tbl_data$ci_lower_days, tbl_data$ci_upper_days, FALSE, FALSE,
     minimum = 1, open_text = sR$interval_open, fmt = fmt_ci,
-    reference_ratio = TRUE)
+    reference_ratio = rounded_ratios(reference_data$metadata))
   tbl_data$q1_ci_text_exp <- interval_display(
     tbl_data$q1_ci_lower_exp, tbl_data$q1_ci_upper_exp,
     stored_flag(tbl_data, "q1_ci_lower_open_patients_exposed"),

@@ -172,7 +172,9 @@ if (!is.null(benchmark_data$usage_density_rate_table) &&
       whole = whole_percent_rows(
         tbl_data, suffix = "_ref",
         share = tbl_data$factor %in% risk_density_shares),
-      reference_ratio = !tbl_data$factor %in% risk_density_shares)
+      reference_ratio = rounded_ratios(
+        benchmark_data$metadata$ref,
+        tbl_data$factor %in% risk_density_categories))
   if ("q1_ci_lower_ref" %in% names(tbl_data)) {
     tbl$q1_ci_text_ref <- interval_display(
       tbl_data$q1_ci_lower_ref, tbl_data$q1_ci_upper_ref,

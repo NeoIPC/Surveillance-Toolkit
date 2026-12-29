@@ -367,10 +367,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   groups of rows, such as those of resistances, is divided between two of its groups instead, and one whose
   rows stand as a tree, such as that of the infectious agents down to the species, between two branches. A
   table directly beneath a heading, in a report that hides its texts, stays there; it divides at such a place,
-  too, and else as before, as does a table longer than a page. By the same measure, a section begins on the
-  current page where more than half of that is empty, and otherwise on a new one, as every section did. In a
-  report that hides its texts, the headings above the landscape page of the infectious agents stand on that
-  page, where they had a page to themselves.
+  too, and else as before. A table longer than a page ends each of its pages at such a place, unless more than
+  half of the page would stay empty. By the same measure, a section begins on the current page where more than
+  half of that is empty, and otherwise on a new one, as every section did. In a report that hides its texts,
+  the headings above the landscape page of the infectious agents stand on that page, where they had a page to
+  themselves.
 - The title page of the Partner Report holds the table of the reports' data also where that names many
   countries. The table stood on the next page then and left the title page almost empty.
 - The table of the records that the validation rules flagged names each rule and gives its number in
@@ -811,7 +812,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - Both reports say of a reference's figure over surgical site infections that has no confidence interval
   what its interval needs: a number of departments and procedures in the table of the infections' rate,
   and a number of infections as well in the tables of secondary bloodstream infections, of
-  microbiological testing, and of the infectious agents. The reference dataset states the numbers.
+  microbiological testing, and of the infectious agents. The reference dataset states the numbers, and the
+  Partner Report names the reference, since a department's own figure has an interval from fewer.
 - Where a department has too few infants to show how much their events cluster, the confidence interval
   of its own figure in the Partner Report follows the clustering of the same events over all patients
   of the reference dataset. Those intervals were often too narrow. A figure that enough infants carry
@@ -824,8 +826,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   which counts the other departments can have. A dataset that holds such limits with decimals prints
   them rounded outwards. A department's own share keeps its limits at 1 decimal.
 - Both reports print a limit of a reference's pooled rate that is a whole number from 10 on without a
-  decimal, "8.3 (4.1–17)", since the dataset of the reference rounds many of them to two digits. A
-  department's own limits keep their decimal.
+  decimal, "8.3 (4.1–17)", since the dataset of the reference rounds many of them to two digits. The
+  limits that no dataset rounds so keep their decimal: a department's own, those of a share of
+  patient-days, such as that of the days with a device, and all of a dataset that the release 0.0.0.9008
+  of neoipcr calculated.
 - Both reports print the confidence intervals of the operations per patient operated on, as they do
   those of the share of patients operated on. The three columns for the quartiles of the operations
   are left out where no procedure group has them.

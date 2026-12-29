@@ -227,9 +227,12 @@ test_that("partner_ref_ci_texts prints whole percents for the pooled share alone
   # A rate's limits print as whole numbers from 10 on alone, flagged or not,
   # and its quartiles' limits as those of a share.
   low <- dplyr::mutate(data, ci_lower_ref = 7)
-  rate <- partner_ref_ci_texts(low, sR, fmt)
+  rate <- partner_ref_ci_texts(low, sR, fmt, ratio = TRUE)
   expect_identical(rate$pooled_ref_ci_text, "7.0\u201357")
   expect_identical(rate$q2_ci_text_ref, "20.0\u201350.0")
+  # Those of a figure that is neither keep their decimal.
+  expect_identical(partner_ref_ci_texts(low, sR, fmt)$pooled_ref_ci_text,
+                   "7.0\u201357.0")
   expect_identical(partner_ref_ci_texts(low, sR, fmt, share = TRUE)$pooled_ref_ci_text,
                    "7\u201357")
 })

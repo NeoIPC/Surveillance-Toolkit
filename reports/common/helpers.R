@@ -2349,8 +2349,11 @@ ssi_count_note <- function(note, sR, n_present) {
 #' @param sR The string resources.
 #' @param include_ci Whether the table prints the reference's intervals.
 #' @param rate Whether the note is for the table of the rate itself.
+#' @param beside_own Whether the reference stands beside a department's own
+#'   figures, which take an interval from fewer, so that the note names it.
 #' @return The note for the figures below, ready to print, or NULL.
-ssi_interval_minimum_note <- function(metadata, sR, include_ci, rate = FALSE) {
+ssi_interval_minimum_note <- function(metadata, sR, include_ci, rate = FALSE,
+                                      beside_own = FALSE) {
   minimum <- metadata$ssi_rate_interval_minimum
   if (is.null(minimum)) {
     return(NULL)
@@ -2359,12 +2362,15 @@ ssi_interval_minimum_note <- function(metadata, sR, include_ci, rate = FALSE) {
   procedures <- format_integer(minimum$procedures)
   if (rate) {
     return(interpolate_translation(
-      if (include_ci) sR$ssi_rate_interval_note
-      else sR$ssi_rate_interval_note_short,
+      if (!include_ci) sR$ssi_rate_interval_note_short
+      else if (beside_own) sR$ssi_rate_interval_note_reference
+      else sR$ssi_rate_interval_note,
       departments = departments, procedures = procedures))
   }
   interpolate_translation(
-    if (include_ci) sR$ssi_interval_note else sR$ssi_interval_note_short,
+    if (!include_ci) sR$ssi_interval_note_short
+    else if (beside_own) sR$ssi_interval_note_reference
+    else sR$ssi_interval_note,
     infections = format_integer(minimum$infections),
     departments = departments, procedures = procedures)
 }
@@ -3518,19 +3524,21 @@ joined_procedure_groups <- function(rows, suffix = "") {
 #' @param rows the table of surgical procedures
 #' @param sR String resources
 #' @param suffix what a join gave the columns of the reference
+#' @param closing a sentence that ends the note, or NULL
 #' @return the built table, with the note at the row's label where it has the row
-joined_groups_note <- function(gt_tbl, rows, sR, suffix = "") {
+joined_groups_note <- function(gt_tbl, rows, sR, suffix = "", closing = NULL) {
   groups <- joined_procedure_groups(rows, suffix)
   if (length(groups) == 0L) {
     return(gt_tbl)
   }
   gt_tbl |>
     gt::tab_footnote(
-      footnote = interpolate_translation(
+      footnote = paste(c(interpolate_translation(
         sR$`tbl-surgical-procedure-rates`$joined_groups_note,
         row = sR$`tbl-surgical-procedure-rates`$joined_groups,
         groups = paste(localize_procedure_groups(groups, sR),
                        collapse = sR$contributors$separatorClauses)),
+        closing), collapse = " "),
       locations = gt::cells_stub(rows = rows$pro_cat %in% "joined"),
       placement = "right")
 }

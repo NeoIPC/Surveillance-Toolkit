@@ -2729,6 +2729,8 @@ test_that("the example file declares the identities that close on the five publi
   within <- c("days-inv-from-vs", "days-niv-from-vs",
               paste0("days-", factors), paste0("total-days-", factors),
               paste0("patients-exposed-", c("cvc", "pvc", "inv", "niv")),
+              paste0("patients-exposed-ab-from-",
+                     c("access", "watch", "reserve"), "-share"),
               paste0("days-", c("a", "w", "r"), "-from-share"))
   rest_empty <- c("bw-rest-empty-n-patients", "ga-rest-empty-n-patients",
                   paste(rep(c("bw", "ga"), each = 2L), "rest-empty",
@@ -2776,13 +2778,21 @@ test_that("the example's identities within one report recover each figure withhe
   within <- identities[vapply(identities, function(identity) {
     identity$target$edition == "overall"
   }, logical(1))]
-  expect_length(within, 29L)
+  expect_length(within, 32L)
   twin <- withheld_base()$ref
   # An import adds the days of any support up from the two kinds, while the
   # invented one gives each column days of its own.
   usage <- twin$usage_density_rate_table
   twin$usage_density_rate_table$n[usage$factor == "vs"] <-
     sum(usage$n[usage$factor %in% c("inv", "niv")])
+  # Nor does an import hold days of therapy of a patient without a day of
+  # treatment, as the invented one does.
+  statement <- twin$table_contributors
+  exposed <- twin$patients_exposed_table
+  twin$patients_exposed_table$n[
+    exposed$factor == "ab" & exposed$measure == "patients_exposed"] <-
+    statement$n_patients[statement$table == "usage_density_rate_table" &
+                           statement$row %in% "access_share"]
   for (identity in within) {
     published <- neoipcr::withhold_cells(
       twin, identity$target$table, part = identity$target$part,

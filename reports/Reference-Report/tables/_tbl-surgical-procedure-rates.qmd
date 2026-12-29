@@ -85,7 +85,9 @@ if (!surgery_table_printed) {
       stored_flag(flags, column("upper", "_open")),
       minimum = minimum, open_text = sR$interval_open, fmt = fmt_ci,
       whole = whole,
-      reference_ratio = figure == "pooled" && measure == "operations")
+      reference_ratio = rounded_ratios(
+        reference_data$metadata,
+        figure == "pooled" && measure == "operations"))
   }
   figures <- c("pooled", paste0("q", 1:3))
   ci_texts <- c(

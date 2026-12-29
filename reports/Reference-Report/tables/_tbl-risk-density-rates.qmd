@@ -94,7 +94,9 @@ tbl <- tbl |>
       minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
       whole = whole_percent_rows(
         tbl_data, share = tbl_data$factor %in% risk_density_shares),
-      reference_ratio = !tbl_data$factor %in% risk_density_shares),
+      reference_ratio = rounded_ratios(
+        reference_data$metadata,
+        tbl_data$factor %in% risk_density_categories)),
     q1_ci_text = interval_display(
       tbl_data$q1_ci_lower, tbl_data$q1_ci_upper,
       stored_flag(tbl_data, "q1_ci_lower_open"),

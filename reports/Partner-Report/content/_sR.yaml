@@ -980,6 +980,9 @@ tbl-surgical-procedure-rates:
   # group that it gives together with others; {row} is the label of the row that
   # has them, `joined_groups`. Put it in your language's own quotation marks.
   joined_group_note: "The reference gives this group within “{row}”."
+  # Translators: this sentence follows the note that names those groups, at the
+  # label of the row that has them together.
+  joined_groups_own_note: "Your department's figures stand in the rows of these groups."
   # The department's own figures for the two measures; the "No." counts use the
   # shared per-measure footnotes in `common.yaml`.
   share_rate_footnote: >-

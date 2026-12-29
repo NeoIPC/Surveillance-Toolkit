@@ -936,15 +936,19 @@ few_departments_note: "Fewer than 5 departments contribute to this figure, so it
 # prints no confidence intervals.
 few_departments_note_short: "Fewer than 5 departments contribute to this figure."
 # The notes of a figure over surgical site infections that has no interval,
-# since such a figure needs more for one than any other: the first two in the
-# table of their rate, the last two in the other tables, and of each two the
-# short one where the table prints no confidence intervals.
+# since such a figure needs more for one than any other: the first three in the
+# table of their rate, the last three in the other tables. Of each three, the
+# second one names the reference, beside a department's own figure, which has an
+# interval from fewer, and the short one stands where the table prints no
+# confidence intervals.
 # Translators: whole numbers replace {infections}, {departments}, and
 # {procedures}. "The figure" is the one that the note stands at, and the
 # network all departments whose data the reference holds.
 ssi_rate_interval_note: "A confidence interval needs at least {departments} departments and {procedures} procedures."
+ssi_rate_interval_note_reference: "The reference gives this rate a confidence interval only from {departments} departments and {procedures} procedures on."
 ssi_rate_interval_note_short: "Fewer than {departments} departments or fewer than {procedures} procedures contribute to this figure."
 ssi_interval_note: "A confidence interval needs at least {infections} surgical site infections in the figure, from a network with at least {departments} departments and {procedures} procedures."
+ssi_interval_note_reference: "The reference gives a confidence interval only for at least {infections} surgical site infections in the figure, from a network with at least {departments} departments and {procedures} procedures."
 ssi_interval_note_short: "Fewer than {infections} surgical site infections stand in this figure, or its network has fewer than {departments} departments or {procedures} procedures."
 # Translators: these words stand in place of a rate or share of the reference
 # data in the tables of resistances, where only 1 or 2 departments found the

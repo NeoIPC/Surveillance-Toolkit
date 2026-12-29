@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-29 08:59+0100\n"
+"POT-Creation-Date: 2026-12-29 10:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -1963,6 +1963,12 @@ msgstr ""
 msgid "A confidence interval needs at least {infections} surgical site infections in the figure, from a network with at least {departments} departments and {procedures} procedures."
 msgstr ""
 
+#. type: Hash Value: ssi_interval_note_reference
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The reference gives a confidence interval only for at least {infections} surgical site infections in the figure, from a network with at least {departments} departments and {procedures} procedures."
+msgstr ""
+
 #. type: Hash Value: ssi_interval_note_short
 #: reports/common.yaml:1
 #, no-wrap
@@ -1973,6 +1979,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "A confidence interval needs at least {departments} departments and {procedures} procedures."
+msgstr ""
+
+#. type: Hash Value: ssi_rate_interval_note_reference
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The reference gives this rate a confidence interval only from {departments} departments and {procedures} procedures on."
 msgstr ""
 
 #. type: Hash Value: ssi_rate_interval_note_short
@@ -5729,6 +5741,12 @@ msgstr ""
 #: reports/Partner-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "The reference gives this group within “{row}”."
+msgstr ""
+
+#. type: Hash Value: tbl-surgical-procedure-rates joined_groups_own_note
+#: reports/Partner-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Your department's figures stand in the rows of these groups."
 msgstr ""
 
 #. type: Hash Value: tbl-surgical-procedure-rates operations_rate_footnote

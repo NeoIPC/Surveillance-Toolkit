@@ -409,7 +409,8 @@ if (!is.null(sec_bsi) &&
         units = sR$`tbl-secondary-bsi-rates`$sparse_units,
         threshold = sparse_threshold),
       minimum_note = ssi_interval_minimum_note(
-        benchmark_data$metadata$ref, sR, include_pooled_ci)) |>
+        benchmark_data$metadata$ref, sR, include_pooled_ci,
+        beside_own = TRUE)) |>
     q1_zero_notes(
       tbl_data, sR,
       include_quartile_ci = include_quartile_ci,

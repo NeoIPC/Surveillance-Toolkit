@@ -545,7 +545,8 @@ agent_tree_fixture <- function() {
 
 test_that("the agent tree merges the pooled, type, and quartile intervals", {
   tbl <- render_case("Reference-Report", "all", "reference_data",
-    list(infectious_agent_detection_rate_per_agent_table = agent_tree_fixture()),
+    list(infectious_agent_detection_rate_per_agent_table = agent_tree_fixture(),
+         metadata = withheld_base()$ref$metadata["rate_definitions"]),
     label = "tbl-agent-per-infection-rate")
   norm <- function(cells) gsub("[[:space:]]+|<br>", " ", cells)
   # The first row is a rate, whose whole limits from 10 on print as such.
@@ -646,7 +647,8 @@ abr_fixture <- function() {
 
 test_that("the resistance table merges the stored intervals and flags", {
   tbl <- render_case("Reference-Report", "all", "reference_data",
-    list(abr_infection_rate_table = abr_fixture()),
+    list(abr_infection_rate_table = abr_fixture(),
+         metadata = withheld_base()$ref$metadata["rate_definitions"]),
     label = "tbl-abr-infection-rate")
   norm <- function(cells) gsub("[[:space:]]+|<br>", " ", cells)
   expect_equal(norm(body_cells(tbl, header_en$pooled))[1],

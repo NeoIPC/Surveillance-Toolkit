@@ -541,7 +541,8 @@ if (!is.null(tbl_data) &&
   # A row that the reference lacks says why it holds no figure of it.
   if (has_reference) {
     ref_lacks_row <- reference_lacks_rows(
-      tbl_data, benchmark_data$metadata$ref, ref_withheld_rows)
+      tbl_data, benchmark_data$metadata$ref, ref_withheld_rows,
+      ref_withheld_columns)
     if (any(ref_lacks_row))
       tbl <- tbl |>
         gt::tab_footnote(

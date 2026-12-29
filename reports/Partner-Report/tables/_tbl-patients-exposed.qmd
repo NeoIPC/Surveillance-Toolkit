@@ -216,7 +216,8 @@ if (all(pe_own_columns %in% names(pe_data))) {
     tbl_data$pooled_days_ci_text <- interval_display(
       tbl_data$ci_lower_pooled_days, tbl_data$ci_upper_pooled_days,
       FALSE, FALSE, minimum = 1,
-      open_text = sR$interval_open, fmt = fmt_ci, reference_ratio = TRUE)
+      open_text = sR$interval_open, fmt = fmt_ci,
+      reference_ratio = rounded_ratios(benchmark_data$metadata$ref))
   if ("q1_ci_lower_exp" %in% names(tbl_data)) {
     for (q in 1:3) {
       tbl_data[[paste0("q", q, "_exp_ci_text")]] <- interval_display(

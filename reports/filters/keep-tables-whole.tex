@@ -7,7 +7,7 @@
 % the whole table is known there, with every line that a cell wraps to: where it
 % is more than the page has left and no more than a page holds, a new page
 % begins before the table, as longtable itself does it where not even the first
-% row fits. A table longer than a page divides as before.
+% row fits.
 %
 % Where the new page would leave more than half of the present one empty, a table
 % whose rows stand in groups is divided between two of them instead, after as
@@ -15,7 +15,13 @@
 % infectious agents down to the species, between two branches.
 %
 % A table directly beneath a heading, which would stay behind alone, begins no
-% new page. It divides at such a place, too, or else as before.
+% new page. It divides at such a place, too, or else as longtable does it.
+%
+% A table longer than a page ends each of its pages at the last such place there,
+% unless more than half of the page would stay empty: that one ends where
+% longtable ends it, as does every page of a table that has no such place. This
+% reaches as far as the rows in the box, so beyond \LTchunksize of them the table
+% goes on as longtable has it.
 %
 % By the same measure, a section that the reports begin on a new page begins on
 % the present one where that would stay more than half empty.
@@ -25,6 +31,8 @@
 % two branches, which the filter marks: a penalty of a number that nothing else
 % has, small enough to change no other page break.
 \newcommand*\neoipcgroup{\penalty 37\relax}
+% Stands in a row that the filter marks no place above, and prints nothing.
+\newcommand*\neoipcwithabove{}
 % The heights of a table's head and foot, on its first page and on its last.
 \newcommand*\neoipc@height@of@head{%
   \ifvoid\LT@firsthead\ht\LT@head+\dp\LT@head\else\ht\LT@firsthead+\dp\LT@firsthead\fi}
@@ -38,32 +46,79 @@
 % notes of a table. It does so only at the next place where a page may end, and
 % until then \pagetotal counts the lines that go on to the next page.
 \newcommand*\neoipc@settle@page{\penalty\z@}
-% End the page at the last marked place among the rows in the box \z@ that is
-% no further down than `room`, in scaled points, and say whether there is one.
+% Among the rows in the box \z@, all measures in scaled points:
+%
+% neoipc_divide_rows() ends the page at the last marked place that is no further
+% down than `room`, and says whether there is one.
+%
+% neoipc_divide_pages() ends every page of a table longer than one, whose rows
+% have `first` as their room on the first page and `other` on each further one: at
+% the last marked place on it, or, where that would leave more than `empty` of the
+% page empty, after the last row that has room, as TeX does it. The page ends there
+% by a penalty of its own, so that the measure of the next one is right. Where the
+% first page has no room for a row, longtable begins a new one by itself.
 \directlua{
+  local function is_box(kind)
+    return kind == "hlist" or kind == "vlist" or kind == "rule"
+  end
+  local function height_of(n, kind)
+    if is_box(kind) then return n.height + n.depth end
+    return kind == "glue" and n.width or kind == "kern" and n.kern or 0
+  end
+  local function is_marked(n, kind)
+    return kind == "penalty" and n.penalty == 37
+  end
   function neoipc_divide_rows(room)
     local height, place = 0, nil
     for n in node.traverse(tex.box[0].list) do
       local kind = node.type(n.id)
-      if kind == "penalty" then
-        if n.penalty == 37 and height > 0 and height <= room then place = n end
-      elseif kind == "hlist" or kind == "vlist" or kind == "rule" then
-        height = height + n.height + n.depth
-      elseif kind == "glue" then
-        height = height + n.width
-      elseif kind == "kern" then
-        height = height + n.kern
-      end
+      if is_marked(n, kind) and height > 0 and height <= room then place = n end
+      height = height + height_of(n, kind)
     end
     if place then place.penalty = -10000 end
     tex.sprint(place and "1" or "0")
   end
+  function neoipc_divide_pages(first, other, empty)
+    local list = tex.box[0].list
+    local marked = false
+    for n in node.traverse(list) do
+      marked = marked or is_marked(n, node.type(n.id))
+    end
+    if not marked then return end
+    local height, start, room = 0, 0, first
+    local mark, mark_height, gap, gap_height, after_box
+    for n in node.traverse(list) do
+      local kind = node.type(n.id)
+      if is_box(kind) and height + height_of(n, kind) - start > room then
+        if mark and start + room - mark_height <= empty then
+          mark.penalty = -10000
+          start = mark_height
+        elseif gap then
+          local ending = node.new("penalty")
+          ending.penalty = -10000
+          list = node.insert_before(list, gap, ending)
+          start = gap_height
+        end
+        room, mark, gap = other, nil, nil
+      end
+      if is_marked(n, kind) and height > start then
+        mark, mark_height = n, height
+      elseif kind == "glue" and after_box then
+        gap, gap_height = n, height
+      end
+      after_box = is_box(kind)
+      height = height + height_of(n, kind)
+    end
+    tex.box[0].list = list
+  end
 }
+% What the rows of a table have as their room on its first page.
+\newcommand*\neoipc@room@for@rows{\dimexpr\neoipc@rest@of@page
+  -\LTpre-(\neoipc@height@of@head)-\ht\LT@foot-\dp\LT@foot\relax}
 \newcommand*\neoipc@divide@or@move{%
   \@tempcnta\z@
   \ifdim\neoipc@rest@of@page>.5\@colht
-    \@tempcnta\directlua{neoipc_divide_rows(\number\dimexpr\neoipc@rest@of@page
-      -\LTpre-(\neoipc@height@of@head)-\ht\LT@foot-\dp\LT@foot\relax)}\relax
+    \@tempcnta\directlua{neoipc_divide_rows(\number\neoipc@room@for@rows)}\relax
   \fi
   \ifnum\@tempcnta=\z@
     \ifneoipc@beneath@heading\else\vfil\break\fi
@@ -77,6 +132,10 @@
   \ifdim\neoipc@height@of@table>\neoipc@rest@of@page
     \ifdim\neoipc@height@of@table<\@colht
       \neoipc@divide@or@move
+    \else
+      \directlua{neoipc_divide_pages(\number\neoipc@room@for@rows,
+        \number\dimexpr\@colht-\ht\LT@head-\dp\LT@head-\ht\LT@foot-\dp\LT@foot\relax,
+        \number\dimexpr.5\@colht\relax)}%
     \fi
   \fi}
 \let\neoipc@LT@start\LT@start

@@ -115,7 +115,7 @@ if (!is.null(tbl_data)) {
         pooled_ci_text = interval_display(
           rows_data$ci_lower, rows_data$ci_upper, FALSE, FALSE,
           minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
-          reference_ratio = TRUE))
+          reference_ratio = rounded_ratios(reference_data$metadata)))
 
   gt_tbl <- tbl |>
     gt(rowname_col = "ssi_row") |>

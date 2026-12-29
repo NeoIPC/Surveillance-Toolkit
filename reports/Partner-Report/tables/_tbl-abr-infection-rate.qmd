@@ -145,7 +145,8 @@ if (!is.null(tbl_data) &&
   fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
-    partner_ref_ci_texts(sR, fmt_ci)
+    partner_ref_ci_texts(
+      sR, fmt_ci, ratio = rounded_ratios(benchmark_data$metadata$ref))
 
   tbl <- tbl_data |>
     # NEOIPC-PERMANENT(dataset-format): a dataset stored before the suffixed
@@ -470,7 +471,8 @@ if (!is.null(tbl_data) &&
   # A row that the reference lacks says why it holds no figure of it.
   if (has_reference) {
     ref_lacks_row <- reference_lacks_rows(
-      tbl_data, benchmark_data$metadata$ref, ref_withheld_rows)
+      tbl_data, benchmark_data$metadata$ref, ref_withheld_rows,
+      ref_withheld_columns)
     if (any(ref_lacks_row))
       tbl <- tbl |>
         gt::tab_footnote(

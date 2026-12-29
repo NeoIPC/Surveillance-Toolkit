@@ -279,7 +279,8 @@ format_ci_number <- function(x, sR, decimals = 1L) {
 # release.
 #
 # `reference_ratio` marks the rows that hold a reference's pooled rate or
-# ratio, one value or one per row; `fmt` then takes `decimals = 0L` as well.
+# ratio, one value or one per row, as `rounded_ratios()` gives them; `fmt` then
+# takes `decimals = 0L` as well.
 # From 10 on, the engine stores the upper limit of such a figure with no more
 # than two digits where few departments contribute or the row is sparse, and
 # the lower limit of a sparse rate of surgical site infections too, and no
@@ -319,6 +320,18 @@ interval_display <- function(lower, upper, lower_open, upper_open, minimum,
       paste0(lo, "–", up)
     }
   }, character(1))
+}
+
+# Which rows hold a figure whose limits the reference's dataset rounds to two
+# digits from 10 on: its rates and ratios, `rows` with one value or one per row,
+# where the dataset is one that rounds them. A share of patient-days, such as
+# that of the days with a device or a single antibiotic, is none.
+# NEOIPC-PERMANENT(dataset-format): a dataset of neoipcr 0.0.0.9008 names no
+# versions of its rate definitions, holds every limit with its decimal, and
+# outlives every release. A class's or range's dataset of today names them, but
+# not what the interval of a surgical site infection rate needs.
+rounded_ratios <- function(metadata, rows = TRUE) {
+  rows & !is.null(metadata$rate_definitions)
 }
 
 # Whether any quartile of a table prints an interval, which decides how wide its
@@ -613,12 +626,12 @@ partner_own_ci_text <- function(tbl_data, sR, fmt_ci, out,
 # (`quartile_minimum`); the pooled design-effect interval never opens a side.
 # `share` names the rows that are shares, whose pooled limits print as whole
 # percents where the reference flags them as sparse (`whole_percent_rows()`);
-# those of every other row print a whole number from 10 on as one
-# (`interval_display()`). `fmt_ci` takes `decimals` for both.
+# `ratio` names those whose limits print a whole number from 10 on as one
+# (`rounded_ratios()`). `fmt_ci` takes `decimals` for both.
 # NEOIPC-PERMANENT(dataset-format): see the marker at the head of this file.
 partner_ref_ci_texts <- function(tbl_data, sR, fmt_ci, minimum = 0,
                                  quartile_minimum = NULL, suffix = "_ref",
-                                 share = FALSE) {
+                                 share = FALSE, ratio = FALSE) {
   if (is.null(quartile_minimum)) {
     quartile_minimum <- minimum
   }
@@ -632,7 +645,7 @@ partner_ref_ci_texts <- function(tbl_data, sR, fmt_ci, minimum = 0,
       FALSE, FALSE,
       minimum = minimum, open_text = sR$interval_open, fmt = fmt_ci,
       whole = whole_percent_rows(tbl_data, suffix = suffix, share = share),
-      reference_ratio = !share)
+      reference_ratio = ratio)
   }
   if (paste0("q1_ci_lower", suffix) %in% names(tbl_data)) {
     for (q in 1:3) {

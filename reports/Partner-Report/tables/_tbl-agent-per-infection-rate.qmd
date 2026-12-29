@@ -99,6 +99,10 @@ if (!is.null(tbl_data) &&
   # show department rows only, as the not-comparable callout says it does.
   if (!has_reference)
     tbl_data <- tbl_data |> dplyr::select(!dplyr::ends_with("_ref"))
+  # The table shows the reference's share of a type nowhere, and the join can
+  # bring those of types that the department's own table does not have.
+  tbl_data <- tbl_data |> dplyr::select(!dplyr::ends_with(
+    paste0("_", names(ia_type_headers), "_ref")))
 
   cw <- compute_col_widths(tbl_data, stub_min = 32, has_reference = has_reference, base_font_size = 9)
 
@@ -123,7 +127,10 @@ if (!is.null(tbl_data) &&
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
     partner_ref_ci_texts(
       sR, fmt_ci, quartile_minimum = ia_ref_q_min,
-      share = if ("level" %in% names(tbl_data)) tbl_data$level != 0 else TRUE)
+      share = if ("level" %in% names(tbl_data)) tbl_data$level != 0 else TRUE,
+      ratio = rounded_ratios(
+        benchmark_data$metadata$ref,
+        if ("level" %in% names(tbl_data)) tbl_data$level == 0 else FALSE))
   for (ia_type in names(ia_types)) {
     tbl_data <- partner_own_ci_text(
       tbl_data, sR, fmt_ci, paste0("ci_text_", ia_type),
@@ -188,20 +195,13 @@ if (!is.null(tbl_data) &&
   # Columns no cell shows: the engine's tree bookkeeping and the per-row
   # denominators. `level` stays, hidden, for the stub indent; `rank`,
   # `node_id`, and `parent_id` are consumed below as precomputed row vectors.
-  # The benchmark join has suffixed every measure: the infection-type
-  # measures appear for the reference too, and only the department's pooled
-  # share of a type is ever shown.
   if (ia_engine) {
     ia_type_own <- paste0(
       as.vector(outer(c("n_", "total_"), names(ia_types), paste0)), "_own")
-    ia_type_ref <- paste0(
-      as.vector(outer(
-        c("n_", "total_", "pooled_", "ci_lower_", "ci_upper_"),
-        names(ia_types), paste0)), "_ref")
     tbl <- tbl |> dplyr::select(-tidyselect::any_of(c(
       "node_id", "parent_id", "rank", "quartile_departments_ref",
       "n_total_only_own", "n_total_only_ref", "total_own", "total_ref",
-      ia_type_own, ia_type_ref)))
+      ia_type_own)))
   }
 
   # Row styling: the engine styles by `rank` and the row identity; the older
@@ -633,7 +633,8 @@ if (!is.null(tbl_data) &&
   # A row that the reference lacks says why it holds no figure of it.
   if (has_reference) {
     ref_lacks_row <- reference_lacks_rows(
-      tbl_data, benchmark_data$metadata$ref, ref_withheld_rows)
+      tbl_data, benchmark_data$metadata$ref, ref_withheld_rows,
+      ref_withheld_columns)
     if (any(ref_lacks_row))
       tbl <- tbl |>
         gt::tab_footnote(
@@ -744,12 +745,11 @@ if (!is.null(tbl_data) &&
       gt::tab_source_note(source_note = ia_contrib)
 
   # The engine's workings stand beside the figures and are never printed:
-  # each infection type's own figures and reference workings under their
-  # family suffixes, and the department's under `_own`.
+  # those of the department's share of each infection type under the type's
+  # suffix, and those of the pooled figures under `_own` and `_ref`.
   tbl <- hide_engine_columns(
     tbl, suffixes = c(
-      as.vector(outer(paste0("_", names(ia_types)),
-                      c("_own", "_ref"), paste0)),
+      if (length(ia_types) > 0) paste0("_", names(ia_types), "_own"),
       "_own", "_ref")) |>
     leave_out_empty_quartiles(sR) |>
     open_limit_note(sR)

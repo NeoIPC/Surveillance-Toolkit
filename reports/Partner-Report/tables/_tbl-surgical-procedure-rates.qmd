@@ -167,7 +167,9 @@ if (surgery_table_state$printed) {
   if (has_reference)
     with_ci_texts <- with_ci_texts |>
       partner_ref_ci_texts(sR, fmt_ci, suffix = "_share_ref", share = TRUE) |>
-      partner_ref_ci_texts(sR, fmt_ci, suffix = "_operations_ref", minimum = 1)
+      partner_ref_ci_texts(
+        sR, fmt_ci, suffix = "_operations_ref", minimum = 1,
+        ratio = rounded_ratios(benchmark_data$metadata$ref))
   # The quartiles of the operations print only where a row has one: they need
   # 15 departments with patients operated on, which few groups reach, and three
   # columns of dashes would take their room from the intervals.
@@ -519,7 +521,9 @@ if (surgery_table_state$printed) {
         placement = "right")
   }
 
-  tbl <- tbl |> joined_groups_note(surgery_data, sR, "_ref")
+  tbl <- tbl |> joined_groups_note(
+    surgery_data, sR, "_ref",
+    closing = sR$`tbl-surgical-procedure-rates`$joined_groups_own_note)
   if (any(ref_joined_rows)) {
     tbl <- tbl |>
       gt::tab_footnote(

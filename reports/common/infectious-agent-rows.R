@@ -217,18 +217,23 @@ ia_summary_note <- function(table_data, summary, sR) {
 # Which rows of a Partner Report's table of infectious agents the reference
 # lacks, so that they hold no figure of it: fewer of its departments than its
 # metadata ask for found an infectious agent of the row, or, in a table of
-# resistances, one that the row's category applies to. `withheld` says which
-# rows the reference withholds instead.
+# resistances, one that the row's category applies to. `withheld_rows` and
+# `withheld_columns` say what the reference withholds instead. Where that is the
+# pooled figure of every row, no row counts as lacking: the reference has then
+# taken rows out of the table as well, and many departments may have found an
+# infectious agent of such a row (neoipcr's API-DESIGN.md, §13.10.4).
 # NEOIPC-PERMANENT(dataset-format): a dataset of neoipcr 0.0.0.9008 states no
 # such number of departments and lacks a row only where none found one, and it
 # outlives every release.
-reference_lacks_rows <- function(table_data, metadata, withheld) {
-  if (is.null(metadata$infectious_agent_minimum_departments)) {
+reference_lacks_rows <- function(table_data, metadata, withheld_rows,
+                                 withheld_columns) {
+  if (is.null(metadata$infectious_agent_minimum_departments) ||
+      withheld_columns[["pooled"]]) {
     return(rep(FALSE, nrow(table_data)))
   }
   few_resistant <- table_data[["resistant_in_few_departments_ref"]]
   lacking <- is.na(table_data$n_ref) & is.na(table_data$no_interval_ref) &
-    !withheld
+    !withheld_rows
   if (is.null(few_resistant)) lacking else lacking & !few_resistant %in% TRUE
 }
 
@@ -366,6 +371,20 @@ ia_landscape_calls <- function(name) {
 ia_indent_labels <- function(labels, levels) {
   extra <- ifelse(is.na(levels), 0L, as.integer(pmax(levels - 5L, 0L)))
   paste0(strrep("\u2002", extra), labels)
+}
+
+# The table with the rows of `ia_not_shown_rows()`, which `rows` marks, held to
+# the row above each in the PDF: the name of such a row does not say which
+# infectious agents it counts, so that nobody could read it at the head of a
+# page. reports/filters/keep-tables-whole.lua finds the word that this puts
+# behind the name, and divides no table above it; LaTeX prints nothing for it.
+ia_hold_to_row_above <- function(gt_tbl, rows) {
+  if (!knitr::is_latex_output() || !any(rows)) {
+    return(gt_tbl)
+  }
+  gt::text_transform(
+    gt_tbl, locations = gt::cells_stub(rows = which(rows)),
+    fn = function(name) paste0(name, "\\neoipcwithabove{}"))
 }
 
 # True for the residual (`~n.o.s.`) rows that stand above the genus: the

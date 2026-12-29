@@ -113,7 +113,9 @@
 #      days in the table of the patients exposed.
 #   3. The patients exposed to a device are the patients whom the
 #      contributors' statement of the table of device-associated infections
-#      gives for that device.
+#      gives for that device. The patients exposed to antibiotics are likewise
+#      those whom the statement of the exposure table gives for the share of
+#      the Access, the Watch, and the Reserve category.
 #   4. The days of therapy of the Access, the Watch, and the Reserve category
 #      are the count in the row of the category's share. The other direction
 #      is not declared: the shares leave together, also beside a category whose
@@ -198,6 +200,10 @@ audit_identities <- c(audit_identities, unlist(
       list(edition = edition, table = "patients_exposed_table", part = "n",
            keys = c(factor = factor, measure = measure))
     }
+    contributors <- function(table, row) {
+      list(edition = edition, table = "table_contributors",
+           part = "n_patients", keys = c(table = table, abr = NA, row = row))
+    }
     identity <- function(name, target, total, components = list()) {
       list(name = paste(edition, name, sep = "-"), target = target,
            total = total, components = components)
@@ -222,10 +228,14 @@ audit_identities <- c(audit_identities, unlist(
         identity(
           paste("patients-exposed", device, sep = "-"),
           exposed(device, "patients_exposed"),
-          list(edition = edition, table = "table_contributors",
-               part = "n_patients",
-               keys = c(table = "dev_ass_incidence_density_rate_table",
-                        abr = NA, row = device)))
+          contributors("dev_ass_incidence_density_rate_table", device))
+      }),
+      lapply(c("access_share", "watch_share", "reserve_share"),
+             function(share) {
+        identity(
+          paste("patients-exposed-ab-from", gsub("_", "-", share), sep = "-"),
+          exposed("ab", "patients_exposed"),
+          contributors("usage_density_rate_table", share))
       }),
       Map(function(category, share) {
         identity(paste("days", category, "from-share", sep = "-"),

@@ -935,7 +935,8 @@ test_that("the Partner surgery table points a group that the reference gives
   }
   expect_identical(unname(stub_footnotes(tbl)), paste(
     "Other procedures: Cardiac and great-vessel surgery; Head, neck, and",
-    "upper airway surgery."))
+    "upper airway surgery. Your department's figures stand in the rows of these",
+    "groups."))
   # Neither a 0 of the department nor its procedure is judged against a
   # reference that is not there.
   expect_no_match(paste(case$outlier_texts, collapse = " "),

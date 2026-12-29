@@ -106,7 +106,8 @@ if (any(!is.na(
   if ("ci_lower_ref" %in% names(tbl_data))
     tbl_data$pooled_ref_ci_text <- interval_display(
       tbl_data$ci_lower_ref, tbl_data$ci_upper_ref, FALSE, FALSE,
-      0, sR$interval_open, fmt_ci, reference_ratio = TRUE)
+      0, sR$interval_open, fmt_ci,
+      reference_ratio = rounded_ratios(benchmark_data$metadata$ref))
   if ("q1_ci_lower_ref" %in% names(tbl_data)) {
     tbl_data$q1_ci_text_ref <- interval_display(
       tbl_data$q1_ci_lower_ref, tbl_data$q1_ci_upper_ref,

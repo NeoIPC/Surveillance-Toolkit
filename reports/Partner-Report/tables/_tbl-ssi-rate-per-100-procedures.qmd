@@ -147,7 +147,9 @@ if (!is.null(tbl_data) && "pooled_own" %in% names(tbl_data)) {
   fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   rows_data <- partner_own_ci_text(rows_data, sR, fmt_ci, "own_ci_text")
   if (ssi_ref)
-    rows_data <- partner_ref_ci_texts(rows_data, sR, fmt_ci)
+    rows_data <- partner_ref_ci_texts(
+      rows_data, sR, fmt_ci,
+      ratio = rounded_ratios(benchmark_data$metadata$ref))
   if ("own_ci_text" %in% names(rows_data))
     tbl <- tbl |> dplyr::mutate(own_ci_text = rows_data$own_ci_text)
   if (ssi_ref && "pooled_ref_ci_text" %in% names(rows_data))
@@ -378,7 +380,8 @@ if (!is.null(tbl_data) && "pooled_own" %in% names(tbl_data)) {
         below_minimum = stored_flag(rows_data, "below_interval_minimum_ref") |
           stored_flag(rows_data, "few_departments_ref"),
         minimum_note = ssi_interval_minimum_note(
-          benchmark_data$metadata$ref, sR, include_pooled_ci, rate = TRUE))
+          benchmark_data$metadata$ref, sR, include_pooled_ci, rate = TRUE,
+          beside_own = TRUE))
     # The note speaks of the width of the interval, so it stands only where
     # the table prints one.
     df_low_ref <- stored_flag(rows_data, "df_low_ref") & ref_figure &

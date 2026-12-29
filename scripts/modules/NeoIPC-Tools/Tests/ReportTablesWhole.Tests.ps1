@@ -10,9 +10,10 @@
     preamble begins a new page before a table that fits on a page and not on the rest of the current one.
     LuaLaTeX sets the same tables with and without it here, each row writing its page to the log as the page
     goes out: tables that fit, among them one with wrapped lines, one with a foot, and one on a landscape
-    page, stand on one page; tables far longer than a page keep every row, on the pages they had before. A
-    small render holds the filter to its task, and a configuration check every report that repairs gt's
-    footnotes to list it. The compiled tests skip where LuaLaTeX is absent, the render where Quarto is.
+    page, stand on one page; tables far longer than a page keep every row, on the pages they had before, or,
+    where their rows stand in groups or as a tree, on pages that end between two of these. A small render
+    holds the filter to its task, and a configuration check every report that repairs gt's footnotes to list
+    it. The compiled tests skip where LuaLaTeX is absent, the render where Quarto is.
 
 .EXAMPLE
     Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/ReportTablesWhole.Tests.ps1
@@ -58,7 +59,7 @@ BeforeAll {
         @{ Name = 'long'; Rows = 150 }
         @{ Name = 'chunks'; Rows = 450 }
     )
-    # Tables of nearly a page's height, beneath a text of the height given.
+    # Tables of nearly a page's height, and some of several pages, beneath a text of the height given.
     $script:High = @(
         @{ Name = 'nogroups'; Above = 60; Rows = 40 }
         @{ Name = 'groups'; Above = 60; Rows = 40; Group = 10 }
@@ -67,6 +68,11 @@ BeforeAll {
         @{ Name = 'unmarked'; Above = 60; Rows = 40; Group = 10; Unmarked = $true }
         @{ Name = 'branches'; Above = 60; Rows = 42; Branch = 7 }
         @{ Name = 'unmarkedbranches'; Above = 60; Rows = 42; Branch = 7; Unmarked = $true }
+        @{ Name = 'longbranches'; Above = 60; Rows = 175; Branch = 7 }
+        @{ Name = 'longgroups'; Above = 60; Rows = 170; Group = 10 }
+        @{ Name = 'longfoot'; Above = 140; Rows = 170; Group = 10; Foot = $true }
+        @{ Name = 'fewbranches'; Above = 60; Rows = 170; Branch = 57 }
+        @{ Name = 'lowbranches'; Above = 215; Rows = 175; Branch = 7 }
     )
     # A table of nearly a page's height with groups and a foot, for each height of the text above it, in steps
     # lower than the foot and over more than the height of a group: at some of them, one group more has room
@@ -256,7 +262,49 @@ Describe 'A table in LaTeX' {
         $script:With.Pages[$Name].Row | Should -Be (0..$Rows)
     }
 
-    It 'divides as before where it is longer than a page: <_>' -ForEach 'long', 'chunks' {
+    It 'ends each page between two <What> where it is longer than a page: <Name>' -ForEach @(
+        @{ Name = 'longbranches'; What = 'branches'; Last = 175; Size = 7 }
+        @{ Name = 'longgroups'; What = 'groups'; Last = 170; Size = 10 }
+        @{ Name = 'longfoot'; What = 'groups'; Last = 170; Size = 10 }
+    ) {
+        $text, $rows = $script:With.Pages[$Name].Where({ $_.Row -eq 0 }, 'Split')
+        $rows.Row | Should -Be (1..$Last)
+        foreach ($part in $rows | Group-Object { [int][math]::Floor(($_.Row - 1) / $Size) }) {
+            $part.Group.Page | Select-Object -Unique | Should -HaveCount 1 -Because "row $($part.Group[0].Row) begins the part"
+        }
+        $rows[0].Page | Should -Be $text[0].Page
+        $pages = @($rows | Group-Object Page -NoElement)
+        $pages.Count | Should -BeGreaterThan 3
+        # Every page between the first and the last lacks less than one part.
+        $before = $script:Without.Pages[$Name].Where({ $_.Row -ge 1 }) | Group-Object Page -NoElement
+        $full = $before[1].Count
+        foreach ($page in $pages[1..($pages.Count - 2)]) {
+            $page.Count | Should -BeGreaterThan ($full - $Size)
+            $page.Count | Should -BeLessOrEqual $full
+        }
+    }
+
+    It 'ends a page as before where the last branch would leave more than half of it empty, or it has none' {
+        $before, $after = foreach ($run in $script:Without, $script:With) {
+            , @($run.Pages.fewbranches.Where({ $_.Row -ge 1 }) | Group-Object Page | ForEach-Object { $_.Group[-1].Row })
+        }
+        # The first branch ends high on the second page, the second one low on the third.
+        $before[1] | Should -BeGreaterThan 57
+        $after[0..1] | Should -Be $before[0..1]
+        $after[2] | Should -Be 114
+        $after[-1] | Should -Be 170
+    }
+
+    It 'begins on the next page, and ends each between two branches, where the present one has room for no row' {
+        $text, $rows = $script:With.Pages.lowbranches.Where({ $_.Row -eq 0 }, 'Split')
+        $rows.Row | Should -Be (1..175)
+        $rows[0].Page | Should -Be ($text[0].Page + 1)
+        foreach ($part in $rows | Group-Object { [int][math]::Floor(($_.Row - 1) / 7) }) {
+            $part.Group.Page | Select-Object -Unique | Should -HaveCount 1
+        }
+    }
+
+    It 'divides as before where it is longer than a page and has no such place: <_>' -ForEach 'long', 'chunks' {
         $before, $after = foreach ($run in $script:Without, $script:With) {
             $first = $run.Pages[$_][0].Page
             , @($run.Pages[$_].Page.ForEach({ $_ - $first }))
@@ -341,6 +389,10 @@ Describe 'The filter that keeps tables whole' {
             '\hspace*{3.75pt} Fungi & x \\ '
             # The room before a figure is none of the row's depth.
             'Unknown & \hspace*{18.75pt} x \\ '
+            '\hspace*{11.25pt} Genus & x \\ '
+            # A row that is held to the one above it.
+            '\hspace*{7.5pt} Not shown\neoipcwithabove{} & x \\ '
+            'Last & x \\ '
             '\bottomrule'
             '\end{longtable}'
         ) -join "`n"
@@ -353,12 +405,14 @@ Describe 'The filter that keeps tables whole' {
         $body = $tex.IndexOf('\begin{document}')
         $preamble = $tex.Substring(0, $body)
         $preamble | Should -Match ([regex]::Escape('\def\LT@start{\neoipc@keep@table@whole'))
-        [regex]::Matches($tex.Substring($body), 'neoipcgroup') | Should -HaveCount 4
+        [regex]::Matches($tex.Substring($body), 'neoipcgroup') | Should -HaveCount 5
         # Beneath the rule, which closes the table on the page before.
         $tex | Should -Match ([regex]::Escape("r1 & x \\`n$rule\noalign{\neoipcgroup}`n\multicolumn"))
         # Where a branch of the tree ends, by its points as by its en spaces.
         @([regex]::Matches($tex, '\\noalign\{\\neoipcgroup\}[^\n]*?([\w ]+)\}? &').ForEach({ $_.Groups[1].Value.Trim() })) |
-            Should -Be 'Second family', 'Fungi', 'Unknown'
+            Should -Be 'Second family', 'Fungi', 'Unknown', 'Last'
+        # The word that holds a row to the one above it is one that LaTeX knows.
+        $preamble | Should -Match ([regex]::Escape('\newcommand*\neoipcwithabove{}'))
         # The page break of the shortcode is the piece's own.
         $tex.Substring($body) | Should -Match '(?m)^\\neoipcnewpage\{\}$'
         $tex.Substring($body) | Should -Not -Match '\\newpage'

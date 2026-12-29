@@ -95,7 +95,7 @@ tbl$pooled_ci_text <- interval_display(
   tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
   minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
   whole = whole_percent_rows(tbl_data, share = ia_share),
-  reference_ratio = !ia_share)
+  reference_ratio = rounded_ratios(reference_data$metadata, !ia_share))
 tbl$q1_ci_text <- interval_display(
   tbl_data$q1_ci_lower, tbl_data$q1_ci_upper,
   stored_flag(tbl_data, "q1_ci_lower_open"),
@@ -118,7 +118,7 @@ for (ia_type in names(ia_types))
     minimum = 0, open_text = sR$interval_open, fmt = fmt_ci,
     whole = whole_percent_rows(tbl_data, suffix = paste0("_", ia_type),
                                share = ia_share),
-    reference_ratio = !ia_share)
+    reference_ratio = rounded_ratios(reference_data$metadata, !ia_share))
 
 # Row styling: the engine styles by `rank` and the row identity; the older
 # table styled by `taxon`.
@@ -321,6 +321,7 @@ if (ia_engine) {
 }
 if (any(ia_not_shown))
   gt_tbl <- gt_tbl |>
+    ia_hold_to_row_above(ia_not_shown) |>
     tab_footnote(
       footnote = interpolate_translation(
         sR$`tbl-agent-per-infection-rate`$not_shown_footnote,
