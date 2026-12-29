@@ -1350,6 +1350,234 @@ InModuleScope 'NeoIPC-Tools' {
         }
     }
 
+    Describe 'Orphan expression-file sweep (Remove-NeoIPCMetadataOrphanExpressionFiles)' {
+        <#
+            The sweep that runs after a FULL re-materialize (Update-NeoIPCGeneratedMetadataDirectory): it deletes every
+            .dhis2 under expressions/ that no CSV cell names and prunes the directories that then stand empty, so an
+            orphan of a dropped or renamed generated object surfaces as a git deletion. This Describe drives the helper
+            directly on a hand-built common/ (a small CSV + files, with forward-slash references), which is the sweep's
+            whole contract and needs no writer. The Update wiring — the real writer plus this sweep on a real tree — is
+            a separate It in the 'Update-... (re-materialize orchestration)' Describe below, where the sweep's absence
+            from the writer's file set makes an orphan survive when the sweep is not wired.
+        #>
+        BeforeAll {
+            # Thin ShouldProcess harness: production passes Update-...'s own cmdlet as -CallerCmdlet so the caller's
+            # -WhatIf / -Confirm govern removal. This reproduces that exact call through a cmdlet of its own, so the
+            # harness's -WhatIf reaches the sweep the same way -WhatIf reaches it in Update-....
+            function Invoke-SweepOrphanHarness {
+                [CmdletBinding(SupportsShouldProcess)]
+                param([Parameter(Mandatory)][string]$CommonDirectory)
+                Remove-NeoIPCMetadataOrphanExpressionFiles -CommonDirectory $CommonDirectory -CallerCmdlet $PSCmdlet
+            }
+            # A synthetic common/ whose programRules.csv names only the referenced files; any other .dhis2 under
+            # expressions/ is, by construction, an orphan. -Refs are the expressions/<...>.dhis2 paths the CSV names.
+            function New-SweepCommonDir {
+                param([string]$Dir, [string[]]$Refs = @())
+                New-Item -ItemType Directory -Path $Dir -Force | Out-Null   # the base, even when -Refs is empty
+                $expr = Join-Path $Dir 'expressions'
+                foreach ($rel in $Refs) {
+                    $abs = Join-Path $Dir ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+                    New-Item -ItemType Directory -Path (Split-Path -Parent $abs) -Force | Out-Null
+                    Set-TestFileContent -LiteralPath $abs -Value '# expression' -NoNewline
+                }
+                $csvLines = @('id,condition')
+                $i = 0
+                foreach ($rel in $Refs) { $i++; $csvLines += "R$i,$rel" }
+                Set-TestFileContent -LiteralPath (Join-Path $Dir 'programRules.csv') -Value ($csvLines -join "`n")
+                $expr
+            }
+            function New-OrphanFile {
+                param([string]$ExprRoot, [string]$Rel)
+                $abs = Join-Path $ExprRoot ($Rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+                New-Item -ItemType Directory -Path (Split-Path -Parent $abs) -Force | Out-Null
+                Set-TestFileContent -LiteralPath $abs -Value '# orphan' -NoNewline
+                $abs
+            }
+        }
+
+        It 'removes the .dhis2 no CSV names and prunes the directories it empties, bottom-up' {
+            $dir = Join-Path $TestDrive 'sweep-basic'; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2')
+            New-OrphanFile $expr 'gone/B.dhis2' | Out-Null                  # its own folder empties and goes
+            New-OrphanFile $expr 'nest/deep/C.dhis2' | Out-Null             # a two-deep chain prunes bottom-up
+            Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/keep/A.dhis2')) | Should -BeTrue   # referenced stays
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/gone/B.dhis2')) | Should -BeFalse
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/gone')) | Should -BeFalse          # emptied dir pruned
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/nest/deep')) | Should -BeFalse
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/nest')) | Should -BeFalse          # parent now empty, pruned too
+        }
+        It 'fails closed and removes nothing when a CSV names a file absent from disk' {
+            # A referenced-but-missing file means common/ is not the whole-directory state the sweep assumes; it must
+            # refuse the WHOLE run rather than delete orphans against a reference set it cannot trust.
+            $dir = Join-Path $TestDrive 'sweep-missing'; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2')
+            $orphan = New-OrphanFile $expr 'gone/B.dhis2'
+            Set-TestFileContent -LiteralPath (Join-Path $dir 'programRules.csv') -Value "id,condition`nR1,expressions/keep/A.dhis2`nR2,expressions/keep/ghost.dhis2"
+            { Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false } | Should -Throw '*not on disk*'
+            (Test-Path -LiteralPath $orphan) | Should -BeTrue              # the run aborted before any removal
+        }
+        It 'keeps a referenced file no generator would write, so a hand-authored expression is never swept' {
+            $dir = Join-Path $TestDrive 'sweep-handauth'; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2', 'expressions/hand/C.dhis2')
+            Set-TestFileContent -LiteralPath (Join-Path $expr 'hand/other.txt') -Value '# not an expression' -NoNewline
+            Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/hand/C.dhis2')) | Should -BeTrue
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/hand')) | Should -BeTrue            # not empty: other.txt keeps it
+        }
+        It 'spares the expressions/ root itself when everything under it is swept' {
+            $dir = Join-Path $TestDrive 'sweep-root'; $expr = New-SweepCommonDir -Dir $dir -Refs @()   # CSV names nothing
+            New-OrphanFile $expr 'gone/B.dhis2' | Out-Null
+            Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false
+            (Test-Path -LiteralPath $expr) | Should -BeTrue                # root stays; an empty expressions/ is not removed
+            @(Get-ChildItem -LiteralPath $expr -Recurse -File -Filter '*.dhis2').Count | Should -Be 0
+        }
+        It 'under -WhatIf names the removal and changes nothing; a real run then removes it' {
+            $dir = Join-Path $TestDrive 'sweep-whatif'; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2')
+            $orphan = New-OrphanFile $expr 'gone/B.dhis2'
+            # An exception here would fail this It on its own, so no -Not -Throw wrapper: a script block's assignment
+            # stays local to the block and would leave $named the empty pre-set value.
+            $named = @(Invoke-SweepOrphanHarness -CommonDirectory $dir -WhatIf)
+            $named | Should -Be @('expressions/gone/B.dhis2')              # the preview names the removal on the success stream
+            (Test-Path -LiteralPath $orphan) | Should -BeTrue              # -WhatIf removes nothing
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/gone')) | Should -BeTrue
+            Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false
+            (Test-Path -LiteralPath $orphan) | Should -BeFalse             # the same sweep without -WhatIf removes it
+        }
+        It 'names the removal when the caller only turns on the WhatIf preference' {
+            # WhatIf reaches a command through the preference as well as a bound switch, and the sweep reads the
+            # preview state from the caller's bound switch or that preference; the preference alone must therefore
+            # name the removal on the success stream too.
+            $dir = Join-Path $TestDrive 'sweep-whatif-pref'; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2')
+            $orphan = New-OrphanFile $expr 'gone/B.dhis2'
+            $priorWhatIf = $global:WhatIfPreference
+            $global:WhatIfPreference = $true
+            try { $named = @(Invoke-SweepOrphanHarness -CommonDirectory $dir) }
+            finally { $global:WhatIfPreference = $priorWhatIf }
+            $named | Should -Be @('expressions/gone/B.dhis2')
+            (Test-Path -LiteralPath $orphan) | Should -BeTrue              # the preference previews, it does not remove
+        }
+        It 'refuses a symbolic-link .dhis2: the run throws and the link content stands' {
+            # The sweep takes the folder's word over its own walk: a linked file stands outside its contract, and
+            # following it could delete content the metadata directory does not own. The throw stops the run, so
+            # this asserts what the refusal protects: nothing behind the link is reached.
+            $dir = Join-Path $TestDrive 'sweep-link-file'; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2')
+            $outFile = Join-Path $TestDrive 'linked-content.dhis2'
+            Set-TestFileContent -LiteralPath $outFile -Value '# outside the tree' -NoNewline
+            $link = Join-Path $expr 'gone/link.dhis2'
+            New-Item -ItemType Directory -Path (Split-Path -Parent $link) -Force | Out-Null
+            try { $null = New-Item -ItemType SymbolicLink -Path $link -Target $outFile -ErrorAction Stop }
+            catch {
+                Set-ItResult -Skipped -Because "this account cannot create a symbolic link here: $($_.Exception.Message)"
+                return
+            }
+            { Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false } | Should -Throw '*symbolic link*'
+            (Get-Item -LiteralPath $link -Force).LinkType | Should -Be 'SymbolicLink'
+            (Test-Path -LiteralPath $outFile) | Should -BeTrue             # nothing behind the link was touched
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/keep/A.dhis2')) | Should -BeTrue
+        }
+        It 'prune spares directory reparse points: the junction with content behind it and the empty one both stand, the emptied sibling is pruned' {
+            # Two fixtures, one per way a prune could take a link: the empty junction reads as empty, so only the
+            # prune's reparse-point guard spares it (an unguarded prune would unlink it for content it cannot reach);
+            # the non-empty junction also proves, from its file behind the link, that Get-ChildItem -Recurse does not
+            # descend into the target.
+            $dir = Join-Path $TestDrive 'sweep-link-dir'; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2')
+            $kind = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+            $target = Join-Path $TestDrive 'junction-target'
+            New-Item -ItemType Directory -Path $target -Force | Out-Null
+            Set-TestFileContent -LiteralPath (Join-Path $target 'HIDDEN.dhis2') -Value '# behind link' -NoNewline
+            $junction = Join-Path $expr 'linked'
+            $null = New-Item -ItemType $kind -Path $junction -Target $target
+            $emptyTarget = Join-Path $TestDrive 'junction-target-empty'
+            New-Item -ItemType Directory -Path $emptyTarget -Force | Out-Null
+            $emptyJunction = Join-Path $expr 'linked-empty'
+            $null = New-Item -ItemType $kind -Path $emptyJunction -Target $emptyTarget
+            New-OrphanFile $expr 'gone/B.dhis2' | Out-Null                 # its plain folder empties and must go
+            Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false
+            (Test-Path -LiteralPath $junction) | Should -BeTrue            # the reparse point keeps its place
+            (Test-Path -LiteralPath $emptyJunction) | Should -BeTrue       # reads empty: the reparse guard alone spares it
+            (Test-Path -LiteralPath (Join-Path $dir 'expressions/gone')) | Should -BeFalse
+            (Test-Path -LiteralPath (Join-Path $target 'HIDDEN.dhis2')) | Should -BeTrue  # nothing behind the link touched
+        }
+        It 'sweeps with Hidden in sight: the hidden <Kind> orphan goes and its directory is pruned' -ForEach @(
+            @{ Kind = 'file'; Slug = 'hf' }
+            @{ Kind = 'directory'; Slug = 'hd' }
+        ) {
+            # Hidden is platform idiom, not a special case here: on Windows the attribute, on Unix a leading dot. The
+            # sweep enumerates files and directories alike with -Force — an orphan, or an emptied directory an orphan
+            # leaves behind, neither may pin a place in the tree.
+            $dir = Join-Path $TestDrive "sweep-hidden-$Slug"; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2')
+            $goneDir = Join-Path $expr 'gone'
+            $goneFinal = $goneDir
+            $orphan = New-OrphanFile $expr 'gone/B.dhis2'
+            $hide = if ($Kind -eq 'file') { $orphan } else { $goneDir }
+            if ($IsWindows) { (Get-Item -LiteralPath $hide -Force).Attributes = (Get-Item -LiteralPath $hide -Force).Attributes -bor [System.IO.FileAttributes]::Hidden }
+            else {
+                if ($Kind -eq 'file') {
+                    $renamed = Join-Path (Split-Path -Parent $orphan) '.B.dhis2'
+                    Move-Item -LiteralPath $orphan -Destination $renamed
+                    $orphan = $renamed
+                }
+                else {
+                    $goneFinal = Join-Path $expr '.gone'
+                    Move-Item -LiteralPath $goneDir -Destination $goneFinal
+                    $orphan = Join-Path $goneFinal 'B.dhis2'
+                }
+            }
+            Invoke-SweepOrphanHarness -Confirm:$false -CommonDirectory $dir
+            (Test-Path -LiteralPath $orphan) | Should -BeFalse             # hidden does not spare an orphan
+            (Test-Path -LiteralPath $goneFinal) | Should -BeFalse
+        }
+        It 'fails closed when a referenced path differs from the file on disk only in letter case' {
+            # The sweep's comparison is case-exact, so a case-split reference cannot keep its file: the run must
+            # refuse it like any other reference with no file on disk, never remove the case sibling it does find.
+            # (Where the filesystem itself folds cases, Test-Path would have found this reference; the sweep's own
+            # membership check, which now fronts the removals, does not.)
+            $dir = Join-Path $TestDrive 'sweep-casesplit'; $expr = New-SweepCommonDir -Dir $dir -Refs @('expressions/keep/A.dhis2')
+            Set-TestFileContent -LiteralPath (Join-Path $dir 'programRules.csv') -Value "id,condition`nR1,expressions/keep/a.dhis2"
+            { Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false } | Should -Throw '*not on disk*'
+            (Test-Path -LiteralPath (Join-Path $expr 'keep/A.dhis2')) | Should -BeTrue   # the named file stands
+        }
+        It 'refuses to sweep when the tree itself is behind a link: <Level>' -ForEach @(
+            @{ Level = 'the expressions root'; Slug = 'expr' }
+            @{ Level = 'the common directory one level up'; Slug = 'common' }
+        ) {
+            # The guards on linked files and directories only hold under real roots: with either root behind a link,
+            # the walk resolves through it and removes what stands outside the tree (shown end to end: a junction
+            # at common/ once deleted the real file behind it).
+            $kind = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+            $dir = Join-Path $TestDrive "sweep-link-root-$Slug"
+            $real = Join-Path $TestDrive "sweep-link-root-$Slug-real"
+            New-Item -ItemType Directory -Path (Join-Path $real 'expressions/keep') -Force | Out-Null
+            Set-TestFileContent -LiteralPath (Join-Path $real 'expressions/keep/A.dhis2') -Value '# expression' -NoNewline
+            $orphanDir = Join-Path $real 'expressions/gone'
+            New-Item -ItemType Directory -Path $orphanDir -Force | Out-Null
+            Set-TestFileContent -LiteralPath (Join-Path $orphanDir 'B.dhis2') -Value '# orphan' -NoNewline
+            Set-TestFileContent -LiteralPath (Join-Path $real 'programRules.csv') -Value "id,condition`nR1,expressions/keep/A.dhis2"
+            if ($Level -eq 'the expressions root') {
+                New-Item -ItemType Directory -Path $dir -Force | Out-Null
+                Copy-Item -LiteralPath (Join-Path $real 'programRules.csv') -Destination $dir
+                $link = Join-Path $dir 'expressions'
+                $null = New-Item -ItemType $kind -Path $link -Target (Join-Path $real 'expressions')
+            }
+            else {
+                New-Item -ItemType Directory -Path (Split-Path -Parent $dir) -Force | Out-Null
+                $link = $dir
+                $null = New-Item -ItemType $kind -Path $link -Target $real
+            }
+            try {
+                { Invoke-SweepOrphanHarness -CommonDirectory $dir -Confirm:$false } | Should -Throw '*reparse point*'
+                (Test-Path -LiteralPath (Join-Path $orphanDir 'B.dhis2')) | Should -BeTrue   # nothing behind the link touched
+            }
+            finally {
+                # The link goes explicitly, at the end of the test: teardown removes the TestDrive by recursion, and a
+                # leftover reparse point in that recursion has failed it ("cannot be removed because it is not empty"),
+                # which lands on this It as a teardown error rather than an assertion. cmd rmdir recognises the reparse
+                # point and unlinks it without following, so the target outside the tree stands; on Linux a symbolic
+                # link is a plain unlink.
+                if ($IsWindows) { & $env:ComSpec /c "rmdir `"$link`"" }
+                else { (Get-Item -LiteralPath $link -Force).Delete() }
+            }
+        }
+    }
+
     Describe 'Expression UID extraction (grammar-complete safety-net scanner)' {
         It 'extracts both UIDs from a 2-part data-element ref #{ps.de}' {
             $r = Get-NeoIPCMetadataExpressionRef -Text '#{stageADM001.deUsed00001}'
@@ -5786,6 +6014,155 @@ Hierarchies:
             Mock ConvertFrom-NeoIPCMetadataJson { }
             Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -PathogenCount 5 -SubstanceCount 7 -Confirm:$false
             Should -Invoke Add-NeoIPCGeneratedMetadata -Times 1 -Exactly -ParameterFilter { $PathogenCount -eq 5 -and $SubstanceCount -eq 7 }
+        }
+
+        Context 'orphan sweep on a real tree (writer and sweep run for real)' {
+            # The It above mocks ConvertFrom-NeoIPCMetadataJson (the writer), so no file is ever written there and the
+            # orphan sweep is invisible. These drive Update-... with the generation chain mocked but the WRITER real,
+            # so the just-written CSVs and expression files meet the sweep exactly as they do in a build — the load-
+            # bearing path is the sweep call Update-... makes right after ConvertFrom-NeoIPCMetadataJson, which is
+            # what makes a dropped or renamed rule leave no orphan.
+            BeforeAll {
+                function New-RegenPackage {
+                    param([string[]]$RuleCodes)
+                    $rules = foreach ($c in $RuleCodes) {
+                        [ordered]@{ id = "Id_$c"; code = $c; name = "rule $c"; program = [ordered]@{ id = 'P1' }
+                            condition = "d2:hasValue(#{v_$c})" }
+                    }
+                    [ordered]@{ userGroups = @(); programRules = @($rules) }
+                }
+                function Get-TreeSnapshot {
+                    param([string]$Root)
+                    @(Get-ChildItem -LiteralPath $Root -Recurse -File | ForEach-Object {
+                        [pscustomobject]@{
+                            Rel   = $_.FullName.Substring($Root.Length).TrimStart('\', '/').Replace('\', '/')
+                            Bytes = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+                        }
+                    } | Sort-Object Rel)
+                }
+            }
+            BeforeEach {
+                # The writer (re)initializes the module-global sharing registry; save + restore it so these
+                # real-writer tests do not pollute the sharing state the sibling Describes rely on.
+                $script:SavedSharing = $script:NeoIPCSharingProfiles
+            }
+            AfterEach {
+                $script:NeoIPCSharingProfiles = $script:SavedSharing
+                # Null the per-test module state the Add mock's closure reads, so it cannot leak into a later Describe
+                # that mocks Add-NeoIPCGeneratedMetadata (a stale pass counter would drive that mock's branch).
+                $script:SweepDropPass = $null
+                $script:SweepRenamePass = $null
+                $script:SweepWhatIfPass = $null
+            }
+
+            It 'writes the generated expression files and is byte-identical across two full re-materializes' {
+                $md = Join-Path $TestDrive 'sweep-idem-md'
+                New-Item -ItemType Directory -Path (Join-Path $md 'common') -Force | Out-Null
+                # ConvertFrom-NeoIPCMetadataJsonText STAYS REAL: the writer parses its input through it, so mocking it
+                # would hand the writer an empty package. The export/config it parses are throwaway here (the Add mock
+                # ignores them), so the two assemblers that feed them return an empty package — '{}' parses cleanly.
+                Mock New-NeoIPCMetadataPackage { '{}' }
+                Mock ConvertTo-NeoIPCMetadataJson { '{}' }
+                Mock Add-NeoIPCGeneratedMetadata { New-RegenPackage @('NEOIPC_SWEEP_1') }
+                Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false
+                $common = Join-Path $md 'common'
+                # The real writer externalized the rule's condition; the just-wired sweep found nothing to remove.
+                (Test-Path -LiteralPath (Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_1/condition.dhis2')) | Should -BeTrue
+                $snap1 = Get-TreeSnapshot $common
+                Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false
+                $snap2 = Get-TreeSnapshot $common
+                # Idempotence: the same regen written twice is identical on disk, and the sweep removed nothing.
+                (@($snap1 | ForEach-Object { "$($_.Rel)|$($_.Bytes)" })) | Should -Be (@($snap2 | ForEach-Object { "$($_.Rel)|$($_.Bytes)" }))
+            }
+            It 'a rule dropped between two re-materializes leaves no orphan file and no empty directory' {
+                # The defect this sweep closes: with the additive writer alone, dropping a rule rewrites programRules.csv
+                # but leaves its expressions/<rule>/*.dhis2 as an unchanged tracked file git does not flag. Without
+                # Update-... calling the sweep, NEOIPC_SWEEP_GONE's file survives this run.
+                $md = Join-Path $TestDrive 'sweep-drop-md'
+                New-Item -ItemType Directory -Path (Join-Path $md 'common') -Force | Out-Null
+                Mock New-NeoIPCMetadataPackage { '{}' }
+                Mock ConvertTo-NeoIPCMetadataJson { '{}' }
+                Mock Add-NeoIPCGeneratedMetadata {
+                    if ($script:SweepDropPass -eq 1) { New-RegenPackage @('NEOIPC_SWEEP_KEEP', 'NEOIPC_SWEEP_GONE') }
+                    else { New-RegenPackage @('NEOIPC_SWEEP_KEEP') }
+                }
+                $script:SweepDropPass = 1
+                Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false
+                $common = Join-Path $md 'common'
+                $goneFile = Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_GONE/condition.dhis2'
+                $keepFile = Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_KEEP/condition.dhis2'
+                (Test-Path -LiteralPath $goneFile) | Should -BeTrue
+                (Test-Path -LiteralPath $keepFile) | Should -BeTrue
+                $script:SweepDropPass = 2
+                Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false
+                # programRules.csv now names only KEEP, so GONE's file is an orphan; the sweep deletes it and prunes its folder.
+                (Test-Path -LiteralPath $goneFile) | Should -BeFalse
+                (Test-Path -LiteralPath (Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_GONE')) | Should -BeFalse
+                (Test-Path -LiteralPath $keepFile) | Should -BeTrue         # the surviving rule is untouched
+                @(Import-Csv -LiteralPath (Join-Path $common 'programRules.csv')) | ForEach-Object { $_.condition } |
+                    Should -Not -Match 'NEOIPC_SWEEP_GONE'
+            }
+            It 'a rule renamed between two re-materializes leaves its new file and sweeps the old one' {
+                # The harder half of the rename the sweep must handle: within ONE pass the writer externalizes the new
+                # code's file while the old code's file becomes unreferenced. The sweep, running after every write,
+                # deletes the old and keeps the new. A drop test cannot show the two coexisting in one run.
+                $md = Join-Path $TestDrive 'sweep-rename-md'
+                New-Item -ItemType Directory -Path (Join-Path $md 'common') -Force | Out-Null
+                Mock New-NeoIPCMetadataPackage { '{}' }
+                Mock ConvertTo-NeoIPCMetadataJson { '{}' }
+                Mock Add-NeoIPCGeneratedMetadata {
+                    if ($null -eq $script:SweepRenamePass) { throw 'SweepRenamePass must be set before this mock runs' }
+                    if ($script:SweepRenamePass -eq 1) { New-RegenPackage @('NEOIPC_SWEEP_OLD') }
+                    else { New-RegenPackage @('NEOIPC_SWEEP_NEW') }
+                }
+                $script:SweepRenamePass = 1
+                Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false
+                $common = Join-Path $md 'common'
+                $oldFile = Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_OLD/condition.dhis2'
+                (Test-Path -LiteralPath $oldFile) | Should -BeTrue          # the first code's file is on disk
+                $script:SweepRenamePass = 2
+                Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false
+                $newFile = Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_NEW/condition.dhis2'
+                (Test-Path -LiteralPath $newFile) | Should -BeTrue          # the renamed code's file is written
+                (Test-Path -LiteralPath $oldFile) | Should -BeFalse         # the old code's orphan is swept
+                (Test-Path -LiteralPath (Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_OLD')) | Should -BeFalse
+                @(Import-Csv -LiteralPath (Join-Path $common 'programRules.csv')) | ForEach-Object { $_.condition } |
+                    Should -Not -Match 'NEOIPC_SWEEP_OLD'
+            }
+            It 'under -WhatIf names the dropped rule it would remove, changes nothing, and the real run then removes exactly that' {
+                # -WhatIf writes no tables, so the sweep cannot read the reference set from disk: Update-... reads it
+                # from the regenerated package through the collect-only conversion instead. The preview must therefore
+                # name the very orphan the same generation removes for real — and name only it.
+                $md = Join-Path $TestDrive 'sweep-whatif-md'
+                New-Item -ItemType Directory -Path (Join-Path $md 'common') -Force | Out-Null
+                Mock New-NeoIPCMetadataPackage { '{}' }
+                Mock ConvertTo-NeoIPCMetadataJson { '{}' }
+                Mock Add-NeoIPCGeneratedMetadata {
+                    if ($script:SweepWhatIfPass -eq 1) { New-RegenPackage @('NEOIPC_SWEEP_KEEP', 'NEOIPC_SWEEP_GONE') }
+                    else { New-RegenPackage @('NEOIPC_SWEEP_KEEP') }
+                }
+                $script:SweepWhatIfPass = 1
+                Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false
+                $common = Join-Path $md 'common'
+                $goneFile = Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_GONE/condition.dhis2'
+                (Test-Path -LiteralPath $goneFile) | Should -BeTrue
+                $script:SweepWhatIfPass = 2
+                # The ShouldProcess WhatIf prompt goes to the host and reaches no stream, capturable or not; the
+                # machine-readable preview is the sweep's success stream, which under -WhatIf emits exactly the
+                # relative paths it names.
+                $preview = @(Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -WhatIf)
+                $preview | Should -Be @('expressions/programRules/NEOIPC_SWEEP_GONE/condition.dhis2')
+                # Nothing changed on disk: the file stands and the tables still carry the previous run's rows.
+                (Test-Path -LiteralPath $goneFile) | Should -BeTrue
+                (Test-Path -LiteralPath (Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_GONE')) | Should -BeTrue
+                @(Import-Csv -LiteralPath (Join-Path $common 'programRules.csv') | ForEach-Object { $_.condition }) |
+                    Should -Contain 'expressions/programRules/NEOIPC_SWEEP_GONE/condition.dhis2'
+                # The real run of the same generation removes what the preview named, and only that.
+                $removed = @(Update-NeoIPCGeneratedMetadataDirectory -MetadataDirectory $md -Confirm:$false)
+                $removed | Should -Be $preview
+                (Test-Path -LiteralPath $goneFile) | Should -BeFalse
+                (Test-Path -LiteralPath (Join-Path $common 'expressions/programRules/NEOIPC_SWEEP_KEEP/condition.dhis2')) | Should -BeTrue
+            }
         }
     }
 
