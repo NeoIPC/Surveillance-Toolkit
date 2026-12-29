@@ -7,8 +7,15 @@ This message appears in the validation report when a completed form leaves a cou
 A blank does not mean zero: it does not say whether there were no such days or whether they were not recorded.
 The rate the count enters, such as the CVC days per 100 patient days, is therefore incomplete or cannot be reported.
 
-Please look up the number, for instance in the patient progress chart or the medical record.
-Then open the surveillance end form (see @sec-solution-15), reopen it for editing (see @sec-solution-9), enter the number, or 0 if there were no such days, and complete the form again (see @sec-solution-8), and the enrolment as well if you had to reopen it (see @sec-solution-4).
-If the number can no longer be established, leave the form as it is: once reopened, it cannot be completed without the count.
+Please open the surveillance end form (see @sec-solution-15) and look for every compulsory answer that it leaves blank, since a reopened form can only be completed with all of them.
+Look the answers up, for instance in the patient progress chart or the medical record.
+If one of them can no longer be established, leave the form as it is: an open surveillance end form takes the patient out of the analyses.
+
+If the antibiotic days are missing, note the antibiotic substances and their days that the form shows before you reopen it, since the platform can delete them while this count is blank.
+If there were antibiotic days, the form also requires the substances, whose days must add up to at least this count.
+
+Then reopen the form for editing (see @sec-solution-9) and enter the missing answers, the antibiotic days first, with 0 for a count if there were no such days.
+If the antibiotic days were missing, check the substances and enter again what is missing.
+Complete the form again (see @sec-solution-8), and the enrolment as well if you had to reopen it (see @sec-solution-4).
 
 The finding is a warning: the patient and the other counts stay in the analyses.

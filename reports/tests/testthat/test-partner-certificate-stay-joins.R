@@ -6,16 +6,11 @@
 # stay, and it does not. The fixtures hold no surveillance data; the event
 # columns stand as neoipcr's `import_dhis2()` gives them, with the stay's
 # department key beside the key of the unit the form was recorded under.
-# Where the events carry no department of the stay — what an older neoipcr
-# gives — the certificate leaves the period out and prints the note naming
-# the release that introduced the column, from the top-level functions
-# `events_carry_stay_department` and `certificate_period_block`. Those
-# functions hold the decision the render makes, and the tests read them the
-# way the harness reads `stay_end_form_years`; no test drives a Quarto
-# render. Two tests instead evaluate the certificate's own content chunk,
-# which pins the wiring of the block into the document body. One test pins
-# the note's wording in the certificate's own string file, where a render
-# would read it from.
+# The block with the period comes from the top-level function
+# `certificate_period_block`, which the tests read in the same way; no test
+# drives a Quarto render. Two tests evaluate the certificate's own content
+# chunk instead, which pins the wiring of the block into the document body and
+# the path of the signature.
 
 certificate_department <- function() {
   tibble::tribble(
@@ -59,9 +54,7 @@ certificate_period_strings <- function() {
       "{patient_count} newborns",
       "for the team",
       "Berlin,"
-    ),
-    department_participated = "AT {hospital} THE STAY WAS CERTIFIED.",
-    period_unavailable_note = "PERIOD UNAVAILABLE NOTE"
+    )
   )
 }
 
@@ -91,18 +84,6 @@ with_certificate_helpers <- function(code) {
   code
 }
 
-test_that("the certificate notices events that carry no department of the stay", {
-  # NEOIPC-COMPAT(partner-certificate-stay-department): remove with the
-  # branch it tests.
-  setup_definition("Partner-Certificate", "events_carry_stay_department")
-  old_events <- tibble::tribble(
-    ~department_key, ~event_type_key, ~occurredAt,
-    "dept_certified", "end", as.Date("2022-03-01")
-  )
-  expect_false(events_carry_stay_department(old_events))
-  expect_true(events_carry_stay_department(certificate_end_forms()))
-})
-
 test_that("the period block names the line and the years when the years are there", {
   setup_definition("Partner-Certificate", "certificate_period_block")
   expect_identical(
@@ -129,48 +110,6 @@ test_that("the period block names one year when the stay ends in the year it sta
       "\\vspace*{1.25\\baselineskip}",
       paste0("the department at ", certificate_hospital("Test Hospital"),
              " took part")))
-})
-
-test_that("the period block leaves the period out and gives the note when a year is missing", {
-  # NEOIPC-COMPAT(partner-certificate-stay-department): remove with the
-  # branch it tests; the note branch stands unset for no other reason.
-  setup_definition("Partner-Certificate", "certificate_period_block")
-  strings <- certificate_period_strings()
-  data <- list(startYear = NULL, endYear = NULL, hospitalName = "Test Hospital")
-  note <- c(
-    "PERIOD UNAVAILABLE NOTE",
-    "\\vspace*{1.25\\baselineskip}",
-    paste0("AT ", certificate_hospital("Test Hospital"),
-           " THE STAY WAS CERTIFIED."))
-  expect_identical(
-    with_certificate_helpers(certificate_period_block(strings, data)),
-    note)
-  expect_identical(
-    with_certificate_helpers(certificate_period_block(
-      strings,
-      list(startYear = 2021, endYear = NULL, hospitalName = "Test Hospital"))),
-    note)
-  # as.integer(NULL) is integer(0), which is.null() does not catch and an
-  # == comparison turns into an error of its own; the block reads a year of
-  # length zero as unset as well.
-  expect_identical(
-    with_certificate_helpers(certificate_period_block(
-      strings,
-      list(startYear = integer(0), endYear = integer(0),
-           hospitalName = "Test Hospital"))),
-    note)
-})
-
-test_that("the certificate's strings hold the note naming the release the period needs", {
-  # NEOIPC-COMPAT(partner-certificate-stay-department): remove with the
-  # branch it tests.
-  strings <- yaml::read_yaml(
-    report_path("Partner-Certificate", "content", "_sR.yaml"))
-  expect_identical(
-    strings$period_unavailable_note,
-    paste0("The certified period cannot be shown, because computing it ",
-           "needs version 0.0.0.9009 or later of the NeoIPC R package, ",
-           "neoipcr."))
 })
 
 # The certificate's own content chunk, read as the render reads it: the
@@ -213,38 +152,22 @@ certificate_chunk_data <- function(startYear, endYear) {
   )
 }
 
-test_that("the content chunk prints the note in the body with the department sentence after it", {
-  # NEOIPC-COMPAT(partner-certificate-stay-department): remove with the
-  # branch it tests.
+test_that("the certificate shows a signature that lies outside the report's folder", {
   setup_definition("Partner-Certificate", "certificate_period_block")
-  strings <- yaml::read_yaml(
-    report_path("Partner-Certificate", "content", "_sR.yaml"))
-  body <- certificate_body(certificate_chunk_data(NULL, NULL))
-  note_at <- grep(strings$period_unavailable_note, body, fixed = TRUE)
-  start_at <- grep("The neonatal department at ", body, fixed = TRUE)
-  end_at <- grep(
-    "participated in the NeoIPC Surveillance network.", body, fixed = TRUE)
-  expect_gte(length(note_at), 1L)
-  expect_identical(length(start_at), 1L)
-  expect_identical(length(end_at), 1L)
-  expect_gt(start_at[[1]], note_at[[1]])
-  expect_gt(end_at[[1]], start_at[[1]])
-  # The sentence as rendered, braces replaced by the department's hospital.
-  expect_true(any(grepl(
-    "The neonatal department at \\vspace*{1.25\\baselineskip}", body,
-    fixed = TRUE)))
-  expect_identical(
-    length(grep(
-      "\\large \\bfseries Test Department\\normalsize \\normalfont", body,
-      fixed = TRUE)),
-    1L)
-  # The years path's sentence, written to continue the period line, must
-  # stand nowhere on the note path.
-  expect_false(any(grepl("the neonatal department at", body, fixed = TRUE)))
-  expect_false(any(grepl("\\Huge \\bfseries", body, fixed = TRUE)))
+  folder <- withr::local_tempdir()
+  file.create(file.path(folder, "a signature.png"))
+  # The build gives the path with the separators of the system.
+  given <- file.path(folder, "..", basename(folder), "a signature.png")
+  if (.Platform$OS.type == "windows") given <- chartr("/", "\\", given)
+  body <- certificate_body(utils::modifyList(
+    certificate_chunk_data(2021, 2023), list(signatureImagePath = given)))
+  named <- sub("^!\\[\\]\\((.*)\\)\\{fig-align.*$", "\\1", grep("^!\\[\\]\\(", body, value = TRUE))
+  expect_length(named, 1L)
+  # Markdown takes a backslash before a punctuation character for its escape.
+  expect_true(file.exists(gsub("\\\\([[:punct:]])", "\\1", named)), label = named)
 })
 
-test_that("the content chunk prints the period lines where the years are there", {
+test_that("the content chunk prints the period lines", {
   setup_definition("Partner-Certificate", "certificate_period_block")
   strings <- yaml::read_yaml(
     report_path("Partner-Certificate", "content", "_sR.yaml"))
@@ -264,5 +187,4 @@ test_that("the content chunk prints the period lines where the years are there",
       "\\large \\bfseries Test Department\\normalsize \\normalfont", body,
       fixed = TRUE)),
     1L)
-  expect_false(any(grepl(strings$period_unavailable_note, body, fixed = TRUE)))
 })

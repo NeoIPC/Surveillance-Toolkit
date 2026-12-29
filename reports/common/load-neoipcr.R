@@ -60,9 +60,13 @@ load_neoipcr <- function() {
     # Announced before the load: the folder is known here, and a failing load_all never names it.
     cat(sprintf("Loading neoipcr from source: %s\n", resolved), file = stderr())
     if (!requireNamespace("pkgload", quietly = TRUE)) {
-      cat("Installing pkgload (needed to load neoipcr from local source)...\n",
-        file = stderr())
-      utils::install.packages("pkgload", repos = "https://cloud.r-project.org")
+      # A render installs nothing: the developer decides when and where a package goes. Base R's
+      # stop(), since a machine that lacks pkgload may lack rlang as well.
+      stop(paste0(
+        "Loading neoipcr from local source needs pkgload, but it is not installed. ",
+        'Install it with install.packages("pkgload"), or unset NEOIPCR_DEV_PATH to ',
+        "load the installed package."),
+        call. = FALSE)
     }
     # pkgload::load_all is where `attach` is defined (devtools wraps this and forwards it).
     # attach = FALSE loads the namespace and registers it for `neoipcr::` without putting

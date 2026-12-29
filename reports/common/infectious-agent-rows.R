@@ -31,6 +31,18 @@ ia_engine_table <- function(data, slots) {
   FALSE
 }
 
+# The name of the slot an infectious-agent table renders from, or NULL where
+# the dataset carries none of its slots: the first slot that exists is the one
+# the table renders, the same reading `ia_engine_table` and the table chunks
+# make. A text that speaks of one of these tables asks its slot through this
+# one place, so that no text names a slot the render would not read.
+ia_stored_slot <- function(data, slots) {
+  for (slot in slots) {
+    if (!is.null(data[[slot]])) return(slot)
+  }
+  NULL
+}
+
 # The headings of the resistance categories in the tables that repeat their
 # rows under each, by the engine's codes. The labels are Markdown.
 ia_category_labels <- function(abr, sR) {
@@ -171,6 +183,45 @@ ia_summary_rows <- function(table_data) {
     is.na(table_data$rank)
 }
 
+# The note beneath the table of the infectious agents in infections on the
+# summary rows, whose infections the groups' rows count again. It names them by
+# the first and the last, as the table prints them, where rows of both
+# attributes stand there. `summary` marks them among the rows of `table_data`,
+# whose order is the table's.
+ia_summary_note <- function(table_data, summary, sR) {
+  rows <- which(summary)
+  attributes <- sub("\\|.*$", "", as.character(table_data$node_id[rows]))
+  if (!all(ia_summary_attributes %in% attributes))
+    return(sR$summary_block_note_unnamed)
+  labels <- as.character(table_data$group[rows])
+  interpolate_translation(sR$summary_block_note,
+                          first = labels[[1L]],
+                          last = labels[[length(labels)]])
+}
+
+# The departments behind the quartiles of the table of the infectious agents in
+# infections, as `contributors_statement()` takes them. A department enters the
+# quartiles of a row by its infections with an identified infectious agent, and
+# those of the Total by all its confirmed infections, so the Total has a clause
+# of its own where its departments are not those of every other row. `labels`
+# are the rows' as the table prints them, and `suffix` is what a join gave the
+# reference's columns.
+agent_quartile_measures <- function(table_data, labels, sR, suffix = "") {
+  counts <- shown_quartile_departments(table_data, suffix)
+  if (is.null(counts)) counts <- rep(NA_integer_, nrow(table_data))
+  total <- ia_total_rows(table_data)
+  entered <- unique(counts[!total & !is.na(counts)])
+  rows <- list(rule = "count",
+               units = sR$`tbl-agent-per-infection-rate`$sparse_units_engine,
+               labels = labels[!total], counts = counts[!total])
+  if (length(entered) == 1L && all(counts[total] %in% c(entered, NA))) {
+    return(list(rows))
+  }
+  list(rows, list(measure = sR$total, rule = "count",
+                  units = sR$contributors$unitsConfirmedInfections,
+                  counts = counts[total]))
+}
+
 # The ranks whose rows the infectious-agent tables set in italics. A genus
 # name is a Latin binomial's first word like a species' and stands italic
 # beside it, and a subgenus no less.
@@ -184,40 +235,52 @@ ia_italic_ranks <- c(
 # where its column widths fill the landscape text width together instead of
 # running over the text block as their sum past 100 per cent does. Two parts
 # of this stand here: the factor scaling a wide table's column widths to that
-# width in the ratios the portrait page gave them, and the chunk hook placing
-# the rendered table in pdflscape's landscape environment, the package the
-# PDF preamble loads.
+# width in the ratios the portrait page gave them, and the two fences that
+# take whatever stands between them — the agent table with its notes, or the
+# antibiotic table with the heading riding along — onto landscape pages of
+# their own, which two macros of the PDF preamble set up.
+# A page that is landscape itself keeps the running header and footer upright
+# with it, which a page the viewer turns does not. The report files hand
+# `cat()` the fences and read them from a guarded chunk of their own, so a
+# section that renders portrait emits neither.
+
 ia_landscape_scale <- function(...) {
   100 / sum(c(...))
 }
 
-# The wrap fences the rendered chunk between two raw LaTeX blocks, which
-# pandoc passes to the LaTeX writer alone and drops for HTML. It fires for
-# the chunk carrying the `landscape` option; the option's expression reads
-# the output format and the table's shape, so HTML and DOCX render the table
-# on the page as it is. A chunk whose own guard printed nothing hands empty
-# text, and wrapping that would stand an empty landscape page in the PDF.
-ia_landscape_wrap <- function(text, landscape) {
-  if (!isTRUE(landscape) || !nzchar(trimws(text)))
-    return(text)
-  paste0(
-    "\n\n```{=latex}\n\\begin{landscape}\n```\n\n", text,
-    "\n\n```{=latex}\n\\end{landscape}\n```\n\n")
+# The fences stand as raw LaTeX blocks fenced for LaTeX alone, which pandoc
+# passes to the LaTeX writer and drops for every other format; a portrait
+# render never sees them. An open backtick stands built here rather than
+# written out, so the string can stand inside a report's own R chunk of the
+# very fence it carries.
+ia_landscape_open <- function() {
+  fence <- strrep("`", 3L)
+  paste0("\n\n", fence, "{=latex}\n\\IAlandscapeBegin\n", fence, "\n\n")
 }
 
-# The wrap hangs off knitr's own `chunk` hook, which is the hook handed a
-# chunk's rendered text; a hook registered under the option's own name would
-# be called in knitr's before/after form, without that text. The attribute
-# marks the hook this file installed, so a second source of this file — the
-# test harness re-sources it — leaves the chain single rather than nesting
-# the wrap.
-ia_chunk_hook_base <- knitr::knit_hooks$get("chunk")
-ia_landscape_chunk_hook <- function(x, options) {
-  ia_landscape_wrap(ia_chunk_hook_base(x, options), options$landscape)
+ia_landscape_close <- function() {
+  fence <- strrep("`", 3L)
+  paste0("\n\n", fence, "{=latex}\n\\IAlandscapeEnd\n", fence, "\n\n")
 }
-attr(ia_landscape_chunk_hook, "ia_landscape") <- TRUE
-if (!isTRUE(attr(knitr::knit_hooks$get("chunk"), "ia_landscape")))
-  knitr::knit_hooks$set(chunk = ia_landscape_chunk_hook)
+
+# The guard of the fence chunks: whether the section's layout or flag, under
+# the name it stands for in the report, calls for the landscape page. An
+# absent one stands for portrait: the Reference state chunks stand behind a
+# parameter, so a knit that takes the section out of the report never
+# computes their layout or flag, and a knit of single chunks stops short of
+# either report's; both must simply keep the page as it is. A guard may not
+# raise an error: knitr evaluates the option expression before the chunk and
+# aborts the whole render on an error there. The two fences of one section
+# must answer this guard alike as well: open and close guards that differ let
+# a render emit one fence without its pair, and an unmatched close fence
+# would close a landscape page the render never opened.
+ia_landscape_calls <- function(name) {
+  if (!exists(name, envir = parent.frame(), inherits = TRUE)) {
+    return(FALSE)
+  }
+  value <- get(name, envir = parent.frame(), inherits = TRUE)
+  if (is.list(value)) isTRUE(value$landscape) else isTRUE(value)
+}
 
 # The printed labels of the engine's deeper tree rows, with one en space
 # (U+2002) added per level before them. `gt::tab_stub_indent()` caps its

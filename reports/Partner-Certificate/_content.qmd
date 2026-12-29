@@ -14,7 +14,7 @@ cat(
   # 80 % translated, and the certificate's translations would otherwise wait
   # on it.
   paste0(
-    "\\cfoot*{\\parbox[b]{\\linewidth}{\\raggedright\\leftskip=1.5cm\\relax ",
+    "\\cfoot*{\\parbox[b][1.01cm][c]{\\linewidth}{\\raggedright\\leftskip=1.63cm\\relax ",
     sR$content[1],
     "}}"),
   "\\selectlanguage{british}",
@@ -36,20 +36,25 @@ cat(
     patient_count = paste0('**', format(data$nPatients), '**')
   ),
   "",
-  paste0("\\vspace*{", sR$signature_offset, "\\baselineskip}"),
-  "\\begin{textblock*}{10cm}(12cm,26cm)",
+  # The offset of each language is measured for a footer 5 mm further down.
+  paste0("\\vspace*{\\dimexpr ", sR$signature_offset, "\\baselineskip-5mm\\relax}"),
+  "\\begin{textblock*}{10cm}(12cm,25.5cm)",
   paste0(data$signatory,"\\\\"),
   paste0(sR$content[6],"\\\\"),
   "\\end{textblock*}",
-  "\\begin{textblock*}{10cm}(2.5cm,26cm)",
+  "\\begin{textblock*}{10cm}(2.5cm,25.5cm)",
   paste(sR$content[7], format_date_named(Sys.Date(), sR)),
   "\\end{textblock*}",
   # A double quote in the alt text would close `fig-alt="` early and make Pandoc
   # abandon the whole attribute block — losing fig-align as well as the alt, and
   # emitting the braces as literal text. Not reachable from the English source,
   # but a translator writing a quoted term would hit it silently, so drop them.
+  # A backslash before a punctuation character is that character's escape in
+  # Markdown, so a path on Windows, whose `..\` would lose it, takes slashes.
   paste0(
-    "![](", data$signatureImagePath,
+    "![](",
+    if (.Platform$OS.type == "windows")
+      chartr("\\", "/", data$signatureImagePath) else data$signatureImagePath,
     '){fig-align="right" fig-alt="',
     gsub('"', "", sR$signature_alt, fixed = TRUE), '"}'),
   sep = "\n"

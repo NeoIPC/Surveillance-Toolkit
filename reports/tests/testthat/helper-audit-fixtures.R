@@ -148,10 +148,11 @@ audit_fx_patients <- function(n) {
 
 # A case-mix figure's frequency piece: whole-number counts per bin, holding
 # only the bins given — a positive `n` means the bin stands, `0` or `NA`
-# leaves it out. This is the engine's shape: its frequency piece is a
-# `group_by(birth_weight_cat) |> summarise(n = n())`, so a bin with no
-# infants leaves no row at all (`get_birthweight_figure_data()` in neoipcr's
-# R/calc-tables.R) and a reader of the figure takes an absent bar as 0.
+# leaves it out. This is the engine's shape: its frequency piece counts the
+# records per bin, so a bin with no infants leaves no row at all
+# (`get_birthweight_figure_data()` in neoipcr's R/calc-tables.R) and a reader
+# of the figure takes an absent bar as 0. A figure of bars alone says nothing
+# of records that they leave out, as a reference's do.
 audit_fx_figure <- function(...) {
   counts <- c(...)
   counts <- counts[!is.na(counts) & counts > 0]

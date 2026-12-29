@@ -324,6 +324,36 @@ test_that("the report whose surgical site infection rate is withheld says so whe
                fixed = TRUE)
 })
 
+test_that("no report prints the word NULL where the reference withholds its tables", {
+  # A chunk prints its last value unless that is invisible, and a table that
+  # gives way to a sentence is NULL. So the whole text is searched, whichever
+  # chunk or helper hands it on.
+  base <- withheld_base()
+  # The rate of surgical site infections first, since it takes others with it.
+  slots <- vapply(pooled_figure_cases(), `[[`, "", "slot")
+  slots <- c("ssi_rate_table", setdiff(slots, "ssi_rate_table"))
+  reference <- base$ref
+  for (slot in slots) {
+    if (nrow(reference[[slot]]) > 0L)
+      reference <- neoipcr::withhold_cells(reference, slot)
+  }
+  tables <- list(includeResistantPathogenInfectionRateTable = TRUE,
+                 includeOrganismResistanceRateTable = TRUE,
+                 includeAntibioticResistanceTestRateTable = TRUE,
+                 includeOutlierInterpretation = TRUE)
+  reports <- list(
+    reference = knit_reference_report(reference, preset = "full"),
+    partner = knit_partner_report(
+      neoipcr::get_benchmark_data(own = base$own, ref = reference), tables),
+    "partner alone" = knit_partner_report(
+      neoipcr::get_benchmark_data(own = base$own), tables))
+  for (report in names(reports)) {
+    expect_null(reports[[report]]$message, label = report)
+    expect_no_match(reports[[report]]$text, "\\bNULL\\b", info = report)
+  }
+  expect_match(reports$reference$text, table_note, fixed = TRUE)
+})
+
 test_that("a report whose every infectious agent leaves with the surgical site infections says so", {
   # Where these infections alone have an infectious agent, the calculation
   # takes every row out of the table of the agents, the Total with them.
@@ -367,7 +397,7 @@ test_that("the opening on infectious agents reads each count that a mark withhol
 test_that("a case-mix figure is withheld with each of its pieces", {
   base <- withheld_base()
   for (figure in c("birth_weight_figure", "gestational_age_figure")) {
-    for (piece in c("density", "location_parameters", "scale")) {
+    for (piece in c("density", "frequency", "location_parameters", "scale")) {
       dataset <- withheld_marked_reference(
         base, list(list(table = figure, part = piece)))
       expect_true(withheld_figure(dataset, figure), info = piece)
@@ -434,8 +464,8 @@ test_that("a class that withholds its patients prints neither figure nor table o
   expect_no_match(shown, "@tbl-risk-density-rates", fixed = TRUE)
   expect_no_match(shown, "Besides the inherent risk factors", fixed = TRUE)
   expect_match(shown, paste(
-    "depending on the metric. Device-associated incidence density rates are",
-    "expressed per device-days. Where a formula stands"), fixed = TRUE)
+    "The rates in this report have different denominators. The text and the",
+    "notes of each table name them."), fixed = TRUE)
   expect_identical(knitted_tables(report),
                    "tbl-device-associated-incidence-density-rates")
   expect_identical(lengths(regmatches(text, gregexpr(table_note, text,

@@ -29,30 +29,34 @@ connection_options <- get_connection_options(
   scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
   port = params$dhis2Port, path = params$dhis2Path)
 
+dataset_options <- neoipcr::dhis2_dataset_options(
+  department_filter = department_code,
+  include_patient = "full",
+  patient_columns = c("id", "sex", "birth_weight", "gestational_age",
+                       "delivery_mode", "siblings"),
+  include_enrollment = "full",
+  include_event = "full",
+  include_country = "full",
+  include_hospital = "full",
+  include_department = "full",
+  include_user = "pseudo",
+  include_timestamps = TRUE,
+  include_notes = c("enrollments", "events"),
+  include_test_data = TRUE,
+  include_invalid_patients = TRUE,
+  include_ineligible_patients = TRUE,
+  include_incomplete = c("enrollments", "events"),
+  # The import returns a cancelled enrolment only when asked; an Article 15 copy must show it.
+  include_cancelled_enrollments = TRUE,
+  # A copy of the stored record under GDPR Article 15 shows every value as stored.
+  reconcile = FALSE,
+  translate = TRUE,
+  locale = locale
+)
+
 ds <- with_error_trace(neoipcr::import_dhis2(
   connection_options = connection_options,
-  dataset_options = neoipcr::dhis2_dataset_options(
-    department_filter = department_code,
-    include_patient = "full",
-    patient_columns = c("id", "sex", "birth_weight", "gestational_age",
-                         "delivery_mode", "siblings"),
-    include_enrollment = "full",
-    include_event = "full",
-    include_country = "full",
-    include_hospital = "full",
-    include_department = "full",
-    include_user = "pseudo",
-    include_timestamps = TRUE,
-    include_notes = c("enrollments", "events"),
-    include_test_data = TRUE,
-    include_invalid_patients = TRUE,
-    include_ineligible_patients = TRUE,
-    include_incomplete = c("enrollments", "events"),
-    # A copy of the stored record under GDPR Article 15 shows every value as stored.
-    reconcile = FALSE,
-    translate = TRUE,
-    locale = locale
-  )))
+  dataset_options = dataset_options))
 ```
 
 ```{r}
@@ -68,6 +72,27 @@ if (patient_found) {
 
   enrollment <- ds$enrollments |>
     dplyr::filter(patient_key == pk)
+
+  # One order for every section of the copy: by admission date, then by
+  # stay key. A stay's heading is built once here, so every section that
+  # stands under stay headings numbers a shared admission date the same
+  # way and a value cannot drift to another stay's heading.
+  stays_ordered <- enrollment |>
+    dplyr::arrange(.data$enrolledAt, .data$enrollment_key)
+  stay_headings <- dplyr::transmute(
+    stays_ordered,
+    enrollment_key = .data$enrollment_key,
+    heading = purrr::map_chr(.data$enrolledAt, \(d) format_date_named(d, sR)))
+  # The grouping is by the admission date itself, not by its printed label:
+  # a locale whose format leaves out the year would otherwise merge two
+  # admissions on the same day of different years into one numbered group.
+  stay_dates <- as.character(stays_ordered$enrolledAt)
+  shared <- duplicated(stay_dates) | duplicated(stay_dates, fromLast = TRUE)
+  if (any(shared)) {
+    position <- ave(seq_along(stay_dates), stay_dates, FUN = seq_along)
+    stay_headings$heading[shared] <-
+      paste0(stay_headings$heading[shared], " (", position[shared], ")")
+  }
 
   events <- ds$events |>
     dplyr::filter(patient_key == pk) |>

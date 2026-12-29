@@ -154,17 +154,17 @@ datasetOptions <- neoipcr::dhis2_dataset_options(
     get_validation_exceptions(validationExceptionFile),
   include_world_bank_class = "full",
   include_country = "full",
-  include_hospital = "full",
-  include_department = "full",
-  include_patient = "full",
-  patient_columns = c("birth_weight", "gestational_age", "siblings"),
-  include_enrollment = "full",
-  include_event = "full",
+  include_hospital = "pseudo",
+  include_department = "pseudo",
+  include_patient = "pseudo",
+  patient_columns = c("birth_weight", "gestational_age"),
+  include_enrollment = "pseudo",
+  include_event = "pseudo",
   include_test_data = includeTestData
 )
 
 logVerbose("Importing DHIS2 data...")
-imported_data <- neoipcr::import_dhis2(
+imported_data <- import_pseudonymized(
   connection_options = connectionOptions,
   dataset_options = datasetOptions
 )

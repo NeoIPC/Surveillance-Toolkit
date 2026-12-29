@@ -1,0 +1,300 @@
+Topic	English	German	Note	Source
+Infections and definitions	bowel necrosis	Darmnekrose		form
+Infections and definitions	clinical sepsis	klinische Sepsis	Sepsis without a positive culture; „kulturnegative Sepsis“ is the same thing.	form; protocol
+Infections and definitions	clinical signs; radiological signs	klinische Zeichen; radiologische Zeichen	„Klinische Zeichen und Symptome“ is a heading of the forms.	form; protocol
+Infections and definitions	composite endpoint	zusammengesetzter Endpunkt		reports
+Infections and definitions	CVC-associated sepsis/BSI; PVC-associated sepsis/BSI	ZVK-assoziierte Sepsis/BSI; PVK-assoziierte Sepsis/BSI	The form has the adjective alone, „ZVK-assoziiert“ and „PVK-assoziiert“.	reports
+Infections and definitions	deep incisional SSI	tiefe Wundinfektion; tiefe postoperative Wundinfektion	The long form is the protocol's. The reports have „tiefe Inzisionsinfektion“; keep it there.	form; protocol
+Infections and definitions	device-associated infection	Device-assoziierte Infektion	The capital D stays inside a sentence, the ending follows the noun: „Device-assoziierten Infektionen“.	form; protocol; reports
+Infections and definitions	early-onset infection; late-onset infection	Frühinfektion; Spätinfektion	The form writes „früh einsetzende Infektion (Early-Onset-Infektion)“ at the first mention.	protocol
+Infections and definitions	evidence of infection	Infektionsnachweis; Hinweis auf eine Infektion	The option has „Infektionsnachweis“, the descriptions have „Hinweis auf eine Infektion“. Not „Beweis“, which asks for more.	form
+Infections and definitions	hospital-acquired infection; healthcare-associated infection (HAI); nosocomial infection	nosokomiale Infektion	German uses one term for the three English ones. The protocol also has „im Krankenhaus erworben“.	form; protocol; reports
+Infections and definitions	hospital-acquired pneumonia (HAP)	nosokomiale Pneumonie	In short labels only „Pneumonie“, as in the glossary, which gives it for HAP. German has no abbreviation in use here.	form; protocol
+Infections and definitions	imaging findings	bildgebende Befunde		form
+Infections and definitions	infection date	Infektionsdatum	The day of the first symptoms or, without symptoms, the day on which the first positive culture was taken; never the day of the laboratory result.	form; protocol; reports
+Infections and definitions	intestinal perforation	Darmperforation		form; protocol
+Infections and definitions	INV-associated pneumonia; NIV-associated pneumonia	INV-assoziierte Pneumonie; NIV-assoziierte Pneumonie	„Beatmungsassoziiert“ covers both together, so it is wrong for one of them.	reports; protocol
+Infections and definitions	laboratory-confirmed bloodstream infection (LCBSI)	im Labor bestätigte Blutstrominfektion (LCBSI)	The glossary has LBBSI as the abbreviation, but the form and the protocol print LCBSI. Capital „Im“ only at the start of a label.	form; protocol
+Infections and definitions	medical NEC	nicht-chirurgische NEC	Every NEC that is not surgical. „Konservativ behandelte NEC“ would name a treatment, by which the reports do not sort.	reports
+Infections and definitions	microbiologically confirmed infection	mikrobiologisch bestätigte Infektion	Wider than „im Labor bestätigt“, which belongs to the bloodstream infection.	reports
+Infections and definitions	organ/space SSI	Infektion von Organen und Körperhöhlen; postoperative Infektion von Organen und Körperhöhlen	The long form is the protocol's. The reports have „Organ-/Körperhöhleninfektion“; keep it there.	form; protocol
+Infections and definitions	pneumatosis intestinalis	Pneumatosis intestinalis		form; protocol
+Infections and definitions	pneumonia not associated with ventilatory support	nicht beatmungsassoziierte Pneumonie	The option of the form is „Nicht beatmungsassoziiert“.	reports
+Infections and definitions	pneumonia rate	Pneumonie-Rate		reports
+Infections and definitions	pneumoperitoneum	Pneumoperitoneum		form; protocol
+Infections and definitions	primary infection site	Ort der Primärinfektion	Not „primäre Infektionsstelle“.	form; protocol
+Infections and definitions	secondary bloodstream infection; secondary BSI	sekundäre Blutstrominfektion; sekundäre BSI	A bloodstream infection that starts from another site, not a second one.	form; protocol; reports
+Infections and definitions	severe infection	schwere Infektion	In the reports a composite of primary sepsis/BSI and pneumonia.	reports
+Infections and definitions	superficial incisional SSI	oberflächliche Wundinfektion; oberflächliche postoperative Wundinfektion	The long form is the protocol's. The reports have „oberflächliche Inzisionsinfektion“; keep it there.	form; protocol
+Infections and definitions	surgical NEC	chirurgische NEC	NEC is feminine in German: „die NEC“. The abbreviation is NEC, not NEK.	protocol; reports
+Infections and definitions	surgical site infection (SSI)	postoperative Wundinfektion (WI)	Write it in full in a sentence; WI stands in narrow labels. The protocol prints SSI as its abbreviation in German too. „Wundinfektion“ alone is too wide outside the names of the types.	form; protocol; reports
+Infections and definitions	to attribute (an infection to a procedure, a secondary BSI to another infection)	zuordnen	For the surgical procedure one sentence each in the form and the protocol has „zugeschrieben“. It goes by site and date and claims no cause, so not „zurückführen auf“.	form; protocol; reports
+Infections and definitions	vascular catheter-associated sepsis/BSI	Gefäßkatheter-assoziierte Sepsis/BSI	The reports write the second half out: „Gefäßkatheter-assoziierte Sepsis / Blutstrominfektion“.	reports
+Infections and definitions	ventilatory support-associated pneumonia; ventilator-associated pneumonia	beatmungsassoziierte Pneumonie	Covers invasive and non-invasive ventilation. One word, without a hyphen, unlike „INV-assoziiert“.	form; protocol; reports
+Microbiology and resistance	agent-per-infection rate	Erreger-pro-Infektion-Rate		reports
+Microbiology and resistance	antibiotic resistance test rate; resistance testing rate	Antibiotikaresistenz-Testrate	How often a result was recorded, not how often resistance was found, which is the „Resistenzrate“.	reports
+Microbiology and resistance	antibiotic resistance; antimicrobial resistance	Antibiotikaresistenz	For both, since the surveillance records resistance to antibiotics only.	reports
+Microbiology and resistance	antimicrobial susceptibility testing (AST)	Antibiotika-Empfindlichkeitsprüfung		reports
+Microbiology and resistance	blood culture	Blutkultur		form; protocol; reports
+Microbiology and resistance	blood specimen	Blutprobe		form; protocol
+Microbiology and resistance	carbapenem resistance (CARBR)	Carbapenem-Resistenz (CARBR)	As an adjective „Carbapenem-resistent“, as in the form.	reports
+Microbiology and resistance	coagulase-negative staphylococci	Koagulase-negative Staphylokokken; koagulasenegative Staphylokokken	The second form is that of the protocol's running text.	list of infectious agents; reports; protocol
+Microbiology and resistance	colistin resistance (COLR)	Colistin-Resistenz (COLR)	As an adjective „Colistin-resistent“, as in the form.	reports
+Microbiology and resistance	common commensal	gewöhnlicher Kommensale	Weak masculine noun: „des Kommensalen“, plural „die Kommensalen“.	form; protocol; reports
+Microbiology and resistance	contamination (of a culture)	Kontamination	A finding without an infection. The same word names the state of a surgical wound.	protocol; reports
+Microbiology and resistance	CSF culture	Liquorkultur	„Liquor“ for cerebrospinal fluid; the German texts do not print CSF.	form; protocol
+Microbiology and resistance	culture-negative	kulturnegativ		protocol; reports
+Microbiology and resistance	detection (of an infectious agent); to detect; to identify	Nachweis; nachweisen	„Identifizieren“ only where the text means finding out which infectious agent it is.	form; protocol; reports
+Microbiology and resistance	detection rate	Nachweisrate	„Infektionserreger-Nachweisrate“ is the full name of the measure.	reports
+Microbiology and resistance	extended-spectrum beta-lactamase (ESBL)	Beta-Laktamase mit erweitertem Spektrum (ESBL)	Some reports have „Extended-Spektrum-Betalaktamasen (ESBL)“; the protocol's list of abbreviations decides.	protocol
+Microbiology and resistance	Gram reaction	Gramverhalten	Not „Gramfärbung“, which is the staining.	protocol
+Microbiology and resistance	gram-negative	gramnegativ	One word, lower case; „grampositiv“ likewise.	form; protocol; reports
+Microbiology and resistance	infectious agent; organism; pathogen	Erreger	One German word for the three English ones, except in „anerkannter Erreger“. „Infektionserreger“ stands in titles and names of measures that have it. Not „Keim“, „Pathogen“, or „Organismus“.	form; protocol; reports
+Microbiology and resistance	list of infectious agents	Liste der Infektionserreger; Erregerliste	„Erregerliste“ suits running text.	protocol; reports
+Microbiology and resistance	lower respiratory tract; upper respiratory tract	untere Atemwege; obere Atemwege	Always plural.	form; protocol; reports
+Microbiology and resistance	methicillin-resistant Staphylococcus aureus (MRSA)	Methicillin-resistenter Staphylococcus aureus (MRSA)		reports
+Microbiology and resistance	multidrug-resistant organism (MDRO); multidrug-resistant	multiresistenter Erreger (MRE); multiresistent		protocol
+Microbiology and resistance	not listed (option for an infectious agent)	nicht aufgeführt	In a sentence put the name of the option in quotation marks, with a capital.	list of infectious agents
+Microbiology and resistance	not otherwise specified (n.o.s.)	nicht näher bezeichnet	The German texts have no abbreviation for it, so write it out. Leave „n.o.s.“ where it is part of a name in the list.	no source found
+Microbiology and resistance	oxygen requirement (of bacteria)	Sauerstoffbedarf	The same word names an infant's need for oxygen.	protocol
+Microbiology and resistance	polymicrobial	polymikrobiell		usage
+Microbiology and resistance	recognized pathogen	anerkannter Erreger	A defined term, the opposite of „gewöhnlicher Kommensale“. Some reports have „anerkannter Krankheitserreger“.	protocol
+Microbiology and resistance	reporting group (of infectious agents)	Berichtsgruppe	Not „Erregergruppe“, which in the protocol is a group of the taxonomy.	protocol
+Microbiology and resistance	resistance rate	Resistenzrate		reports
+Microbiology and resistance	skin commensal	Hautkommensale	Weak masculine noun, plural „die Hautkommensalen“.	reports
+Microbiology and resistance	species; genus	Art; Gattung	„Spezies“ is common in laboratories, but use one word throughout.	list of infectious agents
+Microbiology and resistance	tested infections	getestete Infektionen	Tested for resistance or for infectious agents, as the English says. Not „untersucht“, which reads as an examination of the patient.	reports
+Microbiology and resistance	third-generation cephalosporin resistance (3GCR)	Resistenz gegen Cephalosporine der dritten Generation (3GCR)	In headings also „der 3. Generation“. „Cephalosporin“ with C and ph, not „Zephalosporin“.	form; reports
+Microbiology and resistance	unidentifiable (option for an infectious agent)	nicht identifizierbar	In a sentence put the name of the option in quotation marks, with a capital.	list of infectious agents
+Microbiology and resistance	vancomycin-resistant enterococci (VRE)	Vancomycin-resistente Enterokokken (VRE)	Plural in German also where the English has the singular Enterococcus.	reports
+Antibiotics	Access group; Watch group; Reserve group	Access-Gruppe; Watch-Gruppe; Reserve-Gruppe	The names of the three WHO categories stay English and take a hyphen in compounds.	reports
+Antibiotics	Access share	Access-Anteil		reports
+Antibiotics	antibiotic days	Antibiotika-Tage	A day counts once, however many antibiotics were given. Not the same as „Therapietage“.	form; protocol; reports
+Antibiotics	antibiotic exposure; antibiotic use; antibiotic utilization	Antibiotikaanwendung	Not „Antibiotikaverbrauch“, which is counted in packs or daily doses. One option of the app has „Antibiotika-Einsatz“.	protocol; reports
+Antibiotics	antibiotic stewardship; antimicrobial stewardship	Antibiotika-Stewardship		reports
+Antibiotics	antibiotic substance	Antibiotikum; Substanz	„Antibiotikum“ in the forms and for the ward; „Substanz“ in tables by the ATC index.	form; protocol; reports
+Antibiotics	antibiotic substance days; substance-days	Tage der einzelnen Antibiotika; Substanz-Tage	Each antibiotic counts by itself. The numbered fields of the form read „Antibiotikum-1-Tage“.	form; reports
+Antibiotics	antibiotic treatment	antibiotische Behandlung		form; protocol
+Antibiotics	antibiotic use rate; antibiotic exposure density rate	Antibiotika-Anwendungsrate	Antibiotic days per 100 patient days. Not „Verbrauchsdichte“, which is measured in defined daily doses.	protocol
+Antibiotics	ATC 4th level	ATC-Ebene 4	„ATC-Ebene“, not „ATC-Stufe“.	protocol; reports
+Antibiotics	AWaRe category	AWaRe-Kategorie		reports
+Antibiotics	broad-spectrum antibiotic	Antibiotikum mit breitem Wirkspektrum; Breitspektrumantibiotikum	The reports have „Antibiotika mit breiterem Wirkspektrum“ for the comparative.	usage
+Antibiotics	combination therapy	Kombinationstherapie		usage
+Antibiotics	days of therapy	Therapietage	Two antibiotics on one day are two days of therapy. Keep apart from „Antibiotika-Tage“.	protocol; reports
+Antibiotics	de-escalation	Deeskalation	One word, no hyphen.	reports
+Antibiotics	dose (first, last, skipped)	Dosis; Gabe	„Der Tag der ersten Dosis“. „Gabe“ is good for the act of giving. Do not confuse it with „Dosierung“, the amount.	form; protocol
+Antibiotics	empirical therapy	empirische Therapie	Not „kalkulierte Therapie“ here, although German guidelines use it for the same thing, since the reports have „empirisch“.	usage
+Antibiotics	extended-spectrum penicillins	Penicilline mit erweitertem Wirkungsspektrum	J01CA. „Wirkspektrum“ is equally good German in running text.	ATC index
+Antibiotics	indication quality	Qualität der Indikationsstellung		reports
+Antibiotics	last-resort antibiotic; last-resort agent	Antibiotikum der letzten Wahl	Not „Reserveantibiotikum“, which reads as the AWaRe category Reserve.	reports
+Antibiotics	patients given an antibiotic	Patienten, die ein Antibiotikum erhielten		reports
+Antibiotics	prescribing	Verordnung	Not „Verschreibung“ beside it; one word throughout.	reports
+Antibiotics	third-generation cephalosporins	Cephalosporine der dritten Generation; Cephalosporine der 3. Generation	J01DD. The ATC index and the protocol write the number as a figure.	ATC index; form; protocol
+Devices and ventilation	care bundle	Maßnahmenbündel		reports
+Devices and ventilation	central venous catheter (CVC); central vascular catheter; central line	zentraler Venenkatheter (ZVK)	„Zentraler Zugang“ only where the English says access. In compounds always ZVK.	form; protocol; reports
+Devices and ventilation	central venous catheter care; central line care	Pflege zentraler Venenkatheter		reports
+Devices and ventilation	CVC days; PVC days; INV days; NIV days	ZVK-Tage; PVK-Tage; INV-Tage; NIV-Tage	Two of the four abbreviations change in German, two stay.	form; protocol
+Devices and ventilation	device	Device	Neuter: „das Device“. With a hyphen in compounds. Not „Gerät“ or „Medizinprodukt“, since catheters and ventilation are meant together.	form; protocol; reports
+Devices and ventilation	device association	Device-Assoziation		form; protocol
+Devices and ventilation	device days; device-days	Device-Tage		protocol; reports
+Devices and ventilation	device utilization	Device-Anwendung		protocol
+Devices and ventilation	device utilization rate; CVC utilization	Device-Anwendungsrate; ZVK-Anwendungsrate	The percentage of patient days with the device. Where the English says utilization and means the figure, write „Anwendungsrate“.	protocol; reports
+Devices and ventilation	dwell time	Liegedauer		reports
+Devices and ventilation	insertion and maintenance (of a catheter)	Anlage und Pflege		reports
+Devices and ventilation	intubated	intubiert		form
+Devices and ventilation	invasive ventilation (INV); invasive mechanical ventilation	invasive Beatmung (INV); invasive mechanische Beatmung		form; protocol; reports
+Devices and ventilation	non-invasive ventilation (NIV)	nicht-invasive Beatmung (NIV)	The field “Non-invasive ventilatory support (NIV)” has this name too. One option of the form reads „Non-Invasive Beatmung“; quote it as it stands.	protocol; reports; form
+Devices and ventilation	non-invasive ventilatory support	nicht-invasive Atemunterstützung	In the sentences of the definitions.	form; protocol
+Devices and ventilation	peripheral venous catheter (PVC); peripheral line	peripherer Venenkatheter (PVK)	„Peripherer Zugang“ only where the English says access.	form; protocol; reports
+Devices and ventilation	respiratory support	Atemunterstützung	The widest term: every help with breathing. Do not write „Beatmung“ for it.	form; protocol; reports
+Devices and ventilation	vascular access	Gefäßzugang		reports
+Devices and ventilation	vascular catheter	Gefäßkatheter		form; protocol; reports
+Devices and ventilation	ventilatory support	Atemunterstützung; Beatmungsunterstützung	„Atemunterstützung“ in the reports, where it covers INV and NIV. The form and the protocol have „Beatmungsunterstützung“ in the criteria for apnoea and pneumonia. The adjective is „beatmungsassoziiert“.	reports; form; protocol
+Devices and ventilation	weaning	Entwöhnung (Weaning)	With the English word at the first mention, since wards use it.	reports
+Surgery	abdominal wall surgery	Bauchwandchirurgie	Not „Abdominalchirurgie“, which is abdominal surgery.	reports
+Surgery	approach code (ICHI)	Zugangs-Code	„Zugang“ is the surgical approach here, not a vascular access.	reports
+Surgery	burr hole	Bohrloch		usage
+Surgery	cardiac and great-vessel surgery	Herz- und Großgefäßchirurgie		reports
+Surgery	clean (wound class)	sauber	Not „aseptisch“.	form; protocol
+Surgery	clean-contaminated (wound class)	sauber-kontaminiert		form; protocol
+Surgery	contaminated (wound class)	kontaminiert		form; protocol
+Surgery	dirty-infected (wound class); infected (wound class)	schmutzig-infiziert; infiziert	The form has the short name, the protocol the long one.	protocol; form
+Surgery	drain	Drainage		form; protocol
+Surgery	emergency procedure	Notfalleingriff		form; protocol
+Surgery	head, neck, and upper airway surgery	Chirurgie an Kopf, Hals und oberen Atemwegen		reports
+Surgery	hernia repair (inguinal, umbilical)	Hernienchirurgie (Leisten- und Nabelhernien)		reports
+Surgery	implant	Implantat		form; protocol; reports
+Surgery	incision	Inzision	„Schnitt“ stands only in „Schnitt-Naht-Zeit“. Some options of the form have „OP-Wunde“; quote them as they are.	form; protocol
+Surgery	incision-to-suture time	Schnitt-Naht-Zeit		form
+Surgery	infection present at time of surgery	Infektion zum OP-Zeitpunkt vorhanden	The label of the field; in a sentence „die Infektion war bei der Operation schon vorhanden“.	form; protocol
+Surgery	main procedure code (ICHI); side procedure code (ICHI)	Haupteingriffs-Code (ICHI); Nebeneingriffs-Code (ICHI)		form; protocol
+Surgery	non-cardiac thoracic surgery	nichtkardiale Thoraxchirurgie		reports
+Surgery	operations per patient operated on	Operationen pro operierten Patienten	Accusative after „pro“, not „pro operiertem Patienten“.	reports
+Surgery	port (laparoscopic)	Trokarzugang	A port among the vascular catheters is a „Portsystem“.	usage
+Surgery	primary closure	primärer Wundverschluss		form; protocol
+Surgery	procedure code	Eingriffs-Code		reports
+Surgery	procedure group	Eingriffsgruppe	A group of surgical procedures; not „Eingriffsdatum“, which is the date.	reports
+Surgery	revision procedure	Revisionseingriff		form; protocol
+Surgery	signs of infection at time of surgery	Infektionszeichen zum Zeitpunkt des Eingriffs		form; protocol
+Surgery	skin, soft tissue, perineal, and urogenital surgery	Chirurgie an Haut, Weichteilen, Damm und Urogenitaltrakt		reports
+Surgery	surgery (the operation); operation	Operation; chirurgischer Eingriff	„Chirurgie“ is the specialty or the kind of surgery, never one operation. „OP“ only in short labels.	form; protocol; reports
+Surgery	surgical referral centre	chirurgisches Zentrum mit Zuweisungen	A centre to which other hospitals send patients for operations.	reports
+Surgery	surgical site infection rate	Rate der postoperativen Wundinfektionen	Per 100 procedures, so not „Inzidenzdichte“.	protocol
+Surgery	wound class	Wundklasse		form; protocol
+Nutrition and care	breast milk; human milk feeding	Frauenmilch; Ernährung mit Frauenmilch	Milk of the infant's own mother or of a donor, so not „Muttermilch“ and not „Stillen“. The glossary's „Humanmilch“ is not used in the forms.	form; protocol; reports
+Nutrition and care	contact isolation; decolonization; screening	Kontaktisolierung; Dekolonisierung; Screening		reports
+Nutrition and care	donor milk	Spenderinnenmilch		reports
+Nutrition and care	enteral feeding	enterale Ernährung		protocol
+Nutrition and care	enteral feeding intolerance	enterale Nahrungsunverträglichkeit		form; protocol
+Nutrition and care	feeding advancement	Nahrungssteigerung		reports
+Nutrition and care	feeding protocols; feeding pathways	Ernährungskonzepte	„Ernährungsprotokoll“ would be a record of what was fed.	reports
+Nutrition and care	fortified breast milk	angereicherte Frauenmilch		form; protocol
+Nutrition and care	hand hygiene	Händehygiene		reports
+Nutrition and care	human milk days	Frauenmilch-Tage		form; protocol
+Nutrition and care	kangaroo care days	Känguru-Pflege-Tage		form; protocol
+Nutrition and care	kangaroo mother care (KMC)	Känguru-Pflege	The same as kangaroo care; the German texts do not print KMC.	reports
+Nutrition and care	lactation support	Laktationsberatung und Stillförderung		reports
+Nutrition and care	probiotic days	Probiotika-Tage		form; protocol
+Nutrition and care	probiotic use; probiotic exposure	Anwendung von Probiotika	The figure is the „Probiotika-Anwendungsrate“.	reports
+Nutrition and care	skin-to-skin contact	Haut-zu-Haut-Kontakt		form; protocol; reports
+Patient and stay	admission date	Aufnahmedatum		form; protocol; reports
+Patient and stay	admission from the delivery room; inborn	Aufnahme aus dem Kreißsaal		form; protocol; reports
+Patient and stay	admission type; type of admission	Aufnahmeart		form; protocol; reports
+Patient and stay	birth weight (BW)	Geburtsgewicht (GG)		form; protocol; reports
+Patient and stay	cancelled (stay, enrolment)	abgebrochen; storniert	The form has „abgebrochen“, one text of the reports „Dieser Aufenthalt wurde storniert“.	form; reports
+Patient and stay	completed weeks	vollendete Wochen	A gestational age of 31+6 is 31 completed weeks. „In der 32. Woche“ means the same age, so never carry the number over into that wording.	form; protocol; reports
+Patient and stay	day of life	Lebenstag		form; protocol; reports
+Patient and stay	day of occurrence after admission	Tag des Auftretens nach Aufnahme	Some texts of the Validation Report have „Aufenthaltstag“; the form's name decides.	form
+Patient and stay	discharge/transfer	Entlassung/Verlegung		form; protocol; reports
+Patient and stay	eligible	einzuschließend; in Frage kommend	Before a noun „einzuschließende Patienten“; as a predicate the reports have „kann eingeschlossen werden“. Not „geeignet“ or „berechtigt“.	protocol; reports
+Patient and stay	follow-up (of a patient after an operation or for secondary BSI)	Nachverfolgung	„Keine Nachverfolgung“ is an option of the form.	form; protocol; reports
+Patient and stay	follow-up period; follow-up window	Nachbeobachtungszeitraum		protocol; reports
+Patient and stay	gestational age (GA)	Gestationsalter (GA)	Not „Schwangerschaftswoche“ (SSW), which can also mean the week that is running.	form; protocol; reports
+Patient and stay	high-risk neonates	Hochrisiko-Neugeborene; Risikoneugeborene	„Risikoneugeborene“ is the word of the reports.	form; protocol; reports
+Patient and stay	higher acuity; lower acuity	schwerer kranke Patienten; weniger schwer kranke Patienten	German has no noun for it in use; „Akuität“ is not understood.	reports
+Patient and stay	infant	Kind	Not „Säugling“ or „Baby“. „Patient“ where the English says patient.	form; protocol; reports
+Patient and stay	length of stay	Verweildauer; Aufenthaltsdauer	The names of the form's fields have „Verweildauer“; both are ordinary German.	form
+Patient and stay	multiple birth	Mehrlingsgeburt		form; protocol
+Patient and stay	neonatal intensive care unit (NICU)	Neugeborenen-Intensivstation		protocol
+Patient and stay	newborn; neonate	Neugeborenes	Declined like an adjective: „das Neugeborene“, „ein Neugeborenes“.	protocol; reports
+Patient and stay	number of infants at birth; number of infants in birth	Anzahl Mehrlinge		form; protocol
+Patient and stay	patient days; patient-days	Patiententage	One word, no hyphen, unlike „Device-Tage“.	form; protocol; reports
+Patient and stay	stay; inpatient stay	Aufenthalt; stationärer Aufenthalt		reports; protocol
+Patient and stay	surveillance end date	Datum des Surveillance-Endes	As a short label in the reports also „Surveillance-Ende-Datum“.	form; protocol; reports
+Patient and stay	total gestation days	Schwangerschaftstage gesamt	The gestational age in days. Some reports have „Gestationsdauer in Tagen“.	form
+Patient and stay	transferred or readmitted	Verlegung oder Wiederaufnahme	The form writes „Verlegung/Wiederaufnahme in Ihr Krankenhaus“ and tells the day of birth from the days after it.	form; reports
+Patient and stay	very low birth weight (VLBW) and very preterm (VPT) infants	VLBW-/VPT-Kinder	Below 1500 g or before 32 weeks. The English abbreviations stay.	protocol
+Rates and statistics	above the reference range; below the reference range; within the reference range	über dem Referenzbereich; unter dem Referenzbereich; im Referenzbereich	No word that judges, such as „zu hoch“, „auffällig“, or „gut“.	reports
+Rates and statistics	boxplot; box plot	Boxplot	Masculine: „der Boxplot“, plural „die Boxplots“.	reports
+Rates and statistics	case mix	Patientenzusammensetzung	Not „Case-Mix“, which in German hospitals is a figure of the billing by diagnosis-related groups.	reports
+Rates and statistics	chance	Zufall	Not „Chance“, which is an opportunity.	reports
+Rates and statistics	confidence interval (CI)	Konfidenzintervall (KI)	The abbreviation KI is the usual German one; it also stands for artificial intelligence, so write the word out at the first mention.	reports; app
+Rates and statistics	crude rate	rohe Rate	Not adjusted for anything. Not „grobe Rate“, which would mean inexact.	usage
+Rates and statistics	degrees of freedom	Freiheitsgrade		usage
+Rates and statistics	density curve	Dichtekurve		reports
+Rates and statistics	design effect	Designeffekt		usage
+Rates and statistics	exact Poisson interval; Wilson score interval; Clopper-Pearson interval	exaktes Poisson-Intervall; Wilson-Score-Intervall; Clopper-Pearson-Intervall	Proper names stay and take hyphens throughout.	usage
+Rates and statistics	expected infections; observed infections	erwartete Infektionen; beobachtete Infektionen		protocol
+Rates and statistics	exposed patients	Patienten mit dem Faktor	„Exponierte Patienten“ is the technical word, too hard for a text that the whole ward reads.	reports
+Rates and statistics	exposure density rate; utilization rate; utilization density	Anwendungsrate	Three English names of one measure, days with the factor per 100 patient days. „Expositionsdichterate“ is not understood. The rate for a group of substances counts days of therapy per 1000.	protocol; reports
+Rates and statistics	histogram	Histogramm		reports
+Rates and statistics	incidence density; incidence density rate	Inzidenzdichte	Never „Inzidenzdichterate“. Plural „Inzidenzdichten“.	protocol; reports
+Rates and statistics	mean	Mittelwert	As an adjective „durchschnittlich“. Not „mittlere“, which can be taken for the median.	reports
+Rates and statistics	median	Median		reports
+Rates and statistics	number of	Anzahl der	As the heading of a column „Anzahl“, not „Nr.“, which would be a serial number.	form; protocol; reports
+Rates and statistics	numerator; denominator	Zähler; Nenner	„Nenner“ stands in the reports, „Zähler“ is its ordinary counterpart.	reports; usage
+Rates and statistics	parametric bootstrap	parametrischer Bootstrap		usage
+Rates and statistics	per 100 patient days; per 1000 device days	pro 100 Patiententage; pro 1000 Device-Tage	„Pro“ takes the accusative: „pro 100 chirurgische Eingriffe“. Not „je“ beside it.	reports; protocol
+Rates and statistics	percentage of	Prozentsatz der	„Anteil“ for share or proportion; „in Prozent“ for as a percentage.	protocol
+Rates and statistics	percentile (25th, 75th)	Perzentil	Neuter: „das 75. Perzentil“.	reports
+Rates and statistics	pooled	gepoolt	All departments together, each counting by its size. Not „gesamt“.	reports
+Rates and statistics	protective factor utilization rate; implementation rate	Schutzfaktor-Umsetzungsrate; Umsetzungsrate	The protocol says „Umsetzung“ of protective factors and „Anwendung“ of devices; the reports use „Anwendungsrate“ for both.	protocol
+Rates and statistics	protective factor; risk factor	Schutzfaktor; Risikofaktor	Not „protektiver Faktor“. Together „Risiko- und Schutzfaktoren“.	protocol; reports; form
+Rates and statistics	quantile	Quantil		reports
+Rates and statistics	quartile	Quartil	Dative plural „Quartilen“.	reports
+Rates and statistics	rate	Rate		protocol; reports
+Rates and statistics	reference range	Referenzbereich	From the 25th to the 75th percentile of the reference data. It is no normal range, so not „Normbereich“.	reports
+Rates and statistics	share; proportion	Anteil		protocol; reports
+Rates and statistics	small numbers of events	geringe Ereigniszahlen		reports
+Rates and statistics	standardized infection rate (SIR)	standardisierte Infektionsrate (SIR)		protocol
+Rates and statistics	stratified; stratum	stratifiziert; Stratum	Plural „Strata“. The noun is the ordinary word of statistics; the protocol has only „stratifiziert“.	protocol
+Rates and statistics	total; overall	gesamt	In a sentence „insgesamt“.	reports; form
+Rates and statistics	uncertainty	Unsicherheit	Statistical uncertainty. „Ungewissheit“ would mean that nobody knows.	usage
+Reports	benchmark; benchmarking	Vergleichsdaten; Vergleich mit Referenzdaten	Some options of the app have „Benchmark“.	reports
+Reports	burden	Belastung	Leave it out where a verb says it better.	reports
+Reports	certificate; Partner Certificate	Zertifikat		reports
+Reports	consistent with	passend zu	Neither proof nor cause.	reports
+Reports	effective analysis period	effektiver Analysezeitraum		reports
+Reports	figure (a number)	Wert	A count is a „Zahl“. Never „Abbildung“, which is a picture.	reports
+Reports	figure (an image)	Abbildung		reports; app
+Reports	grant agreement	Finanzhilfevereinbarung	The EU's own German term. Not „Fördervereinbarung“.	protocol; reports
+Reports	key metric; metric	Kennzahl	Not „Metrik“.	protocol; reports
+Reports	may be a relevant area for assessment	kann ein Ansatzpunkt für eine nähere Betrachtung sein	The report suggests and never instructs.	reports
+Reports	may reflect	kann mit … zusammenhängen	A possibility, no proof: not „spiegelt wider“.	reports
+Reports	may suggest; may indicate	kann auf … hindeuten		reports
+Reports	may warrant review	kann Anlass sein, … näher zu betrachten	Not „sollte überprüft werden“, which is an instruction.	reports
+Reports	mean surveillance time	durchschnittliche Surveillance-Dauer		reports
+Reports	not enough data	nicht genügend Daten		reports
+Reports	Partner Report	Partner-Auswertung	The title that the report prints.	reports; app
+Reports	Patient Data Report	Patientendatenbericht	Its title is „Datenexport nach Art. 15 Abs. 3 DSGVO“.	reports
+Reports	patient population	Patientenpopulation		reports; app
+Reports	reference data	Referenzdaten	Not „die Referenz“ alone, also where the English says only the reference.	protocol; reports
+Reports	reference dataset	Referenzdatensatz	The one stored dataset, where the English says so.	reports; app
+Reports	reference population	Referenzpopulation		reports
+Reports	Reference Report	Referenz-Auswertung	Not „Referenzbericht“.	protocol; reports; app
+Reports	references (the list at the end)	Literatur	Not „Referenzen“ or „Referenzdaten“.	reports
+Reports	release (of a list or a tool)	Version	Not „Veröffentlichung“, which is the act of publishing or a paper.	usage
+Reports	reporting period	Berichtszeitraum		reports
+Reports	section (of a report)	Abschnitt	Not „Kapitel“, since a report has no chapters.	reports
+Reports	should be interpreted with caution	sollte vorsichtig interpretiert werden		reports
+Reports	special analysis; analysis (of the surveillance data)	spezielle Auswertung; Auswertung	„Analyse“ stands in „Analysezeitraum“ and in „Datenanalyse“.	reports
+Reports	suppressed; left out (of a figure)	nicht angegeben	Too few data stand behind the figure. Keep it apart from a withheld one.	usage
+Reports	surveillance period	Surveillance-Zeitraum		protocol; reports
+Reports	to withhold (a figure)	zurückhalten	The figure exists and is not told: „Der Referenzdatensatz hält diesen Wert zurück.“ Not „enthält nicht“, which means that there is none.	reports
+Reports	Validation Report	Validierungsbericht		reports; app
+Forms and data entry	admission form	Aufnahmeformular	One word, unlike „Sepsis-Formular“, „Ereignis-Formular“, and „Surveillance-Ende-Formular“.	reports
+Forms and data entry	completed (form, enrolment); to complete	abgeschlossen; abschließen	Closing it with the button, not filling it in, which is „ausfüllen“. Some English texts say closed for the same.	form; reports
+Forms and data entry	data collection form; data collection sheet	Erhebungsbogen; Erfassungsbogen	The paper form. The one on the screen is a „Formular“.	protocol
+Forms and data entry	data entry	Dateneingabe		form; protocol
+Forms and data entry	data item; data element	Datenelement		protocol
+Forms and data entry	dataset	Datensatz	Not for a single record, although German often uses it so.	protocol; reports; app
+Forms and data entry	enrolment; enrolment of a patient	Registrierung; Patientenregistrierung	„Registrierung“ in the forms and the protocol, „Patientenregistrierung“ in the Validation Report. Not „Aufnahme“, which is the admission.	form; protocol; reports
+Forms and data entry	event	Ereignis	One form of a patient record with its date, whether for an infection, an admission, or an operation.	form; reports
+Forms and data entry	event form; form	Ereignis-Formular; Formular		reports
+Forms and data entry	exception (from a validation rule)	Ausnahme; Validierungsausnahme		app
+Forms and data entry	flagged by a validation rule	von einer Validierungsregel beanstandet		reports
+Forms and data entry	item (of a form); field	Feld		reports
+Forms and data entry	message (of the Validation Report); problem	Meldung; Problem	Not „Fehlermeldung“, since not every message reports an error.	reports
+Forms and data entry	patient progress chart	Patientenverlaufsbogen		protocol
+Forms and data entry	patient record	Patientenakte	All that the platform holds on one patient. The hospital's own file is the „Krankenakte“.	reports
+Forms and data entry	reconciliation (automatic, of stored values)	Abgleich	Stored values are brought into line with the values that they depend on. Not „Versöhnung“ or „Abstimmung“.	reports
+Forms and data entry	record (a row of any kind)	Eintrag	Not „Datensatz“, which is the dataset.	reports
+Forms and data entry	removed (by the validation rules)	ausgeschlossen	The record stays in the database, so not „gelöscht“. A value taken out of a form is „entfernt“.	reports
+Forms and data entry	repaired	korrigiert		reports
+Forms and data entry	sepsis form	Sepsis-Formular		reports
+Forms and data entry	surveillance end form	Surveillance-Ende-Formular		reports
+Forms and data entry	to record; recorded	erfassen; erfasst		form; protocol; reports
+Forms and data entry	to reopen (a form, an enrolment)	wieder öffnen; erneut öffnen		form; reports
+Forms and data entry	validation rule	Validierungsregel		reports; app
+Forms and data entry	validation; data validation	Validierung; Validierung der Daten	The compound „Validierungsregel“ stands in the reports and the app.	usage
+Forms and data entry	warning	Warnung		reports
+DHIS2 interface	buttons and headings of Tracker Capture (Complete, Reopen)	„Complete“, „Reopen“	They stay English in German quotation marks, so that the reader finds them on the screen. Fields, options, and forms of the NeoIPC Surveillance have their German names.	reports
+DHIS2 interface	option	Option		form; app
+DHIS2 interface	organization unit; organisation unit; org unit	Organisationseinheit	The unit as DHIS2 stores it. Where the English means the ward, write „Abteilung“.	form; app
+DHIS2 interface	Tracked Entity Instance Dashboard	Tracked Entity Instance Dashboard	Stays English, without hyphens; neuter: „des Tracked Entity Instance Dashboards“.	reports
+Organization and rights	attribution (of a source)	Namensnennung	As in the German texts of the Creative Commons licences.	protocol; reports
+Organization and rights	copyright holder	Rechteinhaber		reports
+Organization and rights	core module	Kernmodul; Core Modul	„Kernmodul“ in running text. The form has „NeoIPC Core Modul“ as the name of the programme.	protocol; form
+Organization and rights	data protection; data privacy	Datenschutz	„Datensicherheit“ is data security.	protocol
+Organization and rights	department; neonatal department; neonatology department	Abteilung; neonatologische Abteilung	Also for unit, where the English means the department: „auf Abteilungsebene“.	form; protocol; reports; app
+Organization and rights	hospital	Krankenhaus	Not „Klinik“, which can be a department.	form; protocol; reports
+Organization and rights	inclusion criteria; eligibility criteria	Einschlusskriterien	One word for both.	form; protocol; reports
+Organization and rights	income group (World Bank); income classification	Einkommensgruppe; Einkommensklassifizierung	„Länder mit niedrigem Einkommen“ and so on in the forms.	reports
+Organization and rights	infection prevention and control (IPC)	Infektionsprävention und -kontrolle (IPC)		protocol
+Organization and rights	licence	Lizenz		protocol; reports
+Organization and rights	lower middle income; upper middle income	mittleres Einkommen (untere Kategorie); mittleres Einkommen (obere Kategorie)		reports
+Organization and rights	NeoIPC Surveillance network	NeoIPC-Surveillance-Netzwerk	A compound with a name takes hyphens throughout; the name alone, „NeoIPC Surveillance“, takes none.	reports
+Organization and rights	NeoIPC Surveillance Platform	NeoIPC-Surveillance-Plattform	With hyphens throughout.	reports
+Organization and rights	NeoIPC Surveillance Protocol	Protokoll der NeoIPC Surveillance	Not „NeoIPC-Surveillance-Protokoll“.	form; reports
+Organization and rights	participating department	teilnehmende Abteilung		protocol
+Organization and rights	test units; test departments	Testeinheiten; Test-Abteilungen		form; app; reports

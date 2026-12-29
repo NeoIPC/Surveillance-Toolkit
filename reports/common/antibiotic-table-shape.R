@@ -114,9 +114,14 @@ abx_rate_scale <- function(table_data) {
 # marks that can stand behind it: two behind a pooled figure's, one behind the
 # others. The names of the substances take the rest up to 26. Where fewer than
 # 18 are left for them, the table takes a landscape page, whose text is half as
-# wide again, through the chunk option that `ia_landscape_wrap()` in
-# infectious-agent-rows.R reads.
-abx_pdf_layout <- function(table_data, prints, own, reference, intervals) {
+# wide again; the report files read this list's `landscape` in the guarded
+# chunks that `cat()` the fences of `ia_landscape_open()` and
+# `ia_landscape_close()` in infectious-agent-rows.R.
+#
+# `quartiles` says which of the two sets shows quartiles. The columns of one that
+# shows none leave the table (`leave_out_empty_quartiles()`) and take no room.
+abx_pdf_layout <- function(table_data, prints, own, reference, intervals,
+                           quartiles = c(rate = TRUE, share = TRUE)) {
   if (!knitr::is_latex_output() || !prints || !abx_new_shape(table_data)) {
     return(NULL)
   }
@@ -127,6 +132,8 @@ abx_pdf_layout <- function(table_data, prints, own, reference, intervals) {
   aware <- 7
   rate <- set(5, c(6.3, 7.2, 4.7), c(12.4, 13.6, 11.6))
   share <- set(4.5, c(6, 6.6, 4.5), c(11.5, 11.5, 10.4))
+  rate[["quartile"]] <- rate[["quartile"]] * quartiles[["rate"]]
+  share[["quartile"]] <- share[["quartile"]] * quartiles[["share"]]
   columns <- aware + sum((rate + share) * c(1, own, reference, 3 * reference))
   landscape <- 100 - columns < 18
   page <- if (landscape) 150 else 100
@@ -136,6 +143,19 @@ abx_pdf_layout <- function(table_data, prints, own, reference, intervals) {
   list(landscape = landscape, font_size = 10L, stub = stub * scale,
        aware = aware * column_scale, rate = as.list(rate * column_scale),
        share = as.list(share * column_scale))
+}
+
+# The antibiotic table with names that break behind a slash in the PDF. LaTeX
+# breaks a combination such as "Piperacillin/Tazobactam" there no more than it
+# hyphenates its first part, and a narrow column then lets it run over the next
+# one. A browser breaks it by itself.
+abx_break_names <- function(gt_tbl) {
+  if (!knitr::is_latex_output()) {
+    return(gt_tbl)
+  }
+  gt::text_transform(
+    gt_tbl, locations = gt::cells_stub(),
+    fn = function(name) gsub("/", "/\\hspace{0pt}", name, fixed = TRUE))
 }
 
 # Whether any row of the table carries the interval whose lower limit stands in
@@ -191,14 +211,34 @@ abx_aware_badge <- function(aware, html, not_classified) {
 # rows alone.
 risk_density_access_share <- "access_share"
 risk_density_not_classified <- "nc"
+risk_density_categories <- c("a", "w", "r", risk_density_not_classified)
+
+# The risk-density table `table` with the count that a report prints for the
+# Access share, in the column `count`. The dataset stores the share's numerator
+# there, the Access days of therapy, which the Access row prints already; the
+# reports give what the share is taken of, all days of therapy, as the sum of the
+# categories' rows. The sum is missing where a category has no row or no count,
+# as where the dataset withholds it, and so is that of a share without a count of
+# its own. A table of the earlier shape has no share and stays as it is.
+count_share_by_total <- function(table, count) {
+  factors <- as.character(table$factor)
+  share <- factors %in% risk_density_access_share & !is.na(table[[count]])
+  table[[count]][share] <-
+    sum(table[[count]][match(risk_density_categories, factors)])
+  table
+}
 
 # The outlier callout text for one antibiotic metric. `states` is the metric's
 # state map from `classify_metrics()`, keyed by the folded row identity;
 # `group_rows` are the ATC5-group rows of the same table. `framings` holds the
 # text above the list of each of `outlier_directions`, by the direction's name.
+# `entries` words the entries of a list, as the Partner Report's list_entries()
+# does, from the groups' names, their keys, the direction, and the state map.
 # Returns one framing + bullets string per direction the groups fall outside the
 # reference, or `character(0)` when no group is an outlier.
-antibiotic_outlier_sections <- function(states, group_rows, framings) {
+antibiotic_outlier_sections <- function(
+    states, group_rows, framings,
+    entries = function(labels, metrics, direction, state_map) labels) {
   if (is.null(states) || !has_outliers(states)) return(character(0))
   # `classify_metrics()` keys its state map by `ia_fold_identifier(row_id)`,
   # which folds to lower case; match the group rows on the same fold. The group
@@ -219,10 +259,16 @@ antibiotic_outlier_sections <- function(states, group_rows, framings) {
   keep <- state_id %in% group_id
   sub_states <- states[keep]
   names(sub_states) <- state_id[keep]
+  # Taking a part of a factor drops the figures that stand beside it.
+  if (!is.null(attr(states, "figures")))
+    attr(sub_states, "figures") <- lapply(attr(states, "figures"), `[`, keep)
   listed <- get_outliers(sub_states)
   listed <- listed[lengths(listed) > 0L]
-  unlist(lapply(names(listed), function(direction)
+  unlist(lapply(names(listed), function(direction) {
+    groups <- listed[[direction]]
     paste(framings[[direction]],
-          paste("-", unname(name_lookup[listed[[direction]]]), collapse = "\n"),
-          sep = "\n\n"))) %||% character(0)
+          paste("-", entries(unname(name_lookup[groups]), groups, direction,
+                             sub_states), collapse = "\n"),
+          sep = "\n\n")
+  })) %||% character(0)
 }

@@ -141,6 +141,31 @@ test_that("a group judged by the pooled rate stands in a list of its own", {
       "below_q1\n\n- below Q1", "below_pooled\n\n- below a tenth"))
 })
 
+test_that("an entry is worded from the group's own figures, among the substances'", {
+  # The substances stand between the groups in the table and enter no list, so
+  # a group's place among the listed rows is not its place in the table.
+  tbl <- tibble::tribble(
+    ~row_id, ~row_type, ~display_name, ~pooled_own, ~ci_upper_ref,
+    "J01CA01", "substance", "Ampicillin", 70, 9,
+    "J01CF", "atc5", "Beta-lactamase resistant penicillins", 30, 8,
+    "J01DH02", "substance", "Meropenem", 60, 7,
+    NA, "atc5", "No ATC group", 20, 6)
+  tbl <- dplyr::mutate(
+    tbl, pooled_ref = 5, ci_lower_ref = 4, q1_ref = NA_real_, q2_ref = NA_real_,
+    q3_ref = NA_real_, no_interval_ref = FALSE, df_low_ref = FALSE,
+    sparse_data_ref = FALSE)
+  sR <- list(decimal_mark = ".", digit_group_separator = "\u202F",
+             outlier = list(above_pooled_entry = "{name}: {figure}, {limit}"))
+  expect_identical(
+    antibiotic_outlier_sections(
+      classify_metrics(tbl, identifier_col = "row_id"),
+      tbl[tbl$row_type == "atc5", ], outlier_framings,
+      function(labels, metrics, direction, state_map)
+        beside_upper_limits(labels, metrics, state_map, sR)),
+    paste("above_pooled\n\n- Beta-lactamase resistant penicillins: 30.0, 8.0",
+          "- No ATC group: 20.0, 6.0", sep = "\n"))
+})
+
 test_that("the callout names an outlier ATC5 group and the no-ATC-group row on the real bare-code row_id", {
   # The real neoipcr antibiotic table names its group rows by a bare uppercase
   # ATC5 code (`J01CF`), with the substances-without-a-group rolled into one

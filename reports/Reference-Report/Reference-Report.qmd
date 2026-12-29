@@ -22,6 +22,12 @@ params:
   # @type character
   citationEdition: NULL
 
+  # The year of publication, printed in the citation; NULL prints the year in
+  # which the analysis period ends.
+  # @type integer
+  # @range 1000..9999
+  citationYear: NULL
+
   # Start of the reporting period (inclusive).
   # @type Date
   reportingPeriodFrom: NULL

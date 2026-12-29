@@ -67,7 +67,7 @@ ci_pattern_text <- ci_pattern_text_inline
 # the engine stores it: an open lower limit as the minimum of this measure, 0,
 # and an open upper limit as open. A limit a row lacks without an open flag —
 # the older shape — leaves no text, and that cell stands with the bare figure.
-fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
+fmt_ci <- function(x) format_ci_number(x, sR)
 tbl <- tbl |>
   dplyr::mutate(
     pooled_ci_text = interval_display(
@@ -105,7 +105,7 @@ gt_tbl <- tbl |>
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
-    locale = locale_gt) |>
+    dec_mark = sR$decimal_mark) |>
   fmt_integer(
     columns = sR$table_headers$count,
     sep_mark = sR$digit_group_separator,
@@ -236,12 +236,12 @@ gt_tbl <- gt_tbl |>
 
 # The kinds footnote names the BSIs whose positive culture carries an
 # unclassifiable infectious agent, a count the dataset carries on the bsi row;
-# without the column, or without a count there, the footnote gives the rule
-# without the count.
+# without the column, without a count there, or where there was no such BSI,
+# the footnote gives the rule without the count.
 bsi_kinds_footnote <- NULL
 if ("n_agent_unclassified" %in% names(tbl_data)) {
   n_unclassified <- tbl_data$n_agent_unclassified[tbl_data$inf == "bsi"]
-  if (length(n_unclassified) == 1L && !is.na(n_unclassified)) {
+  if (isTRUE(n_unclassified > 0)) {
     bsi_kinds_footnote <- interpolate_translation(
       sR$`tbl-incidence-density-rates`$bsi_kinds_footnote,
       count = format_integer(n_unclassified))
@@ -342,6 +342,7 @@ gt_tbl <- gt_tbl |>
 # The engine's workings — effective values, degrees of freedom, and flags —
 # stand beside the figures it stores and are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl) |>
+  leave_out_empty_quartiles(sR) |>
   open_limit_note(sR)
 
 # The reference's contributors beneath the table, as the dataset carries
@@ -362,5 +363,6 @@ gt_tbl |>
     withheld_rate_columns(sR), sR,
     pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci) |>
   table_unless_withheld(
-    reference_data, "incidence_density_rate_table", sR, row_keys)
+    reference_data, "incidence_density_rate_table", sR, row_keys) |>
+  gt_explain_abbreviations(sR)
 ```

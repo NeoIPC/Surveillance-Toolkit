@@ -129,7 +129,7 @@ if (!is.null(tbl_data) &&
   # share tested intervals never open a side, the reference's quartiles print
   # an open lower limit as the minimum of this measure, 0, and an open upper
   # as open.
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
     partner_own_ci_text(sR, fmt_ci, "tested_own_ci_text",
@@ -265,7 +265,7 @@ if (!is.null(tbl_data) &&
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = tidyselect::any_of(sR$table_headers$count),
       sep_mark = sR$digit_group_separator,
@@ -508,7 +508,9 @@ if (!is.null(tbl_data) &&
           threshold = sparse_threshold))
   }
 
-  tbl <- add_infectious_agents_source_note(tbl)
+  tbl <- add_infectious_agents_source_note(
+    tbl,
+    list(benchmark_data$metadata$own, benchmark_data$metadata$ref))
 
   # Resistance category overlap source note
   tbl <- tbl |>
@@ -516,10 +518,11 @@ if (!is.null(tbl_data) &&
       source_note = sR$`tbl-abr-infection-rate`$resistance_overlap_footnote)
 
   # The summary block counts the same infections as the groups, apart from
-  # them; it is a property of the engine's groups version.
+  # them; it is a property of the engine's groups version. The categories differ
+  # in the rows of theirs, so the note names none.
   if (ia_engine && ia_groups && any(ia_summary, na.rm = TRUE))
     tbl <- tbl |>
-      gt::tab_source_note(source_note = sR$summary_block_note)
+      gt::tab_source_note(source_note = sR$summary_block_note_unnamed)
 
   # n.o.s. definition source note
   ia_residual <- if (ia_engine)
@@ -640,6 +643,7 @@ if (!is.null(tbl_data) &&
   # tested share's under their own prefix.
   tbl <- hide_engine_columns(
     tbl, prefixes = c("", "tested_"), suffixes = c("_own", "_ref")) |>
+    leave_out_empty_quartiles(sR) |>
     open_limit_note(sR)
 
   tbl

@@ -57,7 +57,6 @@ $poDir = Join-Path -Resolve -Path $workspaceFolder -ChildPath 'po'
 $infectiousAgentsDir = Join-Path -Resolve -Path $metadataFolder -ChildPath 'common' -AdditionalChildPath 'infectious-agents'
 $docDir = Join-Path -Resolve -Path $workspaceFolder -ChildPath 'doc'
 $protocolDir = Join-Path -Resolve -Path $docDir -ChildPath 'protocol'
-$imgDir = Join-Path -Resolve -Path $protocolDir -ChildPath 'img'
 # The hand-maintained skeletons for the figures that are drawn rather than derived. Source, unlike
 # everything the build writes into img/.
 $figuresDir = Join-Path -Resolve -Path $protocolDir -ChildPath 'figures'
@@ -152,11 +151,8 @@ if ($Clean) {
         Get-LocalisedPath $protocolDir $infectiousAgentsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         Get-LocalisedPath $protocolDir $reportingGroupsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         Get-LocalisedPath $protocolDir $docBookFileName $_ | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
-        # Everything in a culture's image directory is generated or copied there, so the whole directory
-        # goes -- except the two logo rasters this repository authors, which live in the invariant
-        # culture's directory because that is also doc/protocol/img.
+        # Everything in a culture's image directory is generated or copied there, so all of it goes.
         Get-ChildItem -Path (Get-LocalisedPath $protocolDir 'img' $_ -Subdirectory) -File -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -notlike 'LOGO_NEOIPC*.png' } |
             Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
     }
     return
@@ -190,7 +186,7 @@ if ($preRelease) { $revRemark = "revremark=$preRelease" } else { $revRemark = 'r
 #
 # Everything else the protocol shows is generated per culture, including the AWaRe badges: each draws a
 # single letter, and WHO governs its own translations of the categories, so a Spanish badge reads A/P/R.
-$invariantMarks = @{ $imgDir = @('LOGO_NEOIPC.png') }
+$invariantMarks = @{ (Join-Path -Resolve -Path $commonDir -ChildPath 'img') = @('NeoIPC-Logo.svg') }
 
 function Copy-InvariantMark {
     # Put a mark that must read the same in every language into one culture's image directory, refusing a
@@ -216,9 +212,6 @@ function Copy-InvariantMark {
         throw "The protocol needs the image '$FileName', and there is none at '$shared'."
     }
     $destination = Join-Path -Path $DestinationDirectory -ChildPath $FileName
-    # The invariant culture's directory IS where these are stored, so there is nothing to copy and
-    # Copy-Item would refuse to copy a file onto itself.
-    if ((Resolve-Path -LiteralPath $shared).Path -eq $destination) { return }
     Build-Target $destination $shared {
         Copy-Item -LiteralPath $shared -Destination $destination
     }
@@ -343,7 +336,7 @@ foreach ($targetCulture in $targetCultures)
     #
     # ONE run emits all of them, so the target is one representative sheet and the inputs are everything
     # the generator reads: the metadata it derives fields from, the presentation decisions, the figure
-    # strings, the skeletons, the generator itself, and this locale's catalogues.
+    # strings, the logo, the skeletons, the generator itself, and this locale's catalogues.
     #
     # A missing metadata catalogue stops the build rather than yielding a silently English sheet. The
     # culture set here is what po4a actually produced, so a culture arriving without one is a gap worth
@@ -359,6 +352,7 @@ foreach ($targetCulture in $targetCultures)
         (Join-Path -Path $sheetMetadataDir -ChildPath 'antibiotics' -AdditionalChildPath 'NeoIPC-Antibiotic-AWaRe-Groups.csv')
         (Join-Path $commonDir 'sheet-layout.yaml')
         (Join-Path $commonDir 'figure-strings.yaml')
+        (Join-Path -Path $commonDir -ChildPath 'img' -AdditionalChildPath 'NeoIPC-Logo-Horizontal.svg')
         (Join-Path $workspaceFolder 'glossary.yaml')
         $sheetGenerator
     ) + @(Get-ChildItem -Path $figuresDir -Filter '*.svg' -File | Select-Object -ExpandProperty FullName) +

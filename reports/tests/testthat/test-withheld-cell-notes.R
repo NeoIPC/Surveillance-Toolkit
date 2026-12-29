@@ -258,10 +258,11 @@ test_that("the Partner surgical-procedure-rates table prints no pooled
   expect_equal(
     length(grep("withholds", cell_footnotes(tbl, "pooled_ref_operations"),
                 fixed = TRUE)), 0L)
-  # The second column under the Pooled header is the reference's share: the
-  # marked row prints the bare dash, and every row that keeps its figure
-  # prints the merged interval the standing bounds give.
-  cells <- body_cells(tbl, header_en$pooled, 2L)
+  # The first column under the Pooled header is the reference's share, the
+  # department's own standing under "Rate": the marked row prints the bare
+  # dash, and every row that keeps its figure prints the merged interval the
+  # standing bounds give.
+  cells <- body_cells(tbl, header_en$pooled, 1L)
   expect_equal(cells[[5]], "\u2014", info = cells[[5]])
   standing <- which(!is.na(withheld_table$pooled_share_ref))
   standing <- standing[standing != 5L]
@@ -663,8 +664,8 @@ test_that("the Partner detection table footnotes the cell of a withheld
     label = "tbl-infectious-agent-detection-rate")
 
   note <- "The reference dataset withholds this figure."
-  bsi_note <- paste("The form does not record whether a blood culture was",
-                    "taken, so the share takes every episode, clinical sepsis",
+  bsi_note <- paste("The form currently does not record whether a blood culture",
+                    "was taken, so the share takes every episode, clinical sepsis",
                     "included, and the row has no share tested.")
   fn <- cell_footnotes(tbl, "tested_pooled_ref")
   expect_equal(unname(fn[["2"]]), note)
@@ -924,8 +925,8 @@ test_that("the Partner detection table keeps the blood-culture footnote
     withheld = list(ref = ds$withheld)),
     label = "tbl-infectious-agent-detection-rate")
 
-  bsi_note <- paste("The form does not record whether a blood culture was",
-                    "taken, so the share takes every episode, clinical sepsis",
+  bsi_note <- paste("The form currently does not record whether a blood culture",
+                    "was taken, so the share takes every episode, clinical sepsis",
                     "included, and the row has no share tested.")
   fn <- cell_footnotes(tbl, "tested_pooled_ref")
   expect_equal(length(grep(bsi_note, fn, fixed = TRUE)), 1L)

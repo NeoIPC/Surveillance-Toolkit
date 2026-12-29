@@ -65,6 +65,53 @@
                 "displayFormName": "Emergency procedure",
                 "displayDescription": "Yes: A procedure that is documented per the facility's protocol to be an emergency or urgent procedure. No: The intervention is initiated and performed in a planned manner Unknown: No information available."
               }
+            },
+            {
+              "dataElement": {
+                "id": "OVCzlltgwNt",
+                "code": "NEOIPC_SURGERY_IMPLANT",
+                "valueType": "BOOLEAN",
+                "displayName": "NeoIPC Surgery Implant",
+                "displayShortName": "NeoIPC Surg. Implant",
+                "displayFormName": "Implant",
+                "displayDescription": "An implant is a foreign body of non-human origin that is permanently placed into a patient during an operation and is not routinely manipulated for diagnostic or therapeutic purposes (e.g.; vascular prostheses, screws, wires, meshes)."
+              }
+            },
+            {
+              "dataElement": {
+                "id": "vVHhhpB31DW",
+                "code": "NEOIPC_SURGERY_REVISION_PROCEDURE",
+                "valueType": "BOOLEAN",
+                "displayName": "NeoIPC Surgery Revision procedure",
+                "displayShortName": "NeoIPC Surg. Rev. proc.",
+                "displayFormName": "Revision procedure",
+                "displayDescription": "Revision procedures are follow-up, replacement or corrective procedures after an initial procedure."
+              }
+            },
+            {
+              "dataElement": {
+                "id": "BsacMxp5fja",
+                "code": "NEOIPC_SURGERY_PRIMARY_CLOSURE",
+                "valueType": "BOOLEAN",
+                "displayName": "NeoIPC Surgery Primary closure",
+                "displayShortName": "NeoIPC Surg. Primary closure",
+                "displayFormName": "Primary closure",
+                "displayDescription": "The closure of the skin level during the original surgery, regardless of the presence of wires, wicks, drains, or other devices or objects extruding through the incision."
+              }
+            },
+            {
+              "dataElement": {
+                "id": "Yu7iGKrtyeL",
+                "code": "NEOIPC_SURGERY_WOUND_CLASS",
+                "valueType": "INTEGER_POSITIVE",
+                "displayName": "NeoIPC Surgery Wound class",
+                "displayShortName": "NeoIPC Surg. Wound class",
+                "displayFormName": "Wound class",
+                "displayDescription": "An assessment of the degree of contamination of a surgical wound at the time of the surgical procedure.",
+                "optionSet": {
+                  "code": "NEOIPC_WOUND_CLASSES"
+                }
+              }
             }
           ]
         }

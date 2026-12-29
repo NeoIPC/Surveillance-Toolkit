@@ -205,7 +205,8 @@ function Get-NeoIPCMetadataTranslationUnit {
         $fields = Get-NeoIPCMetadataTranslatableField -Type $type
         if ($fields.Count -eq 0) { continue }
         if ($script:NeoIPCMetadataExcludedTypes -contains $type -or $script:NeoIPCMetadataDeferredTypes -contains $type) { continue }
-        # Elevated-priority tokens for this type ($null if none); unlisted (type, token) deprioritise to LOW.
+        # Elevated-priority tokens for this type ($null if none); an unlisted (type, token) gets the low priority, and a
+        # text that states a definition the highest, whatever its type.
         $priorities = $script:NeoIPCMetadataTranslationPriorities[$type]
         $tokens = [System.Collections.Generic.HashSet[string]]::new([string[]]@($fields | ForEach-Object { $_.Token }), [System.StringComparer]::Ordinal)
         # Decorate each unit with its (key, field-index) so the type's units can be emitted ordinally by key (field
@@ -243,7 +244,10 @@ function Get-NeoIPCMetadataTranslationUnit {
             foreach ($field in $fields) {
                 $base = $obj[$field.Property]
                 if ($null -eq $base -or [string]$base -eq '') { continue }
-                $priority = if ($priorities -and $priorities.Contains($field.Token)) { [int]$priorities[$field.Token] } else { $script:NeoIPCMetadataLowTranslationPriority }
+                $msgctxt = "$type/$key/$($field.Token)"
+                $priority = if ($script:NeoIPCMetadataDefinitionTexts.Contains($msgctxt)) { $script:NeoIPCMetadataDefinitionTranslationPriority }
+                elseif ($priorities -and $priorities.Contains($field.Token)) { [int]$priorities[$field.Token] }
+                else { $script:NeoIPCMetadataLowTranslationPriority }
                 $typeDecorated.Add([pscustomobject]@{
                         SortKey   = $key
                         SortField = $fieldIndex
@@ -252,7 +256,7 @@ function Get-NeoIPCMetadataTranslationUnit {
                             Key          = $key
                             Property     = $field.Property
                             Token        = $field.Token
-                            Msgctxt      = "$type/$key/$($field.Token)"
+                            Msgctxt      = $msgctxt
                             Msgid        = [string]$base
                             ObjectId     = [string]$obj['id']
                             Priority     = $priority

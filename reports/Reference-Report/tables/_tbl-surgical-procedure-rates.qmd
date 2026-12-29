@@ -70,7 +70,7 @@ if (!surgery_table_printed) {
   # and an open upper limit as open. A share reaches 0, while every patient
   # operated on had at least 1 operation. A limit a row lacks without an open
   # flag leaves no text, and that cell stands with the bare figure.
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   ci_text <- function(figure, measure, minimum, whole = FALSE) {
     column <- function(limit, mark = "") {
       paste0(if (figure != "pooled") paste0(figure, "_"), "ci_", limit, mark,
@@ -173,7 +173,7 @@ if (!surgery_table_printed) {
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = tidyselect::all_of(c("count_share", "count_operations")),
       sep_mark = sR$digit_group_separator,
@@ -287,20 +287,18 @@ if (!surgery_table_printed) {
   # carries for the table, so it stands over any table with rows and its entry;
   # an empty table prints no figures, and a contributors statement describes
   # the figures the table it stands under shows, so none stands there. The two
-  # gates that decide a measure's Quartiles clause below still key on the
-  # displayed first-quartile cells, not the stored department counts, because a
-  # stored count above 0 does not mean a quartile shows: the engine stores a
-  # measure's entering-department count on every row even where that measure
-  # prints no first quartile, so the count can stand above 0 on rows that print
-  # no quartile of it. Only a shown first-quartile cell earns a clause. Two
+  # gates that decide a measure's Quartiles clause below ask for the quartiles
+  # that the table shows, as its columns do, not for the stored department
+  # counts, because a stored count above 0 does not mean a quartile shows: the
+  # engine stores a measure's entering-department count on every row even where
+  # that measure prints no quartile. Any one of the three earns the clause. Two
   # cases leave a clause out, while the note stands on its pooled sentence:
   # condition 1, a measure whose quartiles show nowhere contributes no clause;
   # condition 2, cell withholding can blank the department count in every row
   # while quartiles still show on some, and a clause that could name no
   # department behind a quartile is none.
-  share_shown <- any(!is.na(tbl_data$q1))
   quartile_departments_share <-
-    if (share_shown) n_quartile_departments else NA_real_
+    if (shows_quartile(tbl_data)) n_quartile_departments else NA_real_
   contrib <- contributors_note(
     reference_data, "surgery_rate_table", sR,
     measures = list(
@@ -311,7 +309,8 @@ if (!surgery_table_printed) {
            labels = tbl_data$pro_cat,
            counts = if (operations_shown)
              n_quartile_departments_operations else rep(NA_real_, nrow(tbl_data)))))
-  gt_tbl <- open_limit_note(gt_tbl, sR)
+  gt_tbl <- leave_out_empty_quartiles(gt_tbl, sR, list(paste0("q", 1:3))) |>
+    open_limit_note(sR)
   if (length(contrib) && nrow(tbl_data) > 0)
     gt_tbl <- gt_tbl |> gt::tab_source_note(source_note = contrib)
 
@@ -350,6 +349,7 @@ if (!surgery_table_printed) {
                       quartiles_of_operations))[
                         c(TRUE, TRUE, rep(operations_shown, 3L))]),
       sR, pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci) |>
-    table_unless_withheld(reference_data, "surgery_rate_table", sR, row_keys)
+    table_unless_withheld(reference_data, "surgery_rate_table", sR, row_keys) |>
+    gt_explain_abbreviations(sR)
 }
 ```

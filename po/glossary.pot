@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-24 02:11+0000\n"
+"POT-Creation-Date: 2026-12-28 18:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -67,6 +67,15 @@ msgctxt "aware"
 msgid "AWaRe"
 msgstr ""
 
+#. The expansion of "BSI", printed beneath the abbreviation in a table's abbreviations footnote.
+#. Ukrainian: «інфекція кровотоку», order No. 905 (2015) of Ukraine's Ministry of Health, the wording
+#. `bsi`'s note records.
+#: glossary.yaml
+#, terminology
+msgctxt "bloodstream_infection"
+msgid "bloodstream infection"
+msgstr ""
+
 #. Bloodstream infection.
 #. Ukrainian: «інфекція кровотоку», order No. 905 (2015) of Ukraine's Ministry of Health; written out, since
 #. no source was found to abbreviate it («КАІК» is the catheter-associated infection alone).
@@ -92,6 +101,15 @@ msgstr ""
 #, terminology
 msgctxt "carbr"
 msgid "CARBR"
+msgstr ""
+
+#. The expansion of "CVC", printed beneath the abbreviation in a table's abbreviations footnote.
+#. Ukrainian: «центральний венозний катетер», order No. 905 (2015) of Ukraine's Ministry of Health, which
+#. introduces «ЦВК» with it.
+#: glossary.yaml
+#, terminology
+msgctxt "central_venous_catheter"
+msgid "central venous catheter"
 msgstr ""
 
 #. Resistance category: colistin resistance.
@@ -211,6 +229,15 @@ msgctxt "inv"
 msgid "INV"
 msgstr ""
 
+#. The expansion of "INV", printed beneath the abbreviation in a table's abbreviations footnote.
+#. Ukrainian: «інвазивна штучна вентиляція легень», order No. 1614 (2021) of Ukraine's Ministry of
+#. Health, the wording `inv`'s note records.
+#: glossary.yaml
+#, terminology
+msgctxt "invasive_ventilation"
+msgid "invasive ventilation"
+msgstr ""
+
 #. Ukrainian: «виходжування за методом Кенгуру», orders No. 870 (2021) and No. 182 (2022) of Ukraine's
 #. Ministry of Health.
 #: glossary.yaml
@@ -269,6 +296,15 @@ msgctxt "niv"
 msgid "NIV"
 msgstr ""
 
+#. The expansion of "NIV", printed beneath the abbreviation in a table's abbreviations footnote.
+#. Ukrainian: «неінвазивна дихальна підтримка», clinical guideline on respiratory distress syndrome
+#. (2021) of Ukraine's Ministry of Health, the wording `niv`'s note records.
+#: glossary.yaml
+#, terminology
+msgctxt "non_invasive_ventilation"
+msgid "non-invasive ventilation"
+msgstr ""
+
 #. The AWaRe value of a substance the WHO AWaRe classification gives no category
 #. (an antibiotic whose ATC code is not one of the Access, Watch, or Reserve
 #. entries of the 2025 AWaRe classification the reports follow; its printed
@@ -284,6 +320,15 @@ msgstr ""
 #, terminology
 msgctxt "not_classified"
 msgid "Not classified"
+msgstr ""
+
+#. The expansion of "PVC", printed beneath the abbreviation in a table's abbreviations footnote.
+#. Ukrainian: «периферичний венозний катетер», order No. 905 (2015) of Ukraine's Ministry of Health, which
+#. introduces «ПВК» with it.
+#: glossary.yaml
+#, terminology
+msgctxt "peripheral_venous_catheter"
+msgid "peripheral venous catheter"
 msgstr ""
 
 #. Ukrainian: «пневмонія», order No. 905 (2015) of Ukraine's Ministry of Health.

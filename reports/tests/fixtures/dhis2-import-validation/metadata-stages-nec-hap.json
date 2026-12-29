@@ -1,0 +1,1169 @@
+{
+  "programStages": [
+    {
+      "id": "Cp8UiWONR1B",
+      "name": "Necrotizing enterocolitis",
+      "displayName": "Necrotizing enterocolitis",
+      "displayFormName": "Necrotizing enterocolitis",
+      "displayDescription": "The surveillance event where a necrotizing enterocolitis infection is recorded.",
+      "programStageDataElements": [
+        {
+          "dataElement": {
+            "id": "Ct7gBVqwScW",
+            "code": "NEOIPC_NEC_DOL",
+            "valueType": "INTEGER_POSITIVE",
+            "displayName": "NeoIPC NEC Day of life",
+            "displayShortName": "NeoIPC NEC DOL",
+            "displayFormName": "NeoIPC NEC Day of life"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "t4xpFiZeCHK",
+            "code": "NEOIPC_NEC_LOS",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC NEC Length of Stay",
+            "displayShortName": "NeoIPC NEC LOS",
+            "displayFormName": "NeoIPC NEC Length of Stay"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ntOxPtrVkNx",
+            "code": "NEOIPC_NEC_SECONDARY_BSI",
+            "valueType": "INTEGER",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NO_FOLLOWUP"
+            },
+            "displayName": "NeoIPC NEC Secondary bloodstream infection",
+            "displayShortName": "NeoIPC NEC Sec. BSI",
+            "displayFormName": "NeoIPC NEC Secondary bloodstream infection"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "nIqZE9xCVJ8",
+            "code": "NEOIPC_NEC_PNEUMATOSIS_INTESTINALIS_IMG",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Pneumatosis intestinalis imaging",
+            "displayShortName": "NeoIPC NEC Pneumat. intest. img",
+            "displayFormName": "NeoIPC NEC Pneumatosis intestinalis imaging"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "JUwWBsov9Gr",
+            "code": "NEOIPC_NEC_ABDOMINAL_DISTENSION",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Abdominal distension",
+            "displayShortName": "NeoIPC NEC Abdominal distension",
+            "displayFormName": "NeoIPC NEC Abdominal distension"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "wYnfg9LtR1b",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_1",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC NEC Secondary BSI organism 1",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 1",
+            "displayFormName": "Organism 1"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "u0tZWVB3f3y",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_1_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 1 3GCR",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 1 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ijekJ6XPx9C",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_1_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 1 MRSA",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 1 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "Aawy9BpDWc2",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_1_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 1 VRE",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 1 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "G7uFGI11Bdr",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_1_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 1 carbapenem-resistant",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 1 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "TXKgizEyv6g",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_1_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 1 colistin-resistant",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 1 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "gGY64LFTCHE",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_1_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC NEC Secondary BSI organism 1 name",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 1 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "begrGxBPmKh",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_2",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC NEC Secondary BSI organism 2",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 2",
+            "displayFormName": "Organism 2"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "N36tBx8ZMt6",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_2_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 2 3GCR",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 2 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "TsgwL95UcPF",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_2_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 2 MRSA",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 2 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "UQX3D0E9ARY",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_2_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 2 VRE",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 2 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "HKVzlJtMrqG",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_2_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 2 carbapenem-resistant",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 2 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "U1r2eFwG4GP",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_2_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 2 colistin-resistant",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 2 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "acADmWAqwcP",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_2_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC NEC Secondary BSI organism 2 name",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 2 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "XBlDkgqZnr2",
+            "code": "NEOIPC_NEC_ABDOMINAL_SKIN_TONE",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Abdominal discoloration",
+            "displayShortName": "NeoIPC NEC Abdominal discoloration",
+            "displayFormName": "Abdominal discoloration"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "g1LlkfHwHsY",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_3",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC NEC Secondary BSI organism 3",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 3",
+            "displayFormName": "Organism 3"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "hoUzjcTAS53",
+            "code": "NEOIPC_NEC_BILIOUS_ASPIRATE",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Bilious gastric aspirate",
+            "displayShortName": "NeoIPC NEC Bilious aspirate",
+            "displayFormName": "Bilious gastric aspirate"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "mwbe730vMBu",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_3_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 3 3GCR",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 3 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "GlwA8737vfH",
+            "code": "NEOIPC_NEC_BOWEL_NECROSIS",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Extensive bowel necrosis",
+            "displayShortName": "NeoIPC NEC Extensive bowel necrosis",
+            "displayFormName": "Extensive bowel necrosis"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "YQVGiNDlXSk",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_3_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 3 MRSA",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 3 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "WLSUlJPMueQ",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_3_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 3 VRE",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 3 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "aMA52Q2QgNk",
+            "code": "NEOIPC_NEC_FIXED_LOOP",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Fixed bowel loops",
+            "displayShortName": "NeoIPC NEC Fixed bowel loops",
+            "displayFormName": "Fixed bowel loops"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "G7JBlB11D5B",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_3_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 3 carbapenem-resistant",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 3 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ijbkQJBXaFZ",
+            "code": "NEOIPC_NEC_GASTRIC_RESIDUALS",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Increased gastric residuals",
+            "displayShortName": "NeoIPC NEC Increased gastric residuals",
+            "displayFormName": "Previous feeding residuals"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "CUlXZ8ETgJB",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_3_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC NEC Secondary BSI organism 3 colistin-resistant",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 3 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "G2QJTHPk7W9",
+            "code": "NEOIPC_NEC_BLOODY_STOOLS",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Blood in stool",
+            "displayShortName": "NeoIPC NEC Blood in stool",
+            "displayFormName": "Occult or visible blood in stool"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "TGvIcZhfY4h",
+            "code": "NEOIPC_NEC_SEC_BSI_PATHOGEN_3_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC NEC Secondary BSI organism 3 name",
+            "displayShortName": "NeoIPC NEC Sec. BSI org. 3 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "JEZhgQZLvqW",
+            "code": "NEOIPC_NEC_PNEUMATOSIS_INTESTINALIS_SURG",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Pneumatosis intestinalis surgical",
+            "displayShortName": "NeoIPC NEC Pneumatosis intestinalis surg.",
+            "displayFormName": "Pneumatosis intestinalis with or without intestinal perforation"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "kqSndqsPCLA",
+            "code": "NEOIPC_NEC_PNEUMOPERITONEUM",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Pneumoperitoneum",
+            "displayShortName": "NeoIPC NEC Pneumoperitoneum",
+            "displayFormName": "Pneumoperitoneum"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "vVI3Cks7WgS",
+            "code": "NEOIPC_NEC_PORTAL_VENOUS_GAS",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Portal venous gas",
+            "displayShortName": "NeoIPC NEC Portal venous gas",
+            "displayFormName": "Portal venous gas"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "Oj69i3AeaPR",
+            "code": "NEOIPC_NEC_VOMITING",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC NEC Vomiting",
+            "displayShortName": "NeoIPC NEC Vomiting",
+            "displayFormName": "Vomiting"
+          }
+        }
+      ],
+      "code": "NEOIPC_STG_NEC"
+    },
+    {
+      "id": "gS3zQzPpsgV",
+      "name": "Pneumonia",
+      "displayName": "Pneumonia",
+      "displayFormName": "Pneumonia",
+      "displayDescription": "The surveillance event where a hospital-acquired pneumonia infection is recorded.",
+      "programStageDataElements": [
+        {
+          "dataElement": {
+            "id": "boPV9RWoanT",
+            "code": "NEOIPC_HAP_DOL",
+            "valueType": "INTEGER_POSITIVE",
+            "displayName": "NeoIPC HAP Day of life",
+            "displayShortName": "NeoIPC HAP DOL",
+            "displayFormName": "NeoIPC HAP Day of life"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "f22ppOLUE5q",
+            "code": "NEOIPC_HAP_LOS",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC HAP Length of Stay",
+            "displayShortName": "NeoIPC HAP LOS",
+            "displayFormName": "NeoIPC HAP Length of Stay"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "uvcHUgCtACj",
+            "code": "NEOIPC_HAP_SECONDARY_BSI",
+            "valueType": "INTEGER",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NO_FOLLOWUP"
+            },
+            "displayName": "NeoIPC HAP Secondary bloodstream infection",
+            "displayShortName": "NeoIPC HAP Sec. BSI",
+            "displayFormName": "NeoIPC HAP Secondary bloodstream infection"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "bIBORtrmPPh",
+            "code": "NEOIPC_HAP_DEVICE_ASSOCIATION",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "optionSet": {
+              "code": "NEOIPC_HAP_DEVICE_ASS"
+            },
+            "displayName": "NeoIPC HAP Device association",
+            "displayShortName": "NeoIPC HAP Device assoc.",
+            "displayFormName": "Device association"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "Z2GhKrAdO2c",
+            "code": "NEOIPC_HAP_MICROBIOLOGICAL_TEST_RESULT",
+            "valueType": "INTEGER",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            },
+            "displayName": "NeoIPC HAP Microbiological test result",
+            "displayShortName": "NeoIPC HAP Microbiological test result",
+            "displayFormName": "Culture/non-culture based microbiologic testing"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "J375l07wpEG",
+            "code": "NEOIPC_HAP_BRADYCARDIA",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Bradycardias",
+            "displayShortName": "NeoIPC HAP Bradys",
+            "displayFormName": "New/more frequent bradycardia or tachycardia"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "h8FpJvGQDfJ",
+            "code": "NEOIPC_HAP_LABORATORY_FINDINGS",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Laboratory findings",
+            "displayShortName": "NeoIPC HAP Laboratory findings",
+            "displayFormName": "Increased CRP/interleukin"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "s77aiscqcnx",
+            "code": "NEOIPC_HAP_PURULENT_TRACHEAL_ASPIRATE",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Purulent tracheal aspirate",
+            "displayShortName": "NeoIPC HAP Purulent tracheal aspirate",
+            "displayFormName": "Purulent tracheal aspirate"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "UNYrrkrnjM4",
+            "code": "NEOIPC_HAP_FEVER",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Fever",
+            "displayShortName": "NeoIPC HAP Fever",
+            "displayFormName": "Temperature abnormalities"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "Ii1DSs7ZGbT",
+            "code": "NEOIPC_HAP_RESPIRATORY_DISTRESS",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Respiratory distress",
+            "displayShortName": "NeoIPC HAP Respiratory distress",
+            "displayFormName": "Respiratory distress"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "sTrkGnTPDL2",
+            "code": "NEOIPC_HAP_RESPIRATORY_SUPPORT",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Respiratory support",
+            "displayShortName": "NeoIPC HAP Respiratory support",
+            "displayFormName": "Beginning or increase in respiratory support"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "cwtpTIICAQP",
+            "code": "NEOIPC_HAP_INCREASED_RESPIRATORY_SECRETION",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Increased respiratory secretion",
+            "displayShortName": "NeoIPC HAP Increased respiratory secretion",
+            "displayFormName": "Increased respiratory secretion"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "cA8oyKJiPE0",
+            "code": "NEOIPC_HAP_TACHYPNOEA",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Tachypnoea",
+            "displayShortName": "NeoIPC HAP Tachypnoea",
+            "displayFormName": "Tachypnoea/Apnoeas"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "nvEHBVmPZpF",
+            "code": "NEOIPC_HAP_PATHOGEN_1_SOURCE",
+            "valueType": "INTEGER_POSITIVE",
+            "displayName": "NeoIPC HAP Organism 1 source",
+            "displayShortName": "NeoIPC HAP Org. 1 source",
+            "displayFormName": "- Source",
+            "optionSet": {
+              "code": "NEOIPC_HAP_RESPIRATORY_TRACT_SAMPLE_SOURCES"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "GIQw0w15XbC",
+            "code": "NEOIPC_HAP_PATHOGEN_2_SOURCE",
+            "valueType": "INTEGER_POSITIVE",
+            "displayName": "NeoIPC HAP Organism 2 source",
+            "displayShortName": "NeoIPC HAP Org. 2 source",
+            "displayFormName": "- Source",
+            "optionSet": {
+              "code": "NEOIPC_HAP_RESPIRATORY_TRACT_SAMPLE_SOURCES"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "YdP1whGQD3c",
+            "code": "NEOIPC_HAP_PATHOGEN_3_SOURCE",
+            "valueType": "INTEGER_POSITIVE",
+            "displayName": "NeoIPC HAP Organism 3 source",
+            "displayShortName": "NeoIPC HAP Org. 3 source",
+            "displayFormName": "- Source",
+            "optionSet": {
+              "code": "NEOIPC_HAP_RESPIRATORY_TRACT_SAMPLE_SOURCES"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "bUNxV2zp4Lu",
+            "code": "NEOIPC_HAP_PATHOGEN_1",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC HAP Organism 1",
+            "displayShortName": "NeoIPC HAP Org. 1",
+            "displayFormName": "Organism 1"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "w1KkLwqzTtO",
+            "code": "NEOIPC_HAP_PATHOGEN_1_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 1 3GCR",
+            "displayShortName": "NeoIPC HAP Org. 1 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "o63deLmVeUI",
+            "code": "NEOIPC_HAP_PATHOGEN_1_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 1 MRSA",
+            "displayShortName": "NeoIPC HAP Org. 1 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "Rm78R5c3pSg",
+            "code": "NEOIPC_HAP_PATHOGEN_1_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 1 VRE",
+            "displayShortName": "NeoIPC HAP Org. 1 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "EnGuyxsI9P7",
+            "code": "NEOIPC_HAP_PATHOGEN_1_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 1 carbapenem-resistant",
+            "displayShortName": "NeoIPC HAP Org. 1 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "D8AJuofgF06",
+            "code": "NEOIPC_HAP_PATHOGEN_1_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 1 colistin-resistant",
+            "displayShortName": "NeoIPC HAP Org. 1 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "QSJW6kNk6pg",
+            "code": "NEOIPC_HAP_PATHOGEN_1_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC HAP Organism 1 name",
+            "displayShortName": "NeoIPC HAP Org. 1 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "mUqRP4hDub9",
+            "code": "NEOIPC_HAP_PATHOGEN_2",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC HAP Organism 2",
+            "displayShortName": "NeoIPC HAP Org. 2",
+            "displayFormName": "Organism 2"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ZHSjP6lwIKT",
+            "code": "NEOIPC_HAP_PATHOGEN_2_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 2 3GCR",
+            "displayShortName": "NeoIPC HAP Org. 2 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ydy9VLkNavJ",
+            "code": "NEOIPC_HAP_PATHOGEN_2_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 2 MRSA",
+            "displayShortName": "NeoIPC HAP Org. 2 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ZE5CrBaKy3f",
+            "code": "NEOIPC_HAP_PATHOGEN_2_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 2 VRE",
+            "displayShortName": "NeoIPC HAP Org. 2 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "xN8O1GldXk2",
+            "code": "NEOIPC_HAP_PATHOGEN_2_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 2 carbapenem-resistant",
+            "displayShortName": "NeoIPC HAP Org. 2 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "sVjCgMgfnKQ",
+            "code": "NEOIPC_HAP_PATHOGEN_2_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 2 colistin-resistant",
+            "displayShortName": "NeoIPC HAP Org. 2 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ljbFGymMZzt",
+            "code": "NEOIPC_HAP_PATHOGEN_2_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC HAP Organism 2 name",
+            "displayShortName": "NeoIPC HAP Org. 2 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "piqoBwxf7t8",
+            "code": "NEOIPC_HAP_IMAGING_FINDINGS",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP Imaging findings",
+            "displayShortName": "NeoIPC HAP Imaging findings",
+            "displayFormName": "Imaging findings"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "PvLENjS8Afi",
+            "code": "NEOIPC_HAP_PATHOGEN_3",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC HAP Organism 3",
+            "displayShortName": "NeoIPC HAP Org. 3",
+            "displayFormName": "Organism 3"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "B1mZglttyWR",
+            "code": "NEOIPC_HAP_PATHOGEN_3_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 3 3GCR",
+            "displayShortName": "NeoIPC HAP Org. 3 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "fJ7RYtpawpg",
+            "code": "NEOIPC_HAP_PATHOGEN_3_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 3 MRSA",
+            "displayShortName": "NeoIPC HAP Org. 3 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "NZqoT6ZGuX2",
+            "code": "NEOIPC_HAP_PATHOGEN_3_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 3 VRE",
+            "displayShortName": "NeoIPC HAP Org. 3 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "qlMs9xUMEok",
+            "code": "NEOIPC_HAP_PATHOGEN_3_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 3 carbapenem-resistant",
+            "displayShortName": "NeoIPC HAP Org. 3 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "Qh6VVUBAaK9",
+            "code": "NEOIPC_HAP_PATHOGEN_3_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Organism 3 colistin-resistant",
+            "displayShortName": "NeoIPC HAP Org. 3 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "KGjHtWcPkP9",
+            "code": "NEOIPC_HAP_PATHOGEN_3_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC HAP Organism 3 name",
+            "displayShortName": "NeoIPC HAP Org. 3 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ZpwYoMtJea3",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_1",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC HAP Secondary BSI organism 1",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 1",
+            "displayFormName": "Organism 1"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "Le2Q2CCPZAQ",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_1_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 1 3GCR",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 1 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "MgaxJxTIi6Y",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_1_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 1 MRSA",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 1 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "hZVH5YCOF47",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_1_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 1 VRE",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 1 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "pO5IgMyNjGA",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_1_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 1 carbapenem-resistant",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 1 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "H6l5ZyB8EHo",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_1_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 1 colistin-resistant",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 1 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "ZmlQ283oucZ",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_1_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC HAP Secondary BSI organism 1 name",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 1 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "vjSwdgu8l9s",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_2",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC HAP Secondary BSI organism 2",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 2",
+            "displayFormName": "Organism 2"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "hZIGItoWMLG",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_2_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 2 3GCR",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 2 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "HztFtyHuX7f",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_2_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 2 MRSA",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 2 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "JOTOTIisCmU",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_2_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 2 VRE",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 2 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "QIlkIZDrbwn",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_2_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 2 carbapenem-resistant",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 2 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "rmBJQ8KTYO5",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_2_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 2 colistin-resistant",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 2 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "D6z0jmhQnm5",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_2_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC HAP Secondary BSI organism 2 name",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 2 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "K23m7eluWi0",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_3",
+            "valueType": "INTEGER_ZERO_OR_POSITIVE",
+            "displayName": "NeoIPC HAP Secondary BSI organism 3",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 3",
+            "displayFormName": "Organism 3"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "VJwXpWNnhfK",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_3_3GCR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 3 3GCR",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 3 3GCR",
+            "displayFormName": "- 3GCR",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "lJj9LgTZ9Gg",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_3_MRSA",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 3 MRSA",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 3 MRSA",
+            "displayFormName": "- MRSA",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "XXUaWNIB6fS",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_3_VRE",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 3 VRE",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 3 VRE",
+            "displayFormName": "- VRE",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "EEW3ftnfLsb",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_3_CAR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 3 carbapenem-resistant",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 3 carb.-res.",
+            "displayFormName": "- Carbapenem-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "l9AarKAD8qi",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_3_COR",
+            "valueType": "INTEGER",
+            "displayName": "NeoIPC HAP Secondary BSI organism 3 colistin-resistant",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 3 col.-res.",
+            "displayFormName": "- Colistin-resistant",
+            "optionSet": {
+              "code": "NEOIPC_YES_NO_NOT_TESTED"
+            }
+          }
+        },
+        {
+          "dataElement": {
+            "id": "n5wJQGsAUvB",
+            "code": "NEOIPC_HAP_SEC_BSI_PATHOGEN_3_NAME",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC HAP Secondary BSI organism 3 name",
+            "displayShortName": "NeoIPC HAP Sec. BSI org. 3 name",
+            "displayFormName": "- Name"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "iriHpzXRO5e",
+            "code": "NEOIPC_HAP_IT_RATIO",
+            "valueType": "BOOLEAN",
+            "displayName": "NeoIPC HAP I/T-Ratio",
+            "displayShortName": "NeoIPC HAP I/T-Ratio",
+            "displayFormName": "I/T-Ratio > 0.2"
+          }
+        }
+      ],
+      "code": "NEOIPC_STG_HAP"
+    }
+  ],
+  "options": [
+    {
+      "code": "1",
+      "displayName": "Yes",
+      "displayFormName": "Yes",
+      "sortOrder": 1,
+      "optionSet": {
+        "code": "NEOIPC_YES_NO_NO_FOLLOWUP"
+      }
+    },
+    {
+      "code": "0",
+      "displayName": "No",
+      "displayFormName": "No",
+      "sortOrder": 2,
+      "optionSet": {
+        "code": "NEOIPC_YES_NO_NO_FOLLOWUP"
+      }
+    },
+    {
+      "code": "-1",
+      "displayName": "No follow-up",
+      "displayFormName": "No follow-up",
+      "sortOrder": 3,
+      "optionSet": {
+        "code": "NEOIPC_YES_NO_NO_FOLLOWUP"
+      }
+    }
+  ]
+}

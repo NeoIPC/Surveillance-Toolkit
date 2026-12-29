@@ -1,1 +1,1 @@
-`r sR$methods$surgical_procedures`
+`r if (surgery_prose_names_table) sR$methods$surgical_procedures else ""`

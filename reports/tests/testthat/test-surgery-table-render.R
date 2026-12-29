@@ -381,8 +381,8 @@ test_that("each setting of the Reference Report prints its own intervals of the 
 
 test_that("the Reference surgery table prints the pooled contributors sentence
            when no row shows its quartiles", {
-  # The engine's no_quartiles scenario: every row meets no display test, with
-  # em-dashed quartiles and intervals, no entering or zero counts, and the
+  # The engine's no_quartiles scenario: every row meets no display test, without
+  # quartiles and intervals, no entering or zero counts, and the
   # department counts the engine stores either way. A contributors statement
   # describes the figures its table stands under, and a table with rows has
   # figures, so the note stands. Its pooled half reads the entry's own stored
@@ -395,13 +395,9 @@ test_that("the Reference surgery table prints the pooled contributors sentence
     label = "tbl-surgical-procedure-rates")
   source <- paste(unlist(tbl$`_source_notes`), collapse = "\n")
   expect_identical(source, "Pooled: 5 departments, 28 patients.")
-  q_cells <- unlist(list(
-    body_cells(tbl, header_en$q1, nth = 1L),
-    body_cells(tbl, header_en$q2, nth = 1L),
-    body_cells(tbl, header_en$q3, nth = 1L)))
-  expect_true(all(q_cells == "—"))
-  # The share keeps its columns, the operations do not.
-  expect_identical(sum(shown_labels(tbl) == header_en$q1), 1L)
+  # Neither the share nor the operations have the columns.
+  expect_false(any(unlist(header_en[c("q1", "q2", "q3")]) %in%
+                     shown_labels(tbl)))
 })
 
 test_that("the Reference surgery table keeps its department count when cell withholding blanks the overall row", {

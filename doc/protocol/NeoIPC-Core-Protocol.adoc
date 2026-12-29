@@ -73,8 +73,8 @@ If you collect and submit data, and are responsible for quality improvement, it 
 You should make sure that the whole data collection team in your centre accept the data definitions contained in this protocol and submit their data accordingly.
 To be able to generate up-to-date reference reports on a regular schedule, NeoIPC requires participants to regularly submit data via the web-based interface and to ensure that their software and hardware systems meet the minimum requirements.
 
-Your center's policies and procedures must ensure patient privacy and data security.
-It is important to protect patients' personal information and other information that can lead to their identification in accordance with the laws and policies applicable to your center.
+Your centre's policies and procedures must ensure patient privacy and data security.
+It is important to protect patients' personal information and other information that can lead to their identification in accordance with the laws and policies applicable to your centre.
 Do not send patient personal information to the NeoIPC network.
 
 We will ensure to keep the disaggregated data submitted by each department strictly confidential and provide you with regular standardized and stratified reference reports that contain aggregated data so that no individual patient or department can be identified.
@@ -153,7 +153,7 @@ A third data collection sheet must also be fulfilled, if the patient undergoes a
 
 In addition, if an eligible infant develops a healthcare-associated infection within the NeoIPC follow-up period, the corresponding infection data collection sheet/sheets should also be fulfilled:
 
-* Blood stream infection
+* Bloodstream infection
 * Pneumonia
 * Necrotizing enterocolitis
 * Surgical site infection
@@ -204,7 +204,7 @@ Whenever an eligible patient is admitted or readmitted to one of the wards in yo
 ==== Pseudonymization Table
 If you have a legal or other requirement to unambiguously identify patients in the online reporting platform, you must assign each patient a NeoIPC-ID at the time of enrolment.
 The NeoIPC-ID is a unique random identifier, which allows you to identify that patient within your department.
-This makes it possible for you to use the anonymous data stored in the system to refer to specific patients, e.g. in case of readmission or data correction, but makes it impossible for third parties to do the same.
+This makes it possible for you to use the pseudonymized data stored in the system to refer to specific patients, e.g. in case of readmission or data correction, but makes it impossible for third parties to do the same.
 
 Each patient can only have one NeoIPC identification number.
 When a patient is discharged and then readmitted, the initial follow-up ends at the time of discharge, and a new enrolment must be made using the same NeoIPC ID number when the patient is readmitted.
@@ -249,7 +249,7 @@ image::NeoIPC-Core-Master-Sheet.svg[Master data collection sheet,{full-width},pd
 ==== Patient Progress Chart
 Eligible patients who have been enrolled in the system must be followed up using patient progress charts until death, transfer, or discharge.
 Cumulative risk and protective factors such as patient days, device days, and antibiotic days are recorded in the chart, if possible on a daily basis.
-This chart must be kept at your facility and to simplify data collection and patient follow-up.
+This chart must be kept at your facility and serves to simplify data collection and patient follow-up.
 You must maintain patient progress chart(s) for every eligible infant during the surveillance period.
 It is possible to enter up to six different antibiotic substances in one chart.
 If your patient has received more than six types of antibiotics, please use an additional chart to document them.
@@ -258,10 +258,11 @@ When a patient is discharged, transferred to another hospital, or dies, you need
 This data must be ultimately entered into the online reporting platform under the event “surveillance end”.
 You can use the master data collection sheet to save this data locally.
 
-For simplicity, patients who leave their department for up to two days (i.e., for surgery) are not considered transferred or discharged.
+For simplicity, patients who leave their department for up to two days (e.g., for surgery or an examination elsewhere) are not considered transferred or discharged.
+This does not apply to patients who are discharged home.
 You should record the data for days not spent in the department upon re-admission.
-If there are more than 48 hours between transfer and re-admission, you must end data collection for that patient and select "transfer" as the reason for the end of surveillance.
-In this case, any readmission should be recorded as a new admission, and the admission type must be selected as “transferred to your centre ≥ 24h postnatal”.
+If there are more than 48 hours between transfer and re-admission, you must end data collection for that patient and select “Discharge/Transfer” as the reason for the end of surveillance.
+In this case, any readmission should be recorded as a new admission, and the admission type must be selected as “Transferred/readmitted to your hospital the day after birth or later”.
 
 [#fig-progress-chart]
 .Patient progress chart
@@ -290,7 +291,7 @@ Since only the latter are immediately actionable for the healthcare professional
 Although a fixed time-based cut-off value does not exactly capture whether an infection was acquired from the NICU environment, there is a relatively broad international consensus that a 72-hour cut-off value serves as a good estimator for nosocomial infections in neonatology.
 For this reason, infections, where the first symptoms occur within a 72-hour window after birth, should not be considered nosocomial infections and therefore should not be recorded in the NeoIPC core module.
 It is, however, possible to record them separately as early-onset infections if you opt into the NeoIPC early-onset infection module.
-If an infection begins before 72 hours and is clearly hospital-acquired (i.e., there are clear signs of infection on the catheter entry site) or starts after 72 hours and is clearly vertical (e.g., all transplacental infections that are not evident at birth, like toxoplasmosis, CMV, HIV, rubella, and syphilis), this cut-off value can be ignored.
+If an infection begins before 72 hours and is clearly hospital-acquired (e.g., there are clear signs of infection on the catheter entry site) or starts after 72 hours and is clearly vertical (e.g., all transplacental infections that are not evident at birth, like toxoplasmosis, CMV, HIV, rubella, and syphilis), this cut-off value can be ignored.
 
 For patients that are transferred or re-admitted to a ward in your neonatology department, there is an additional cut-off value that needs to be applied.
 In this case, an infection is only considered a nosocomial infection if the day of symptom onset is greater than or equal to day 3 of the patient’s hospital stay, where the day of admission is regarded as day 1.
@@ -441,7 +442,8 @@ include::{locale-dir}/definitions/NeoIPC-Core-LCBSI-With-Common-Commensal-Defini
 Necrotizing Enterocolitis (NEC) surveillance criteria consist of either a combination of radiological findings and clinical signs or a diagnosis based on surgical and/or pathological evidence.
 The NEC dataset includes information on whether the patient has an intestinal perforation.
 However, this is not one of the surveillance definition criteria.
-This means that you should not report cases where you have surgical evidence of intestinal perforation without evidence of primary necrosis or pneumatosis intestinalis (e.g. spontaneous bowel perforation) as NEC.
+This means that you should not report cases where you have surgical evidence of intestinal perforation without evidence of primary necrosis or pneumatosis intestinalis (e.g., spontaneous intestinal perforation or iatrogenic injury) as NEC.
+The same applies to an intestinal perforation that was diagnosed without surgery if it has another recognized cause and there is no evidence of pneumatosis intestinalis.
 
 include::{locale-dir}/definitions/NeoIPC-Core-Necrotizing-Enterocolitis-Definition.adoc[]
 
@@ -460,7 +462,7 @@ The earliest infection date of an INV-associated pneumonia is therefore day 3 of
 .Hospital-acquired pneumonia - no device association
 [%unbreakable, cols=">1,1,2"]
 |===
-|Patient day |Patient´s condition |Comments
+|Patient day |Patient's condition |Comments
 
 |1 |No device, stable |
 |2 |No device, stable |Baseline day 1
@@ -473,7 +475,7 @@ The earliest infection date of an INV-associated pneumonia is therefore day 3 of
 .Hospital-acquired pneumonia - device associated
 [%unbreakable, cols=">1,1,2"]
 |===
-|Day of INV or of NIV (the same kind throughout) |Daily minimum FiO~2~ (oxygen concentration, %) |Comments
+|Day of INV or of NIV (the same kind throughout) |Daily minimum FiO~2~ (fraction of inspired oxygen) |Comments
 
 |1 |1.00 |
 |2 |1.00 |
@@ -495,7 +497,7 @@ The following surveillance times apply in detail (day 1 = the procedure date):
 * Deep incisional SSI: 30 days or 90 days if an implant has been left in place
 * Organ/Space SSI: 30 days or 90 days if an implant has been left in place
 
-Follow-up for SSIs can be terminated preliminarily for a surgical procedure for two reasons:
+Follow-up for SSIs can be terminated prematurely for a surgical procedure for two reasons:
 
 * Death, transfer, or discharge of the patient.
 * A revision procedure in the same area. +
@@ -544,7 +546,7 @@ NOTE: A companion machine-readable *data dictionary* — a spreadsheet listing e
 === Patient Master Data
 [#sec-dd-enrolment]
 ==== Enrolment
-[[dd-enrolling-organization-unit]]Enrolling organization unit:: The unit you want to register the new patient.
+[[dd-enrolling-organization-unit]]Enrolling organization unit:: The unit you want to register the new patient in.
 [[dd-neoipc-id]]NeoIPC-ID (NeoIPC patient identifier):: The unique id you assign to the patient for tracking in the reporting platform.
 We advise you to store this information in a pseudonymization list.
 +
@@ -597,11 +599,11 @@ The next day, starting at 00:00, is the second day of life.)
 [[dd-surveillance-end-reason]]Surveillance end reason:: The reason for ending data collection.
 One of the following:
 +
-* Discharge or transfer
+* Discharge/Transfer
 * Death.
 [[dd-patient-days]]Patient days:: The cumulative number of days the patient stayed in the department, including the day of admission and the day of discharge/transfer/death (no minimum duration of stay).
 [[dd-cvc-days]]CVC days:: The cumulative number of days when a central venous catheter was in place for at least 12 hours/day.
-[[dd-pvc-days]]PVC days:: The cumulative number of days when a peripheral vascular catheter was in place for at least 12 hours/day.
+[[dd-pvc-days]]PVC days:: The cumulative number of days when a peripheral venous catheter was in place for at least 12 hours/day.
 [[dd-inv-days]]INV days:: The cumulative number of days when the infant was on invasive ventilation (intubated) for more than 12 hours/day.
 [[dd-niv-days]]NIV days:: The cumulative number of days when the infant was on non-invasive ventilation (not intubated; e.g. high flow nasal cannulae or CPAP) for more than 12 hours/day.
 [[dd-human-milk-days]]Human milk days:: The cumulative number of days the patient’s enteral feeding exclusively consists of (own mother’s or donor) breast milk.
@@ -613,7 +615,7 @@ Days where no doses were applied between the first and the last dose (e.g., skip
 Days after the last dose are not counted irrespective of the measured or assumed drug level in the patient.] when the infant received (any) systemic antibiotics.
 Only one antibiotic day can be recorded per day, which means that a day when the patient received multiple antibiotics is still counted as one antibiotic day.
 [[dd-antibiotic-days-per-substance]]Antibiotic days, per substance 1, 2, 3, …:: The cumulative number of daysfootnote:ab-days-comment[] when the infant received a specified systemic antibiotic substance.
-Exp.: Gentamicin days
+Example: Gentamicin days
 
 [#sec-dd-surgical-procedure]
 === Surgical Procedure
@@ -632,11 +634,11 @@ It is assigned by a person involved in the surgical procedure (for example, surg
 The four wound classifications are:
 [[dd-class-i-clean]]Class I/Clean::: An uninfected operative wound in which no inflammation is encountered, and the respiratory, alimentary, genital, or uninfected urinary tract is not entered.
 In addition, clean wounds are primarily closed and, if necessary, drained with closed drainage.
-Operative incisional wounds that follow no penetrating (blunt) trauma should be included in this category if they meet the criteria.
+Operative incisional wounds that follow nonpenetrating (blunt) trauma should be included in this category if they meet the criteria.
 [[dd-class-ii-clean-contaminated]]Class II/Clean-Contaminated::: An operative wound in which the respiratory, alimentary, genital, or urinary tracts are entered under controlled conditions and without unusual contamination.
 Specifically, operations involving the biliary tract, appendix, vagina, and oropharynx are included in this category, provided no evidence of infection or major break in a sterile technique is encountered.
 [[dd-class-iii-contaminated]]Class III/Contaminated::: Open, fresh, accidental wounds.
-In addition, operations with major breaks in a sterile technique (eg, open cardiac massage) or gross spillage from the gastrointestinal tract, and incisions in which acute or no purulent inflammation is encountered are included in this category.
+In addition, operations with major breaks in a sterile technique (eg, open cardiac massage) or gross spillage from the gastrointestinal tract, and incisions in which acute, nonpurulent inflammation is encountered are included in this category.
 [[dd-class-iv-dirty-infected]]Class IV/Dirty-Infected::: Old traumatic wounds with retained devitalized tissue and those that involve existing clinical infection or perforated viscera.
 This definition suggests that the organisms causing postoperative infection were present in the operative field before the operation.
 
@@ -755,7 +757,7 @@ For the counting of the days, see xref:sec-collect-device-associated-infection[D
 
 [[dd-cvc-day]]CVC-day:: A day in which the patient had a <<dd-cvc,CVC>> placed for at least 12 hours cumulatively.
 
-[[dd-pvc]]Peripheral vascular catheter (PVC):: A PVC is a catheter placed into a peripheral vein and does not reach one of the great vessels mentioned under CVC.
+[[dd-pvc]]Peripheral venous catheter (PVC):: A PVC is a catheter placed into a peripheral vein and does not reach one of the great vessels mentioned under CVC.
 
 [[dd-pvc-associated-bsi]]PVC-associated BSI:: A primary bloodstream infection is considered <<dd-pvc,PVC>>-associated if the PVC has been present for at least three consecutive days on the <<dd-infection-date,infection date>> or the day before and does not meet the criteria for CVC-associated BSI.
 That means, if a patient developing a bloodstream infection meets the criteria for both, PVC- and CVC-association, the CVC is considered as the device with the relatively higher infection risk and the BSI should be recorded as CVC-associated BSI.
@@ -794,7 +796,8 @@ OR
 OR
 * start of invasive mechanical ventilation (including switch from non-invasive ventilatory support)
 
-… that does not improve within less than 2 days::: The above-mentioned condition should not improve within two days.
+… that lasts at least 2 days::: The above-mentioned condition begins on one day and persists, or escalates further, until the end of the following calendar day.
+If the infant died, was discharged, or was transferred before the end of the second day, this condition is met if the respiratory support had not improved until then.
 
 … after at least 2 days of stability or improvement::: A stable or improving baseline period of at least two days is required before the above condition occurs.
 

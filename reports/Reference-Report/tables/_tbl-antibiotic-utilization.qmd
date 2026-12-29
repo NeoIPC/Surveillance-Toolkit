@@ -1,3 +1,36 @@
+```{r}
+#| label: abx_table_state
+#| eval: !expr 'params$includeAntibioticUtilisationTable'
+
+tbl_data <- reference_data |>
+  neoipcr::get_antibiotic_utilization_table()
+abx_row_keys <- withheld_key_values(tbl_data, "antibiotic_utilization_table")
+abx_withheld <- withheld_table_whole(
+  reference_data, "antibiotic_utilization_table", abx_row_keys)
+# A count is missing only where the dataset withholds it.
+abx_prints <- !abx_withheld && nrow(tbl_data) > 0 &&
+  (anyNA(tbl_data$n) || sum(tbl_data$n) > 0)
+
+# The layout stands here, before the heading, because whether this section
+# opens on a landscape page decides where its heading and opening texts
+# stand.
+abx_layout <- abx_pdf_layout(
+  tbl_data, prints = abx_prints, own = FALSE, reference = TRUE,
+  intervals = c(
+    own = FALSE,
+    pooled = include_pooled_ci && abx_has_interval(tbl_data, "ci_lower"),
+    quartile = include_quartile_ci &&
+      any_quartile_interval(tbl_data, c("", "_share"))),
+  quartiles = c(rate = shows_quartile(tbl_data),
+                share = shows_quartile(tbl_data, "_share")))
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'isTRUE(params$includeAntibioticUtilisationTable) && ia_landscape_calls("abx_layout")'
+cat(ia_landscape_open())
+```
+
 ### `{r} sR$headings$antibiotic_utilization`
 
 ```{r}
@@ -16,36 +49,11 @@ cat(antibiotic_methods, "", sep = "\n")
 ```
 
 ```{r}
-#| eval: !expr 'params$includeAntibioticUtilisationTable'
-
-tbl_data <- reference_data |>
-  neoipcr::get_antibiotic_utilization_table()
-abx_row_keys <- withheld_key_values(tbl_data, "antibiotic_utilization_table")
-abx_withheld <- withheld_table_whole(
-  reference_data, "antibiotic_utilization_table", abx_row_keys)
-# A count is missing only where the dataset withholds it.
-abx_prints <- !abx_withheld && nrow(tbl_data) > 0 &&
-  (anyNA(tbl_data$n) || sum(tbl_data$n) > 0)
-
-# The layout stands in this chunk because the option deciding the landscape page
-# reads it, and knitr evaluates a `!expr` chunk option before the chunk's own
-# code.
-abx_layout <- abx_pdf_layout(
-  tbl_data, prints = abx_prints, own = FALSE, reference = TRUE,
-  intervals = c(
-    own = FALSE,
-    pooled = include_pooled_ci && abx_has_interval(tbl_data, "ci_lower"),
-    quartile = include_quartile_ci &&
-      any_quartile_interval(tbl_data, c("", "_share"))))
-```
-
-```{r}
 #| output: asis
 #| label: tbl-antibiotic-utilization
 #| eval: !expr 'params$includeAntibioticUtilisationTable'
 #| tbl-cap: !expr 'sR$`tbl-antibiotic-utilization`$`tbl-cap`'
 #| tbl-cap-location: top
-#| landscape: !expr 'params$includeAntibioticUtilisationTable && isTRUE(abx_layout$landscape)'
 
 if (abx_prints) {
 
@@ -121,12 +129,9 @@ if (abx_prints) {
   # the engine stores it: an open lower limit as the minimum of this measure,
   # 0, and an open upper limit as open. A limit a row lacks without an open
   # flag — the older shape — leaves no text, and that cell stands with the
-  # bare figure.
-  # The marks come from gt's own formatter: `fmt_number()` puts the locale's
-  # marks on the figures these texts stand beside and follows the locale
-  # behind any explicit sep_mark, so the resource's group mark would not be
-  # the mark the reader sees between the limits.
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  # bare figure. The marks between the limits are those of the figures these
+  # texts stand beside.
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl$pooled_ci_text <- interval_display(
     tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
     minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
@@ -191,7 +196,7 @@ if (abx_prints) {
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = tidyselect::any_of(c(sR$table_headers$count, "share_count")),
       sep_mark = sR$digit_group_separator,
@@ -599,6 +604,10 @@ if (abx_prints) {
           columns = c("share_count", "share_pooled",
                       paste0("share_q", 1:3)))),
       sR, pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci) |>
+    leave_out_empty_quartiles(
+      sR, list(unlist(sR$table_headers[c("q1", "q2", "q3")]),
+               paste0("share_q", 1:3))) |>
+    abx_break_names() |>
     open_limit_note(sR)
 
   # The reference's contributors beneath the table, as the dataset carries
@@ -612,11 +621,11 @@ if (abx_prints) {
     measures = list(
       list(rule = "days", units = sR$contributors$unitsPatientDays,
            labels = tbl$display_name,
-           counts = tbl_data$quartile_departments),
+           counts = shown_quartile_departments(tbl_data)),
       list(measure = sR$contributors$measureReceiving, rule = "count",
            units = sR$contributors$unitsPatientsGivenAntibiotic,
            labels = tbl$display_name,
-           counts = tbl_data$quartile_departments_share)))
+           counts = shown_quartile_departments(tbl_data, "_share"))))
   if (length(contrib))
     gt_tbl <- gt_tbl |>
       gt::tab_source_note(source_note = contrib)
@@ -627,4 +636,10 @@ if (abx_prints) {
     if (abx_withheld) sR$withheld_table_note else
       sR$`tbl-antibiotic-utilization`$no_data)
 }
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'isTRUE(params$includeAntibioticUtilisationTable) && ia_landscape_calls("abx_layout")'
+cat(ia_landscape_close())
 ```

@@ -81,6 +81,11 @@ function Resolve-NeoIPCFileSystemPath {
         Resolve the path to the item it names, which must exist, as Resolve-Path does; otherwise to where the
         item would be, as for a file still to be written.
 
+    .PARAMETER SessionState
+        The session state to resolve a path without Existing in. A public function gives $PSCmdlet.SessionState,
+        which is its caller's, so that a drive counts that the caller made in a scope of their own; without it,
+        only the drives count that this module sees, those of the global scope.
+
     .OUTPUTS
         [string] The absolute file-system path.
 
@@ -98,7 +103,9 @@ function Resolve-NeoIPCFileSystemPath {
         [Parameter(Mandatory)]
         [string]$Noun,
 
-        [switch]$Existing
+        [switch]$Existing,
+
+        [System.Management.Automation.SessionState]$SessionState
     )
 
     $provider = $null
@@ -107,6 +114,19 @@ function Resolve-NeoIPCFileSystemPath {
             $item = Resolve-Path -LiteralPath $Path -ErrorAction Stop
             $provider = $item.Provider
             $resolved = $item.ProviderPath
+        }
+        elseif ($SessionState) {
+            # The method looks for a drive in the session state that runs, whichever it is called on, so the call
+            # itself has to run in the given one, which a module object without a module takes it into.
+            $given = [psmoduleinfo]::new($false)
+            $given.SessionState = $SessionState
+            $resolved, $provider = & $given {
+                param($Path)
+                $provider = $null
+                $drive = $null
+                $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path, [ref]$provider, [ref]$drive)
+                $provider
+            } $Path
         }
         else {
             $drive = $null

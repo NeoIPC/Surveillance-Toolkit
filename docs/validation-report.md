@@ -58,7 +58,8 @@ One function renders every rule (`problem_text()` in `_problem_text.qmd`):
    rule 61's SSI type from `ssi_types`, rule 47's admission type from `admission_types`, rule 50's
    device from `devices`, which `label_maps()` assembles from the glossary's abbreviations, rule 51's
    and rule 74's count from `day_counts`, rule 55's secondary-BSI item from
-   `secondary_bsi_items`), with `missing_value` where the code is missing or unknown, so the
+   `secondary_bsi_items`, rule 75's blank answer from `compulsory_answers`, whose labels are the names
+   the forms show), with `missing_value` where the code is missing or unknown, so the
    placeholder always has a value. A rule whose sentence needs a label for a code it records gets a
    row in that table and a map in `label_maps()` beside it in `_mapping.qmd`. The string resources key
    each label by what it means (`delivery_room`, not the option code `1`), and `label_maps()` maps

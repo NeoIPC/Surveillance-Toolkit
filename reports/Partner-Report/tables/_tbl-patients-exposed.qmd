@@ -201,7 +201,7 @@ if (all(pe_own_columns %in% names(pe_data))) {
   # own measure, 0 for the exposed share and 1 for the mean days, and an
   # open upper as open, read from the flags the engine stored under the long
   # dataset names, which the rename above left untouched.
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   if ("ci_lower_rate_exp" %in% names(tbl_data))
     tbl_data$rate_exp_ci_text <- interval_display(
       tbl_data$ci_lower_rate_exp, tbl_data$ci_upper_rate_exp,
@@ -274,7 +274,7 @@ if (all(pe_own_columns %in% names(pe_data))) {
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = tidyselect::all_of(c("count_exp", "count_days")),
       sep_mark = sR$digit_group_separator,
@@ -386,8 +386,16 @@ if (all(pe_own_columns %in% names(pe_data))) {
 
   tbl <- tbl |>
     tab_footnote(
-      footnote = sR$`tbl-patients-exposed`$abbreviations_footnote,
-      locations = cells_column_spanners(spanners = "span_exposed"),
+      footnote = interpolate_translation(
+        sR$`tbl-patients-exposed`$n_footnote,
+        column = sR$table_headers$count),
+      locations = cells_column_labels(columns = "count_exp"),
+      placement = "right") |>
+    tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-patients-exposed`$total_days_footnote,
+        column = sR$`tbl-patients-exposed`$total_days),
+      locations = cells_column_labels(columns = "count_days"),
       placement = "right")
 
   if (has_reference && include_quartile_ci &&
@@ -612,6 +620,8 @@ if (all(pe_own_columns %in% names(pe_data))) {
   tbl <- hide_engine_columns(tbl, suffixes = c(
     "_own_patients_exposed", "_own_mean_days",
     "_ref_patients_exposed", "_ref_mean_days")) |>
+    leave_out_empty_quartiles(
+      sR, list(paste0("q", 1:3, "_exp"), paste0("q", 1:3, "_days"))) |>
     open_limit_note(sR)
 
   # The contributors of the reference the benchmark joined from stand
@@ -629,13 +639,13 @@ if (all(pe_own_columns %in% names(pe_data))) {
       list(measure = sR$`tbl-patients-exposed`$measure_exposed,
            rule = "count", units = sR$contributors$unitsPatients,
             labels = pe_row_labels[pe_rows == "patients_exposed"],
-            counts = pe_data$quartile_departments_ref[
-              pe_rows == "patients_exposed"]),
+            counts = shown_quartile_departments(
+              pe_data, "_ref", rows = pe_rows == "patients_exposed")),
        list(measure = sR$`tbl-patients-exposed`$measure_mean_days,
             rule = "count", units = sR$contributors$unitsExposedPatients,
             labels = pe_row_labels[pe_rows == "mean_days"],
-            counts = pe_data$quartile_departments_ref[
-              pe_rows == "mean_days"])))
+            counts = shown_quartile_departments(
+              pe_data, "_ref", rows = pe_rows == "mean_days"))))
   if (has_reference && length(contrib))
     tbl <- tbl |>
       gt::tab_source_note(source_note = contrib)
@@ -743,7 +753,7 @@ if (all(pe_own_columns %in% names(pe_data))) {
     }
   }
 
-  tbl
+  gt_explain_abbreviations(tbl, sR, show = !isFALSE(params$includeRiskDensityRateTable))
 } else {
   no_data_table(sR$`tbl-patients-exposed`$no_data)
 }

@@ -343,22 +343,26 @@ test_that("the captions and alt texts of the case-mix figures describe the
     # stored base's five own records do not reach.
     base$benchmark <- withheld_benchmark_figures_at(base$benchmark)
     for (case in cap_cases) {
-      # The raised base's stored numbers as the figure's labels state them:
+      # The raised base's stored numbers as the description states them:
       # the department's own, and the reference's as they stand unwithheld.
       if (case$slot == "birth_weight_figure") {
-        own_alt <- list(q1 = gram_label(800), q2 = gram_label(1000),
-                        q3 = gram_label(1200), mean = gram_label(1000),
-                        from = gram_label(500), to = gram_label(1500))
-        ref_alt <- list(q1 = gram_label(900), q2 = gram_label(1300),
-                        q3 = gram_label(1650), mean = gram_label(1266),
-                        from = gram_label(627), to = gram_label(1923))
+        own_alt <- list(q1 = alt_birth_weight_words(800),
+                        q2 = alt_birth_weight_words(1000),
+                        q3 = alt_birth_weight_words(1200),
+                        mean = alt_birth_weight_words(1000))
+        ref_alt <- list(q1 = alt_birth_weight_words(900, reference = TRUE),
+                        q2 = alt_birth_weight_words(1300, reference = TRUE),
+                        q3 = alt_birth_weight_words(1650, reference = TRUE),
+                        mean = alt_birth_weight_words(1266, reference = TRUE))
       } else {
-        own_alt <- list(q1 = week_label(34), q2 = week_label(36),
-                        q3 = week_label(38), mean = week_label(36),
-                        from = week_label(30), to = week_label(43))
-        ref_alt <- list(q1 = week_label(35), q2 = week_label(38),
-                        q3 = week_label(42), mean = week_label(38),
-                        from = week_label(31), to = week_label(43))
+        own_alt <- list(q1 = alt_gestational_age_words(238),
+                        q2 = alt_gestational_age_words(252),
+                        q3 = alt_gestational_age_words(271),
+                        mean = alt_gestational_age_words(254))
+        ref_alt <- list(q1 = alt_gestational_age_words(245),
+                        q2 = alt_gestational_age_words(266),
+                        q3 = alt_gestational_age_words(294),
+                        mean = alt_gestational_age_words(268))
       }
       for (state in c("withheld", "no-reference")) {
         index <- if (state == "withheld") {
@@ -384,12 +388,9 @@ test_that("the captions and alt texts of the case-mix figures describe the
           alt,
           paste(
             sR$`fig-alt`[[case$figure]]$`no-bnch`,
-            interp_alt("count-department", count = format_integer(10L)),
             interp_alt("values-department", q1 = own_alt$q1,
                        q2 = own_alt$q2, q3 = own_alt$q3,
-                       mean = own_alt$mean),
-            interp_alt("curve-department", from = own_alt$from,
-                       to = own_alt$to)),
+                       mean = own_alt$mean)),
           info = paste(case$figure, state))
         # Neither of the two readings lets a word of the reference into the
         # screen-reader description.
@@ -416,16 +417,11 @@ test_that("the captions and alt texts of the case-mix figures describe the
         figure_option(case$file, "fig-alt"),
         paste(
           sR$`fig-alt`[[case$figure]]$bnch,
-          interp_alt("count-department", count = format_integer(10L)),
           interp_alt("values-department", q1 = own_alt$q1, q2 = own_alt$q2,
                      q3 = own_alt$q3, mean = own_alt$mean),
-          interp_alt("curve-department", from = own_alt$from,
-                     to = own_alt$to),
           interp_alt("count-reference", count = format_integer(75L)),
           interp_alt("values-reference", q1 = ref_alt$q1, q2 = ref_alt$q2,
-                     q3 = ref_alt$q3, mean = ref_alt$mean),
-          interp_alt("curve-reference", from = ref_alt$from,
-                     to = ref_alt$to)),
+                     q3 = ref_alt$q3, mean = ref_alt$mean)),
         info = paste(case$figure, "complete"))
       expect_match(
         figure_option(case$file, "fig-cap"),
@@ -470,13 +466,15 @@ test_that("a reference mark on one drawn piece of a case-mix figure gets the fig
     base <- withheld_base()
     for (case in piece_cases) {
       if (case$slot == "birth_weight_figure") {
-        own_alt <- list(q1 = gram_label(800), q2 = gram_label(1000),
-                        q3 = gram_label(1200), mean = gram_label(1000),
-                        from = gram_label(500), to = gram_label(1500))
+        own_alt <- list(q1 = alt_birth_weight_words(800),
+                        q2 = alt_birth_weight_words(1000),
+                        q3 = alt_birth_weight_words(1200),
+                        mean = alt_birth_weight_words(1000))
       } else {
-        own_alt <- list(q1 = week_label(34), q2 = week_label(36),
-                        q3 = week_label(38), mean = week_label(36),
-                        from = week_label(30), to = week_label(43))
+        own_alt <- list(q1 = alt_gestational_age_words(238),
+                        q2 = alt_gestational_age_words(252),
+                        q3 = alt_gestational_age_words(271),
+                        mean = alt_gestational_age_words(254))
       }
       for (piece in c("density", "location_parameters")) {
         ds <- withheld_dataset_with_marks(
@@ -502,12 +500,9 @@ test_that("a reference mark on one drawn piece of a case-mix figure gets the fig
           figure_option(case$file, "fig-alt"),
           paste(
             sR$`fig-alt`[[case$figure]]$`no-bnch`,
-            interp_alt("count-department", count = format_integer(10L)),
             interp_alt("values-department", q1 = own_alt$q1,
                        q2 = own_alt$q2, q3 = own_alt$q3,
-                       mean = own_alt$mean),
-            interp_alt("curve-department", from = own_alt$from,
-                       to = own_alt$to)),
+                       mean = own_alt$mean)),
           info = paste(case$slot, "piece", piece))
         cap <- figure_option(case$file, "fig-cap")
         expect_true(startsWith(cap, sR$`fig-cap`[[case$figure]]),
@@ -618,6 +613,12 @@ test_that("the loader self-check refuses a marked figure whose measures stand", 
       expect_error(withheld_marked_benchmark_check(restored, marks),
                    paste(piece_name, "piece holding measures"))
     }
+    # The count that the engine withholds with the figure must not stand
+    # either.
+    restored <- bnch
+    restored$n_patients_without_birth_weight$n_ref <- 0L
+    expect_error(withheld_marked_benchmark_check(restored, marks),
+                 "n_patients_without_birth_weight left a reference figure")
     # The same tampering under a piece mark: the piece the mark names must
     # not stand with values either.
     piece_marks <- list(list(table = "birth_weight_figure",

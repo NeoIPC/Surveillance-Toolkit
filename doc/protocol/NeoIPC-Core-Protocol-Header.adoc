@@ -30,7 +30,7 @@ ifdef::revremark[]
 :revsuffix: -{revremark}
 :page-foreground-image: image:Preview-Watermark.svg[]
 endif::revremark[]
-:title-logo-image: image:LOGO_NEOIPC.png[pdfwidth=60mm,align=center]
+:title-logo-image: image:NeoIPC-Logo.svg[pdfwidth=60mm,align=center]
 include::../locale/attributes.adoc[]
 ifdef::backend-html5[]
 :full-width: role=full-width

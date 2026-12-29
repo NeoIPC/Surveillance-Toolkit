@@ -57,6 +57,10 @@
     What this cannot see is Quarto itself ceasing to honour format-level knitr options; the
     NeoIPC-Reporting integration test that inspects a rendered Partner Report's fonts covers that.
 
+    A figure of the Cairo device brings a transparency group, and LaTeX's graphics driver gives every
+    PDF it includes another, so that the figure's object would hold the key `/Group` twice. The gate
+    holds the LaTeX header of both reports to the line that turns the driver's group off.
+
 .EXAMPLE
     Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/ReportFigureDevice.Tests.ps1
 #>
@@ -136,6 +140,17 @@ Describe 'The <_> draws its PDF figures with the Cairo device in Noto Sans' -For
         $chunkOptions.'dev.args'.cairo_pdf.family | Should -Be 'Noto Sans'
         Find-DeviceSetting $config |
             Should -Be @('format.pdf.knitr.opts_chunk.dev', 'format.pdf.knitr.opts_chunk.dev.args')
+    }
+
+    # NEOIPC-COMPAT(graphics-transparency-group): see the Reference Report's _quarto.yml. The line has
+    # to come after the package that loads the driver, which defines the two names.
+    It 'turns off the transparency group of LaTeX''s graphics driver, after graphicx, since Cairo''s figures bring one' {
+        $config = Get-Content -Raw -LiteralPath (Join-Path $reportDir '_quarto.yml') | ConvertFrom-Yaml
+        $header = @($config.format.pdf.'include-in-header'.text -split '\r?\n' | ForEach-Object Trim)
+        $driverGroupOff = '\makeatletter\let\Gread@transgrouptrue\Gread@transgroupfalse\makeatother'
+        $header | Should -Contain $driverGroupOff
+        $header.IndexOf($driverGroupOff) | Should -BeGreaterThan $header.IndexOf('\usepackage{graphicx}')
+        $header | Should -Contain '\usepackage{graphicx}'
     }
 
     It 'has no profile or local configuration that sets knitr options or replaces the PDF format' {

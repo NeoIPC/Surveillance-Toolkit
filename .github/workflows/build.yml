@@ -737,6 +737,14 @@ jobs:
                 sudo apt-get update -qq
                 sudo apt-get install -qq gettext liblocale-gettext-perl libtext-wrapi18n-perl libsyntax-keyword-try-perl libtimedate-perl libyaml-tiny-perl libpod-parser-perl libmodule-build-perl
 
+            - name: Test that a localization run writes every localized file
+              # These tests run po4a, which the job of the other NeoIPC-Tools tests does not install.
+              if: github.ref_type != 'tag'
+              shell: pwsh
+              run: |
+                Install-Module -Name Pester -MinimumVersion 6.0 -MaximumVersion 6.999 -Force -Scope CurrentUser -SkipPublisherCheck
+                Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/LocalizationPo4a.Tests.ps1 -TagFilter po4a -CI
+
             # ── Protocol rendering toolchain (Pandoc/AsciiDoctor) — protocol only. ──────────────────────────────
             - name: Install protocol build dependencies
               if: github.ref_type != 'tag' || steps.rel.outputs.product == 'protocol'
@@ -1236,8 +1244,9 @@ jobs:
                 #
                 # The directory, not a list of its files, so that a new test file cannot be left out of the run. The
                 # tests tagged yaml12 and ruamel need yaml12 built from source and ruamel.yaml at the version
-                # modelled, which the yaml-reader-agreement job installs, and runs them there.
-                Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests -CI -ExcludeTagFilter yaml12, ruamel
+                # modelled, which the yaml-reader-agreement job installs, and runs them there. Those tagged po4a need
+                # po4a's Perl modules and gettext, which the build-docs job installs, and runs them there.
+                Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests -CI -ExcludeTagFilter yaml12, ruamel, po4a
 
             - name: Generate data dictionary
               shell: pwsh

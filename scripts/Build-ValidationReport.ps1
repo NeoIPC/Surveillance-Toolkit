@@ -32,8 +32,8 @@ A department without findings renders a report saying so.
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the
-    environment variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, the build prompts for a
-    DHIS2 username and password.
+    environment variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, or with one that does
+    not work, the build prompts for a DHIS2 username and password.
 
 .PARAMETER ValidationExceptionFile
     CSV file of records exempting patients from validation findings, passed to the report. Resolved against
@@ -55,8 +55,8 @@ A department without findings renders a report saying so.
 
 .PARAMETER OutputDir
     Directory the reports and the build report are written to. A relative path resolves against the caller's
-    current location, and the directory is created when it does not exist yet. Defaults to the report's
-    _output directory.
+    current location, a tilde at its start stands for the home folder, and the directory is created when it
+    does not exist yet. Defaults to the report's _output directory.
 
 .PARAMETER Quiet
     Silences the build down to warnings: no line reaches the console, not the notices of what
@@ -201,10 +201,17 @@ param(
     [string]$Dhis2PublicBaseUrl = $null
 )
 
+# Makes every refusal below final. Without it, a throw does not stop the build of a caller whose
+# ErrorAction or session silences errors, and the build would go on with other settings than those asked
+# for. Thrown again, a refusal also stops a script that calls this one, unless its session silences errors.
+trap { throw $_ }
+# An error that the build meets on its way is shown and cuts nothing short, whatever the caller does with errors:
+# the build's status, its outputs, and the exit code follow it.
+$ErrorActionPreference = 'Continue'
+
 Import-Module (Join-Path $PSScriptRoot 'modules' 'NeoIPC-Tools') -Force -Verbose:$false
-# One host for every part of the build, the department list and the report data alike. Resolved inside a try, so
-# that a blank host stops the build even where the caller's SilentlyContinue would let the resolver's error pass.
-try { $Dhis2Hostname = Resolve-NeoIPCReportHostname -Hostname $Dhis2Hostname } catch { $PSCmdlet.ThrowTerminatingError($_) }
+# One host for every part of the build, the department list and the report data alike.
+$Dhis2Hostname = Resolve-NeoIPCReportHostname -Hostname $Dhis2Hostname
 
 # -Dhis2PublicBaseUrl is checked before anything else runs: authentication can
 # prompt for credentials, -OutputDir is created, the build report records the
@@ -237,21 +244,12 @@ if ($Dhis2PublicBaseUrl) {
     }
 }
 
-$auth = Resolve-NeoIPCAuth -Token $Token
-
 $reportDirPath = Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..' 'reports' 'Validation-Report')
 
 # Resolve OutputDir BEFORE changing directory (it's relative to the caller's CWD)
 if ($OutputDir) {
-    # Resolve a relative -OutputDir against the caller's location ($PWD), not .NET's
-    # [Environment]::CurrentDirectory (PowerShell does not keep them in sync). Fall
-    # back to the .NET CWD only when $PWD has no filesystem path (a non-FileSystem
-    # PSDrive). GetFullPath creates nothing (stays -WhatIf-safe); New-Item makes the dir.
-    $base = if ([System.IO.Path]::IsPathFullyQualified($PWD.ProviderPath)) { $PWD.ProviderPath } else { [Environment]::CurrentDirectory }
-    $outputDirPath = [System.IO.Path]::GetFullPath($OutputDir, $base)
-    if (-not (Test-Path -LiteralPath $outputDirPath -PathType Container)) {
-        New-Item -ItemType Directory -Path $outputDirPath -Force | Out-Null
-    }
+    $outputDirPath = Resolve-NeoIPCReportFolder -Path $OutputDir
+    Initialize-NeoIPCReportFolder -Path $outputDirPath -Parameter '-OutputDir' -WhatIf:$WhatIfPreference
     $outputDirExplicit = $true
 } else {
     $outputDirPath = Join-Path $reportDirPath '_output'
@@ -266,12 +264,15 @@ $isCombined = $PSCmdlet.ParameterSetName -eq 'Combined'
 # could not tell the difference from a run that never named a file.
 $validationExceptionPath = $null
 if ($ValidationExceptionFile) {
-    $resolvedPath = Resolve-Path -LiteralPath $ValidationExceptionFile -ErrorAction SilentlyContinue
-    if (-not $resolvedPath) {
+    # The provider's path, since R does not know a drive that the caller made with New-PSDrive.
+    $validationExceptionPath = (Resolve-Path -LiteralPath $ValidationExceptionFile -ErrorAction SilentlyContinue).ProviderPath
+    if (-not $validationExceptionPath) {
         throw "Validation exception file not found: '$ValidationExceptionFile'"
     }
-    $validationExceptionPath = $resolvedPath.Path
 }
+
+# After every refusal above, since it may ask for a user name and a password.
+$auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Dhis2Scheme -Hostname $Dhis2Hostname -Port $Dhis2Port -ApiPath $Dhis2Path
 
 # Quoted through Format-QmdParamValue because a plain value here could arrive as
 # something other than the address: a fallback would then send the report's links
@@ -289,11 +290,12 @@ $wd = Get-Location
 # Snapshot the common-parameter flags and resolve the level (and the Quarto flag
 # array) here in the script scope; inside the Invoke-WithNeoIPCAuth scriptblock
 # $PSBoundParameters is the scriptblock's own (empty) dictionary, so the
-# scriptblock reads the resolved array via closure. -Rules is snapshotted the
-# same way, by presence rather than value: `-Rules 0` is an array a Boolean
-# test reads as false, and it must reach the render so validate() rejects it.
-$debugRequested   = $PSBoundParameters.ContainsKey('Debug')
-$verboseRequested = $PSBoundParameters.ContainsKey('Verbose')
+# scriptblock reads the resolved array via closure. -Verbose and -Debug count by
+# value, since -Verbose:$false names the parameter, too, and -Rules by presence:
+# `-Rules 0` is an array a Boolean test reads as false, and it must reach the
+# render so validate() rejects it.
+$debugRequested   = [bool]$PSBoundParameters['Debug']
+$verboseRequested = [bool]$PSBoundParameters['Verbose']
 $rulesSpecified   = $PSBoundParameters.ContainsKey('Rules')
 $logLevel =
     if ($Quiet) { 'quiet' }
@@ -424,7 +426,7 @@ try {
             $pct = [int](100 * $completedSteps / $totalSteps)
             Write-Progress -Activity 'Validation Report Build' -Status "Rendering report for $siteCode" -PercentComplete $pct
 
-            $outFileName = "$([datetime]::Now.ToString('yyyy-MM-dd_HHmmss', [cultureinfo]::InvariantCulture))_NeoIPC-Surveillance-Validation-Report_${siteCode}.${OutputLocale}.pdf"
+            $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Validation-Report_${siteCode}.${OutputLocale}.pdf"
             $currentEntry = New-NeoIPCBuildStep -SiteCode $siteCode -OutputLocale $OutputLocale -OutputFormat 'pdf' -OutputFileName $outFileName -QmdFilePath $qmdFileName
             $quartoArgs = @('render', $qmdFileName, '--profile', $language, '--to', 'pdf', '-P', "departmentFilter:$(Format-QmdParamValue -Name departmentFilter -Value $siteCode)", '-o', $outFileName)
             if ($outputDirExplicit) { $quartoArgs += @('--output-dir', $outputDirPath) }

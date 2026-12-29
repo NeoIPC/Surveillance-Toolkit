@@ -103,6 +103,11 @@ asa: "ASA"
 # Ukrainian: «AWaRe», order No. 1513 (2023) of Ukraine's Ministry of Health.
 # flags: read-only, terminology
 aware: "AWaRe"
+# The expansion of "BSI", printed beneath the abbreviation in a table's abbreviations footnote.
+# Ukrainian: «інфекція кровотоку», order No. 905 (2015) of Ukraine's Ministry of Health, the wording
+# `bsi`'s note records.
+# flags: terminology
+bloodstream_infection: "bloodstream infection"
 # Bloodstream infection.
 # Ukrainian: «інфекція кровотоку», order No. 905 (2015) of Ukraine's Ministry of Health; written out, since
 # no source was found to abbreviate it («КАІК» is the catheter-associated infection alone).
@@ -118,6 +123,11 @@ bw: "BW"
 # narrower, since it means Enterobacteriaceae alone.
 # flags: terminology
 carbr: "CARBR"
+# The expansion of "CVC", printed beneath the abbreviation in a table's abbreviations footnote.
+# Ukrainian: «центральний венозний катетер», order No. 905 (2015) of Ukraine's Ministry of Health, which
+# introduces «ЦВК» with it.
+# flags: terminology
+central_venous_catheter: "central venous catheter"
 # Resistance category: colistin resistance.
 # Ukrainian: no form of its own found.
 # flags: terminology
@@ -181,6 +191,11 @@ il: "IL"
 # with the «ШВЛ» of its order No. 873 (2021), which alone would cover the non-invasive kind as well.
 # flags: terminology
 inv: INV
+# The expansion of "INV", printed beneath the abbreviation in a table's abbreviations footnote.
+# Ukrainian: «інвазивна штучна вентиляція легень», order No. 1614 (2021) of Ukraine's Ministry of
+# Health, the wording `inv`'s note records.
+# flags: terminology
+invasive_ventilation: "invasive ventilation"
 # Ukrainian: «виходжування за методом Кенгуру», orders No. 870 (2021) and No. 182 (2022) of Ukraine's
 # Ministry of Health.
 kangaroo_care: "kangaroo care"
@@ -211,6 +226,11 @@ neoipc_surveillance: "NeoIPC Surveillance"
 # non-invasive ventilation does.
 # flags: terminology
 niv: NIV
+# The expansion of "NIV", printed beneath the abbreviation in a table's abbreviations footnote.
+# Ukrainian: «неінвазивна дихальна підтримка», clinical guideline on respiratory distress syndrome
+# (2021) of Ukraine's Ministry of Health, the wording `niv`'s note records.
+# flags: terminology
+non_invasive_ventilation: "non-invasive ventilation"
 # The AWaRe value of a substance the WHO AWaRe classification gives no category
 # (an antibiotic whose ATC code is not one of the Access, Watch, or Reserve
 # entries of the 2025 AWaRe classification the reports follow; its printed
@@ -224,6 +244,11 @@ niv: NIV
 # Ukrainian: own wording.
 # flags: terminology
 not_classified: "Not classified"
+# The expansion of "PVC", printed beneath the abbreviation in a table's abbreviations footnote.
+# Ukrainian: «периферичний венозний катетер», order No. 905 (2015) of Ukraine's Ministry of Health, which
+# introduces «ПВК» with it.
+# flags: terminology
+peripheral_venous_catheter: "peripheral venous catheter"
 # Ukrainian: «пневмонія», order No. 905 (2015) of Ukraine's Ministry of Health.
 pneumonia: pneumonia
 # Ukrainian: put together from «сепсис» and «інфекція кровотоку» in order No. 905 (2015) of Ukraine's

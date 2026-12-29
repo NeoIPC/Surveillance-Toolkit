@@ -2268,9 +2268,9 @@ Describe 'the report wrappers pass every -P pair typed or through the helper' {
 
 Describe 'the Partner Report hands its Boolean toggles to Quarto as plain YAML booleans' {
     BeforeAll {
-        # The wrapper runs quarto inline (OrgUnits.Tests.ps1's -Quiet Describe is the pattern):
-        # a global stub shadows the real executable so no case can run the real toolchain,
-        # and each case mocks the behaviour.
+        # Invoke-QuartoRender runs quarto from the module's scope: a global stub shadows the
+        # real executable so no case can run the real toolchain, and each case mocks the
+        # behaviour in that scope.
         function global:quarto { param([Parameter(ValueFromRemainingArguments)] $Arguments) }
     }
     AfterAll {
@@ -2283,7 +2283,7 @@ Describe 'the Partner Report hands its Boolean toggles to Quarto as plain YAML b
         Mock Get-NeoIPCDepartments { 'DEPT_A1' }
         Mock Test-QuartoInstallation { }
         Mock Invoke-Rscript { [pscustomobject]@{ Status = 'Success'; ExitCode = 0; Messages = @(); ErrorLines = @() } }
-        Mock quarto {
+        Mock -ModuleName NeoIPC-Tools -CommandName quarto -MockWith {
             $global:LASTEXITCODE = 0
             # The mock body runs in Pester's scope, where $script: reaches the module script
             # rather than the test file; the global list is the one scope both the mock and
@@ -2322,7 +2322,7 @@ Describe 'the Partner Report hands its Boolean toggles to Quarto as plain YAML b
         $nonCoreValue | Should -BeTrue
         # All three toggles leave in one render call, not split across two. The filter matches
         # the pair keys; the read-backs above already type the value spellings.
-        Should -Invoke quarto -Times 1 -Exactly -ParameterFilter {
+        Should -Invoke -ModuleName NeoIPC-Tools -CommandName quarto -Times 1 -Exactly -ParameterFilter {
             @($Arguments | Where-Object { $_ -clike 'includeTestData:*' }).Count -eq 1 -and
             @($Arguments | Where-Object {
                 $_ -clike 'includeTestData:*' -or $_ -clike 'includeIntroductionTexts:*' -or $_ -clike 'includeNonCorePatients:*'
@@ -2347,10 +2347,7 @@ Describe 'the wrappers ship every -P string value quoted' {
     # here even where the static read stays green.
     BeforeAll {
         # The stand-in logs into the global list itself: Invoke-QuartoRender calls quarto
-        # from the module's scope, where a Pester mock of the test does not reach; the global
-        # function is the one command both the module's call and a wrapper's inline call bind
-        # to (the inline caller binds the BeforeEach mock when it is active, which logs into
-        # the same list).
+        # from the module's scope, where a Pester mock of the test does not reach.
         function global:quarto {
             param([Parameter(ValueFromRemainingArguments)] $Arguments)
             $global:QuartoArgsLog += @($Arguments)
@@ -2417,10 +2414,6 @@ Describe 'the wrappers ship every -P string value quoted' {
         $global:QuartoArgsLog = @()
         Mock Import-Module { }
         Mock Resolve-NeoIPCAuth { @{ AuthType = 'None' } }
-        Mock quarto {
-            $global:LASTEXITCODE = 0
-            $global:QuartoArgsLog += @($Arguments)
-        }
     }
 
     Context 'Build-PartnerCertificate.ps1 in Pass (HospitalName) mode' {
@@ -2484,17 +2477,19 @@ Describe 'the wrappers ship every -P string value quoted' {
     }
 
     Context 'Build-ReferenceReport.ps1 online' {
-        It 'quotes the exception file over ": " and " #", the scheme that reads as a number, and the period dates' {
+        It 'quotes the exception file over " #", the path over ": ", the scheme that reads as a number, and the period dates' {
             $referenceReport = Join-Path $script:ScriptsDir 'Build-ReferenceReport.ps1'
+            # The build refuses a file that is not there, and Windows allows no colon in a file's name.
+            $exceptions = (New-Item -ItemType File -Path (Join-Path $TestDrive 'exceptions 1 #2.csv')).FullName
             Mock Invoke-Rscript { [pscustomobject]@{ Status = 'Success'; ExitCode = 0; Messages = @(); ErrorLines = @() } }
             $global:LASTEXITCODE = 0
             & $referenceReport -Dhis2Hostname 'dhis2.example.org' -Dhis2Scheme '2024' -Dhis2Path '/api: x' `
-                -ValidationExceptionFile 'exceptions: 1 #2' -ReportingPeriodFrom '2024-01-01' `
+                -ValidationExceptionFile $exceptions -ReportingPeriodFrom '2024-01-01' `
                 -ReportingPeriodTo '2026-10-31' -Quiet -OutputDir (Join-Path $TestDrive 'out') `
                 -WarningAction SilentlyContinue 6>$null
             @(& $script:AssertPairsQuoted $global:QuartoArgsLog) | Should -BeNullOrEmpty
             @($global:QuartoArgsLog | Where-Object { $_ -clike 'validationExceptionFile:*' }) |
-                Should -BeExactly "validationExceptionFile:'exceptions: 1 #2'"
+                Should -BeExactly "validationExceptionFile:'$exceptions'"
             @($global:QuartoArgsLog | Where-Object { $_ -clike 'dhis2Scheme:*' }) |
                 Should -BeExactly "dhis2Scheme:'2024'"
             @($global:QuartoArgsLog | Where-Object { $_ -clike 'reportingPeriodFrom:*' }) |

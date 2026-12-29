@@ -123,6 +123,21 @@ run_figure_case <- function(report, file, label, data_name, data_value,
     cap = case_mix_figure_option(region_lines, "fig-cap"))
 }
 
+# One reference dataset through the Reference Report's figure of birth weights
+# (`which` "bw") or gestational ages ("ga"), with the report's own definitions
+# that its chunk and options read.
+run_reference_figure <- function(which, dataset) {
+  run_figure_case(
+    "Reference-Report", sprintf("_fig-%s.qmd", which), paste0("fig-", which),
+    "reference_data", dataset,
+    setup_names = c(
+      "figure_record_count", "figure_bars", "case_mix_figure_panel",
+      "case_mix_figure_trim", "case_mix_figure_hatch", "hatched",
+      "case_mix_figure_description",
+      if (which == "bw") c("breaks_bw", "labels_bw", "birth_weight_words") else
+        c("breaks_wk", "labels_wk", "gestational_age_words")))
+}
+
 # The figure helpers the Partner Report's figure chunks and their `!expr`
 # options call, read out of its own _setup.qmd: a test that runs a figure
 # chunk or evaluates one of its options installs these, as
@@ -130,21 +145,36 @@ run_figure_case <- function(report, file, label, data_name, data_value,
 install_case_mix_figure_definitions <- function() {
   for (name in c("figure_record_count", "case_mix_figure_marks",
                  "case_mix_figure_panels", "case_mix_figure_description",
-                 "label_bw", "week_labels")) {
+                 "label_bw", "week_labels", "gestational_age_words",
+                 "birth_weight_words")) {
     setup_definition("Partner-Report", name)
   }
 }
 
-# One value of a case-mix figure as its own axis label states it: the
-# screen-reader description's value sentences stand under these labels, so a
-# test that pins the description formats its literals the same way. sR is
-# read when the test calls these, after install_render_setup has put it.
-gram_label <- function(grams) {
-  sprintf("%i%s%s", grams, sR$unit_separator, sR$gramm_abbreviation)
+# One value of a case-mix figure as its screen-reader description states it:
+# a gestational age stored at its week's middle as completed weeks alone,
+# every other one rounded to whole days first and then divided into whole
+# weeks and the days left, as its formatter does; a birth weight as
+# spelled-out grams, a reference's at a multiple of 50 of them about. These
+# build the description's value strings from the catalogue's value keys.
+# Where a test states a reference side's values, it passes `reference`.
+alt_gestational_age_words <- function(days) {
+  if (days %% 7 == 3.5) {
+    return(interp_alt("weeks_completed",
+                      weeks = format_integer((days - 3.5) %/% 7)))
+  }
+  days <- round(days)
+  rest <- days %% 7L
+  interp_alt(
+    if (rest == 1L) "weeks-days_day_one" else if (rest == 0L) "weeks"
+    else "weeks-days",
+    weeks = format_integer(days %/% 7L), days = format_integer(rest))
 }
 
-week_label <- function(weeks) {
-  sprintf("%i%s%s", weeks, sR$unit_separator, sR$week_abbreviation)
+alt_birth_weight_words <- function(grams, reference = FALSE) {
+  grams <- round(grams)
+  interp_alt(if (reference && !is.na(grams) && grams %% 50 == 0) "about_grams" else "grams",
+             grams = format_integer(grams))
 }
 
 # One value sentence of a case-mix description, by its catalogue key.
@@ -192,4 +222,71 @@ built_curve <- function(built_plot) {
                         length(line_layers)))
   }
   built_plot$data[[line_layers]]
+}
+
+# The one bars layer's built coordinates, read by the geom's class: hatched
+# ends stand as annotation layers before the bars, so the bars are no fixed
+# position in the built data. A figure drawing no bars, or two, is not this
+# shape.
+built_bars <- function(built_plot) {
+  col_layers <- which(vapply(built_plot$plot$layers,
+    function(layer) inherits(layer$geom, "GeomCol"), logical(1)))
+  if (length(col_layers) != 1L) {
+    rlang::abort(paste0("expected exactly one column layer, found ",
+                        length(col_layers)))
+  }
+  built_plot$data[[col_layers]]
+}
+
+# The hatched bands of a drawn panel, in layer order: a hatched end is one
+# custom annotation layer, whose band its geom's parameters carry as the x
+# range, infinite where it runs to the panel's border. A panel hatching nothing holds no such layer; a panel not drawn at
+# all hands back an empty list like an unhatched one.
+hatched_bands <- function(plot) {
+  if (is.null(plot)) {
+    return(list())
+  }
+  ann <- Filter(function(layer) inherits(layer$geom, "GeomCustomAnn"),
+                plot$layers)
+  unname(lapply(ann, function(layer) {
+    c(layer$geom_params$xmin, layer$geom_params$xmax)
+  }))
+}
+
+# The same built panel without its hatched bands.
+without_hatching <- function(built_plot) {
+  drawn <- !vapply(built_plot$plot$layers,
+    function(layer) inherits(layer$geom, "GeomCustomAnn"), logical(1))
+  built_plot$plot$layers <- built_plot$plot$layers[drawn]
+  built_plot$data <- built_plot$data[drawn]
+  built_plot
+}
+
+# A built panel as a reader sees it: the brightness of each pixel of its
+# picture, 0 to 255, a row of the matrix for each column of pixels from the
+# left, and a column for each row of pixels from the bottom. A Windows bitmap
+# holds its pixels uncompressed, so base R reads it back; a picture of up to
+# 256 colours holds an index into a palette. All of the panel is grey, so one
+# colour channel tells its brightness.
+drawn_panel <- function(built_plot) {
+  file <- withr::local_tempfile(fileext = ".bmp")
+  grDevices::bmp(file, width = 600, height = 300, type = "cairo")
+  grid::grid.draw(ggplot2::ggplot_gtable(built_plot))
+  grDevices::dev.off()
+  raw <- readBin(file, "raw", file.size(file))
+  number <- function(at, size) {
+    readBin(raw[at + seq_len(size)], "integer", 1L, size, endian = "little")
+  }
+  bytes <- number(28L, 2L) / 8L
+  width <- number(18L, 4L)
+  height <- number(22L, 4L)
+  line <- ceiling(width * bytes / 4) * 4
+  pixels <- matrix(
+    as.integer(raw[number(10L, 4L) + seq_len(line * height)]), nrow = line)
+  channel <- pixels[(seq_len(width) - 1L) * bytes + 1L, , drop = FALSE]
+  if (bytes == 1L) {
+    palette <- as.integer(raw[14L + number(14L, 4L) + 4L * (0:255) + 1L])
+    channel[] <- palette[channel + 1L]
+  }
+  channel
 }

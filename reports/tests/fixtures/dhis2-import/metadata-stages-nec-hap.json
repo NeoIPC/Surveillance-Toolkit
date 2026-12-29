@@ -23,7 +23,9 @@
       "programStageDataElements": [
         { "dataElement": { "id": "boPV9RWoanT", "code": "NEOIPC_HAP_DOL", "valueType": "INTEGER_POSITIVE", "displayName": "NeoIPC HAP Day of life", "displayShortName": "NeoIPC HAP DOL", "displayFormName": "NeoIPC HAP Day of life" } },
         { "dataElement": { "id": "f22ppOLUE5q", "code": "NEOIPC_HAP_LOS", "valueType": "INTEGER_ZERO_OR_POSITIVE", "displayName": "NeoIPC HAP Length of Stay", "displayShortName": "NeoIPC HAP LOS", "displayFormName": "NeoIPC HAP Length of Stay" } },
-        { "dataElement": { "id": "uvcHUgCtACj", "code": "NEOIPC_HAP_SECONDARY_BSI", "valueType": "INTEGER", "optionSet": { "code": "NEOIPC_YES_NO_NO_FOLLOWUP" }, "displayName": "NeoIPC HAP Secondary bloodstream infection", "displayShortName": "NeoIPC HAP Sec. BSI", "displayFormName": "NeoIPC HAP Secondary bloodstream infection" } }
+        { "dataElement": { "id": "uvcHUgCtACj", "code": "NEOIPC_HAP_SECONDARY_BSI", "valueType": "INTEGER", "optionSet": { "code": "NEOIPC_YES_NO_NO_FOLLOWUP" }, "displayName": "NeoIPC HAP Secondary bloodstream infection", "displayShortName": "NeoIPC HAP Sec. BSI", "displayFormName": "NeoIPC HAP Secondary bloodstream infection" } },
+        { "dataElement": { "id": "bIBORtrmPPh", "code": "NEOIPC_HAP_DEVICE_ASSOCIATION", "valueType": "INTEGER_ZERO_OR_POSITIVE", "optionSet": { "code": "NEOIPC_HAP_DEVICE_ASS" }, "displayName": "NeoIPC HAP Device association", "displayShortName": "NeoIPC HAP Device assoc.", "displayFormName": "Device association" } },
+        { "dataElement": { "id": "Z2GhKrAdO2c", "code": "NEOIPC_HAP_MICROBIOLOGICAL_TEST_RESULT", "valueType": "INTEGER", "optionSet": { "code": "NEOIPC_YES_NO_NOT_TESTED" }, "displayName": "NeoIPC HAP Microbiological test result", "displayShortName": "NeoIPC HAP Microbiological test result", "displayFormName": "Culture/non-culture based microbiologic testing" } }
       ]
     }
   ],

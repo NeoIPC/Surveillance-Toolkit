@@ -76,7 +76,8 @@
 
 .PARAMETER Force
     Generate localized files even for incomplete translations.
-    Passes --keep 0 to po4a and --threshold 0 to the glossary script.
+    Passes --keep 0 to po4a and --threshold 0 to the glossary script. Not po4a's own
+    --force, which every run passes.
 
 .PARAMETER DryRun
     Show what would be done without making changes. Passes -DryRun to
@@ -261,8 +262,16 @@ function Invoke-Po4a {
 
     Test-Po4aSubmodule
 
-    $keepArg = if ($Force) { ' --keep 0' } else { '' }
-    $noUpdateArg = if ($NoUpdate) { ' --no-update' } else { '' }
+    # The options are built once, for both platforms and for the -DryRun echo, so that neither can drift from
+    # what is run.
+    #
+    # po4a's --force (not this script's -Force) has it write every localized file. Left to itself it writes a
+    # file only when a source, the catalogue, or the configuration is NEWER than it, compared in whole seconds,
+    # and names the files it skips only under --verbose. After a checkout or a copy they all carry one second,
+    # so a changed translation would stay out of its file while the run reports success.
+    $po4aOptions = @('--force')
+    if ($Force)    { $po4aOptions += '--keep', '0' }
+    if ($NoUpdate) { $po4aOptions += '--no-update' }
 
     if ($IsWindows) {
         if (-not (Get-Command wsl -ErrorAction SilentlyContinue)) {
@@ -284,7 +293,7 @@ function Invoke-Po4a {
             $wslRoot = (wsl wslpath -a .).Trim()
             # PERL_UNICODE=SDA: decode @ARGV + default open() layers as UTF-8 so po4a reads the .cfg's
             # non-ASCII --copyright-holder correctly (otherwise it double-encodes it into the .pot header).
-            $cmd = "cd '$wslRoot' && PERL_UNICODE=SDA PERLLIB=tools/po4a/lib tools/po4a/po4a $ConfigPath$keepArg$noUpdateArg"
+            $cmd = "cd '$wslRoot' && PERL_UNICODE=SDA PERLLIB=tools/po4a/lib tools/po4a/po4a $ConfigPath $($po4aOptions -join ' ')"
 
             if ($DryRun) {
                 Write-Host "[DryRun] wsl -e bash -c `"$cmd`""
@@ -303,10 +312,7 @@ function Invoke-Po4a {
         $perlLib = Join-Path $po4aSubmodule 'lib'
         $fullConfigPath = Join-Path $repoRoot $ConfigPath
 
-        # Build the argument vector once so the -DryRun echo cannot drift from what is actually run.
-        $po4aArgs = @($fullConfigPath)
-        if ($Force)          { $po4aArgs += '--keep'; $po4aArgs += '0' }
-        if ($NoUpdate)       { $po4aArgs += '--no-update' }
+        $po4aArgs = @($fullConfigPath) + $po4aOptions
 
         if ($DryRun) {
             Write-Host "[DryRun] PERL_UNICODE=SDA PERLLIB=$perlLib $po4aExe $($po4aArgs -join ' ')"
@@ -317,6 +323,8 @@ function Invoke-Po4a {
             # session is left exactly as it was found (a script run in-process shares it).
             $priorPerlLib = $env:PERLLIB
             $priorPerlUnicode = $env:PERL_UNICODE
+            # The config's paths are relative to the repository root, whatever directory the caller is in.
+            Push-Location -LiteralPath $repoRoot
             try {
                 $env:PERLLIB = $perlLib
                 $env:PERL_UNICODE = 'SDA'
@@ -325,6 +333,7 @@ function Invoke-Po4a {
                     throw "po4a failed for $ConfigPath (exit code $LASTEXITCODE)"
                 }
             } finally {
+                Pop-Location
                 # [NullString]::Value *removes* the variable; $null would bind to [string] as '' and
                 # leave it empty-but-present, so a consumer's default-when-unset never fires.
                 foreach ($restore in @(
@@ -624,11 +633,9 @@ function Test-TimestampOnlyChange {
 }
 
 function Restore-TimestampOnlyTemplate {
-    # Where the churn comes from is worth naming, because po4a is the obvious suspect and is innocent:
-    # `move_po_if_needed` diffs with `-I'^"POT-Creation-Date:'` and keeps the OLD file when nothing else
-    # differs, so po4a deliberately leaves the field alone. What rewrites it here is this script's own
-    # `Repair-Po4aTemplateHeader`, which rebuilds the header block unconditionally afterwards, plus the
-    # glossary and antibiotic exporters, which write their templates whole on every invocation.
+    # Every generator here stamps the field anew on each run: po4a, whose --force writes its template whether or
+    # not a unit changed, and the glossary and antibiotic exporters, which write theirs whole on every
+    # invocation.
     #
     # A template differing in nothing but POT-Creation-Date is pure churn: it
     # carries no new unit, and committing it makes Weblate merge that header into every catalogue of the

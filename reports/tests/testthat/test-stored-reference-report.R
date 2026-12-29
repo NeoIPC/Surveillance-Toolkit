@@ -20,18 +20,16 @@ test_that("the Reference Report prints every table of a reference stored by neoi
       "tbl-agent-per-infection-rate", "tbl-abr-infection-rate",
       "tbl-organism-resistance-rate", "tbl-resistance-test-rate",
       "tbl-risk-density-rates", "tbl-antibiotic-utilization"))
+  # Its rules removed the patient's record for every error.
+  text <- paste(visible_lines(report), collapse = " ")
+  expect_match(text, "A rule removes the whole patient record", fixed = TRUE)
+  expect_no_match(text, "it removes that infection alone", fixed = TRUE)
   # The two tables whose measure has changed since stand under the caption of
-  # their own definition, and the introduction gives the denominators of it.
+  # their own definition.
   captions <- knitted_captions(report)
   expect_identical(captions[["tbl-agent-per-infection-rate"]],
                    "Infectious Agents Detected in Nosocomial Infections")
   expect_match(captions[["tbl-infectious-agent-detection-rate"]],
                "Infections in Which an Infectious Agent Has Been Identified",
                fixed = TRUE)
-  text <- paste(visible_lines(report), collapse = "\n")
-  expect_match(text, paste(
-    "Infectious agent detection rates are expressed per infections. Infection",
-    "rates with resistant infectious agents are expressed per infections in",
-    "which an infectious agent was detected. Where a formula stands"),
-    fixed = TRUE)
 })

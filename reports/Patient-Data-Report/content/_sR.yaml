@@ -23,28 +23,23 @@ field:
   admission_type: "Admission type"
   antibiotic_days: "Total days on antibiotics"
   birth_weight: "Birth weight (g)"
-  created_by: "Created by"
-  date_of_birth: "Date of birth"
   day_of_life: "Day of life"
   enrolled_at: "Enrolled"
   event_date: "Event date"
   event_type: "Event type"
   gestational_age: "Gestational age"
   hospital: "Hospital"
-  infection_type: "Infection type"
   pathogen_name: "Pathogen"
   patient_id: "Patient ID"
-  procedure_category: "Category"
   procedure_code: "Procedure code (ICHI)"
   procedure_date: "Procedure date"
+  procedure_group: "Procedure group"
   resistance: "Resistance"
   sex: "Sex"
   source: "Source"
-  substance: "Substance"
   surveillance_end_date: "Surveillance end date"
   surveillance_end_reason: "Reason"
   updated_at: "Last modified"
-  updated_by: "Modified by"
 generated_on: "Generated on {date}"
 gestational_age_format: "{weeks}+{days}"
 no_audit_data: "No audit trail data available."
@@ -59,11 +54,22 @@ pathogen_source:
   upper_and_lower_respiratory_tract: "Upper and lower respiratory tract"
   upper_respiratory_tract: "Upper respiratory tract"
 patient_not_found: "No patient with ID '{patient_id}' was found in department '{department_code}'."
+# The notice a procedure's row shows in its group column when the procedure
+# records no ICHI code, none of its codes records a surgical procedure, or none
+# of them matches a body-site group. A procedure whose codes match a group shows
+# one of the procedure_groups labels instead.
+# Translators: these stand in the Surgical Procedures table of one patient's own
+# data (GDPR Art. 15). "no_code" is a procedure recording no ICHI code;
+# "not_surgery" a procedure none of whose codes records a surgical procedure;
+# "no_group" a surgical procedure whose codes match no body-site group.
+procedure_group:
+  no_code: "No procedure code"
+  no_group: "No procedure group"
+  not_surgery: "Not a surgical procedure"
 section:
   audit_trail: "Audit Trail"
   demographics: "Patient Demographics"
   infections: "Infections"
-  pathogens: "Pathogens"
   secondary_bsi: "Secondary BSI Pathogens"
 sex:
   female: "Female"

@@ -1,1 +1,1 @@
-`r sR$methods$ssi_rate`
+`r paste(c(sR$methods$ssi_rate, if (isTRUE(params$includeSsiRateGroupsAndStrata)) sR$methods$ssi_rate_groups, sR$methods$ssi_rate_attribution), collapse = " ")`

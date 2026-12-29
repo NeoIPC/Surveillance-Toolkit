@@ -1,0 +1,30 @@
+### A Compulsory Answer Is Missing From a Completed Form {#sec-problem-details-43}
+
+The forms ask for certain answers before they can be completed, so such an answer can be missing only from a form that another tool wrote or that was completed before the form asked for it.
+This message appears in the validation report when a completed form leaves blank a compulsory answer that the analyses use; there is one message per answer.
+
+A blank does not mean "No": it does not say what the answer would have been.
+Depending on the field, the analyses leave the infection or the surgical procedure out of some of the figures, or count it as if the answer were "No".
+Without the admission type, they take the stay to begin on the day of birth, so that a hospital-acquired infection can be left out as an early one.
+Without the reason for the end of surveillance, a death remains unknown, and a surgical procedure on the day of death stays in the surgical site infection rate.
+
+Please open the form (see @sec-solution-15) and look for every compulsory answer that it leaves blank, since a reopened form can only be completed with all of them.
+Look the answers up, for instance in the medical record or the operation note.
+If one of them can no longer be established, leave the form as it is: a form that remains open after the end of surveillance takes the patient out of the analyses.
+
+If the missing answer is 'Secondary bloodstream infection', 'Culture/non-culture based microbiologic testing' of a pneumonia, or 'Infection involves...' of a surgical site infection, have the infectious agents with their resistances and sources at hand before you reopen the form.
+The platform can delete the recorded ones while the answer is blank, and the form does not always show them beforehand.
+The answer can also ask for more: 'Yes' requires at least one infectious agent, and the type of a surgical site infection requires findings that meet its definition.
+
+If the admission type is missing, note the day of life that the admission form shows before you reopen it, since the platform sets it to 1 for as long as the type is blank.
+
+Then reopen the form for editing (see @sec-solution-9) and enter the missing answers first.
+When you enter the admission type of an infant transferred or readmitted the day after birth or later, enter the day of life at admission as well.
+On the form of a surgical site infection, start with 'Infection involves...' if it is missing, and give the answer to 'Organism(s) identified from...' again if the platform has deleted it, since the form offers the infectious agents of the infection only with this answer.
+Where infectious agents were recorded, check them and enter again what is missing.
+Complete the form again (see @sec-solution-8).
+If you entered an admission type, check whether the day of life values on the enrolment's other forms need to be updated (see @sec-solution-11).
+Finally, complete the enrolment as well if you had to reopen it (see @sec-solution-4).
+
+The finding is a warning: it does not take the patient out of the analyses.
+There is one exception: if the admission form states neither the admission type nor the day of life, the analyses leave out the whole stay, with its infections and patient days, until the form is complete.

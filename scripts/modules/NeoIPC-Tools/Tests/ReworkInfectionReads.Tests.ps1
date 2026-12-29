@@ -156,8 +156,8 @@ cat(if (ok) "PASS" else "FAIL", "\n")
 
         It 'the setups take the decimal mark from gt through table_decimal_mark' -Skip:(-not $hasGt) {
             # The mark is read once, where the report's gt locale is already at
-            # hand, through the very formatter that prints the tables, so prose
-            # and tables agree for every language and territory: French, Turkish,
+            # hand, through the formatter that prints the tables, and prose and
+            # tables both take it: French, Turkish,
             # Afrikaans, and Ukrainian print the comma gt knows, Spanish
             # (Mexico) prints the dot Spain does not, and English and Nepali
             # print the dot. Nepali and English are in the list because the
@@ -185,8 +185,10 @@ cat(if (ok) "PASS" else paste("FAIL:", paste(langs, got, collapse = " "), "es-MX
             # string resources, including jobs that install R without gt; a
             # warning there lands ahead of the text those tests compare. Both
             # setups load gt before calling the reader, so the mark is read
-            # once instead, for the very locale the setup hands gt, and the
+            # once instead, for the locale of the report's language, and the
             # render stops where gt is absent or does not know that locale.
+            # The tables take the mark from there, and gt gets no locale,
+            # whose own marks would stand in the tables' place.
             $helpersText = Get-ReportSource 'common/helpers.R'
             $helpersText | Should -Not -Match 'sR\$decimal_mark <-' -Because 'the reader builds no mark, so it warns no caller whose gt is absent'
             $helpersText | Should -Not -Match 'fixed list of five languages' -Because 'no fallback list belongs in the reader: a mark it guessed could contradict the tables'
@@ -194,8 +196,9 @@ cat(if (ok) "PASS" else paste("FAIL:", paste(langs, got, collapse = " "), "es-MX
             $helpersText | Should -Match 'table_decimal_mark[\s\S]{0,1200}?requireNamespace\("gt"' -Because 'the function names gt as absent when it refuses'
             $helpersText | Should -Match 'table_decimal_mark[\s\S]{0,1200}?rlang::abort\(' -Because 'absence or an unknown locale stops the render where no fallback would quietly print the wrong mark'
             foreach ($file in 'Reference-Report/_setup.qmd', 'Partner-Report/_setup.qmd') {
-                Get-ReportSource $file |
-                    Should -Match 'options\([^\r\n]*gt\.locale[^\r\n]*locale_gt\)[\s\S]{0,400}?sR <- get_string_resources\(localeObj\)[\s\S]{0,400}?sR\$decimal_mark <- table_decimal_mark\(locale_gt\)' -Because "$file reads the mark once, for the very locale it hands gt"
+                $setup = Get-ReportSource $file
+                $setup | Should -Match 'sR <- get_string_resources\(localeObj\)[\s\S]{0,500}?sR\$decimal_mark <- table_decimal_mark\(locale_gt\)' -Because "$file reads the mark once, for the locale of its language"
+                $setup | Should -Not -Match 'options\([^\r\n]*gt\.locale' -Because "$file hands gt no locale"
             }
         }
 
@@ -946,7 +949,9 @@ Describe 'The exposed patients and their days are a table of their own' {
             $block.patients_exposed | Should -Not -BeNullOrEmpty
             $block.mean_days | Should -Not -BeNullOrEmpty
             $block.no_data | Should -Not -BeNullOrEmpty
-            $block.abbreviations_footnote | Should -Not -BeNullOrEmpty
+            $common.abbreviation_footnote | Should -Match '\{entries\}' -Because 'the footnote wraps the pairs it is given'
+            $common.abbreviation_entry | Should -Match '\{abbr\}' -Because 'each pair names its abbreviation'
+            $common.abbreviation_entry | Should -Match '\{term\}' -Because 'each pair names its expansion'
             $block.percent | Should -Not -BeNullOrEmpty -Because 'the share columns are headed for the percentage they hold'
             $block.mean | Should -Not -BeNullOrEmpty -Because 'the mean days column is headed for the mean it holds'
             $block.total_days | Should -Not -BeNullOrEmpty -Because 'the days count column is headed for the days it sums'

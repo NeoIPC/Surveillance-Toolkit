@@ -29,7 +29,7 @@
       solutions. Where Pandoc is installed, a test also has Pandoc read a finding's Markdown.
     - The Validation Report's validation-exception list (reports/common/helpers.R): how its state is
       derived from the parameters, given a stand-in for neoipcr's reader; the upload time it reads; the
-      header entry for each state; the hint on requesting an exception with its e-mail link; and the
+      header entry for each state; the hint on requesting an exception with its email link; and the
       administrators' appendix of the list's unused records, which Pandoc reads where it is installed.
     - The address the Validation Report's patient links start from (get_tracker_capture_base() in
       reports/common/helpers.R): which public addresses it takes and what base each yields, which it
@@ -360,6 +360,70 @@ for (count in c("cvc_days", "pvc_days", "inv_days", "niv_days", "ab_days",
         }
     }
 
+    Context 'the compulsory answers rule 75 asks for' {
+        BeforeAll {
+            # Each answer the report names, as neoipcr names it (the event type of the form and the
+            # column of the form's table), with the sentence of a finding.
+            $body = @'
+for (item in names(label_maps(sR)$compulsory_answers))
+  cat(item, "|", problem_text(75L, tibble::tibble(item = item), sR, warning_rule_ids = 75L), "\n", sep = "")
+'@
+            $sentences = @{}
+            foreach ($line in (Invoke-ValidationReportSnippet $body) -split "`n" -match '^[a-z]+_') {
+                $item, $sentence = $line -split '\|', 2
+                # Pandoc drops the backslash of an escaped character.
+                $sentences[$item] = $sentence -replace '\\(?=[^\w\s])'
+            }
+
+            # The data elements the forms make compulsory, each under neoipcr's name for the answer,
+            # with the name the form shows.
+            $metadata = Join-Path $repoRoot 'metadata' 'common'
+            $elements = @{}
+            foreach ($element in Import-Csv -LiteralPath (Join-Path $metadata 'dataElements.csv') -Encoding utf8) {
+                $elements[$element.id] = $element
+            }
+            $eventTypes = @{
+                ADMISSION = 'adm'; SURGERY = 'pro'; BSI = 'bsi'; NEC = 'nec'; HAP = 'hap'; SSI = 'ssi'
+                SURVEILLANCE_END = 'end'
+            }
+            $columns = @{ secondary_bsi = 'sec_bsi'; device_association = 'dev_ass' }
+            $compulsory = @{}
+            Import-Csv -LiteralPath (Join-Path $metadata 'programStageDataElements.csv') -Encoding utf8 |
+                Where-Object { $_.compulsory -eq 'True' } |
+                ForEach-Object {
+                    $element = $elements[$_.dataElement]
+                    if ($element.code -notmatch '^NEOIPC_(ADMISSION|SURGERY|BSI|NEC|HAP|SSI|SURVEILLANCE_END)_(.+)$') {
+                        throw "The code $($element.code) names no form."
+                    }
+                    $column = $Matches[2].ToLowerInvariant()
+                    $compulsory["$($eventTypes[$Matches[1]])_$($columns[$column] ?? $column)"] = $element.formName
+                }
+        }
+
+        It 'names each answer in its warning as the form does' {
+            $sentences.Count | Should -Be 15
+            foreach ($item in $sentences.Keys) {
+                $compulsory.Keys | Should -Contain $item
+                $sentences[$item] | Should -BeLikeExactly (
+                    "* Rule 75 (warning): The completed form leaves the field '$($compulsory[$item])' blank. *")
+            }
+        }
+
+        It 'leaves out no answer the metadata make compulsory but the day counts and those no analysis reads' {
+            # Rules 18 and 74 ask for the day counts. The others here are read by no figure of
+            # neoipcr's and by none of its rules that remove a record, so a blank changes nothing. An
+            # answer the metadata make compulsory fails this test until it is sorted.
+            $sortedElsewhere = @(
+                'patient_days', 'cvc_days', 'pvc_days', 'inv_days', 'niv_days', 'ab_days',
+                'human_milk_days', 'kangaroo_care_days', 'probiotic_days' | ForEach-Object { "end_$_" }
+                'bsi_dol', 'nec_dol', 'hap_dol', 'ssi_dol'
+                'pro_procedure_description', 'pro_asa_score', 'pro_duration', 'pro_endoscopic_procedure'
+                'hap_imaging_findings', 'hap_respiratory_support')
+            $compulsory.Keys | Where-Object { $_ -notin $sentences.Keys } | Sort-Object |
+                Should -Be ($sortedElsewhere | Sort-Object)
+        }
+    }
+
     It 'renders rule 66''s sentence, naming the tract-opening code' {
         $body = @'
 context <- tibble::tibble(wound_class = "1", procedure_code = "KMA.DB.BB")
@@ -595,11 +659,11 @@ cat(sR$problems[["54"]]$summary)
             'or 63 reports them instead.')
     }
 
-    It 'routes rules 63, 73, and 74 to their problem details' {
+    It 'routes rules 63 and 73 to 75 to their problem details' {
         $body = @'
-cat(vapply(c(63L, 73L, 74L), problem_primary_detail, integer(1)), sep = "|")
+cat(vapply(c(63L, 73L:75L), problem_primary_detail, integer(1)), sep = "|")
 '@
-        Invoke-ValidationReportSnippet $body | Should -BeExactly '30|39|42'
+        Invoke-ValidationReportSnippet $body | Should -BeExactly '30|39|42|43'
     }
 
     It 'includes the patient days detail wherever the substance entries detail appears' {
@@ -1058,9 +1122,9 @@ cat(validation_exception_overview("applied", NULL, summary, sR))
         Invoke-ValidationReportSnippet $body | Should -BeExactly 'Applied; no record exempted'
     }
 
-    It 'links the hint on requesting an exception to an e-mail asking for the department, the patient, the enrolment, the form, and the rule' {
+    It 'links the hint on requesting an exception to an email asking for the department, the patient, the enrolment, the form, and the rule' {
         $text = Invoke-ValidationReportSnippet 'cat(exception_request_hint(sR, "support@example.org"))'
-        $text | Should -MatchExactly ('\[support e-mail address\]\(mailto:support@example\.org\?' +
+        $text | Should -MatchExactly ('\[support email address\]\(mailto:support@example\.org\?' +
             'subject=Request%20for%20a%20validation%20exception&body=Dear%20')
         # Reserved characters are encoded, and every line break as RFC 6068 requires.
         $text | Should -MatchExactly 'team%2C%0D%0APlease%20consider'
@@ -1072,7 +1136,7 @@ cat(validation_exception_overview("applied", NULL, summary, sR))
         $text | Should -Match 'as long as the patient''s NeoIPC-ID and the dates'
     }
 
-    It 'encodes a percent sign in an e-mail field that already reads as an escape' {
+    It 'encodes a percent sign in an email field that already reads as an escape' {
         Invoke-ValidationReportSnippet 'cat(mailto_encode("50%20 off\nnext"))' |
             Should -BeExactly '50%2520%20off%0D%0Anext'
     }
@@ -1421,8 +1485,8 @@ Describe 'The Validation Report''s rule sentences against the rules neoipcr defi
         # one side. The last five cases name rules by number whose sentences the resources must carry
         # whatever the installed neoipcr registers: the four surgical warnings, rules 66 to 69, rules
         # 63 and 73, the two department warnings, rules 64 and 65, the three attribution warnings,
-        # rules 70 to 72, and the blank day counts, rule 74, so that a resources file missing one of
-        # their sentences fails here.
+        # rules 70 to 72, and the blank answers, rules 74 and 75, so that a resources file missing one
+        # of their sentences fails here.
         $body = @'
 check <- function(sR, ids) tryCatch(
   {
@@ -1445,7 +1509,7 @@ cat(check(sR, ids), check(extra, ids), check(sR, c(ids, 16L)), check(blank, ids)
     check(one_sentence, ids), check(bare_text, ids), check(no_same_days, ids),
     check(sR, union(ids, 66L:69L)), check(sR, union(ids, c(63L, 73L))),
     check(sR, union(ids, c(64L, 65L))), check(sR, union(ids, 70L:72L)),
-    check(sR, union(ids, 74L)), sep = "\n")
+    check(sR, union(ids, 74L:75L)), sep = "\n")
 '@
         $lines = (Invoke-ReportSnippet -Report 'Validation-Report' -Body $body) -split "`n"
     }
@@ -1486,7 +1550,7 @@ cat(check(sR, ids), check(extra, ids), check(sR, c(ids, 16L)), check(blank, ids)
         $lines[10] | Should -BeExactly 'ok'
     }
 
-    It 'carries a sentence for the blank day counts, rule 74' {
+    It 'carries sentences for the blank answers, rules 74 and 75' {
         $lines[11] | Should -BeExactly 'ok'
     }
 }
@@ -1793,8 +1857,9 @@ cat(lengths(regmatches(unread, gregexpr("& — ", unread))),
         # gt sets a font size in px as three quarters of it in pt and its baseline skip as 1.2 times
         # that, each rounded to a whole point: 11 px, the size compute_col_widths() gives a table
         # without confidence intervals, becomes 8 pt (8.25) on a 10 pt baseline skip (9.9). The
-        # counts and the record kinds take their natural width, and the stub leaves 20 % to the
-        # record kinds and 13 % to each count.
+        # counts and the record kinds take their natural width. The stub leaves 20 % to the record
+        # kinds and 13 % to each count in the table of the reconciliations, and 22 % and 9 % in that
+        # of the validation, which has up to six counts.
         $body = @'
 two <- latex(format_reconciliation_summary_table(
   list(reconciliation_summary(c(1, 2, 0, 0, 0, 3), c(0, 0, 0, 0, 0, 2))), sR, font_size = 11L))
@@ -1802,9 +1867,11 @@ validation <- latex(format_validation_summary_table(list(validation_summary), sR
 cat(grepl("\\fontsize{8.0pt}{10.0pt}", two, fixed = TRUE),
     grepl("\\fontsize{8.0pt}{10.0pt}", validation, fixed = TRUE),
     grepl("p{\\dimexpr 0.54\\linewidth", two, fixed = TRUE),
-    grepl("}|lrr}", two, fixed = TRUE), sep = "|")
+    grepl("}|lrr}", two, fixed = TRUE),
+    grepl("p{\\dimexpr 0.60\\linewidth", validation, fixed = TRUE),
+    grepl("}|lrr}", validation, fixed = TRUE), sep = "|")
 '@
-        Invoke-SummaryTableSnippet $body | Should -BeExactly 'TRUE|TRUE|TRUE|TRUE'
+        Invoke-SummaryTableSnippet $body | Should -BeExactly 'TRUE|TRUE|TRUE|TRUE|TRUE|TRUE'
     }
 
     It 'labels the records each rule of the validation summary counts with the string resources'' labels' {
@@ -1872,8 +1939,9 @@ cat(paste(setdiff(names(tbl[["_data"]]), c("label", "records")), collapse = ",")
 
     # NEOIPC-PERMANENT(validation-summary-warnings): see reports/common/helpers.R.
     It 'gives each removed column one note, which an older summary first in the table does not change' {
-        # The note that leaves warnings out goes on the first summary that counts them apart, and an
-        # older summary's removed column carries only its own, alone in a table or first in one.
+        # The common note goes on the first summary that counts warnings apart, and an older summary's
+        # removed column carries only its own, which says that they count there, alone in a table or
+        # first in one.
         $body = @'
 warned <- tibble::tibble(
   rule_id = c(54L, NA, NA, NA), record_kind = factor(c("enrollments", "patients", "enrollments", "events")),

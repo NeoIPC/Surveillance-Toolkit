@@ -301,10 +301,10 @@ test_that("the audit's blankable rule blanks what the engine's blanks", {
 
 test_that("the audit reads the pieces of a withheld figure as the engine leaves them", {
   audit_require_pinned_version()
-  # A reference holds no bars, which the engine declares all the same.
-  twin <- list(birth_weight_figure = c(
-    withheld_base()$ref$birth_weight_figure,
-    audit_fx_figure("1000" = 9, "1500" = 2)))
+  # Bars of the test's own, whatever the base's reference holds.
+  twin <- list(birth_weight_figure = withheld_base()$ref$birth_weight_figure)
+  twin$birth_weight_figure$frequency <-
+    audit_fx_figure("1000" = 9, "1500" = 2)$frequency
   published <- audit_fx_publish(twin, list(audit_fx_mark("birth_weight_figure")))
   figure <- published$birth_weight_figure
   # The engine leaves no row of the pieces it declares, whose x values and

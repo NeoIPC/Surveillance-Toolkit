@@ -23,6 +23,13 @@ entry <- function(term, value) {
 lines <- c(
   entry("numberOfDepartments", dR$numberOfDepartments),
   entry("numberOfPatients", dR$numberOfPatients),
+  # Only a dataset over the whole range counts these records, so the reports
+  # of the classes and ranges have no such entry. Withheld with the
+  # birth-weight figure, which says so in its own place, the count has no
+  # value, and no entry either.
+  if (opening_count_printable(dR$numberOfPatientsWithoutBirthWeight))
+    entry("numberOfPatientsWithoutBirthWeight",
+          dR$numberOfPatientsWithoutBirthWeight),
   entry("numberOfAdmissions", paste0(dR$numberOfAdmissions,
     if (!withheld_term("numberOfPatients") &&
         opening_count_printable(dR$numberOfAdmissions) &&
@@ -31,12 +38,8 @@ lines <- c(
       paste0("^[", sR$headerList$admissionsExceedRecordsNote, "]")
     else "")),
   entry("sumOfPatientDays", dR$sumOfPatientDays),
-  entry("meanSurveillanceTime",
-    if (opening_count_printable(dR$meanSurveillanceTime))
-      interpolate_translation(
-        sR$headerList$meanSurveillanceTimeValue,
-        days = dR$meanSurveillanceTime)
-    else dR$meanSurveillanceTime)
+  entry("meanSurveillanceTime", opening_mean_surveillance_time(
+    dR$numberOfAdmissions, dR$meanSurveillanceTime, sR))
 )
 # entry() ends each block with the blank separator between list items; the
 # list closed on its last value line, so that closing blank stands only

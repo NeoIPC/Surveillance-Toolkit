@@ -2,4 +2,4 @@ This document is a reference report on the NeoIPC Surveillance. `r introduction_
 
 The following numbers provide an overview of the current dataset. A patient record represents a patient of one department, so an infant treated in two participating departments counts twice; patient admissions count separately each admission episode during the surveillance period, so a patient who was readmitted will have more than one admission. Patient-days are the cumulative days of surveillance across all patients.
 
-Rates in this report use different denominators depending on the metric. `r rates_denominators` Where a formula stands beneath a table, it gives the exact denominator.
+`r rates_denominators`

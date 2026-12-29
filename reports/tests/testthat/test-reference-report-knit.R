@@ -22,25 +22,7 @@ test_that("the Reference Report calculates no table that its parameters hide", {
     character(0))
 })
 
-# Each table under the parameter that shows it, and its caption, as the string
-# resources give both.
-report_tables <- c(
-  "tbl-incidence-density-rates" = "includeIncidenceDensityTable",
-  "tbl-device-associated-incidence-density-rates" =
-    "includeDeviceAssociatedIncidenceDensityTable",
-  "tbl-secondary-bsi-rates" = "includeSecondaryBsiRateTable",
-  "tbl-agent-per-infection-rate" = "includeAgentPerInfectionRateTable",
-  "tbl-abr-infection-rate" = "includeResistantPathogenInfectionRateTable",
-  "tbl-organism-resistance-rate" = "includeOrganismResistanceRateTable",
-  "tbl-infectious-agent-detection-rate" =
-    "includeInfectiousAgentDetectionRateTable",
-  "tbl-resistance-test-rate" = "includeAntibioticResistanceTestRateTable",
-  "tbl-risk-density-rates" = "includeRiskDensityRateTable",
-  "tbl-patients-exposed" = "includeRiskDensityRateTable",
-  "tbl-antibiotic-utilization" = "includeAntibioticUtilisationTable",
-  "tbl-surgical-procedure-rates" = "includeSurgicalProcedureRateTable",
-  "tbl-ssi-rate-per-100-procedures" = "includeSsiRateTable")
-
+# The caption of each table, as the string resources give it.
 report_captions <- local({
   strings <- yaml::read_yaml(report_path("common.yaml"))
   captions <- vapply(names(report_tables), function(label) {
@@ -57,35 +39,22 @@ report_captions <- local({
   captions
 })
 
-# What the introduction says of the denominators, by the table spoken of.
-denominator_sentences <- c(
-  "tbl-infectious-agent-detection-rate" = paste(
-    "The infectious-agent figures give, for each infection type, the positive",
-    "share: the share of the tested infections whose test recorded at least",
-    "one infectious agent."),
-  "tbl-abr-infection-rate" = paste(
-    "Infection rates with resistant infectious agents are expressed per 1000",
-    "patient-days."),
-  "tbl-risk-density-rates" =
-    "Risk and protective factor rates are expressed per patient-days.",
-  "tbl-surgical-procedure-rates" =
-    "Surgical procedure rates are expressed per patient.")
+# What the introduction says of the denominators: it names three where the
+# report has a rate over each, and none otherwise.
+denominators_named <- paste(
+  "The rates in this report have different denominators, such as patient-days,",
+  "infections, or surgical procedures. The text and the notes of each table",
+  "name them.")
+denominators_unnamed <- paste(
+  "The rates in this report have different denominators. The text and the notes",
+  "of each table name them.")
+tables_by_denominator <- list(
+  c("tbl-incidence-density-rates", "tbl-risk-density-rates"),
+  c("tbl-secondary-bsi-rates", "tbl-infectious-agent-detection-rate",
+    "tbl-agent-per-infection-rate"),
+  "tbl-ssi-rate-per-100-procedures")
 
-# The sentences on the two tables of incidence densities, one for each alone
-# and one for both.
-density_sentences <- c(
-  "Incidence density rates are expressed per patient-days.",
-  paste("Device-associated incidence density rates are expressed per",
-        "device-days."),
-  paste("Incidence density rates are expressed per patient-days,",
-        "device-associated ones per device-days."))
-
-contains <- function(text, sentences) {
-  vapply(sentences, grepl, logical(1), x = text, fixed = TRUE,
-         USE.NAMES = FALSE)
-}
-
-test_that("each table prints for its own parameter, under its own caption and with its own denominator", {
+test_that("each table prints for its own parameter and under its own caption, and the introduction names their denominators", {
   switches <- unique(report_tables)
   # Every parameter has its own pattern of on and off over the four reports, so
   # a table that follows another one's is missing or too many in one of them.
@@ -102,14 +71,12 @@ test_that("each table prints for its own parameter, under its own caption and wi
     captions <- captions[names(captions) %in% names(report_tables)]
     expect_mapequal(captions, report_captions[expected])
     text <- paste(visible_lines(report), collapse = "\n")
-    for (table in names(denominator_sentences)) {
-      found <- grepl(denominator_sentences[[table]], text, fixed = TRUE)
-      expect_identical(found, table %in% expected, info = table)
-    }
-    densities <- names(report_tables)[1:2] %in% expected
-    expect_identical(contains(text, density_sentences),
-                     if (all(densities)) c(FALSE, FALSE, TRUE) else
-                       c(densities, FALSE))
+    named <- all(vapply(tables_by_denominator,
+                        \(tables) any(tables %in% expected), logical(1)))
+    expect_identical(grepl(denominators_named, text, fixed = TRUE), named,
+                     info = i)
+    expect_identical(grepl(denominators_unnamed, text, fixed = TRUE), !named,
+                     info = i)
     # And no text points to a table that is switched off.
     pointers <- unlist(regmatches(
       text, gregexpr("@tbl-[a-z0-9-]*[a-z0-9]", text)))
@@ -159,12 +126,7 @@ test_that("the report of a class or range needs none of the tables its dataset l
   introduction <- lines[seq(match("## Introduction", lines) + 1L,
                             match("## Methodology", lines) - 1L)]
   expect_length(grep("infectious agent|[Ss]urgical", introduction), 0L)
-  expect_match(introduction, paste(
-    "Rates in this report use different denominators depending on the metric.",
-    density_sentences[[3L]],
-    denominator_sentences[["tbl-risk-density-rates"]],
-    "Where a formula stands beneath a table, it gives the exact denominator."),
-    all = FALSE, fixed = TRUE)
+  expect_match(introduction, denominators_unnamed, all = FALSE, fixed = TRUE)
 })
 
 test_that("a table without data prints its sentence, not the sentence's markup", {
@@ -179,7 +141,7 @@ test_that("a table without data prints its sentence, not the sentence's markup",
   expect_no_match(report$text, "\n## [^[:alnum:]]")
   expect_no_match(report$text, "\n## No ")
   for (sentence in c(
-    "No organism-specific resistance data available for these report settings.",
+    "No infectious-agent resistance data available for these report settings.",
     "No surgical procedure data available for this report.",
     "No surgical site infection data available for these report settings.")) {
     expect_match(report$text, paste0("\n", sentence, "\n"), fixed = TRUE)

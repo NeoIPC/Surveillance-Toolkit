@@ -19,4 +19,4 @@ This is to protect enrolments that have already been fully entered and reviewed 
 In principle, the person designated as your hospital's project manager in the NeoIPC Surveillance cooperation agreement will always have the necessary permissions and can instruct us to grant or revoke these permissions for other members of your team.
 :::
 
-![Reopening a closed enrollment to make changes](img/fig-reopen-enrolment.png){#fig-reopen-enrolment fig-alt="Screenshot of a patient record opened in the Tracked Entity Dashboards of the DHIS2 App Tracker Capture, in which the 'Reopen' button is marked with an arrow."}
+![Reopening a closed enrolment to make changes](img/fig-reopen-enrolment.png){#fig-reopen-enrolment fig-alt="Screenshot of a patient record opened in the Tracked Entity Dashboards of the DHIS2 App Tracker Capture, in which the 'Reopen' button is marked with an arrow."}

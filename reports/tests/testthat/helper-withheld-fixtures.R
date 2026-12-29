@@ -170,14 +170,33 @@ withheld_index_marks <- function(index) {
   })
 }
 
+# The marks the engine records for `marks`: these, and behind a mark that
+# covers the number of patient records in the birth-weight figure one of the
+# count of records without a birth weight, which would give that number back,
+# unless the index holds one already.
+withheld_marks_recorded <- function(marks) {
+  count <- withheld_mark_defaults(
+    list(table = "n_patients_without_birth_weight"))
+  recorded <- list()
+  for (m in lapply(marks, withheld_mark_defaults)) {
+    recorded <- c(recorded, list(m))
+    if (m$table == "birth_weight_figure" &&
+        m$part %in% c("", "location_parameters") &&
+        !any(vapply(recorded, identical, logical(1), count))) {
+      recorded <- c(recorded, list(count))
+    }
+  }
+  recorded
+}
+
 # A suite must never stand green over a dead mark: the engine's index must
-# carry exactly the marks that were asked for, the marked reference figures
-# must stand blank in the joined tables, and no marker column may survive
-# the engine's own stripping. The marked state is built as the tests run,
-# so these checks run on every build.
+# carry exactly the marks that were asked for and those that it adds to them,
+# the marked reference figures must stand blank in the joined tables, and no
+# marker column may survive the engine's own stripping. The marked state is
+# built as the tests run, so these checks run on every build.
 withheld_marked_benchmark_check <- function(bnch, marks) {
   recorded <- withheld_index_marks(bnch$withheld$ref)
-  wanted <- lapply(marks, withheld_mark_defaults)
+  wanted <- withheld_marks_recorded(marks)
   if (!identical(length(recorded), length(wanted)) ||
       !all(vapply(seq_along(wanted), function(i) {
         identical(recorded[[i]]$table, wanted[[i]]$table) &&

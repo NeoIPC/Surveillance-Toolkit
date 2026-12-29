@@ -76,8 +76,28 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
     for Staphylococcus argenteus, a member of the S. aureus complex;
   - a new column gives each infectious agent's reporting group, the Type column gives the rank alone, and
     a synonym's says what it is a synonym for.
+- The symptom-based definition of NEC asks for clinical signs with no other recognized cause, as the
+  data collection form has asked since 2023. An intestinal perforation that was diagnosed without
+  surgery is no NEC if it has another recognized cause, such as a spontaneous perforation or an
+  iatrogenic injury, and there is no evidence of pneumatosis intestinalis. The protocol excluded a perforation only on surgical evidence, so that free air
+  and a distended abdomen alone met the definition.
+- The definition of pneumonia says that the new or increased respiratory support lasts at least 2 days:
+  it persists, or escalates further, until the end of the calendar day after the one it began on, as the
+  example in its section shows. The notes said "does not improve within less than two days" and "should
+  not improve within two days". Where the infant died, was discharged, or was transferred before the end
+  of the second day, the condition is met if the support had not improved until then, which the
+  protocol left open.
+- Any infection that is clearly hospital-acquired can be recorded although it begins within the first 72
+  hours. Signs of infection at the catheter entry site are named as an example, where "i.e." made them
+  the only reason.
+- An absence of up to two days does not end a stay, whether it is for surgery or, for example, for an
+  examination elsewhere, where "i.e." made surgery the only reason. A discharge home always ends the
+  stay.
 - The printed antibiotics list follows WHO's AWaRe classification of 2025 — ticarcillin/clavulanic
   acid prints under Watch — and the colophon cites that edition with WHO's suggested citation.
+- The NeoIPC logo on the title page is vector artwork in the brand's exact colours, and the one on the
+  collection sheets is the original horizontal logo, where it was a reconstruction from the vertical
+  one.
 
 ### Fixed
 
@@ -92,6 +112,20 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   where they counted every infection of a patient with it.
 - The definition of an increase in respiratory support reads "increase in the need for FiO₂ by ≥ 0.25"
   and "start of", where it could be read as reaching an FiO₂ of 0.25 and had "begin of".
+- Criterion c of the superficial incisional SSI names the superficial incision and the subcutaneous
+  tissue in its sentence on a test with a negative finding, which named the deep soft tissues, as the
+  definition of the deep incisional SSI does. The note on the term physician in that definition speaks
+  of the NeoIPC SSI criteria, where it named the NHSN criteria.
+- The wound classes I and III give the words of the CDC guideline they quote, "nonpenetrating (blunt)
+  trauma" and "acute, nonpurulent inflammation", where they had "no penetrating (blunt) trauma" and
+  "acute or no purulent inflammation".
+- For a readmission after more than 48 hours, the text names the options that the data collection form
+  offers, "Discharge/Transfer" and "Transferred/readmitted to your hospital the day after birth or
+  later". The data dictionary gives the first in the same words.
+- The section on the pseudonymization table calls the data stored in the system pseudonymized, where it
+  called them anonymous: with that table a department can tell whose they are.
+- PVC is a peripheral venous catheter throughout, where the data dictionary had "vascular", and the
+  example of a device-associated pneumonia heads its FiO₂ values as fractions, which they are.
 - "Birth weight" is written as two words throughout.
 - The protocol document built for the default locale prints its revision date in the Gregorian
   year: `Build-NeoIPCCoreProtocol.ps1` formatted that date with the session's culture, so under a

@@ -9,3 +9,4 @@ _language-*.yml
 content.*/
 *.tex
 !before-body.tex
+!filters/*.tex

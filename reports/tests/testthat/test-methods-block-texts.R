@@ -6,8 +6,9 @@
 # secondary-BSI texts follow the shape of their own table, so each holds a
 # stored variant naming neither the Not classified category nor the Access
 # share nor the Followed up column of a table stored before the
-# days-of-therapy shape; both reports compute the two shape checks in their
-# `_setup.qmd`, before the files printing the texts are included. Two further
+# days-of-therapy shape. Three texts speak of quartiles and print only in a
+# report that shows one. Both reports compute the two shape checks and that one
+# in their `_setup.qmd`, before the files printing the texts are included. Two further
 # prose decisions stand in content files: the validation summary's one
 # sentence on the corrections of stored values, and the Reference Report's
 # introduction naming what a patient record represents. These tests pin each
@@ -66,15 +67,30 @@ expected_texts <- list(
     "The pooled rate divides the events of all departments by their combined",
     "denominator, such as all their patient-days, so that a department counts",
     "in proportion to its size."),
-  no_interval_rule = paste(
-    "Where the uncertainty of a figure cannot be estimated from the data,",
-    "the figure prints without a confidence interval and its row carries a",
-    "note that says so. Where a table prints no interval, the flags on",
-    "small counts call the figure uncertain without reference to an",
-    "interval."),
+  ci_rates = paste(
+    "Confidence intervals are 95% intervals. They allow for events and days",
+    "that cluster in the same patients and, in pooled figures, in the same",
+    "departments (gamma intervals for rates and ratios, Clopper-Pearson",
+    "intervals for shares, on counts divided by a design effect)."),
+  ci_quartiles = paste(
+    "The confidence interval of a quartile runs between the rates of two",
+    "departments, chosen by their rank (order-statistic interval)."),
+  ci_rates_own_network = paste(
+    "Where a department's own patients say too little about this clustering,",
+    "its intervals take the clustering found in the whole network."),
+  ci_rates_own_alone = paste(
+    "Where few of the department's patients carry a figure, they say little",
+    "about this clustering, and its interval may be too narrow."),
+  ci_rates_stored = paste(
+    "Confidence intervals are 95% intervals that treat every event as",
+    "independent (exact Poisson or Wilson score intervals, depending on the",
+    "figure)."),
+  ci_quartiles_stored = paste(
+    "The confidence intervals of the quartiles come from a parametric",
+    "bootstrap of the departments' rates."),
   surgical_procedures = paste(
-    "The table gives the share of patients with at least one surgical",
-    "procedure of the group and the operations per patient operated on, by",
+    "The table gives the share of patients operated on and the operations per",
+    "patient operated on, for all surgical procedures together and for each",
     "procedure group."),
   incidence_density = paste(
     "Incidence density rates count the episodes of the infection type of",
@@ -108,9 +124,10 @@ expected_texts <- list(
     "infectious agent was identified at the primary site, it has to hold a",
     "matching one, and where none was — always so for NEC — any",
     "laboratory-confirmed bloodstream infection of that window counts.",
-    "Catheter-associated infections are excluded. Secondary BSI rates tend",
-    "to have small event counts, which frequently leads to quartile",
-    "suppression."),
+    "Catheter-associated infections are excluded."),
+  secondary_bsi_quartile_suppression = paste(
+    "Secondary BSI rates tend to have small event counts, which frequently",
+    "leads to quartile suppression."),
   secondary_bsi_stored = paste(
     "For each infection type, the table gives the infections with a",
     "recorded secondary BSI that names an infectious agent as a percentage",
@@ -121,9 +138,7 @@ expected_texts <- list(
     "infection; where an infectious agent was identified at the primary",
     "site, it has to hold a matching one, and where none was — always so",
     "for NEC — any laboratory-confirmed bloodstream infection of that",
-    "window counts. Catheter-associated infections are excluded. Secondary",
-    "BSI rates tend to have small event counts, which frequently leads to",
-    "quartile suppression."),
+    "window counts. Catheter-associated infections are excluded."),
   risk_density = paste(
     "Exposure density rates measure the number of days a risk or protective",
     "factor was present per 100 patient-days. A catheter day or a day of",
@@ -136,14 +151,12 @@ expected_texts <- list(
     "received intensive skin-to-skin contact for at least 2 hours on a",
     "given calendar day. Antibiotic days are counted from the first dose to",
     "the last dose of a therapy inclusive, including days where doses were",
-    "skipped, but not days after the last dose. Antibiotic exposure is",
-    "recorded per individual substance. For reporting, substance-days are",
-    "aggregated into the 2025 WHO AWaRe categories (Access, Watch, Reserve,",
-    "and Not classified); the row of each category counts its substance-days",
-    "per 100 patient-days, and the Access share gives the Access",
-    "substance-days as a percentage of all substance-days, the Not",
-    "classified included; combination therapy means a single patient-day",
-    "may contribute substance-days to multiple categories."),
+    "skipped, but not days after the last dose. Antibiotics are counted in",
+    "two ways. The patient-days with treatment count a day once, however many",
+    "antibiotics were given. The days of therapy count each antibiotic by",
+    "itself, so that a day with two antibiotics counts twice. They are given",
+    "for the WHO's AWaRe categories of 2025, per 100 patient-days and, for",
+    "Access, as a share of all days of therapy."),
   risk_density_stored = paste(
     "Exposure density rates measure the number of days a risk or protective",
     "factor was present per 100 patient-days. A catheter day or a day of",
@@ -168,18 +181,24 @@ expected_texts <- list(
     "per {scale} patient-days, and the patients receiving a substance or",
     "group are given as a share of the patients given any antibiotic",
     "(NeoIPC Core Protocol version 1.2, p. 44). Antibiotic days are counted",
-    "from the first dose to the last dose of a therapy inclusive. Each",
-    "substance is counted separately; a patient receiving two antibiotics",
-    "on the same day contributes one day to each substance's tally."),
+    "from the first dose to the last dose of a therapy inclusive."),
   ssi_rate = paste(
-    "The table gives, per 100 surgical procedures of the row, the surgical",
-    "site infections attributed to a surgical procedure the row counts. An",
-    "infection is attributed by date to the most recent surgical procedure",
-    "whose follow-up window holds it; an infection already present at the",
-    "time of surgery leaves the rate together with its procedure, and its",
-    "number stands in a column of its own. The rate counts only infections",
-    "recorded during the stay of the procedure or a later stay in the same",
-    "department."),
+    "The table gives the surgical site infections (SSIs) per 100 surgical",
+    "procedures, for all SSIs together and for each type: superficial",
+    "incisional, deep incisional, and organ/space. Each of these rows counts",
+    "the same surgical procedures."),
+  ssi_rate_groups = paste(
+    "Below them, the row of a procedure group gives all SSIs of that group",
+    "per 100 of its procedures. The rows beneath a group divide its procedures",
+    "by infection risk."),
+  ssi_rate_attribution = paste(
+    "An SSI is attributed by date to the most recent surgical procedure whose",
+    "follow-up window holds it. Where signs of infection were already found",
+    "during that procedure, at the depth of the later SSI, the rate counts",
+    "neither the procedure nor any SSI attributed to it. Nor does it count a",
+    "procedure on the day of the patient's death. The rate counts only",
+    "infections recorded during the stay of the procedure or a later stay in",
+    "the same department."),
   patients_exposed = paste(
     "For each factor, the table gives the share of all patients with at",
     "least one day of the factor and the mean days of the factor per",
@@ -187,23 +206,24 @@ expected_texts <- list(
     "the mean above the typical exposed patient's days.")
 )
 
-# Which methods file prints each unbranched text; the risk-density and
-# secondary-BSI files branch on their shape and stand in their own test.
+# Which methods file prints each unbranched text, that on the surgical
+# procedures where the table of them prints; the risk-density and
+# secondary-BSI files branch on their shape and stand in their own test, and
+# so do the SSI file, which has a sentence for the view with the procedure
+# groups, and the interval texts of `_methods.Rmd`, which branch on the CI
+# flags, the reference, and the shape of the data — they stand in the tests
+# below.
 methods_printed_in <- list(
   "_methods-patient-population.Rmd" = "crude_rates",
-  "_methods.Rmd" = "no_interval_rule",
   "_methods-surgical-procedures.Rmd" = "surgical_procedures",
   "_methods-incidence-density.Rmd" = "incidence_density",
   "_methods-device-associated.Rmd" = "device_associated",
-  "_methods-ssi-rate.Rmd" = "ssi_rate",
   "_methods-patients-exposed.Rmd" = "patients_exposed"
 )
 
 test_that("the shared resources hold the decided wording of every methods text here", {
   for (report in methods_files) {
     local((function() {
-      leaked <- "sR"
-      on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
       install_render_setup(report, "none")
       for (key in names(expected_texts)) {
         expect_identical(sR$methods[[key]], expected_texts[[key]], info = key)
@@ -215,9 +235,9 @@ test_that("the shared resources hold the decided wording of every methods text h
 test_that("both reports print every methods text entire", {
   for (report in methods_files) {
     local((function() {
-      leaked <- "sR"
-      on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+      on.exit(rm(list = "surgery_prose_names_table", envir = globalenv()))
       install_render_setup(report, "none")
+      surgery_prose_names_table <<- TRUE
       for (file in names(methods_printed_in)) {
         out <- collapse_ws(methods_text(report, file))
         for (key in methods_printed_in[[file]]) {
@@ -230,6 +250,27 @@ test_that("both reports print every methods text entire", {
       surgery <- collapse_ws(
         methods_text(report, "_methods-surgical-procedures.Rmd"))
       expect_no_match(surgery, "calculated per 100 patients", fixed = TRUE)
+    })())
+  }
+})
+
+test_that("the SSI text speaks of the procedure groups only where the table prints them", {
+  for (report in methods_files) {
+    local((function() {
+      install_render_setup(report, "none")
+      printed <- function(value) {
+        params <<- list(includeSsiRateGroupsAndStrata = value)
+        trimws(collapse_ws(methods_text(report, "_methods-ssi-rate.Rmd")))
+      }
+      expect_identical(
+        printed(FALSE),
+        paste(expected_texts$ssi_rate, expected_texts$ssi_rate_attribution),
+        info = report)
+      expect_identical(
+        printed(TRUE),
+        paste(expected_texts$ssi_rate, expected_texts$ssi_rate_groups,
+              expected_texts$ssi_rate_attribution),
+        info = report)
     })())
   }
 })
@@ -267,12 +308,13 @@ test_that("the risk-density and secondary-BSI texts follow their table's shape",
       local((function() {
         data_name <- shape_data_name(report)
         leaked <- c("sR", "risk_density_rate_engine",
-                    "secondary_bsi_rate_engine", data_name)
+                    "secondary_bsi_rate_engine", "quartiles_shown", data_name)
         on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
         install_render_setup(report, "none")
         assign(data_name, shape_data(report, engine), envir = globalenv())
         setup_definition(report, "risk_density_rate_engine")
         setup_definition(report, "secondary_bsi_rate_engine")
+        quartiles_shown <<- FALSE
         rd <- collapse_ws(methods_text(report, "_methods-risk-density.Rmd"))
         sb <- collapse_ws(methods_text(report, "_methods-secondary-bsi.Rmd"))
         engine_rd <- expected_texts$risk_density
@@ -290,11 +332,11 @@ test_that("the risk-density and secondary-BSI texts follow their table's shape",
           expect_match(sb, stored_sb, fixed = TRUE,
                        info = paste(report, "secondary_bsi_stored"))
           # The stored tables carry neither the Not classified category nor
-          # the Access share nor a Followed up column; the texts name none,
+          # the share of Access nor a Followed up column; the texts name none,
           # and the stored secondary-BSI text gives the rate's follow-up
           # denominator without the share beside it.
           expect_no_match(rd, "Not classified", fixed = TRUE)
-          expect_no_match(rd, "Access share", fixed = TRUE)
+          expect_no_match(rd, "days of therapy", fixed = TRUE)
           expect_no_match(sb, "beside it, the share", fixed = TRUE)
         }
         # Each variant stands on its own: the other variant's text is
@@ -308,12 +350,17 @@ test_that("the risk-density and secondary-BSI texts follow their table's shape",
   }
 })
 
-test_that("the text on the quartiles names the minimum of the dataset it stands beside", {
+test_that("the text on the quartiles names the minimum of the dataset it stands beside,
+           and no methods text speaks of them in a report without quartiles", {
   # NEOIPC-PERMANENT(dataset-format): a dataset stored by an earlier release
   # prints quartiles of 5 departments or more; see `quartiles_text()` in
   # reports/common/interval-flags.R.
   present <- "displayed only where at least 15 departments enter"
   earlier <- "displayed only when at least five departments contribute"
+  # The cases' tables carry no engine workings, so their methods print the
+  # stored pair; the marker is that pair's quartile text, standing for
+  # whichever of the pair the report prints beside quartiles.
+  intervals <- expected_texts$ci_quartiles_stored
   rows <- function(q1, departments = NULL) {
     table <- data.frame(pooled = c(3, 4), q1 = q1)
     table$quartile_departments <- departments
@@ -323,37 +370,71 @@ test_that("the text on the quartiles names the minimum of the dataset it stands 
     list(table = rows(c(1, 2), c(15L, 20L)), text = present),
     # A row that prints no quartile says nothing.
     list(table = rows(c(NA, 2), c(5L, 20L)), text = present),
-    list(table = rows(c(NA, NA), c(5L, 7L)), text = present),
     list(table = rows(c(1, 2), c(14L, 20L)), text = earlier),
     # The earliest datasets do not say how many departments enter.
-    list(table = rows(c(NA, 2)), text = earlier))
+    list(table = rows(c(NA, 2)), text = earlier),
+    list(table = rows(c(NA, NA), c(5L, 7L)), text = "none"),
+    # Beside a department calculated today, the join leaves the figures of a
+    # reference of an earlier release empty.
+    list(table = rows(c(NA_real_, NA_real_), c(NA_integer_, NA_integer_)),
+         text = "none"),
+    list(table = rows(c(1, 2), c(15L, 20L)), shown = FALSE, text = "none"))
   # The overview's counts of an earlier release hold quartiles that no report
   # prints.
   counts <- data.frame(total = 60L, q1 = 4)
   for (report in methods_files) {
     local((function() {
       partner <- report == "Partner-Report"
-      leaked <- c("sR", "reference_data", "benchmark_data", "has_reference")
+      leaked <- c("reference_data", "benchmark_data", "has_reference",
+                  "quartiles_shown", "secondary_bsi_rate_engine")
       on.exit(rm(list = intersect(leaked, ls(globalenv())),
                  envir = globalenv()))
-      install_render_setup(report, "none")
+      install_render_setup(report, "all")
+      setup_definition(report, "infectious_agent_rows")
+      setup_code <- knitr::purl(report_path(report, "_setup.qmd"), quiet = TRUE,
+                                output = withr::local_tempfile(fileext = ".R"))
       for (case in cases) {
+        params <<- list(includeIncidenceDensityTable = !isFALSE(case$shown),
+                        includeSsiRateTable = TRUE)
         table <- case$table
         if (partner) {
           names(table) <- paste0(names(table), "_ref")
           table$pooled_own <- 1
           has_reference <<- TRUE
           benchmark_data <<- list(dataset_names = c("own", "ref"),
-                                  surgery_rate_table = table)
+                                  incidence_density_rate_table = table)
         } else {
           reference_data <<- list(n_patients = counts,
-                                  surgery_rate_table = table)
+                                  incidence_density_rate_table = table)
         }
+        setup_definition(report, "quartiles_shown", src = setup_code)
         out <- collapse_ws(methods_text(report, "_methods.Rmd"))
+        expect_identical(grepl(intervals, out, fixed = TRUE),
+                         case$text != "none", info = report)
         for (text in c(present, earlier)) {
           expect_identical(grepl(text, out, fixed = TRUE), text == case$text,
                            info = paste(report, text))
         }
+        for (form in c("secondary_bsi", "secondary_bsi_stored")) {
+          secondary_bsi_rate_engine <<- form == "secondary_bsi"
+          expect_identical(
+            trimws(collapse_ws(
+              methods_text(report, "_methods-secondary-bsi.Rmd"))),
+            paste(c(expected_texts[[form]],
+                    if (case$text != "none")
+                      expected_texts$secondary_bsi_quartile_suppression),
+                  collapse = " "),
+            info = paste(report, form))
+        }
+      }
+      # A department on its own has no reference to give quartiles.
+      if (partner) {
+        params$includeIncidenceDensityTable <<- TRUE
+        benchmark_data <<- list(
+          dataset_names = "own",
+          incidence_density_rate_table = data.frame(pooled_own = 1))
+        setup_definition(report, "quartiles_shown", src = setup_code)
+        expect_false(quartiles_shown)
       }
     })())
   }
@@ -372,8 +453,9 @@ test_that("both reports' risk-factor methods name the AWaRe classification's 202
         setup_definition(report, "risk_density_rate_engine")
         setup_definition(report, "secondary_bsi_rate_engine")
         out <- collapse_ws(methods_text(report, "_methods-risk-density.Rmd"))
-        expect_match(out, "aggregated into the 2025 WHO AWaRe categories",
-                     fixed = TRUE, info = paste(report, engine))
+        expect_match(out, if (engine) "the WHO's AWaRe categories of 2025" else
+          "aggregated into the 2025 WHO AWaRe categories",
+          fixed = TRUE, info = paste(report, engine))
         # The methods name the classification and print nothing more of it:
         # no digital object identifier, no licence terms.
         expect_no_match(out, "10.2471", fixed = TRUE)
@@ -426,8 +508,6 @@ test_that("the day of ventilatory support has one definition, and the migration 
 test_that("the methods texts that changed leave their retired wording behind", {
   for (report in methods_files) {
     local((function() {
-      leaked <- "sR"
-      on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
       install_render_setup(report, "none")
       device <- collapse_ws(methods_text(report, "_methods-device-associated.Rmd"))
       expect_no_match(device, "three consecutive days", fixed = TRUE)
@@ -574,12 +654,13 @@ test_that("touched methods texts write their thousands without a comma", {
     local((function() {
       data_name <- shape_data_name(report)
       leaked <- c("sR", "risk_density_rate_engine",
-                  "secondary_bsi_rate_engine", data_name)
+                  "secondary_bsi_rate_engine", "quartiles_shown", data_name)
       on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
       install_render_setup(report, "none")
       assign(data_name, shape_data(report, TRUE), envir = globalenv())
       setup_definition(report, "risk_density_rate_engine")
       setup_definition(report, "secondary_bsi_rate_engine")
+      quartiles_shown <<- TRUE
       for (file in c("_methods-incidence-density.Rmd",
                      "_methods-device-associated.Rmd",
                      "_methods-secondary-bsi.Rmd",
@@ -614,4 +695,158 @@ test_that("both reports' SSI-rate and exposed-patients tables include their meth
                 label = paste(report, pair[[1]], "closer"))
     }
   }
+})
+
+# The interval texts state how to read the intervals on the tables: a pair for
+# the engine's method, chosen where the printed dataset carries the workings
+# of the interval engine, and a pair for the stored method, chosen where it
+# carries none because an earlier release stored the figures; the text on the
+# department's own intervals names the clustering its figures took.
+# NEOIPC-PERMANENT(dataset-format): see `interval_engine_workings()` in
+# reports/common/interval-flags.R.
+interval_engine_join <- function(reference = TRUE) {
+  raw <- fixture_import_exposure_patients()
+  if (!reference) {
+    own <- calculate_partner_department_data(raw)
+    return(list(data = neoipcr::get_benchmark_data(own = own),
+                has_reference = FALSE))
+  }
+  ref <- neoipcr::calculate_reference_data(raw)
+  own <- calculate_partner_department_data(raw, ref)
+  list(data = neoipcr::get_benchmark_data(own = own, ref = ref),
+       has_reference = TRUE)
+}
+
+partner_interval_text <- function(data, has_reference, ci) {
+  local((function() {
+    install_render_setup("Partner-Report", ci)
+    leaked <- c("sR", "benchmark_data", "has_reference", "quartiles_shown")
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    assign("benchmark_data", data, envir = globalenv())
+    assign("has_reference", has_reference, envir = globalenv())
+    # The fixture join prints quartiles in its tables, as the case at
+    # `report_shows_quartiles()`'s own test reads them from such data.
+    quartiles_shown <<- TRUE
+    collapse_ws(methods_text("Partner-Report", "_methods.Rmd"))
+  })())
+}
+
+reference_interval_text <- function(data, ci) {
+  local((function() {
+    install_render_setup("Reference-Report", ci)
+    leaked <- c("sR", "reference_data", "quartiles_shown")
+    on.exit(rm(list = intersect(leaked, ls(globalenv())), envir = globalenv()))
+    assign("reference_data", data, envir = globalenv())
+    quartiles_shown <<- TRUE
+    collapse_ws(methods_text("Reference-Report", "_methods.Rmd"))
+  })())
+}
+
+# Wordings no current text carries: the two pre-engine method descriptions
+# and the sentence that deferred to the small-count flags. Their absence on
+# the printed methods says the interval texts printed are the current ones.
+retired_interval_wordings <- c(
+  "use exact Poisson methods when the denominator",
+  "propagates both within-department sampling uncertainty",
+  "the flags on small counts call the figure uncertain")
+
+# `text` prints the interval texts named in `keys` and no other, the retired
+# ones included.
+expect_interval_texts <- function(text, keys, case) {
+  for (key in c("ci_rates", "ci_rates_own_network", "ci_rates_own_alone",
+                "ci_rates_stored", "ci_quartiles", "ci_quartiles_stored")) {
+    info <- paste0(case, ": ", key)
+    if (key %in% keys) {
+      expect_match(text, expected_texts[[key]], fixed = TRUE, info = info)
+    } else {
+      expect_no_match(text, expected_texts[[key]], fixed = TRUE, info = info)
+    }
+  }
+  for (wording in retired_interval_wordings) {
+    expect_no_match(text, wording, fixed = TRUE, info = paste0(case, ": ", wording))
+  }
+}
+
+test_that("the Partner methods texts on intervals follow the confidence-interval flags", {
+  join <- interval_engine_join()
+  # The texts that each setting prints; it prints none of the others.
+  printed <- list(
+    all = c("ci_rates", "ci_rates_own_network", "ci_quartiles"),
+    rate = c("ci_rates", "ci_rates_own_network"),
+    pooled = "ci_rates",
+    quartiles = "ci_quartiles",
+    none = character(0))
+  for (ci in names(printed)) {
+    expect_interval_texts(partner_interval_text(join$data, TRUE, ci),
+                          printed[[ci]], ci)
+  }
+})
+
+test_that("the setting on the reference's intervals prints no text where no table holds its figures", {
+  # Without a reference, and beside one whose every table the join refused,
+  # because an earlier release stored it.
+  alone <- interval_engine_join(reference = FALSE)
+  expect_interval_texts(partner_interval_text(alone$data, FALSE, "pooled"),
+                        character(0), "without a reference")
+  stored <- antibiotic_shape_reference_stored()
+  refused <- suppressWarnings(neoipcr::get_benchmark_data(
+    own = calculate_partner_department_data(
+      fixture_import_exposure_patients(), stored),
+    ref = stored))
+  expect_true("ref" %in% refused$dataset_names)
+  expect_interval_texts(partner_interval_text(refused, TRUE, "pooled"),
+                        character(0), "beside a refused reference")
+  expect_interval_texts(partner_interval_text(refused, TRUE, "rate"),
+                        c("ci_rates", "ci_rates_own_alone"),
+                        "beside a refused reference")
+})
+
+test_that("the own-interval text names the clustering the department's figures carry", {
+  with <- interval_engine_join()
+  expect_interval_texts(partner_interval_text(with$data, TRUE, "rate"),
+                        c("ci_rates", "ci_rates_own_network"), "with a reference")
+  alone <- interval_engine_join(reference = FALSE)
+  expect_interval_texts(partner_interval_text(alone$data, FALSE, "rate"),
+                        c("ci_rates", "ci_rates_own_alone"), "without a reference")
+})
+
+test_that("the stored interval texts stand where the data carries none of the engine's workings", {
+  stored_join <- partner_interval_text(antibiotic_shape_benchmark_earlier(),
+                                       TRUE, "all")
+  expect_interval_texts(stored_join, c("ci_rates_stored", "ci_quartiles_stored"),
+                        "a stored join")
+  stored_ref <- reference_interval_text(antibiotic_shape_reference_stored(),
+                                        "all")
+  expect_interval_texts(stored_ref, c("ci_rates_stored", "ci_quartiles_stored"),
+                        "a stored reference")
+})
+
+test_that("the Reference methods texts on intervals follow its confidence-interval flags on engine data", {
+  engine_ref <- neoipcr::calculate_reference_data(
+    fixture_import_exposure_patients())
+  printed <- list(all = c("ci_rates", "ci_quartiles"), pooled = "ci_rates",
+                  quartiles = "ci_quartiles", none = character(0))
+  for (ci in names(printed)) {
+    expect_interval_texts(reference_interval_text(engine_ref, ci),
+                          printed[[ci]], ci)
+  }
+})
+
+# A class or range takes the overall reference's design effect and stores
+# none of its own, so engine data of this shape carries no design-effect
+# column at all; only the interval flags tell its method (the marker in
+# reports/common/interval-flags.R).
+test_that("the Reference interval texts hold on engine data without any design effect", {
+  class_data <- lapply(antibiotic_shape_reference(), function(member) {
+    if (is.data.frame(member)) {
+      member[, !grepl("design_effect", names(member)), drop = FALSE]
+    } else {
+      member
+    }
+  })
+  expect_false(any(vapply(class_data, function(member) {
+    is.data.frame(member) && any(grepl("design_effect", names(member)))
+  }, logical(1))))
+  expect_interval_texts(reference_interval_text(class_data, "all"),
+                        c("ci_rates", "ci_quartiles"), "without a design effect")
 })

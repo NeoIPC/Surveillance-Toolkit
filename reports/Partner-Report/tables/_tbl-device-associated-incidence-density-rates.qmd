@@ -98,7 +98,7 @@ if (any(!is.na(
   # measure, 0, and an open upper as open. A limit a row lacks without an
   # open flag — the older shape — leaves no text, and that cell stands with
   # the bare figure.
-  fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
+  fmt_ci <- function(x) format_ci_number(x, sR)
   if ("ci_lower_own" %in% names(tbl_data))
     tbl_data$pooled_own_ci_text <- interval_display(
       tbl_data$ci_lower_own, tbl_data$ci_upper_own, FALSE, FALSE,
@@ -187,7 +187,7 @@ if (any(!is.na(
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = sR$table_headers$count,
       sep_mark = sR$digit_group_separator,
@@ -423,6 +423,7 @@ if (any(!is.na(
   # each dataset's under its suffix — stand beside the figures and are never
   # printed.
   tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref")) |>
+    leave_out_empty_quartiles(sR) |>
     open_limit_note(sR)
 
   # The contributors of the reference the benchmark joined from stand
@@ -520,7 +521,8 @@ if (any(!is.na(
     }
   }
 
-  tbl
+  gt_explain_abbreviations(
+    tbl, sR, show = !isFALSE(params$includeDeviceAssociatedIncidenceDensityTable))
 } else {
   no_data_table()
 }

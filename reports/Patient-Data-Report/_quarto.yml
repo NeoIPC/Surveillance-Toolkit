@@ -49,7 +49,7 @@ format:
         \clearpairofpagestyles
         \ModifyLayer[addvoffset=-.6ex]{scrheadings.foot.above.line}
         \ModifyLayer[addvoffset=-.6ex]{plain.scrheadings.foot.above.line}
-        \ihead{\includegraphics[width=4cm]{../logos/LOGO_NEOIPC_2.png}}
+        \ihead{\includegraphics[width=4cm]{../logos/NeoIPC-Logo-Horizontal.pdf}}
         \ofoot*{\pagemark}
     classoption: [footsepline=true, plainfootsepline=true]
 profile:

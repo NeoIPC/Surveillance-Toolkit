@@ -1,3 +1,34 @@
+```{r}
+#| label: abx_table_state
+abx_prints <- !is.null(benchmark_data$antibiotic_utilization_table) &&
+  sum(benchmark_data$antibiotic_utilization_table$n_own, na.rm = TRUE) > 0
+
+# The layout stands here, before the heading, because whether this section
+# opens on a landscape page decides where its heading and opening texts
+# stand. Its reference columns are those of `has_reference` below.
+abx_layout <- local({
+  table <- benchmark_data$antibiotic_utilization_table
+  abx_pdf_layout(
+    table, prints = abx_prints, own = TRUE,
+    reference = "pooled_ref" %in% names(table) &&
+      !not_comparable_here("antibiotic_utilization_table",
+                           not_comparable_tables),
+    intervals = c(
+      own = include_rate_ci && abx_has_interval(table, "ci_lower_own"),
+      pooled = include_pooled_ci && abx_has_interval(table, "ci_lower_ref"),
+      quartile = include_quartile_ci &&
+        any_quartile_interval(table, c("_ref", "_share_ref"))),
+    quartiles = c(rate = shows_quartile(table, "_ref"),
+                  share = shows_quartile(table, "_share_ref")))
+})
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'ia_landscape_calls("abx_layout")'
+cat(ia_landscape_open())
+```
+
 ### `{r} sR$headings$antibiotic_utilization`
 
 ```{r}
@@ -31,34 +62,10 @@ cat(antibiotic_methods, "", sep = "\n")
 ```
 
 ```{r}
-# Conditionally render table only if department data exists
-abx_prints <- !is.null(benchmark_data$antibiotic_utilization_table) &&
-  sum(benchmark_data$antibiotic_utilization_table$n_own, na.rm = TRUE) > 0
-
-# The layout stands in this chunk because the option deciding the landscape page
-# reads it, and knitr evaluates a `!expr` chunk option before the chunk's own
-# code. Its reference columns are those of `has_reference` below.
-abx_layout <- local({
-  table <- benchmark_data$antibiotic_utilization_table
-  abx_pdf_layout(
-    table, prints = abx_prints, own = TRUE,
-    reference = "pooled_ref" %in% names(table) &&
-      !not_comparable_here("antibiotic_utilization_table",
-                           not_comparable_tables),
-    intervals = c(
-      own = include_rate_ci && abx_has_interval(table, "ci_lower_own"),
-      pooled = include_pooled_ci && abx_has_interval(table, "ci_lower_ref"),
-      quartile = include_quartile_ci &&
-        any_quartile_interval(table, c("_ref", "_share_ref"))))
-})
-```
-
-```{r}
 #| output: asis
 #| label: tbl-antibiotic-utilization
 #| tbl-cap: !expr 'sR$`tbl-antibiotic-utilization`$`tbl-cap`'
 #| tbl-cap-location: top
-#| landscape: !expr 'isTRUE(abx_layout$landscape)'
 
 if (abx_prints) {
 
@@ -161,11 +168,8 @@ if (abx_prints) {
   # single set keeps its full widths.
   half <- if (new_shape) 0.5 else 1
 
-  # The interval texts take both marks from gt's own formatter: `fmt_number()`
-  # puts the locale's marks on the figure beside a merged text and follows the
-  # locale behind the explicit sep_mark the chunk hands it, so the resource's
-  # group mark would not be the mark the reader sees between the limits.
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  # The interval texts take both marks of the figure beside a merged text.
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   own_fig <- if ("pooled_own" %in% names(tbl_data))
     tbl_data$pooled_own else tbl_data$rate
 
@@ -299,7 +303,7 @@ if (abx_prints) {
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = tidyselect::any_of(c(sR$table_headers$count, "share_count")),
       sep_mark = sR$digit_group_separator,
@@ -784,11 +788,11 @@ if (abx_prints) {
     measures = list(
        list(rule = "days", units = sR$contributors$unitsPatientDays,
             labels = ab_labels,
-            counts = ab_slot$quartile_departments_ref),
+            counts = shown_quartile_departments(ab_slot, "_ref")),
        list(measure = sR$contributors$measureReceiving, rule = "count",
             units = sR$contributors$unitsPatientsGivenAntibiotic,
             labels = ab_labels,
-            counts = ab_slot$quartile_departments_share_ref)))
+            counts = shown_quartile_departments(ab_slot, "_share_ref"))))
   if (has_reference && length(contrib))
     gt_tbl <- gt_tbl |>
       gt::tab_source_note(source_note = contrib)
@@ -796,12 +800,22 @@ if (abx_prints) {
   # The engine's workings stand beside the figures and are never printed.
   gt_tbl <- hide_engine_columns(
     gt_tbl, suffixes = c("_own", "_ref", "_share_ref")) |>
+    leave_out_empty_quartiles(
+      sR, list(unlist(sR$table_headers[c("q1", "q2", "q3")]),
+               paste0("share_q", 1:3))) |>
+    abx_break_names() |>
     open_limit_note(sR)
 
   gt_tbl
 } else {
   no_data_table(sR$`tbl-antibiotic-utilization`$no_data)
 }
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'ia_landscape_calls("abx_layout")'
+cat(ia_landscape_close())
 ```
 
 ```{r}
@@ -836,21 +850,22 @@ if (not_comparable_here("antibiotic_utilization_table", not_comparable_tables)) 
 # treated — so each is
 # classified and named under its own framing, and a group can stand outside the
 # reference on one and within it on the other. A dataset that carries no share
-# columns yields no share entry, hence no share section.
-if (exists("has_reference") && has_reference &&
-    !is.null(benchmark_data$antibiotic_utilization_table)) {
+# columns yields no share entry, hence no share section. The callout stands only
+# where the table prints, as beneath every other table.
+if (abx_prints && exists("has_reference") && has_reference) {
   atc5_rows <- benchmark_data$antibiotic_utilization_table |>
     dplyr::filter(.data$row_type == "atc5")
   framings <- function(prefix) stats::setNames(
     sR$outlier[paste0(prefix, names(outlier_directions))],
     names(outlier_directions))
+  entries <- function(...) list_entries(..., sR = sR)
   sections <- c(
     antibiotic_outlier_sections(
       metric_registry$antibiotic_utilization_table, atc5_rows,
-      framings("framing_")),
+      framings("framing_"), entries),
     antibiotic_outlier_sections(
       metric_registry$antibiotic_utilization_share, atc5_rows,
-      framings("share_framing_")))
+      framings("share_framing_"), entries))
 
   if (length(sections) > 0) {
     cat("\n\n::: {.callout-tip}\n")

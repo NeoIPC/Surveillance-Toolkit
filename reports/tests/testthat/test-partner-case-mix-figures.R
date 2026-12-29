@@ -7,8 +7,8 @@
 # records with the measurement; the department's bars print wherever the
 # figure prints, a figure without a single department record prints a note,
 # and the caption says which panels stand while the screen-reader name says
-# them and, of every drawn dataset, its patient count, quartiles, mean, and
-# curve span. A
+# them, the quartiles and mean of every drawn dataset and the reference's
+# own patient count. A
 # reference whose box plot prints without a curve names its panels of its
 # own, a figure joined from both dataset formats counts each dataset from
 # the piece its own format carries, the bars stand at their bin's width
@@ -34,7 +34,8 @@ if (!requireNamespace("ggplot2", quietly = TRUE) ||
 figure_setup_names <- c("NeoIPC_pallette", "pal", "figure_record_count",
                         "case_mix_figure_marks", "case_mix_figure_panels",
                         "case_mix_figure_description", "label_bw",
-                        "week_labels",
+                        "week_labels", "gestational_age_words",
+                        "birth_weight_words",
                         "birth_weight_figure_ref_withheld",
                         "gestational_age_figure_ref_withheld",
                         "birth_weight_figure_ref_state",
@@ -329,16 +330,16 @@ test_that("an empty reference curve draws no line, and only what is drawn is nam
   expect_identical(res$B$theme[["legend.position"]], "bottom")
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-bw`$`bnch-no-curve`,
-    interp_alt("count-department", count = format_integer(26L)),
     interp_alt("values-department",
-               q1 = gram_label(2212), q2 = gram_label(2525),
-               q3 = gram_label(2837), mean = gram_label(2490)),
-    interp_alt("curve-department",
-               from = gram_label(1150), to = gram_label(3700)),
+               q1 = alt_birth_weight_words(2212), q2 = alt_birth_weight_words(2525),
+               q3 = alt_birth_weight_words(2837),
+               mean = alt_birth_weight_words(2490)),
     interp_alt("count-reference", count = format_integer(20L)),
     interp_alt("values-reference",
-               q1 = gram_label(2550), q2 = gram_label(2800),
-               q3 = gram_label(3000), mean = gram_label(2800))))
+               q1 = alt_birth_weight_words(2550, reference = TRUE),
+               q2 = alt_birth_weight_words(2800, reference = TRUE),
+               q3 = alt_birth_weight_words(3000, reference = TRUE),
+               mean = alt_birth_weight_words(2800, reference = TRUE))))
   expect_match(res$cap, "(N = 26", fixed = TRUE)
   expect_equal(res$cap, paste(
     sR$`fig-cap`$`fig-bw`,
@@ -367,16 +368,17 @@ test_that("a gestational-age figure with an empty reference curve draws no line"
   expect_equal(sum(layer_geoms(res$A) == "GeomLine"), 1L)
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-ga`$`bnch-no-curve`,
-    interp_alt("count-department", count = format_integer(26L)),
     interp_alt("values-department",
-               q1 = week_label(29), q2 = week_label(33),
-               q3 = week_label(36), mean = week_label(32)),
-    interp_alt("curve-department",
-               from = week_label(22), to = week_label(42)),
+               q1 = alt_gestational_age_words(204),
+               q2 = alt_gestational_age_words(236),
+               q3 = alt_gestational_age_words(258),
+               mean = alt_gestational_age_words(230)),
     interp_alt("count-reference", count = format_integer(18L)),
     interp_alt("values-reference",
-               q1 = week_label(33), q2 = week_label(37),
-               q3 = week_label(41), mean = week_label(37))))
+               q1 = alt_gestational_age_words(234.5),
+               q2 = alt_gestational_age_words(262.5),
+               q3 = alt_gestational_age_words(290.5),
+               mean = alt_gestational_age_words(262.5))))
   expect_match(res$cap, "(N = 26", fixed = TRUE)
   expect_equal(res$cap, paste(
     sR$`fig-cap`$`fig-ga`,
@@ -408,9 +410,8 @@ test_that("nine department records print the bars alone, captioned and named as 
                    pal[3])
   expect_null(res$B)
   expect_false(res$check)
-  expect_identical(res$alt, paste(
-    sR$`fig-alt`$`fig-bw`$`bars-only`,
-    interp_alt("count-department", count = format_integer(9L))))
+  # The dataset's count stands in the caption alone.
+  expect_identical(res$alt, sR$`fig-alt`$`fig-bw`$`bars-only`)
   expect_equal(res$cap, paste(
     sR$`fig-cap`$`fig-bw`,
     interpolate_translation(sR$fig_sample_size, count = format_integer(9L)),
@@ -440,12 +441,10 @@ test_that("a single department record prints its bars with no note beside them",
   expect_null(res$B)
   expect_false(res$check)
   expect_false(grepl(sR$fig_no_records, res$text, fixed = TRUE))
-  expect_identical(res$alt, paste(
-    sR$`fig-alt`$`fig-bw`$`bars-only`,
-    interp_alt("count-department_one", count = format_integer(1L))))
+  expect_identical(res$alt, sR$`fig-alt`$`fig-bw`$`bars-only`)
   expect_equal(res$cap, paste(
     sR$`fig-cap`$`fig-bw`,
-    interpolate_translation(sR$fig_sample_size, count = format_integer(1L)),
+    interpolate_translation(sR$fig_sample_size_one, count = format_integer(1L)),
     interpolate_translation(sR$`fig-cap`$panels$`bars-only`,
                             step = sprintf("%i%s%s", 50L, sR$unit_separator,
                                            sR$gramm_abbreviation))))
@@ -467,12 +466,10 @@ test_that("the department's tenth record draws its curve and marks", {
   expect_false(res$check)
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-bw`$`no-bnch`,
-    interp_alt("count-department", count = format_integer(10L)),
     interp_alt("values-department",
-               q1 = gram_label(2212), q2 = gram_label(2525),
-               q3 = gram_label(2837), mean = gram_label(2490)),
-    interp_alt("curve-department",
-               from = gram_label(1150), to = gram_label(3700))))
+               q1 = alt_birth_weight_words(2212), q2 = alt_birth_weight_words(2525),
+               q3 = alt_birth_weight_words(2837),
+               mean = alt_birth_weight_words(2490))))
   expect_equal(res$cap, paste(
     sR$`fig-cap`$`fig-bw`,
     interpolate_translation(sR$fig_sample_size, count = format_integer(10L)),
@@ -511,13 +508,12 @@ test_that("nine department records print the bars together with the reference pa
   expect_false(res$check)
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-bw`$`bars-and-bnch`,
-    interp_alt("count-department", count = format_integer(9L)),
     interp_alt("count-reference", count = format_integer(31L)),
     interp_alt("values-reference",
-               q1 = gram_label(2450), q2 = gram_label(2650),
-               q3 = gram_label(2850), mean = gram_label(2650)),
-    interp_alt("curve-reference",
-               from = gram_label(2475), to = gram_label(3025))))
+               q1 = alt_birth_weight_words(2450, reference = TRUE),
+               q2 = alt_birth_weight_words(2650, reference = TRUE),
+               q3 = alt_birth_weight_words(2850, reference = TRUE),
+               mean = alt_birth_weight_words(2650, reference = TRUE))))
   expect_equal(res$cap, paste(
     sR$`fig-cap`$`fig-bw`,
     interpolate_translation(sR$fig_sample_size, count = format_integer(9L)),
@@ -553,11 +549,12 @@ test_that("nine department records and a reference with no curve name the bars a
   expect_false(res$check)
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-bw`$`bars-and-bnch-no-curve`,
-    interp_alt("count-department", count = format_integer(9L)),
     interp_alt("count-reference", count = format_integer(20L)),
     interp_alt("values-reference",
-               q1 = gram_label(2550), q2 = gram_label(2800),
-               q3 = gram_label(3000), mean = gram_label(2800))))
+               q1 = alt_birth_weight_words(2550, reference = TRUE),
+               q2 = alt_birth_weight_words(2800, reference = TRUE),
+               q3 = alt_birth_weight_words(3000, reference = TRUE),
+               mean = alt_birth_weight_words(2800, reference = TRUE))))
   expect_equal(res$cap, paste(
     sR$`fig-cap`$`fig-bw`,
     interpolate_translation(sR$fig_sample_size, count = format_integer(9L)),
@@ -583,18 +580,16 @@ test_that("the reference's tenth record draws its panel, the ninth does not", {
   expect_identical(res$B$theme[["legend.position"]], "bottom")
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-bw`$bnch,
-    interp_alt("count-department", count = format_integer(26L)),
     interp_alt("values-department",
-               q1 = gram_label(2212), q2 = gram_label(2525),
-               q3 = gram_label(2837), mean = gram_label(2490)),
-    interp_alt("curve-department",
-               from = gram_label(1150), to = gram_label(3700)),
+               q1 = alt_birth_weight_words(2212), q2 = alt_birth_weight_words(2525),
+               q3 = alt_birth_weight_words(2837),
+               mean = alt_birth_weight_words(2490)),
     interp_alt("count-reference", count = format_integer(10L)),
     interp_alt("values-reference",
-               q1 = gram_label(2450), q2 = gram_label(2650),
-               q3 = gram_label(2850), mean = gram_label(2650)),
-    interp_alt("curve-reference",
-               from = gram_label(2475), to = gram_label(3025))))
+               q1 = alt_birth_weight_words(2450, reference = TRUE),
+               q2 = alt_birth_weight_words(2650, reference = TRUE),
+               q3 = alt_birth_weight_words(2850, reference = TRUE),
+               mean = alt_birth_weight_words(2650, reference = TRUE))))
   expect_true(res$check)
   nine <- with_reference_records(fixtures$benchmark$ref_trimmed,
                                  "birth_weight_figure", 9L)
@@ -610,12 +605,10 @@ test_that("the reference's tenth record draws its panel, the ninth does not", {
   expect_false(res$check)
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-bw`$`no-bnch`,
-    interp_alt("count-department", count = format_integer(26L)),
     interp_alt("values-department",
-               q1 = gram_label(2212), q2 = gram_label(2525),
-               q3 = gram_label(2837), mean = gram_label(2490)),
-    interp_alt("curve-department",
-               from = gram_label(1150), to = gram_label(3700))))
+               q1 = alt_birth_weight_words(2212), q2 = alt_birth_weight_words(2525),
+               q3 = alt_birth_weight_words(2837),
+               mean = alt_birth_weight_words(2490))))
   expect_equal(res$cap, paste(
     sR$`fig-cap`$`fig-bw`,
     interpolate_translation(sR$fig_sample_size, count = format_integer(26L)),
@@ -661,13 +654,12 @@ test_that("the gestational-age figure gates its marks the same way", {
   expect_equal(nrow(res$built$B$data[[1]]), 1L)
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-ga`$`bars-and-bnch`,
-    interp_alt("count-department", count = format_integer(9L)),
     interp_alt("count-reference", count = format_integer(27L)),
     interp_alt("values-reference",
-               q1 = week_label(34), q2 = week_label(35),
-               q3 = week_label(37), mean = week_label(35)),
-    interp_alt("curve-reference",
-               from = week_label(34), to = week_label(36))))
+               q1 = alt_gestational_age_words(239),
+               q2 = alt_gestational_age_words(249),
+               q3 = alt_gestational_age_words(259),
+               mean = alt_gestational_age_words(245))))
   dataset <- with_reference_records(fixtures$benchmark$ref_trimmed,
                                     "gestational_age_figure", 9L)
   res <- run_figure_case("Partner-Report", "_fig-ga.qmd", "fig-ga",
@@ -678,12 +670,11 @@ test_that("the gestational-age figure gates its marks the same way", {
   expect_equal(nrow(res$built$B$data[[1]]), 1L)
   expect_identical(res$alt, paste(
     sR$`fig-alt`$`fig-ga`$`no-bnch`,
-    interp_alt("count-department", count = format_integer(26L)),
     interp_alt("values-department",
-               q1 = week_label(29), q2 = week_label(33),
-               q3 = week_label(36), mean = week_label(32)),
-    interp_alt("curve-department",
-               from = week_label(22), to = week_label(42))))
+               q1 = alt_gestational_age_words(204),
+               q2 = alt_gestational_age_words(236),
+               q3 = alt_gestational_age_words(258),
+               mean = alt_gestational_age_words(230))))
 })
 
 test_that("a gestational-age figure without a single department record prints the localized note", {

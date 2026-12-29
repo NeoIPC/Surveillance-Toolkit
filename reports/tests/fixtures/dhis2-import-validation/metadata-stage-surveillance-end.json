@@ -1,0 +1,313 @@
+{
+  "id": "DDLi3OGC5Yh",
+  "name": "Surveillance-End",
+  "displayName": "Surveillance-End",
+  "displayFormName": "Surveillance end date",
+  "displayDescription": "The surveillance event where the end of surveillance and the aggregated risk factors are recorded.",
+  "programStageDataElements": [
+    {
+      "dataElement": {
+        "id": "wxIOvNRgLIE",
+        "code": "NEOIPC_SURVEILLANCE_END_REASON",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Reason",
+        "displayShortName": "NeoIPC Surv. end Reason",
+        "displayFormName": "Reason",
+        "displayDescription": "Reason for the end of surveillance. This can be either death or the discharge/transfer of the patient.",
+        "optionSet": {
+          "code": "NEOIPC_SURVEILLANCE_END_REASON"
+        }
+      }
+    },
+    {
+      "dataElement": {
+        "id": "Xn8q3giOGcB",
+        "code": "NEOIPC_SURVEILLANCE_END_PATIENT_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Patient days",
+        "displayShortName": "NeoIPC Surv. end Pat. days",
+        "displayFormName": "Patient days",
+        "displayDescription": "The number of days the patient stayed in the department during the current admission (enrollment). This field is calculated automatically."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "Z3GQcwMosHH",
+        "code": "NEOIPC_SURVEILLANCE_END_CVC_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end CVC days",
+        "displayShortName": "NeoIPC Surv. end CVC days",
+        "displayFormName": "CVC days",
+        "displayDescription": "The cumulative number of days when a central venous catheter was in place for at least 12 hours/day."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "ZrBvuqbXY0I",
+        "code": "NEOIPC_SURVEILLANCE_END_PVC_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end PVC days",
+        "displayShortName": "NeoIPC Surv. end PVC days",
+        "displayFormName": "PVC days",
+        "displayDescription": "The cumulative number of days when a peripheral venous catheter was in place for at least 12 hours/day."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "mRAdPplmm5a",
+        "code": "NEOIPC_SURVEILLANCE_END_INV_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end INV days",
+        "displayShortName": "NeoIPC Surv. end INV days",
+        "displayFormName": "INV days",
+        "displayDescription": "The cumulative number of days when the infant was on invasive ventilation (intubated) for at least 12 hours/day."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "nHIk8qJetwF",
+        "code": "NEOIPC_SURVEILLANCE_END_NIV_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end NIV days",
+        "displayShortName": "NeoIPC Surv. end NIV days",
+        "displayFormName": "NIV days",
+        "displayDescription": "The cumulative number of days when the infant was on non-invasive ventilation (not intubated; e.g. high flow nasal cannulae) for at least 12 hours/day."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "huoQuMzJwgw",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end AB days",
+        "displayShortName": "NeoIPC Surveillance end AB days",
+        "displayFormName": "Antibiotic days",
+        "displayDescription": "The cumulative number of days when the infant received (any) systemic antibiotics."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "vlFLj6rwVgf",
+        "code": "NEOIPC_SURVEILLANCE_END_HUMAN_MILK_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Human milk days",
+        "displayShortName": "NeoIPC Surv. end HM days",
+        "displayFormName": "Human milk days",
+        "displayDescription": "The cumulative number of days the patient’s enteral feeding exclusively consists of (own mother’s or donor) breast milk. Fortified breast milk is considered as breast milk."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "U4ys5n9dSRR",
+        "code": "NEOIPC_SURVEILLANCE_END_PROBIOTIC_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Probiotic days",
+        "displayShortName": "NeoIPC Surv. end PB days",
+        "displayFormName": "Probiotic days",
+        "displayDescription": "The cumulative number of days the patient receives an oral probiotic containing at least one of Lactobacillus spp. or Bifidobacterium spp., regardless of the amount."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "gCZe3wijCy4",
+        "code": "NEOIPC_SURVEILLANCE_END_KANGAROO_CARE_DAYS",
+        "valueType": "INTEGER_ZERO_OR_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Kangaroo care days",
+        "displayShortName": "NeoIPC Surveillance end KC days",
+        "displayFormName": "Kangaroo care days",
+        "displayDescription": "The cumulative number of days the patient received kangaroo care (intensive skin-to-skin-contact) for at least 2 hours."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "qVSSgJGFF4D",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_01",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 01",
+        "displayShortName": "NeoIPC Surv. end AB 01",
+        "displayFormName": "Antibiotic substance 1",
+        "displayDescription": "The first systemic antibiotic substance the infant received.",
+        "optionSet": {
+          "code": "NEOIPC_ANTIMICROBIAL_SUBSTANCES"
+        }
+      }
+    },
+    {
+      "dataElement": {
+        "id": "b8MqWU4ekHD",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_01_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 01 days",
+        "displayShortName": "NeoIPC Surv. end AB 01 days",
+        "displayFormName": "Antibiotic substance 1 days",
+        "displayDescription": "The cumulative number of days the infant received the systemic antibiotic substance specified as antibiotic substance 1."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "XifsJyPuYfi",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_02",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 02",
+        "displayShortName": "NeoIPC Surv. end AB 02",
+        "displayFormName": "Antibiotic substance 2",
+        "displayDescription": "The second systemic antibiotic substance the infant received.",
+        "optionSet": {
+          "code": "NEOIPC_ANTIMICROBIAL_SUBSTANCES"
+        }
+      }
+    },
+    {
+      "dataElement": {
+        "id": "FKxg1geQ63L",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_02_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 02 days",
+        "displayShortName": "NeoIPC Surv. end AB 02 days",
+        "displayFormName": "Antibiotic substance 2 days",
+        "displayDescription": "The cumulative number of days the infant received the systemic antibiotic substance specified as antibiotic substance 2."
+      }
+    },
+    {
+      "dataElement": {
+        "id": "Xxfb1GNXkvq",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_03",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 03",
+        "displayShortName": "NeoIPC Surv. end AB 03",
+        "displayFormName": "Antibiotic substance 3"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "miQ7lC4ByMv",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_03_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 03 days",
+        "displayShortName": "NeoIPC Surv. end AB 03 days",
+        "displayFormName": "Antibiotic substance 3 days"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "aMGLdSqblVP",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_04",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 04",
+        "displayShortName": "NeoIPC Surv. end AB 04",
+        "displayFormName": "Antibiotic substance 4"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "s09IPGLg9gK",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_04_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 04 days",
+        "displayShortName": "NeoIPC Surv. end AB 04 days",
+        "displayFormName": "Antibiotic substance 4 days"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "qIJDIzrltAF",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_05",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 05",
+        "displayShortName": "NeoIPC Surv. end AB 05",
+        "displayFormName": "Antibiotic substance 5"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "eOJozPvY3My",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_05_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 05 days",
+        "displayShortName": "NeoIPC Surv. end AB 05 days",
+        "displayFormName": "Antibiotic substance 5 days"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "ibzxt9fBNQc",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_06",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 06",
+        "displayShortName": "NeoIPC Surv. end AB 06",
+        "displayFormName": "Antibiotic substance 6"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "UlbATrOcR61",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_06_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 06 days",
+        "displayShortName": "NeoIPC Surv. end AB 06 days",
+        "displayFormName": "Antibiotic substance 6 days"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "qPodJpROw1Q",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_07",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 07",
+        "displayShortName": "NeoIPC Surv. end AB 07",
+        "displayFormName": "Antibiotic substance 7"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "KKojgJK2Iqy",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_07_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 07 days",
+        "displayShortName": "NeoIPC Surv. end AB 07 days",
+        "displayFormName": "Antibiotic substance 7 days"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "gnprl7LFye8",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_08",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 08",
+        "displayShortName": "NeoIPC Surv. end AB 08",
+        "displayFormName": "Antibiotic substance 8"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "wLoogTcqtUr",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_08_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 08 days",
+        "displayShortName": "NeoIPC Surv. end AB 08 days",
+        "displayFormName": "Antibiotic substance 8 days"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "ly90S8UYS9m",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_09",
+        "valueType": "TEXT",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 09",
+        "displayShortName": "NeoIPC Surv. end AB 09",
+        "displayFormName": "Antibiotic substance 9"
+      }
+    },
+    {
+      "dataElement": {
+        "id": "kdhNnCUYk6P",
+        "code": "NEOIPC_SURVEILLANCE_END_AB_SUBST_09_DAYS",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Antibiotic substance 09 days",
+        "displayShortName": "NeoIPC Surv. end AB 09 days",
+        "displayFormName": "Antibiotic substance 9 days"
+      }
+    }
+  ],
+  "code": "NEOIPC_STG_SURV_END"
+}

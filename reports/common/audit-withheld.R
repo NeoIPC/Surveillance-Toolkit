@@ -51,7 +51,9 @@
 # equal to another edition's figure at the same coordinate under its own
 # status, since that coincidence is what a rest of zero silently turns into an
 # exact recovery; the scan matches piece by piece and bin by bin, so a figure
-# of another piece never answers for the withheld one.
+# of another piece never answers for the withheld one. It passes over the
+# marks beside a figure, the logical columns: one of two values says nothing
+# where it is the same in two editions, and the marks would hide the figures.
 #
 # The index, the coverage rule and the blankable columns follow neoipcr's
 # withholding at the commit `reports/tests/fixtures/neoipcr-commit` names:
@@ -460,6 +462,26 @@ audit_bin_on_ladder <- function(key_value, axis_column,
   width > 0 && key %% width == 0
 }
 
+# Whether a reader takes the bin `key_value` of the case-mix figure `slot`, a
+# number of its ladder without a bar, as 0. A department's bars hold every
+# record that its marks count, so no bin without a bar holds one. A reference's
+# leave out its ends, whose records the marks count: there a bin has no bar
+# whatever it holds, and only between the two points at which the curve begins
+# and ends is it 0. A figure of bars alone, without marks to compare them with,
+# is read as holding every record; one whose number of records is missing says
+# nothing of the kind.
+audit_absent_bar_is_zero <- function(slot, key_value) {
+  counted <- slot$location_parameters$n
+  if (is.null(counted) ||
+      isTRUE(sum(slot$frequency$n) >= sum(counted))) {
+    return(TRUE)
+  }
+  curve <- slot$density[[1L]]
+  length(curve) > 0L &&
+    isTRUE(as.numeric(key_value) > min(curve) &&
+             as.numeric(key_value) < max(curve))
+}
+
 # The reading shape of a coordinate, with no rows: what a reader gets where
 # the coordinate holds no figure at all.
 audit_empty_cell_values <- function() {
@@ -485,9 +507,10 @@ audit_empty_cell_values <- function() {
 # absent bar as 0 — a coordinate keyed to a bin no frequency row holds reads
 # as a count of 0 rather than as nothing, where that bin lies on the ladder
 # the engine's binning defines for the axis column, or on the width the piece
-# itself proves (`audit_bin_on_ladder()`); a key off the ladder or spelt
-# other than canonically names no bar and is reported as an unmatched
-# coordinate.
+# itself proves (`audit_bin_on_ladder()`), and the figure draws the bars of
+# that part of its axis (`audit_absent_bar_is_zero()`); a key off the ladder or
+# spelt other than canonically, and a bin among the ends that a reference's
+# bars leave out, names no bar and is reported as an unmatched coordinate.
 audit_figure_cell_values <- function(slot, part, keys, layout_columns,
                                      figure_axis_pieces) {
   pieces <- if (part == "") names(slot) else part
@@ -507,7 +530,8 @@ audit_figure_cell_values <- function(slot, part, keys, layout_columns,
     if (!any(rows) && length(keys) == 1L && piece_name == "frequency" &&
         "n" %in% names(piece) && identical(names(keys), names(piece)[[1]]) &&
         audit_bin_on_ladder(unname(keys)[[1]], piece[[1]],
-                            names(piece)[[1]])) {
+                            names(piece)[[1]]) &&
+        audit_absent_bar_is_zero(slot, unname(keys)[[1]])) {
       # The engine's frequency piece counts the infants per bin, so a bin
       # without infants leaves no row; the reader of the figure takes the
       # absent bar as 0, and the audit reads this coordinate as exactly that.
@@ -1173,6 +1197,30 @@ audit_validate_identities <- function(identities) {
   invisible(NULL)
 }
 
+# Warn of an identity that names a row which `dataset` does not hold where only
+# a removal without a key covers it: the engine records one for a table whether
+# or not it took a row out, and names none, so that a row it took and a
+# mistyped key look alike. The identity then checks nothing, and only its
+# target would be reported as unused. An index that names the row says that it
+# was taken, and in a table that went whole no key finds a figure; neither is
+# warned of. `role` says what the identity takes from the coordinate `coord`.
+audit_warn_absent_row <- function(identity, role, coord, dataset,
+                                  source_name) {
+  if (NROW(dataset[[coord$table]]) == 0L ||
+      audit_index_covers(dataset$withheld, coord$table, coord$part,
+                         coord$keys, ignore_keyless_removals = TRUE)) {
+    return(invisible(NULL))
+  }
+  rlang::warn(
+    sprintf(paste0("identity '%s' %s %s, which no row of %s holds: the ",
+                   "engine took the row out, or its key is mistyped; the ",
+                   "identity checks nothing"),
+            identity$name, role,
+            audit_coordinate_text(coord$table, coord$part, coord$keys),
+            source_name),
+    class = "audit_identity_row_absent")
+}
+
 # Refuse an identity whose target is no figure the audit can compare: one
 # that holds a non-integer (no subtraction of printed figures reproduces a
 # quotient exactly), or that names no row or several rows in the twin of the
@@ -1205,6 +1253,8 @@ audit_check_identity_targets <- function(editions, identities, slot_keys,
     if ((is.null(values) || isTRUE(attr(values, "figure_unmatched"))) &&
         audit_index_covers(edition$twin$withheld, identity$target$table,
                            identity$target$part, identity$target$keys)) {
+      audit_warn_absent_row(identity, "targets", identity$target,
+                            edition$twin, sprintf("%s's twin", edition$name))
       next
     }
     if (is.null(values) || nrow(values) == 0L ||
@@ -1283,6 +1333,7 @@ audit_check_identity_targets <- function(editions, identities, slot_keys,
            isTRUE(attr(term_values, "figure_unmatched"))) &&
           audit_index_covers(dataset$withheld, coord$table, coord$part,
                              coord$keys)) {
+        audit_warn_absent_row(identity, role, coord, dataset, source_name)
         return(invisible(NULL))
       }
       if (is.null(term_values) || nrow(term_values) == 0L ||
@@ -1547,7 +1598,10 @@ audit_blank_contributors <- function(edition, slot_keys) {
 #'   `audit_withheld_figure_standing`, or `audit_twin_mismatch`)
 #'   before any edition's figures are read. An identity
 #'   that matched no withheld coordinate of the run is warned with the class
-#'   `audit_identity_unused`.
+#'   `audit_identity_unused`; one that names a row which its table does not
+#'   hold is refused by `audit_check_identity_targets()`, or, where the engine
+#'   may have taken that row out, warned of with the class
+#'   `audit_identity_row_absent`.
 audit_recoveries <- function(editions, identities, slot_keys,
                              layout_columns, figure_axis_pieces,
                              printed_equal = TRUE) {
@@ -1870,12 +1924,18 @@ audit_empty_findings <- function() {
 # findings' `given_by` text, or `NA`. The name carries the coordinate as the
 # mark stored it — the part the mark named, or the piece the withheld figure
 # stands in where the mark named none — so the line points at the figure a
-# reader saw printed, not at a measure path composed over it.
+# reader saw printed, not at a measure path composed over it. A logical
+# column holds marks and no figures, and gives `NA`.
 audit_printed_equal_against <- function(editions, edition, cell, piece,
                                         measure, true_value, row_text,
                                         slot_keys, layout_columns,
                                         figure_axis_pieces) {
-  if (is.na(true_value)) {
+  held <- edition$twin[[cell$table]]
+  if (!is.na(piece)) {
+    held <- held[[piece]]
+  }
+  if (is.na(true_value) ||
+      (is.data.frame(held) && is.logical(held[[measure]]))) {
     return(NA_character_)
   }
   for (other in editions) {

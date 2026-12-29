@@ -2,10 +2,13 @@
 # effective analysis period in both reports' title tables — the Partner
 # Report's own and reference columns, in its list and its `gt` form, and
 # the Reference Report's list. The effective period's footnote is the
-# plain one for every dataset, a bound one narrowed to a class or range
-# included: a bound narrows the data the build reads, so the period is
-# the span of what the report presents. These tests pin that footnote
-# through the renders and the shared builder. The tests drive the
+# plain one, and the edition one for a dataset whose record says its
+# period is the span of a whole-range import — the report then presents
+# one class or range of that import's patients. The stored bounds are no
+# sign of it: an import narrowed at the source carries the very options
+# an edition stores, so only neoipcr's record decides. These tests pin
+# both texts, the bounds-without-record case included, through the
+# renders and the shared builder. The tests drive the
 # header chunks as the render evaluates them, with `dR` built by the
 # shared builder the setups call, and the builder itself over the shapes
 # a selection arrives in.
@@ -39,14 +42,18 @@ partner_strings_en <- local((function() {
 
 # One hand-built dataset metadata in the shape `unserializeJSON` leaves
 # it: Dates as Dates, options as the list `serializable_dataset_options`
-# wrote. Every bound stands open unless the case names it.
+# wrote. Every bound stands open unless the case names it. The
+# `whole_range_import` argument carries neoipcr's record of the period
+# being a whole-range import's span: left NULL it is absent, as on any
+# dataset calculated from its own patients alone.
 dataset_metadata <- function(surveillance_end_from = NULL,
                              surveillance_end_to = NULL,
                              birth_weight_from = NULL,
                              birth_weight_to = NULL,
                              gestational_age_from = NULL,
-                             gestational_age_to = NULL) {
-  list(
+                             gestational_age_to = NULL,
+                             whole_range_import = NULL) {
+  metadata <- list(
     data_up_to = as.POSIXct("2026-12-01 08:00:00", tz = "UTC"),
     effective_analysis_period = list(from = as.Date("2024-01-06"),
                                      to = as.Date("2024-11-29")),
@@ -61,6 +68,10 @@ dataset_metadata <- function(surveillance_end_from = NULL,
       gestational_age_to = gestational_age_to
     )
   )
+  if (!is.null(whole_range_import)) {
+    metadata$effective_analysis_period_is_whole_range_import <- whole_range_import
+  }
+  metadata
 }
 
 header_counts <- function() {
@@ -126,6 +137,15 @@ run_header_case <- function(report, label, build_globals, captured) {
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup(report, "none")
+  # The Reference header prints the third-party reproduction note under the
+  # closing sources section's two half-flags, and the chunk refuses the
+  # render on a missing flag; this extraction has no `_setup.qmd` before it
+  # to compute them. Both are set here, so the note prints as it does for
+  # any report whose tables print — these cases assert the header's date
+  # lines, not the note. The Partner header never reads them, and the name
+  # sweep on exit takes them out with the other globals.
+  show_infectious_agent_sources <<- TRUE
+  show_antibiotic_sources <<- TRUE
   sR$decimal_mark <<- table_decimal_mark(locale_gt)
   case <- build_globals()
   for (nm in names(case)) assign(nm, case[[nm]], envir = globalenv())
@@ -162,7 +182,7 @@ test_that("the builder carries the selection in every shape it arrives in", {
                "All surveillance end dates")
 })
 
-test_that("the builder gives every dataset the plain footnote, bound included", {
+test_that("the builder gives a dataset without the whole-range record the plain footnote, bound included", {
   env <- strings_en$env
   sR <- strings_en$sR
   sR$decimal_mark <- env$table_decimal_mark("en")
@@ -174,6 +194,46 @@ test_that("the builder gives every dataset the plain footnote, bound included", 
   expect_equal(note(birth_weight_from = 2000), plain)
   expect_equal(note(gestational_age_to = 32), plain)
   expect_equal(note(birth_weight_from = 2000, gestational_age_to = 32), plain)
+})
+
+test_that("the builder gives a dataset with the whole-range record the edition footnote", {
+  # The record alone decides: the bounds an edition stores look exactly
+  # like an import narrowed at the source, and only what neoipcr records
+  # tells the edition's whole-range span from the narrowed import's own.
+  env <- strings_en$env
+  sR <- strings_en$sR
+  sR$decimal_mark <- env$table_decimal_mark("en")
+  env$sR <- sR
+  note <- function(...) env$format_dataset_resources(
+    dataset_metadata(...), header_counts(), sR)$effectiveAnalysisPeriodFootnote
+  plain <- sR$headerList$effectiveAnalysisPeriodFootnote
+  edition <- sR$headerList$effectiveAnalysisPeriodFootnoteEdition
+  expect_equal(note(whole_range_import = TRUE), edition)
+  expect_equal(
+    note(birth_weight_from = 1000, birth_weight_to = 1499,
+         whole_range_import = TRUE),
+    edition)
+  expect_equal(note(whole_range_import = FALSE), plain)
+  # An edition's stored bounds are no sign of the record: a class's
+  # bounds without neoipcr's record keep the plain footnote, because
+  # only the record separates an edition from an import narrowed at the
+  # source.
+  expect_equal(note(birth_weight_from = 1000, birth_weight_to = 1499), plain)
+})
+
+test_that("the edition footnote carries the agreed English in both reports", {
+  agreed <- paste(
+    "The effective analysis period is the time span between the",
+    "surveillance end date of the earliest patient and the surveillance",
+    "end date of the latest patient in the whole dataset. This report",
+    "presents one class or range of the patients in that dataset.")
+  # No trimws: the value carries its newline shape, and the string
+  # layer must deliver exactly the one paragraph — a fold that kept a
+  # trailing newline would print one after the footnote.
+  expect_identical(strings_en$sR$headerList$
+                     effectiveAnalysisPeriodFootnoteEdition, agreed)
+  expect_identical(partner_strings_en$sR$headerList$
+                     effectiveAnalysisPeriodFootnoteEdition, agreed)
 })
 
 test_that("the selected-dates resources carry the agreed English", {
@@ -305,6 +365,61 @@ test_that("the Partner Report gt footnote stays plain for a bound dataset", {
     expect_identical(footnote_texts(case),
                      sR$headerList$effectiveAnalysisPeriodFootnote)
   }
+})
+
+test_that("the Reference Report prints the edition footnote for a dataset with the record", {
+  out <- run_header_case(
+    "Reference-Report", "Create header as definition list",
+    function() {
+      reference_data <- list(metadata = dataset_metadata(
+        birth_weight_from = 1000, birth_weight_to = 1499,
+        whole_range_import = TRUE))
+      list(reference_data = reference_data,
+           dR = build_dR(reference_data$metadata))
+    },
+    captured = TRUE)
+  sR <- strings_en$sR
+  expect_true(any(grepl(sR$headerList$effectiveAnalysisPeriodFootnoteEdition,
+                        out, fixed = TRUE)))
+  # The plain text speaks of the dataset's own patients; beside a
+  # whole-range period it is the untrue one and must not print.
+  expect_false(any(grepl(sR$headerList$effectiveAnalysisPeriodFootnote,
+                         out, fixed = TRUE)))
+})
+
+test_that("the Partner comparative table gives the recorded reference its own footnote", {
+  # The reference column's dataset holds the record: the department read
+  # its own patients' span, the reference figure its whole import's.
+  # Both sides carry the same class bounds, as the two datasets of such
+  # a report do — the record is their only difference — so the
+  # department keeps the plain footnote. Each column's print then
+  # carries its own footnote, and the reader whose table shows both
+  # gets both texts, each at its column.
+  tbl <- partner_gt_case(
+    own = dataset_metadata(
+      surveillance_end_from = as.Date("2024-03-12"),
+      surveillance_end_to = as.Date("2024-09-05"),
+      birth_weight_from = 1000, birth_weight_to = 1499),
+    ref = dataset_metadata(
+      birth_weight_from = 1000, birth_weight_to = 1499,
+      whole_range_import = TRUE))
+  sR <- partner_strings_en$sR
+  texts <- as.character(unlist(tbl$`_footnotes`$footnotes))
+  expect_identical(sort(texts), sort(c(
+    sR$headerList$effectiveAnalysisPeriodFootnote,
+    sR$headerList$effectiveAnalysisPeriodFootnoteEdition)))
+  # The edition text belongs to the reference column, the plain one to
+  # the department's: which cell each footnote stands under is the
+  # reader's whole cue to whose span is whose.
+  fn <- tbl$`_footnotes`
+  edition_row <- which(as.character(fn$footnotes) ==
+                         sR$headerList$effectiveAnalysisPeriodFootnoteEdition)
+  plain_row <- which(as.character(fn$footnotes) ==
+                       sR$headerList$effectiveAnalysisPeriodFootnote)
+  expect_identical(as.character(fn$colname[[edition_row]]), "ref_value")
+  expect_identical(as.character(fn$colname[[plain_row]]), "own_value")
+  period_row <- which(tbl$`_data`$parameter == sR$headerList$effectiveAnalysisPeriod)
+  expect_equal(fn$rownum, rep(period_row, 2L))
 })
 
 test_that("the Partner Report list form shows the selection under the effective period", {

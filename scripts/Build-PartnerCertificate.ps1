@@ -17,7 +17,10 @@
     Name printed as the certifying signatory.
 
 .PARAMETER SignatureImagePath
-    Path to the signature image reproduced on the certificate.
+    Path to the signature image reproduced on the certificate, relative to the caller's location or full. The
+    image needs no transparent background, since the signatory's name and the date print over it. It prints in
+    the size that its resolution gives, so a scan has to carry the right one: a signature that comes out too
+    large moves to a page of its own.
 
 .PARAMETER DepartmentCode
     The departments to certify, given as their codes. Each code is matched as a case-insensitive regular
@@ -47,8 +50,8 @@
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the environment
-    variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, the build prompts for a DHIS2 username
-    and password.
+    variable NEOIPC_DHIS2_TOKEN is read instead; with no token at all, or with one that does not work, the
+    build prompts for a DHIS2 username and password.
 
 .PARAMETER Quiet
     Silences the build down to warnings: no line reaches the console, not the notices of what
@@ -63,8 +66,8 @@
 
 .PARAMETER OutputDir
     Directory the certificates and the build report are written to. A relative path resolves against the
-    caller's current location, and the directory is created when it does not exist yet. Defaults to the
-    report's _output directory.
+    caller's current location, a tilde at its start stands for the home folder, and the directory is created
+    when it does not exist yet. Defaults to the report's _output directory.
 
 .PARAMETER Dhis2Scheme
     http or https for the DHIS2 requests of the build, by default https. The choice reaches the department list
@@ -173,26 +176,36 @@ param(
     [string]$Dhis2Path = $null
 )
 
+# Makes every refusal below final. Without it, a throw does not stop the build of a caller whose
+# ErrorAction or session silences errors, and the build would go on with other settings than those asked
+# for. Thrown again, a refusal also stops a script that calls this one, unless its session silences errors.
+trap { throw $_ }
+# An error that the build meets on its way is shown and cuts nothing short, whatever the caller does with errors:
+# the build's status, its outputs, and the exit code follow it.
+$ErrorActionPreference = 'Continue'
+
 Import-Module (Join-Path $PSScriptRoot 'modules' 'NeoIPC-Tools') -Force -Verbose:$false
-# One host for every part of the build, the department list and the report data alike. Resolved inside a try, so
-# that a blank host stops the build even where the caller's SilentlyContinue would let the resolver's error pass.
-try { $Dhis2Hostname = Resolve-NeoIPCReportHostname -Hostname $Dhis2Hostname } catch { $PSCmdlet.ThrowTerminatingError($_) }
-$auth = Resolve-NeoIPCAuth -Token $Token
+# One host for every part of the build, the department list and the report data alike.
+$Dhis2Hostname = Resolve-NeoIPCReportHostname -Hostname $Dhis2Hostname
 
 $currentDir = Get-Location
 $reportDirPath = Resolve-Path -LiteralPath "$PSScriptRoot/../reports/Partner-Certificate/"
 
+# Resolve SignatureImagePath BEFORE changing directory (it's relative to the caller's CWD). The file's own path,
+# since Quarto does not know a drive that the caller made with New-PSDrive.
+$signatureImage = Get-Item -LiteralPath $SignatureImagePath -Force -ErrorAction SilentlyContinue
+if (-not $signatureImage) {
+    throw "Signature image not found: $SignatureImagePath"
+}
+if ($signatureImage -isnot [System.IO.FileInfo]) {
+    throw "The path of the signature image, '$SignatureImagePath', is no file."
+}
+$SignatureImagePath = Resolve-Path -LiteralPath $signatureImage.FullName -Relative -RelativeBasePath $reportDirPath
+
 # Resolve OutputDir BEFORE changing directory (it's relative to the caller's CWD)
 if ($OutputDir) {
-    # Resolve a relative -OutputDir against the caller's location ($PWD), not .NET's
-    # [Environment]::CurrentDirectory (PowerShell does not keep them in sync). Fall
-    # back to the .NET CWD only when $PWD has no filesystem path (a non-FileSystem
-    # PSDrive). GetFullPath creates nothing (stays -WhatIf-safe); New-Item makes the dir.
-    $base = if ([System.IO.Path]::IsPathFullyQualified($PWD.ProviderPath)) { $PWD.ProviderPath } else { [Environment]::CurrentDirectory }
-    $outputDirPath = [System.IO.Path]::GetFullPath($OutputDir, $base)
-    if (-not (Test-Path -LiteralPath $outputDirPath -PathType Container)) {
-        New-Item -ItemType Directory -Path $outputDirPath -Force | Out-Null
-    }
+    $outputDirPath = Resolve-NeoIPCReportFolder -Path $OutputDir
+    Initialize-NeoIPCReportFolder -Path $outputDirPath -Parameter '-OutputDir' -WhatIf:$WhatIfPreference
     $outputDirExplicit = $true
 } else {
     $outputDirPath = Join-Path $reportDirPath '_output'
@@ -201,7 +214,9 @@ if ($OutputDir) {
 
 $localeParts = Split-NeoIPCLocale -Locale $OutputLocale
 $quartoFile = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Partner-Certificate' -Locale $OutputLocale
-$SignatureImagePath = Resolve-Path -LiteralPath $SignatureImagePath -Relative -RelativeBasePath $reportDirPath
+
+# After every refusal above, since it may ask for a user name and a password.
+$auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Dhis2Scheme -Hostname $Dhis2Hostname -Port $Dhis2Port -ApiPath $Dhis2Path
 
 # Resolve the unified log verbosity from -Quiet / -Verbose / -Debug. It reaches
 # the Quarto child two ways: the NEOIPC_LOG_LEVEL environment variable (read by
@@ -210,8 +225,9 @@ $SignatureImagePath = Resolve-Path -LiteralPath $SignatureImagePath -Relative -R
 # array) here in the script scope; inside the Invoke-WithNeoIPCAuth scriptblock
 # $PSBoundParameters is the scriptblock's own (empty) dictionary, so the
 # scriptblock reads the resolved array via closure.
-$debugRequested   = $PSBoundParameters.ContainsKey('Debug')
-$verboseRequested = $PSBoundParameters.ContainsKey('Verbose')
+# By value, since -Verbose:$false names the parameter, too.
+$debugRequested   = [bool]$PSBoundParameters['Debug']
+$verboseRequested = [bool]$PSBoundParameters['Verbose']
 $logLevel =
     if ($Quiet) { 'quiet' }
     elseif ($debugRequested) { 'debug' }
@@ -286,7 +302,7 @@ try {
             $pct = if ($totalSteps -gt 0) { [int](100 * $completedSteps / $totalSteps) } else { 0 }
             Write-Progress -Activity 'Partner-Certificate Build' -Status "Rendering certificate for $siteCode" -PercentComplete $pct
 
-            $outFileName = "$([datetime]::Now.ToString('yyyy-MM-dd_HHmmss', [cultureinfo]::InvariantCulture))_NeoIPC-Surveillance-Partner-Certificate_${siteCode}.${OutputLocale}.pdf"
+            $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Partner-Certificate_${siteCode}.${OutputLocale}.pdf"
             $currentEntry = New-NeoIPCBuildStep -SiteCode $siteCode -OutputLocale $OutputLocale -OutputFormat 'pdf' -OutputFileName $outFileName -QmdFilePath $quartoFile
             $quartoArgs = @('render', $quartoFile, '-P', "signatory:$(Format-QmdParamValue -Name signatory -Value $Signatory)", '-P', "signatureImagePath:$(Format-QmdParamValue -Name signatureImagePath -Value $SignatureImagePath)", '-P', "departmentCode:$(Format-QmdParamValue -Name departmentCode -Value $siteCode)", '-o', $outFileName)
             if ($outputDirExplicit) { $quartoArgs += @('--output-dir', $outputDirPath) }
@@ -317,7 +333,7 @@ try {
         $completedSteps = 1
         Write-Progress -Activity 'Partner-Certificate Build' -Status "Rendering certificate for $HospitalName" -PercentComplete 100
 
-        $outFileName = "$([datetime]::Now.ToString('yyyy-MM-dd_HHmmss', [cultureinfo]::InvariantCulture))_NeoIPC-Surveillance-Partner-Certificate_${HospitalName}.${OutputLocale}.pdf"
+        $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Partner-Certificate_${HospitalName}.${OutputLocale}.pdf"
         $currentEntry = New-NeoIPCBuildStep -OutputLocale $OutputLocale -OutputFormat 'pdf' -OutputFileName $outFileName -QmdFilePath $quartoFile
         $quartoArgs = @('render', $quartoFile, '-P', "signatory:$(Format-QmdParamValue -Name signatory -Value $Signatory)", '-P', "signatureImagePath:$(Format-QmdParamValue -Name signatureImagePath -Value $SignatureImagePath)", '-P', "startYear:$StartYear", '-P', "endYear:$EndYear", '-P', "nPatients:$NumberOfPatients", '-P', "hospitalName:$(Format-QmdParamValue -Name hospitalName -Value $HospitalName)", '-o', $outFileName)
         if ($outputDirExplicit) { $quartoArgs += @('--output-dir', $outputDirPath) }

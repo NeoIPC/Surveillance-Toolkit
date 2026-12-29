@@ -574,7 +574,7 @@ $Command -Json '$($Payload.Replace("'", "''"))' -Auth @{ AuthType = 'Token'; Tok
                 Resolve-NeoIPCReportHostname | Should -BeExactly $Matches[1]
             }
             It '<Script> stops at a host of white space whatever the caller''s error preference' -ForEach @(
-                @{ Script = 'Build-PartnerCertificate.ps1'; Arguments = @{ Signatory = 'A Signatory'; SignatureImagePath = 'signature.png'; DepartmentCode = 'DEPT_A1' } }
+                @{ Script = 'Build-PartnerCertificate.ps1'; Arguments = @{ Signatory = 'A Signatory'; SignatureImagePath = $PSCommandPath; DepartmentCode = 'DEPT_A1' } }
                 @{ Script = 'Build-PatientDataReport.ps1'; Arguments = @{ PatientId = 'NEO-0001'; DepartmentCode = 'DEPT_A1' } }
                 @{ Script = 'Build-PartnerReport.ps1'; Arguments = @{} }
                 @{ Script = 'Build-ReferenceReport.ps1'; Arguments = @{} }
@@ -586,6 +586,8 @@ $Command -Json '$($Payload.Replace("'", "''"))' -Auth @{ AuthType = 'Token'; Tok
                 # runspace of its own with that preference and nothing around it, where an alias, which outranks the
                 # module's function, stops it at Resolve-NeoIPCAuth, its next step that reaches DHIS2; the valid host shows
                 # that the step is reached. Should a build go on all the same, the host it falls back to does not resolve.
+                # The error is the resolver's own, and not what a script makes of it on its way out. Functions stand in for
+                # Quarto and Rscript, without which a script may stop before that step.
                 [Environment]::SetEnvironmentVariable('NEOIPC_DHIS2_HOST', 'fallback.invalid', 'Process')
                 $path = Join-Path $script:NeoIPCRepoRoot 'scripts' $Script
                 foreach ($case in @(@{ Hostname = ' '; Reached = $false }, @{ Hostname = 'dhis2.example.org'; Reached = $true })) {
@@ -596,14 +598,18 @@ param([string]$Path, [hashtable]$Arguments, [string]$Hostname)
 $global:ErrorActionPreference = 'SilentlyContinue'
 function global:Invoke-WebRequest { throw 'A test made an HTTP call.' }
 function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }
+function global:quarto { throw 'A test ran Quarto.' }
+function global:Rscript { throw 'A test ran Rscript.' }
 $global:NeoIPCReachedAuth = $false
 function global:Stop-AtAuth { $global:NeoIPCReachedAuth = $true; exit }
 Set-Alias -Name Resolve-NeoIPCAuth -Value Stop-AtAuth -Scope Global
 & $Path @Arguments -Dhis2Hostname $Hostname 6>$null
+"$($global:Error[0])"
 $global:NeoIPCReachedAuth
 '@).AddArgument($path).AddArgument($Arguments).AddArgument($case.Hostname)
                         $answer = @($ps.Invoke())
                         $answer[-1] | Should -Be $case.Reached -Because "-Dhis2Hostname '$($case.Hostname)' is given"
+                        if (-not $case.Reached) { $answer[-2] | Should -BeLike '*holds only white space*' }
                     }
                     finally { $ps.Dispose() }
                 }

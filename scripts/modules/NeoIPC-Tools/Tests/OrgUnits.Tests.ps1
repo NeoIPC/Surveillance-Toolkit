@@ -669,7 +669,7 @@ InModuleScope 'NeoIPC-Tools' {
                 $script:ReferenceReport = Join-Path $script:RepoRoot 'scripts' 'Build-ReferenceReport.ps1'
                 $script:PartnerReport = Join-Path $script:RepoRoot 'scripts' 'Build-PartnerReport.ps1'
                 # Build-ReferenceReport.ps1 resolves quarto and Rscript itself before
-                # it delegates the render, and Build-PartnerReport.ps1 runs quarto inline.
+                # it delegates the render, and a case can leave the render to Invoke-QuartoRender.
                 # Global stubs let those commands resolve wherever the tests run, and
                 # shadow the real executables, so no case can run the real toolchain by
                 # accident; each case mocks the behaviour.
@@ -748,8 +748,8 @@ InModuleScope 'NeoIPC-Tools' {
                 }
 
                 It 'gives the reason of a render that fails on the error stream, and no host line, with -Quiet' {
-                    # The builder runs quarto inline, so the stand-in is the quarto command;
-                    # the stub in the Describe's BeforeAll lets the mock bind wherever the
+                    # The render's own error line comes from Invoke-QuartoRender, so the stand-in
+                    # is the quarto command that it runs; the stub in the Describe's BeforeAll lets the mock bind wherever the
                     # suite runs. The builder's reasons are non-terminating errors by
                     # contract, so the call pins the preference and observes the records
                     # whatever the runner's session set ErrorActionPreference to — the

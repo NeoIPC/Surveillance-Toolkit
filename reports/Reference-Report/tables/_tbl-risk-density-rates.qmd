@@ -23,7 +23,11 @@ include_localised("_methods-risk-density.Rmd")
 #| tbl-cap-location: top
 
 tbl_data <- reference_data |>
-  neoipcr::get_usage_density_rate_table()
+  neoipcr::get_usage_density_rate_table() |>
+  count_share_by_total("n")
+# The rows are picked by the dataset's own codes, since two of them have the
+# same name, "Access", each under its own heading.
+rd_factor <- as.character(tbl_data$factor)
 
 tbl <- tbl_data |>
   dplyr::rename(
@@ -48,7 +52,7 @@ tbl <- tbl_data |>
       "w" ~ sR$watch,
       "r" ~ sR$reserve,
       risk_density_not_classified ~ sR$not_classified,
-      risk_density_access_share ~ sR$`tbl-risk-density-rates`$access_share))
+      risk_density_access_share ~ sR$access))
 
 # Keep exactly the columns laid out below. Dropping internals by name would sweep
 # every other column into the visible table, so a column the wired interval engine
@@ -69,7 +73,7 @@ tbl <- tbl |> dplyr::select(tidyselect::all_of(intersect(rd_display_order, names
 # shape never has; its presence is the table's own shape. A stored earlier-shape
 # dataset keeps the grouping it rendered before the days-of-therapy shape.
 # NEOIPC-PERMANENT(dataset-format): a stored dataset holds the earlier shape.
-rd_new_shape <- risk_density_access_share %in% as.character(tbl_data$factor)
+rd_new_shape <- risk_density_access_share %in% rd_factor
 
 cw <- compute_col_widths(tbl_data, stub_min = 25)
 
@@ -80,7 +84,7 @@ ci_pattern_text <- ci_pattern_text_inline
 # the engine stores it: an open lower limit as the minimum of this measure, 0,
 # and an open upper limit as open. A limit a row lacks without an open flag —
 # the older shape — leaves no text, and that cell stands with the bare figure.
-fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
 tbl <- tbl |>
   dplyr::mutate(
     pooled_ci_text = interval_display(
@@ -120,7 +124,7 @@ gt_tbl <- tbl |>
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
-    locale = locale_gt) |>
+    dec_mark = sR$decimal_mark) |>
   fmt_integer(
     columns = sR$table_headers$count,
     sep_mark = sR$digit_group_separator,
@@ -179,55 +183,43 @@ gt_tbl <- gt_tbl |>
 gt_tbl <- gt_tbl |>
   tab_row_group(
     label = sR$`tbl-risk-density-rates`$vascular_catheter,
-    rows = tidyselect::any_of(c(
-      sR$cvc_sc,
-      sR$pvc_sc)),
+    rows = rd_factor %in% c("cvc", "pvc"),
     id = "grp_vc") |>
   tab_row_group(
     label = sR$`tbl-risk-density-rates`$ventilatory_support,
-    rows = tidyselect::any_of(c(
-      sR$`tbl-risk-density-rates`$any,
-      sR$inv_sc,
-      sR$niv_sc)),
+    rows = rd_factor %in% c("vs", "inv", "niv"),
     id = "grp_vs") |>
   tab_row_group(
     label = sR$other,
-    rows = tidyselect::any_of(c(
-      sR$human_milk_sc,
-      sR$probiotics_sc,
-      sR$kangaroo_care_sc)),
+    rows = rd_factor %in% c("human_milk", "probiotic", "kangaroo_care"),
     id = "grp_othr")
 
-# A stored earlier-shape dataset has no `access_share` code and no `nc` category:
-# its Access, Watch, and Reserve rows stay in the single "Antibiotics" group as
-# they rendered before the days-of-therapy shape. The days-of-therapy shape splits the AWaRe
-# rows under "Days of therapy" and adds the Not-classified and Access-share rows.
+# The antibiotics stand under three headings, each of which says what its rows
+# count and in what unit: the days with any antibiotic, the days of therapy of
+# each AWaRe category, and the share of all days of therapy. A stored
+# earlier-shape dataset has neither the share nor the category `nc`: its rows
+# stand together under the one heading "Antibiotics".
 if (rd_new_shape) {
   gt_tbl <- gt_tbl |>
     tab_row_group(
-      label = sR$antibiotics_sc,
-      rows = tidyselect::any_of(c(
-        sR$`tbl-risk-density-rates`$any_antibiotic)),
+      label = sR$`tbl-risk-density-rates`$antibiotics_patient_days,
+      rows = rd_factor %in% "ab",
       id = "grp_ab") |>
     tab_row_group(
-      label = sR$`tbl-risk-density-rates`$days_of_therapy,
-      rows = tidyselect::any_of(c(
-        sR$access,
-        sR$watch,
-        sR$reserve,
-        sR$not_classified,
-        sR$`tbl-risk-density-rates`$access_share)),
+      label = sR$`tbl-risk-density-rates`$antibiotics_days_of_therapy,
+      rows = rd_factor %in% risk_density_categories,
       id = "grp_dot") |>
-    row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_dot", "grp_othr"))
+    tab_row_group(
+      label = sR$`tbl-risk-density-rates`$antibiotics_share,
+      rows = rd_factor %in% risk_density_access_share,
+      id = "grp_share") |>
+    row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_dot",
+                               "grp_share", "grp_othr"))
 } else {
   gt_tbl <- gt_tbl |>
     tab_row_group(
       label = sR$antibiotics_sc,
-      rows = tidyselect::any_of(c(
-        sR$`tbl-risk-density-rates`$any_antibiotic,
-        sR$access,
-        sR$watch,
-        sR$reserve)),
+      rows = rd_factor %in% c("ab", risk_density_categories),
       id = "grp_ab") |>
     row_group_order(groups = c("grp_vc", "grp_vs", "grp_ab", "grp_othr"))
 }
@@ -255,22 +247,29 @@ gt_tbl <- gt_tbl |>
   tab_footnote(
    footnote = rate_formula(
      name = sR$`tbl-risk-density-rates`$exposure_density_rate,
-     numerator = sR$`tbl-risk-density-rates`$days_with_risk_factor,
+     numerator = if (rd_new_shape)
+       sR$`tbl-risk-density-rates`$days_with_risk_factor else
+         sR$`tbl-risk-density-rates`$days_with_risk_factor_stored,
      denominator = sR$patient_days,
      factor = format_integer(100)),
    locations = cells_column_spanners(spanners = "exposure_density_rate"),
    placement = "right"
   ) |>
   tab_footnote(
-    footnote = interpolate_translation(
-      sR$`tbl-risk-density-rates`$n_footnote,
-      column = sR$table_headers$count),
+    footnote = if (rd_new_shape)
+      interpolate_translation(
+        sR$`tbl-risk-density-rates`$n_footnote,
+        column = sR$table_headers$count) else
+      interpolate_translation(
+        sR$`tbl-risk-density-rates`$n_footnote_stored,
+        column = sR$table_headers$count),
     locations = cells_column_labels(columns = sR$table_headers$count),
     placement = "right")
 
 # The aware footnote names the AWaRe grouping on the Access, Watch, and Reserve
 # rows; the days-of-therapy shape replaces it with the days-of-therapy footnote over the
-# four category rows and gives the Access share its own footnote.
+# four category rows and gives the share its own footnote, beside one at the
+# formula, which does not hold for it.
 if (rd_new_shape) {
   # The footnote's scale sentence names the table of antibiotic use; the variant
   # without it prints when the report leaves that table out, which the report's
@@ -289,19 +288,23 @@ if (rd_new_shape) {
       link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")
   gt_tbl <- gt_tbl |>
     tab_footnote(
+      footnote = interpolate_translation(
+        sR$`tbl-risk-density-rates`$share_footnote,
+        heading = sR$`tbl-risk-density-rates`$antibiotics_share),
+      locations = cells_column_spanners(spanners = "exposure_density_rate"),
+      placement = "right") |>
+    tab_footnote(
       footnote = md(dot_footnote),
-      locations = gt::cells_stub(
-        rows = tidyselect::any_of(c(
-          sR$access,
-          sR$watch,
-          sR$reserve,
-          sR$not_classified))),
+      locations = gt::cells_stub(rows = rd_factor %in% risk_density_categories),
       placement = "right"
     ) |>
     tab_footnote(
-      footnote = sR$`tbl-risk-density-rates`$access_share_footnote,
+      footnote = if (shows_quartile(
+        tbl_data[rd_factor %in% risk_density_access_share, ]))
+        sR$`tbl-risk-density-rates`$access_share_footnote else
+          sR$`tbl-risk-density-rates`$access_share_footnote_no_quartiles,
       locations = gt::cells_stub(
-        rows = tidyselect::any_of(sR$`tbl-risk-density-rates`$access_share)),
+        rows = rd_factor %in% risk_density_access_share),
       placement = "right")
 } else {
   gt_tbl <- gt_tbl |>
@@ -310,16 +313,10 @@ if (rd_new_shape) {
         interpolate_translation(
           sR$`tbl-risk-density-rates`$aware_footnote,
           link = "[aware.essentialmeds.org](https://aware.essentialmeds.org/)")),
-      locations = gt::cells_stub(
-        rows = tidyselect::any_of(c(
-          sR$access,
-          sR$watch,
-          sR$reserve))),
-      placement = "right")
+      locations = gt::cells_stub(rows = rd_factor %in% risk_density_categories),
+      placement = "right") |>
+    tab_source_note(source_note = sR$aware_combination_therapy_footnote)
 }
-
-gt_tbl <- gt_tbl |>
-  tab_source_note(source_note = sR$aware_combination_therapy_footnote)
 
 # The stored flags choose the footnotes, not the raw counts: the sparse-data
 # flag on a row with an interval explains the interval, one without says only
@@ -329,18 +326,16 @@ gt_tbl <- gt_tbl |>
 # stand where the raw counts fall below the threshold, as they always did
 # (NEOIPC-PERMANENT(dataset-format): see the marker at the head of
 # reports/common/interval-flags.R).
-# The stored flag of the Access share row stands for the share's denominator,
-# all days of therapy, so its note takes the share form. The raw count of a
-# table without flags never decides on that row: it is the share's numerator,
-# and the denominator stands on no row of this table, so testing the
-# numerator would flag the wrong figure.
+# The stored flag of the Access share's row stands for the share's denominator,
+# all days of therapy, as does the count that the table prints for it, so its
+# note takes the share form either way.
 use_flags <- "sparse_data" %in% names(tbl_data)
 with_figure <- !is.na(tbl_data$pooled)
-access_share_row <- tbl_data$factor %in% risk_density_access_share
+access_share_row <- rd_factor %in% risk_density_access_share
 sparse_rows <- if (use_flags) {
   stored_flag(tbl_data, "sparse_data") & with_figure
 } else {
-  with_figure & tbl_data$n < sparse_threshold & !access_share_row
+  with_figure & (tbl_data$n < sparse_threshold) %in% TRUE
 }
 no_interval_rows <- if (use_flags && "no_interval" %in% names(tbl_data)) {
   stored_flag(tbl_data, "no_interval") & with_figure
@@ -404,6 +399,7 @@ gt_tbl <- gt_tbl |>
 # The engine's workings — effective values, degrees of freedom, and flags —
 # stand beside the figures it stores and are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl) |>
+  leave_out_empty_quartiles(sR) |>
   open_limit_note(sR)
 
 # The reference's contributors beneath the table, as the dataset carries
@@ -411,30 +407,47 @@ gt_tbl <- hide_engine_columns(gt_tbl) |>
 # Access share by days of therapy, so its statement gives one clause per
 # rule, naming the rows as the stub prints them where they differ in the
 # departments that enter their quartiles. The row of any ventilatory support
-# is "Any" beneath its heading, which the statement does not have.
-us_rows <- as.character(tbl_data$factor)
-us_days <- us_rows != "access_share"
+# is "Any" beneath its heading, which the statement does not have. All rows
+# share the columns of the quartiles, so each rule's clause stands where any row
+# of the table shows a quartile.
+us_days <- !access_share_row
 us_labels <- as.character(tbl$factor)
-us_labels[us_rows == "vs"] <- sR$`tbl-risk-density-rates`$vs
+us_labels[rd_factor == "vs"] <- sR$`tbl-risk-density-rates`$vs
+us_departments <- shown_quartile_departments(tbl_data)
 contrib <- contributors_note(
   reference_data, "usage_density_rate_table", sR,
   measures = list(
     list(rule = "days", units = sR$contributors$unitsPatientDays,
          labels = us_labels[us_days],
-         counts = tbl_data$quartile_departments[us_days]),
+         counts = us_departments[us_days]),
     list(measure = sR$contributors$measureAccessShare,
          rule = "days", units = sR$contributors$unitsDaysOfTherapy,
-         counts = tbl_data$quartile_departments[!us_days])))
+         counts = us_departments[!us_days])))
 if (length(contrib))
   gt_tbl <- gt_tbl |>
     gt::tab_source_note(source_note = contrib)
 
-row_keys <- list(factor = as.character(tbl_data$factor))
+row_keys <- list(factor = rd_factor)
+
+# The count of the share goes with the count of any category that the dataset
+# withholds, and its cell says so unless a mark of its own does.
+withheld_counts <- withheld_reference_measure(
+  reference_data, "usage_density_rate_table", "n", row_keys)
+if (any(withheld_counts[rd_factor %in% risk_density_categories]) &&
+    any(access_share_row & !withheld_counts))
+  gt_tbl <- gt_tbl |>
+    gt::tab_footnote(
+      footnote = sR$withheld_cell_note,
+      locations = cells_body(columns = sR$table_headers$count,
+                             rows = access_share_row),
+      placement = "right")
+
 gt_tbl |>
   withheld_notes(
     reference_data, "usage_density_rate_table", row_keys,
     withheld_rate_columns(sR), sR,
     pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci) |>
   table_unless_withheld(
-    reference_data, "usage_density_rate_table", sR, row_keys)
+    reference_data, "usage_density_rate_table", sR, row_keys) |>
+  gt_explain_abbreviations(sR)
 ```

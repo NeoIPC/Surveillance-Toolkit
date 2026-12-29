@@ -1,23 +1,24 @@
 ```{r}
 #| label: fig-bw
-#| fig-alt: !expr 'case_mix_figure_description(reference_data$birth_weight_figure, labels_bw, "birth_weight", "fig-bw", round_values = TRUE)'
+#| fig-alt: !expr 'case_mix_figure_description(reference_data$birth_weight_figure, birth_weight_words, "fig-bw", round_values = TRUE)'
 #| results: asis
-#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-bw`, interpolate_translation(sR$fig_sample_size, count = format_integer(figure_record_count(reference_data$birth_weight_figure))), (if (nrow(reference_data$birth_weight_figure$density) > 1L) interpolate_translation(sR$`fig-cap`$panels$reference) else interpolate_translation(sR$`fig-cap`$panels$`reference-no-curve`)), interpolate_translation(sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
+#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-bw`, interpolate_translation(sR$fig_sample_size, count = format_integer(figure_record_count(reference_data$birth_weight_figure))), {p <- case_mix_figure_panel(reference_data$birth_weight_figure); if (p == "reference-bars") {panel_sentence <- interpolate_translation(sR$`fig-cap`$panels$`reference-bars`, step = sprintf("%i%s%s", 50L, sR$unit_separator, sR$gramm_abbreviation)); if (is.null(case_mix_figure_trim(reference_data$birth_weight_figure))) panel_sentence else paste(panel_sentence, sR$`fig-cap`$panels$`reference-hatched`)} else if (p == "reference") sR$`fig-cap`$panels$reference else sR$`fig-cap`$panels$`reference-no-curve`}, interpolate_translation(sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
 
 bw_scale_min <- reference_data$birth_weight_figure$scale$min
 bw_scale_max <- reference_data$birth_weight_figure$scale$max
 density_data <- reference_data$birth_weight_figure$density
 # The marks carry the record count, an older stored figure its frequency
-# table; the figure prints only from ten records, and the curve stands at
-# the height of a count per 50 g bin, while its area falls short of a
-# histogram of the same records by the mass outside the span it kept. Its
-# stored points' spacing comes from the points themselves, which a curve
-# trimmed at both ends has left. The reference figure has no bars to fall
-# back on, so below the ten records a note takes the figure's place, and
-# another where the dataset withholds the figure.
+# table. The curve stands on the scale of a count per 50 g bin, as the bars
+# beneath it do. The engine can leave out either end of both, and the figure
+# hatches such an end, whose patients the marks count all the same; the
+# caption says what the hatching means. The spacing of the curve's points
+# comes from the points themselves, since a curve short of an axis end has
+# fewer of them. Nothing of the figure prints below ten records, where a note
+# takes its place, as another does where the dataset withholds the figure.
 n_records <- figure_record_count(reference_data$birth_weight_figure)
 draw_marks <- n_records >= 10L
 draw_curve <- draw_marks && NROW(density_data) > 1L
+bars <- if (draw_marks) figure_bars(reference_data$birth_weight_figure)
 in_its_place <- if (withheld_figure(reference_data, "birth_weight_figure"))
   c(sR$withheld_birth_weight_figure_note, sR$`fig-cap`$`fig-bw`) else
   if (!draw_marks) c(sR$fig_not_enough_data, sR$fig_ten_records_needed)
@@ -41,7 +42,29 @@ if (!is.null(in_its_place)) {
     NA_real_
   }
 
+  # The bars take their bin's width: derived from the gap between the bars
+  # present, the width would draw a sparse bar wide over the empty bins beside
+  # it.
   A_plot <- ggplot()
+  # Hatching stands beneath the bars and the curve: ggplot2 draws layers in
+  # the order they are added, so it is added first.
+  hatch <- case_mix_figure_hatch(reference_data$birth_weight_figure)
+  if (!is.null(hatch)) {
+    for (band in seq_len(nrow(hatch))) {
+      A_plot <- A_plot + hatched(hatch$from[band], hatch$to[band])
+    }
+  }
+  if (!is.null(bars)) {
+    A_plot <- A_plot +
+      geom_col(
+        data = bars,
+        aes(
+          x = birth_weight_cat,
+          y = n),
+        fill = "white",
+        colour = "grey45",
+        width = 50)
+  }
   if (draw_curve) {
     A_plot <- A_plot +
       geom_line(

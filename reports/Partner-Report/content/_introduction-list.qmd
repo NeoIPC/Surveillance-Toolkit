@@ -7,7 +7,10 @@
 # wording only where it has a value to word; the comparisons then compare
 # nothing rather than stopping the render: the departments line hides only
 # where the count prints as exactly one, and the admissions footnote needs
-# both counts at one printable value each.
+# both counts at one printable value each. Where the admissions count prints
+# exactly zero and the mean has no value, the mean prints the report's
+# standing not-available wording: a mean over no admissions is neither zero
+# nor a dash.
 cat(sep = "\n", c(
   if (!opening_count_printable(dR$own$numberOfDepartments) ||
       dR$own$numberOfDepartments != "1") {
@@ -35,12 +38,11 @@ cat(sep = "\n", c(
   "",
   paste0(":   ", dR$own$sumOfPatientDays),
   "",
-  term_label(sR$headerList$meanSurveillanceTime, sR),
-  "",
-  paste0(":   ", if (opening_count_printable(dR$own$meanSurveillanceTime))
-    interpolate_translation(
-      sR$headerList$meanSurveillanceTimeValue,
-      days = dR$own$meanSurveillanceTime)
-    else dR$own$meanSurveillanceTime)
+  c(
+    term_label(sR$headerList$meanSurveillanceTime, sR),
+    "",
+    paste0(":   ", opening_mean_surveillance_time(
+      dR$own$numberOfAdmissions, dR$own$meanSurveillanceTime, sR))
+  )
 ))
 ```

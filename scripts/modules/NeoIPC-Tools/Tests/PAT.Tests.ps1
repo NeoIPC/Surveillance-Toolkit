@@ -567,6 +567,7 @@ function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }
                 Get-DeletedId | Should -Be @('TokAlice001', 'TokAlice002')
             }
             It 'asks for the password once, and deletes with the credentials it resolved' {
+                Mock Test-NeoIPCCredentialPrompt { $true }
                 Mock Read-Host {
                     if (-not $AsSecureString) { throw 'asked for the username' }
                     if ($script:PasswordAsked) { throw 'asked for the password a second time' }

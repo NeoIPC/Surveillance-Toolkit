@@ -1,1 +1,1 @@
-Surgical interventions in neonates carry inherent infection risks. `r if (surgery_prose_names_table) sR[["tbl-surgical-procedure-rates"]]$section_announcement else ""`
+Surgical interventions in neonates carry inherent infection risks.

@@ -34,9 +34,10 @@ function Read-DHIS2PersonalAccessToken {
         and -UserName.
     .PARAMETER Token
         A personal access token, or the path of a file whose first line is one, when -Auth is not given. When empty,
-        the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, you are asked for a username and password.
+        the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, or with a token that does not work, you are
+        asked for a username and password (Get-Help Resolve-NeoIPCAuth).
     .PARAMETER UserName
-        The DHIS2 username to ask a password for when -Auth is not given and no token is available.
+        The DHIS2 username to ask a password for when -Auth is not given and no token is available or works.
     .PARAMETER Scheme
         http or https. Default https.
     .PARAMETER Hostname
@@ -123,7 +124,9 @@ function Read-DHIS2PersonalAccessToken {
         }
         if ($PSCmdlet.ParameterSetName -eq 'Id' -and $wanted.Count -eq 0) { return }
 
-        if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token -UserName $UserName }
+        if (-not $Auth) {
+            $Auth = Resolve-NeoIPCAuth -Token $Token -UserName $UserName -Scheme $Scheme -Hostname (Resolve-NeoIPCDhis2Hostname -Hostname $Hostname) -Port $Port
+        }
         $endpoint = @{ Auth = $Auth }
         if ($Scheme) { $endpoint.Scheme = $Scheme }
         if ($Hostname) { $endpoint.Hostname = $Hostname }
@@ -197,9 +200,10 @@ function Remove-DHIS2PersonalAccessToken {
         -Token and -UserName.
     .PARAMETER Token
         A personal access token, or the path of a file whose first line is one, when -Auth is not given. When empty,
-        the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, you are asked for a username and password.
+        the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, or with a token that does not work, you are
+        asked for a username and password (Get-Help Resolve-NeoIPCAuth).
     .PARAMETER UserName
-        The DHIS2 username to ask a password for when -Auth is not given and no token is available.
+        The DHIS2 username to ask a password for when -Auth is not given and no token is available or works.
     .PARAMETER Scheme
         http or https. Default https.
     .PARAMETER Hostname
@@ -247,11 +251,11 @@ function Remove-DHIS2PersonalAccessToken {
     begin {
         if ($Force -and -not $PSBoundParameters.ContainsKey('Confirm')) { $ConfirmPreference = 'None' }
         # A failure ends the cmdlet with an error of its own: under -ErrorAction SilentlyContinue, PowerShell drops an error
-        # the token reader throws where no try encloses it, and the run would ask for a username and password instead and
-        # delete with those. The host is resolved here, so that the confirmation names the host the requests go to.
+        # thrown where no try encloses it, and the run would go on without credentials. The host is resolved here, so that
+        # the confirmation names the host the requests go to. Under -WhatIf no request is made, so nobody is asked.
         try {
             $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname
-            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token -UserName $UserName }
+            if (-not $Auth -and -not $WhatIfPreference) { $Auth = Resolve-NeoIPCAuth -Token $Token -UserName $UserName -Scheme $Scheme -Hostname $Hostname -Port $Port }
         }
         catch { $PSCmdlet.ThrowTerminatingError($_) }
         $endpoint = @{ Auth = $Auth; Scheme = $Scheme; Hostname = $Hostname }
@@ -349,9 +353,10 @@ function Clear-DHIS2PersonalAccessTokens {
         -Token and -UserName.
     .PARAMETER Token
         A personal access token, or the path of a file whose first line is one, when -Auth is not given. When empty,
-        the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, you are asked for a username and password.
+        the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, or with a token that does not work, you are
+        asked for a username and password (Get-Help Resolve-NeoIPCAuth).
     .PARAMETER UserName
-        The DHIS2 username to ask a password for when -Auth is not given and no token is available.
+        The DHIS2 username to ask a password for when -Auth is not given and no token is available or works.
     .PARAMETER Scheme
         http or https. Default https.
     .PARAMETER Hostname
@@ -393,7 +398,7 @@ function Clear-DHIS2PersonalAccessTokens {
     # The read's or the deletion's terminating error ends the cmdlet, not only the statement it stands in.
     try {
         $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname
-        if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token -UserName $UserName }
+        if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token -UserName $UserName -Scheme $Scheme -Hostname $Hostname -Port $Port }
         $connection = @{ Auth = $Auth; Scheme = $Scheme; Hostname = $Hostname }
         if ($null -ne $Port) { $connection.Port = $Port }
 

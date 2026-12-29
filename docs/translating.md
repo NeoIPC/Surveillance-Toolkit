@@ -12,6 +12,18 @@ They are not repeated here, deliberately — a second copy is the one that goes 
 the contributor agreement Weblate shows you before your first contribution: it explains what becomes a
 permanent part of the public git history, and it is worth reading rather than clicking through.
 
+**Some languages have a guide of their own**, which comes after this one. It says which sources settle a
+term, how the language writes numbers, units, dates, quotation marks, and abbreviations, and which mistakes
+are common. Beside it stands a table of the settled terms with the source of each.
+
+| language | guide | settled terms |
+| --- | --- | --- |
+| German | [`translating/de.md`](translating/de.md) | [`translating/de-terms.tsv`](translating/de-terms.tsv) |
+| Ukrainian | [`translating/uk.md`](translating/uk.md) | [`translating/uk-terms.tsv`](translating/uk-terms.tsv) |
+
+If your language has none, what you would want the next translator to know is the beginning of one: send it
+to **NeoIPC-Support@charite.de** or open a pull request.
+
 ## What Each Catalogue Is, and Who Reads It
 
 They do not resemble each other, and the right instinct in one is the wrong instinct in another.
@@ -133,7 +145,7 @@ but each one exists because the corresponding mistake has shipped here at least 
 | **AsciiDoc markup** | An anchor, cross-reference or macro differs from the source | Restore the identifier exactly; translate only the visible text |
 | **Markdown** | A link or formatting delimiter was dropped or added | Restore it. Dropping one link out of two passes silently, so check them all |
 | **Placeholders** | A `{name}`, `@ref` or inline R span is missing or invented | Restore it exactly. An invented one fires too, which is intentional |
-| **Regular expression** | A Ukrainian translation has an apostrophe or a quotation mark that Ukrainian does not write | Type the right one; *Style* below shows which |
+| **Regular expression** | A Ukrainian translation has an apostrophe or a quotation mark that Ukrainian does not write | Type the right one; the [Ukrainian guide](translating/uk.md) shows which |
 | **Unchanged translation** | Your translation is identical to the English | Often correct here — an initialism or a scientific name may be right unchanged. Ignore it in that case |
 
 **One check rewrites your text rather than warning you, and it is on for French.** Weblate inserts a
@@ -148,6 +160,12 @@ wins — even where you would have chosen differently. If an entry is wrong, say
 than translating around it; the entry is what the next translator will follow, and a disagreement settled
 in one string is a disagreement that recurs in the next fifty.
 
+**Where the glossary has no entry, a source settles the term**, in this order: the official translation by the
+World Health Organization, where the term is the organization's; the laws, orders, and guidelines of your
+country's health authorities; the professional societies of the field; the usage of hospitals. Where your
+language has a table of settled terms, look there first. Say in a comment on the string which source you
+followed, so that the next translator need not search again, and say so as well where you found none.
+
 **Follow the AMA Manual of Style** where your language has no stronger convention of its own. The one
 that catches people: disease names are common nouns and stay lowercase in running text — *necrotizing
 enterocolitis*, *pneumonia* — unless they contain a proper noun.
@@ -157,9 +175,20 @@ deliberately does not say *"review this patient"*. A report cannot know a depart
 so it suggests rather than instructs. Translations that sharpen the tone into an instruction change what
 the document is claiming, and this is the single most common thing corrected in review here.
 
-**Numbers and units** follow the source's spacing and separators; both are themselves translatable
-strings, so if your language groups digits differently, that is a glossary-level fix rather than a
-per-string one. Ask rather than improvising per string.
+**Numbers and units are written as your language writes them**, whatever the English does. Two cases differ:
+
+1. **A number that stands in the text** is yours: its decimal mark, its groups of digits, and the space before
+   its unit or percent sign.
+2. **A number that a report computes** is put together by the program. The mark between its groups of digits and
+   the space before its unit are one string that every language copies from the English, the narrow no-break
+   space. The form of a percentage is yours to set, once for every report: `{value}%`, or with the space that your
+   language puts before the sign.
+
+Where a space belongs inside a number, before the symbol of a unit, before a percent sign, or inside an
+abbreviation of several words (German *z. B.*), use the **narrow no-break space**, U+202F: a line never breaks
+there, and the parts stand close together. Add it to *Special characters* in your Weblate profile, or paste one.
+Inside inline code and inside `stem:[…]` keep an ordinary space, since the fonts there have no sign for the narrow
+one and the PDF would print a box.
 
 **Borrowed abbreviations — three answers, and the right one is a fact about your language.** MRSA, CRP,
 CVC and the rest reach you in Latin, and what to do with them differs by language rather than by taste:
@@ -183,12 +212,9 @@ while *С Р А О Е Т* sit under your fingers and are pixel-identical to *C P
 a screen reader reads it in the wrong language. If an abbreviation stays in Latin, type it in Latin.
 `scripts/check-mixed-script.py` catches this, but it is much easier not to do.
 
-**Ukrainian has its own apostrophe and quotation marks, and the keyboard offers neither.** Write the
-apostrophe as **ʼ** (U+02BC, a letter to the computer), not as `'` or `’`: a word like *здоровʼя* then stays
-one word to a search and to hyphenation. Write quotations as **«…»**, and as **„…“** inside those, whichever
-marks the English has: `"…"`, `'…'`, `“…”`, or `‘…’`. Leave a `"` alone where it is markup: inside `` `r …` ``
-and `stem:[…]`, and around the value of `fig-alt="…"`. A name kept in Latin script keeps its own apostrophe
-(*O'Meara*).
+**Quotation marks and apostrophes are your language's own**, whichever marks the English has: German writes
+*„…“*, Ukrainian *«…»*. Leave a `"` alone where it is markup: inside `` `r …` `` and `stem:[…]`, and around the
+value of `fig-alt="…"`. A name kept in Latin script keeps its own apostrophe (*O'Meara*).
 
 ## Long Words, and How to Tell Us Where They May Break
 

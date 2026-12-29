@@ -5,11 +5,30 @@
 # is seen here alone.
 #
 # It needs no Quarto. The include shortcodes and the parameters of the front
-# matter are resolved here, and a table prints a line with its caption and one
-# naming its number of rows, since the package gt needs for a formula in HTML is
-# not a requirement of the reports' tests. The knit runs in a process of its own: the report's
+# matter are resolved here, and a table prints a line with its caption, one
+# naming its number of rows, and one per footnote it carries, since the
+# package gt needs for a formula in HTML is not a requirement of the reports'
+# tests. The knit runs in a process of its own: the report's
 # setup attaches packages and assigns into the global environment, where gt
 # reads the variables of a table's column widths.
+
+# Each table of both reports under the parameter that shows it.
+report_tables <- c(
+  "tbl-incidence-density-rates" = "includeIncidenceDensityTable",
+  "tbl-device-associated-incidence-density-rates" =
+    "includeDeviceAssociatedIncidenceDensityTable",
+  "tbl-secondary-bsi-rates" = "includeSecondaryBsiRateTable",
+  "tbl-agent-per-infection-rate" = "includeAgentPerInfectionRateTable",
+  "tbl-abr-infection-rate" = "includeResistantPathogenInfectionRateTable",
+  "tbl-organism-resistance-rate" = "includeOrganismResistanceRateTable",
+  "tbl-infectious-agent-detection-rate" =
+    "includeInfectiousAgentDetectionRateTable",
+  "tbl-resistance-test-rate" = "includeAntibioticResistanceTestRateTable",
+  "tbl-risk-density-rates" = "includeRiskDensityRateTable",
+  "tbl-patients-exposed" = "includeRiskDensityRateTable",
+  "tbl-antibiotic-utilization" = "includeAntibioticUtilisationTable",
+  "tbl-surgical-procedure-rates" = "includeSurgicalProcedureRateTable",
+  "tbl-ssi-rate-per-100-procedures" = "includeSsiRateTable")
 
 # `params` changes the report's defaults; `preset` names one of its
 # `presets.json` and is laid under them. `to` is the format of Pandoc that the
@@ -17,7 +36,7 @@
 # `text`, or, where the report stopped, `text` as NULL and the `message` and
 # `class` of the error that stopped it.
 knit_reference_report <- function(dataset, preset = NULL, params = list(),
-                                  to = "html") {
+                                  to = "html", emit_notes = FALSE) {
   data_file <- tempfile(fileext = ".json")
   on.exit(unlink(data_file))
   write_lf(as.character(jsonlite::serializeJSON(dataset)), data_file)
@@ -33,26 +52,32 @@ knit_reference_report <- function(dataset, preset = NULL, params = list(),
   params$referenceDataFile <- normalizePath(data_file, winslash = "/")
   callr::r(knit_report_here, args = list(
     dir = normalizePath(report_path("Reference-Report"), winslash = "/"),
-    file = "Reference-Report.qmd", changed = params, to = to),
+    file = "Reference-Report.qmd", changed = params, to = to,
+    emit_notes = emit_notes),
     env = c(callr::rcmd_safe_env(), NEOIPCR_DEV_PATH = "", LANGUAGE = "en"))
 }
 
 # The same for the Partner Report over a department's data joined with its
 # reference, as `get_benchmark_data()` hands them over and a build stores them.
-knit_partner_report <- function(benchmark, params = list()) {
+# `to` is the format of Pandoc that the report is knitted for, as "latex" for
+# the PDF.
+knit_partner_report <- function(benchmark, params = list(), to = "html",
+                                emit_notes = FALSE) {
   data_file <- tempfile(fileext = ".json")
   on.exit(unlink(data_file))
   write_lf(as.character(jsonlite::serializeJSON(benchmark)), data_file)
   params$partnerDataFile <- normalizePath(data_file, winslash = "/")
   callr::r(knit_report_here, args = list(
     dir = normalizePath(report_path("Partner-Report"), winslash = "/"),
-    file = "Partner-Report.qmd", changed = params),
+    file = "Partner-Report.qmd", changed = params, to = to,
+    emit_notes = emit_notes),
     env = c(callr::rcmd_safe_env(), NEOIPCR_DEV_PATH = "", LANGUAGE = "en"))
 }
 
 # The knit itself, which runs alone in the new process and so names every
 # function it takes from a package.
-knit_report_here <- function(dir, file, changed, to = "html") {
+knit_report_here <- function(dir, file, changed, to = "html",
+                             emit_notes = FALSE) {
   setwd(dir)
   knitr::opts_knit$set(rmarkdown.pandoc.to = to)
   expand <- function(path) {
@@ -89,9 +114,25 @@ knit_report_here <- function(dir, file, changed, to = "html") {
   registerS3method(
     "knit_print", "gt_tbl",
     function(x, options, ...) {
+      # Each note gt renders (shown_footnotes), on its own line in the
+      # order the table carries it; a note's own line breaks stand as
+      # spaces, since the harness reads these lines one at a time.
+      # A test opts into these lines, which raw-text tests of the
+      # footnote-free output must not see, those of hidden tables among
+      # them. The knit runs in a new process, which only its arguments
+      # reach.
+      note_lines <- ""
+      note_text <- if (isTRUE(emit_notes)) shown_footnotes(x) else character(0)
+      if (length(note_text) > 0L)
+        note_lines <- paste0(sprintf(
+          "[note %s: %s]\n", options$label,
+          vapply(note_text,
+                 function(f) gsub("\n", " ", as.character(f), fixed = TRUE),
+                 character(1))), collapse = "")
       knitr::asis_output(sprintf(
-        "\n[caption %s: %s]\n[table %s: %d rows]\n", options$label,
-        trimws(options[["tbl-cap"]]), options$label, nrow(x[["_data"]])))
+        "\n[caption %s: %s]\n[table %s: %d rows]\n%s", options$label,
+        trimws(options[["tbl-cap"]]), options$label, nrow(x[["_data"]]),
+        note_lines))
     },
     envir = asNamespace("knitr"))
   tryCatch({
@@ -117,6 +158,24 @@ knitted_captions <- function(knitted) {
                   sub("^\\[caption ([^:]+): .*$", "\\1", lines))
 }
 
+# The footnotes of those tables, each table's notes joined under its label;
+# a table that carries none holds no entry, and indexing its label gives NA.
+# Pass the text of the visible lines to read what the report's reader sees.
+knitted_notes <- function(knitted) {
+  out <- stats::setNames(character(0), character(0))
+  lines <- grep("^\\[note ", strsplit(knitted$text, "\n", fixed = TRUE)[[1]],
+                value = TRUE)
+  for (line in lines) {
+    label <- sub("^\\[note ([^:]+): .*$", "\\1", line)
+    text <- sub("^\\[note [^:]+: (.*)\\]$", "\\1", line)
+    if (label %in% names(out))
+      out[[label]] <- paste(out[[label]], text, sep = " | ")
+    else
+      out[[label]] <- text
+  }
+  out
+}
+
 # The lines of a knitted report that its reader gets. The report hides a part
 # that its parameters turn off in a division of its own, and what stands there
 # is left out, as are comments.
@@ -136,8 +195,8 @@ visible_lines <- function(knitted) {
 
 # What stands on each landscape page of a report knitted for the PDF.
 landscape_pages <- function(knitted) {
-  parts <- strsplit(knitted$text, "\\begin{landscape}", fixed = TRUE)[[1]][-1]
-  vapply(strsplit(parts, "\\end{landscape}", fixed = TRUE), `[[`,
+  parts <- strsplit(knitted$text, "\\IAlandscapeBegin", fixed = TRUE)[[1]][-1]
+  vapply(strsplit(parts, "\\IAlandscapeEnd", fixed = TRUE), `[[`,
          character(1), 1L)
 }
 

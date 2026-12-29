@@ -22,8 +22,8 @@ bsi_problem_header_prefix: Primary Sepsis/BSI event with the infection date
 end_problem_header_prefix: Surveillance-End event with the surveillance end date
 enrolment_problem_header_prefix: Enrolment with the admission date
 # Translators:
-# `{support_link}` is replaced by a link whose text is the translation of "support e-mail address"
-# and which opens an e-mail to the NeoIPC support team. Keep it as written, where your sentence
+# `{support_link}` is replaced by a link whose text is the translation of "support email address"
+# and which opens an email to the NeoIPC support team. Keep it as written, where your sentence
 # needs that phrase. "Rule number" refers to the number each problem in the list starts with.
 exception_request_hint: >-
   If a problem listed below describes data that are correct as recorded, you
@@ -35,8 +35,8 @@ exception_request_hint: >-
   later reports, as long as the patient's NeoIPC-ID and the dates of the
   enrolment and of the form stay the same.
 # Translators:
-# The body of the e-mail the support link of the hint on requesting an exception opens in the
-# reader's e-mail program, as it is typed here: keep its line breaks. The reader fills in what each
+# The body of the email the support link of the hint on requesting an exception opens in the
+# reader's email program, as it is typed here: keep its line breaks. The reader fills in what each
 # line ending in a colon asks for.
 exception_request_hint_email_body: |
   Dear NeoIPC Surveillance support team,
@@ -77,8 +77,8 @@ patient_problem_dashboard_link_description: >-
   Management Platform
 patient_problem_header_prefix: Patient with the NeoIPC-ID
 # Translators:
-# `{support_link}` is replaced by a link whose text is the translation of "support e-mail address"
-# and which opens an e-mail to the NeoIPC support team. Keep it as written, where your sentence
+# `{support_link}` is replaced by a link whose text is the translation of "support email address"
+# and which opens an email to the NeoIPC support team. Keep it as written, where your sentence
 # needs that phrase.
 patient_problem_multiple_hint: >-
   We have detected more than one problem in this patient record. It can
@@ -87,7 +87,7 @@ patient_problem_multiple_hint: >-
   may cause a new one. If you are unsure how to proceed, please get in touch
   with us via our {support_link} and we will be happy to help you.
 # Translators:
-# The body of the e-mail the support link opens in the reader's e-mail program, as it is typed here:
+# The body of the email the support link opens in the reader's email program, as it is typed here:
 # keep its line breaks and type your language's own quotation marks. `{patient_id}` is replaced by
 # the patient's NeoIPC ID as the department recorded it. Keep it as written.
 patient_problem_multiple_hint_email_body: |
@@ -146,7 +146,7 @@ see_problem_details: "See {reference}."
 # after "from" or "to", and in the heading of a form after the label of its date. Write it as a
 # phrase that reads in those places rather than as a label.
 missing_value: not available
-support_email_address_link_text: support e-mail address
+support_email_address_link_text: support email address
 
 # The appendix an administrator can add, listing the exception records of the report's departments
 # that matched no record or exempted nothing.
@@ -1087,21 +1087,21 @@ problems:
     # answer is "Yes". Keep both as written.
     description: >-
       The secondary bloodstream infection item is '{sec_bsi_label}', but the
-      number of secondary bloodstream infection organisms recorded is
-      {organisms}.
+      number of infectious agents recorded for the secondary bloodstream
+      infection is {organisms}.
     # Translators:
     # `{organisms}` is replaced by the number of infectious agents recorded on the form as causing
     # the secondary bloodstream infection, a whole number above 0. Keep it as written.
     description_unanswered: >-
       The secondary bloodstream infection item has not been answered, but the
-      number of secondary bloodstream infection organisms recorded is
-      {organisms}.
+      number of infectious agents recorded for the secondary bloodstream
+      infection is {organisms}.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: The secondary bloodstream infection item disagrees with the secondary bloodstream infection organisms recorded.
+    summary: The secondary bloodstream infection item disagrees with the infectious agents recorded for the secondary bloodstream infection.
   "56":
     # Translators:
     # `{siblings}` is replaced by the number of infants at birth recorded for the patient, a whole
@@ -1422,6 +1422,18 @@ problems:
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
     summary: A completed surveillance end form leaves a day count blank.
+  "75":
+    # Translators:
+    # `{item_label}` is replaced by the name of a field as the form shows it, such as "Wound class"
+    # or "Device association", from the translated strings under `compulsory_answers`. Keep it as
+    # written, in your language's own quotation marks.
+    description: The completed form leaves the field '{item_label}' blank.
+    # Translators:
+    # What the rule checks, in one sentence that stands on its own and has no placeholder: the
+    # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
+    # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
+    # language's own apostrophe and quotation marks.
+    summary: A completed form leaves a compulsory answer blank that the analyses use.
 ssi_problem_header_prefix: Surgical Site Infection event with the infection date
 ssi_types:
   superficial_incisional: superficial incisional SSI
@@ -1441,6 +1453,22 @@ day_counts:
   human_milk_days: human milk days
   kangaroo_care_days: kangaroo care days
   probiotic_days: probiotic days
+# Translators: each of these is the name of a field on a form of the surveillance platform. Use the
+# name your language's form shows, so that the reader finds the field.
+compulsory_answers:
+  admission_type: Admission type
+  main_procedure_code: Main procedure code (ICHI)
+  wound_class: Wound class
+  implant: Implant
+  primary_closure: Primary closure
+  revision_procedure: Revision procedure
+  catheter_association: Vascular catheter association
+  device_association: Device association
+  secondary_bsi: Secondary bloodstream infection
+  microbiological_test: Culture/non-culture based microbiologic testing
+  ssi_type: Infection involves...
+  infection_at_surgery: Infection present at time of surgery
+  surveillance_end_reason: Reason
 secondary_bsi_items:
   present: "Yes"
   absent: "No"

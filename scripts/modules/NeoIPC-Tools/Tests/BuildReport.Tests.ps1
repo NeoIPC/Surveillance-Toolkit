@@ -232,7 +232,12 @@ Describe 'Test-NeoIPCRenderWarningHead' {
         Test-NeoIPCRenderWarningHead -Line 'WARNING (main.lua:14840) Unable to resolve crossref @sec-solution-6' | Should -BeTrue
     }
 
-    It 'is false for a warning that is not a filter warning' {
+    It 'is true for the word on a failed validation of the PDF' {
+        Test-NeoIPCRenderWarningHead -Line 'WARN: PDF validation failed for a-4:' | Should -BeTrue
+        Test-NeoIPCRenderWarningHead -Line "$esc[33mWARN: PDF validation failed for ua-2:" | Should -BeTrue
+    }
+
+    It 'is false for a warning of one line' {
         Test-NeoIPCRenderWarningHead -Line 'WARNING: unresolved link' | Should -BeFalse
         Test-NeoIPCRenderWarningHead -Line '[WARNING] Could not fetch resource' | Should -BeFalse
         Test-NeoIPCRenderWarningHead -Line 'WARN [partner-report] sparse' | Should -BeFalse
@@ -249,6 +254,8 @@ Describe 'Test-NeoIPCRenderAnnouncement' {
         @{ Line = 'Loading neoipcr 1.4.0 from /usr/lib/R/site-library'; Expected = $true }
         @{ Line = 'WARN [partner-report] Loading neoipcr failed'; Expected = $false }
         @{ Line = 'Loading tidyverse quietly'; Expected = $false }
+        @{ Line = 'INFO [reference-report] Calculating dataset 3 of 10: 1000-1499-g'; Expected = $true }
+        @{ Line = 'INFO [reference-report] Reference data written to: a.json'; Expected = $false }
         @{ Line = ''; Expected = $false }
     ) {
         Test-NeoIPCRenderAnnouncement -Line $Line | Should -Be $Expected
@@ -300,6 +307,29 @@ Describe 'Invoke-QuartoRender' {
         @($records | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } |
             ForEach-Object { "$_" }) | Should -Contain 'Loading neoipcr from source: /src/neoipcr'
     }
+    # A build's own -Verbose reaches no function of a module, but the level that it hands its
+    # children does.
+    It 'shows every line at the level <Level>: <Shown>' -ForEach @(
+        @{ Level = 'verbose'; Shown = $true }
+        @{ Level = 'debug'; Shown = $true }
+        @{ Level = 'normal'; Shown = $false }
+    ) {
+        Mock -ModuleName NeoIPC-Tools -CommandName quarto -MockWith {
+            $global:LASTEXITCODE = 0
+            'processing file: r.qmd'
+        }
+        $saved = $env:NEOIPC_LOG_LEVEL
+        try {
+            $env:NEOIPC_LOG_LEVEL = $Level
+            $lines = @(Invoke-QuartoRender -Arguments @('render', 'r.qmd') 4>&1 5>$null 6>$null |
+                Where-Object { $_ -is [System.Management.Automation.VerboseRecord] } | ForEach-Object { "$_" })
+        } finally {
+            if ($null -eq $saved) { [Environment]::SetEnvironmentVariable('NEOIPC_LOG_LEVEL', [NullString]::Value, 'Process') }
+            else { $env:NEOIPC_LOG_LEVEL = $saved }
+        }
+        $lines -contains 'processing file: r.qmd' | Should -Be $Shown
+    }
+
     It 'reports Error for a non-zero exit code' {
         Mock -ModuleName NeoIPC-Tools -CommandName quarto -MockWith {
             $global:LASTEXITCODE = 1
@@ -402,6 +432,28 @@ Describe 'Invoke-QuartoRender' {
             'and its second line.')
     }
 
+    # Quarto's lines as a render prints them: no blank one stands before the line
+    # on the finished file, whose name is no part of what the PDF breaks.
+    It 'forwards the rules that a PDF breaks, and not the line on the finished file' {
+        Mock -ModuleName NeoIPC-Tools -CommandName quarto -MockWith {
+            $global:LASTEXITCODE = 0
+            '[verapdf]: Validating t.pdf against PDF/4...FAILED'
+            ''
+            'WARN: PDF validation failed for a-4:'
+            'Error 6.1.3: the file has no trailer ID'
+            'See verapdf output for details'
+            'Output created: t.pdf'
+            'WARN: a warning of its own'
+        }
+        $result = Invoke-QuartoRender -Arguments @('render', 'r.qmd') -WarningVariable warnings 6>$null 3>$null
+        $result.Status | Should -BeExactly 'Success'
+        @($warnings | ForEach-Object { $_.Message }) | Should -Be @(
+            'WARN: PDF validation failed for a-4:',
+            'Error 6.1.3: the file has no trailer ID',
+            'See verapdf output for details',
+            'WARN: a warning of its own')
+    }
+
     # Pandoc's own warnings and the reports' logger records are single lines
     # with nothing after them to absorb.
     It 'forwards a non-filter warning alone' {
@@ -487,6 +539,27 @@ Describe 'Invoke-Rscript' {
             Should -Be 1
     }
 
+    It 'shows every line at the level <Level>: <Shown>' -ForEach @(
+        @{ Level = 'verbose'; Shown = $true }
+        @{ Level = 'debug'; Shown = $true }
+        @{ Level = 'normal'; Shown = $false }
+    ) {
+        Mock -ModuleName NeoIPC-Tools -CommandName Rscript -MockWith {
+            $global:LASTEXITCODE = 0
+            'reading a file'
+        }
+        $saved = $env:NEOIPC_LOG_LEVEL
+        try {
+            $env:NEOIPC_LOG_LEVEL = $Level
+            $lines = @(Invoke-Rscript -Arguments @('a.R') 4>&1 5>$null 6>$null |
+                Where-Object { $_ -is [System.Management.Automation.VerboseRecord] } | ForEach-Object { "$_" })
+        } finally {
+            if ($null -eq $saved) { [Environment]::SetEnvironmentVariable('NEOIPC_LOG_LEVEL', [NullString]::Value, 'Process') }
+            else { $env:NEOIPC_LOG_LEVEL = $saved }
+        }
+        $lines -contains 'reading a file' | Should -Be $Shown
+    }
+
     It 'writes no host line for a run that succeeds' {
         Mock -ModuleName NeoIPC-Tools -CommandName Rscript -MockWith {
             $global:LASTEXITCODE = 0
@@ -509,5 +582,33 @@ Describe 'Invoke-Rscript' {
         $records = @(Invoke-Rscript -Arguments @('a.R') 6>&1)
         @($records | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } |
             ForEach-Object { "$_" }) | Should -Contain 'Loading neoipcr 1.4.0 from C:/lib'
+    }
+}
+
+Describe 'The level of the lines that <_> asks its children for' -ForEach @(
+    'Build-PartnerReport.ps1', 'Build-ReferenceReport.ps1', 'Build-ValidationReport.ps1'
+    'Build-PatientDataReport.ps1', 'Build-PartnerCertificate.ps1'
+) {
+    BeforeAll {
+        # The build's own statements, run under its own switches and without the build around them.
+        $path = Join-Path $PSScriptRoot '..' '..' '..' $_
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path -LiteralPath $path).Path, [ref]$null, [ref]$null)
+        $names = '$debugRequested', '$verboseRequested', '$logLevel'
+        $statements = @($ast.EndBlock.Statements | Where-Object {
+                $_ -is [System.Management.Automation.Language.AssignmentStatementAst] -and $_.Left.Extent.Text -in $names })
+        $statements | Should -HaveCount 3
+        $script:Level = [scriptblock]::Create(
+            "[CmdletBinding()]param([switch]`$Quiet)`n$($statements.Extent.Text -join "`n")`n`$logLevel")
+    }
+
+    It 'is <Expected> for <Switches>' -ForEach @(
+        @{ Switches = '-Verbose'; Given = @{ Verbose = $true }; Expected = 'verbose' }
+        @{ Switches = '-Debug'; Given = @{ Debug = $true }; Expected = 'debug' }
+        @{ Switches = '-Verbose:$false -Debug:$false'; Given = @{ Verbose = $false; Debug = $false }; Expected = 'normal' }
+        @{ Switches = '-Verbose -Debug:$false'; Given = @{ Verbose = $true; Debug = $false }; Expected = 'verbose' }
+        @{ Switches = '-Quiet -Verbose'; Given = @{ Quiet = $true; Verbose = $true }; Expected = 'quiet' }
+        @{ Switches = 'none'; Given = @{}; Expected = 'normal' }
+    ) {
+        & $Level @Given | Should -BeExactly $Expected
     }
 }

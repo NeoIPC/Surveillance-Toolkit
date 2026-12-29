@@ -20,30 +20,16 @@ test_that("the landscape scale fills the width of the Partner table too", {
   expect_equal(sum(portrait * scale), 100)
 })
 
-test_that("the landscape wrap puts the environment around the rendered chunk", {
-  out <- ia_landscape_wrap("TABLE", TRUE)
-  expect_match(out, "```\\{=latex\\}")
-  expect_match(out, "\\\\begin\\{landscape\\}")
-  expect_match(out, "\\\\end\\{landscape\\}")
-  expect_match(out, "TABLE", fixed = TRUE)
-  expect_true(startsWith(out, "\n\n"))
-})
-
-test_that("the landscape wrap stands aside for a page that is not landscape", {
-  expect_identical(ia_landscape_wrap("TABLE", FALSE), "TABLE")
-  expect_identical(ia_landscape_wrap("TABLE", NULL), "TABLE")
-  expect_identical(ia_landscape_wrap("\n\n", TRUE), "\n\n")
-})
-
-test_that("the landscape wrap hangs off the chunk hook once, not nested", {
-  hook <- knitr::knit_hooks$get("chunk")
-  expect_true(isTRUE(attr(hook, "ia_landscape")))
-  # Sourcing the helper file a second time must leave the installed hook
-  # the one it is: a wrapped wrap would put the table through two landscape
-  # environments.
-  source(file.path("..", "..", "common", "infectious-agent-rows.R"),
-         local = new.env())
-  expect_identical(knitr::knit_hooks$get("chunk"), hook)
+test_that("the landscape fences call the preamble's macros for a landscape page as raw LaTeX", {
+  open <- ia_landscape_open()
+  close <- ia_landscape_close()
+  expect_match(open, "```{=latex}", fixed = TRUE)
+  expect_match(open, "\\IAlandscapeBegin", fixed = TRUE)
+  expect_match(close, "\\IAlandscapeEnd", fixed = TRUE)
+  expect_false(grepl("\\IAlandscapeBegin", close, fixed = TRUE))
+  # The two fences stand the same way in the text: nothing but the macro
+  # names differ, or one format's writer would drop one.
+  expect_identical(sub("Begin", "End", open, fixed = TRUE), close)
 })
 
 # The rendered table itself: the landscape branch runs only where the format
@@ -70,8 +56,9 @@ test_that("each infection type's column holds the Total's interval with two mark
   on.exit(knitr::opts_knit$set(rmarkdown.pandoc.to = old_to))
   knitr::opts_knit$set(rmarkdown.pandoc.to = "latex")
   two_marks <- 10.8
-  # The text of a landscape page is 240 mm wide.
-  page <- 240 / 25.4 * 72.27
+  # The text of a landscape page is 247 mm wide: the 297 mm of A4 landscape
+  # less the 25 mm margins the landscape macros set.
+  page <- 247 / 25.4 * 72.27
   cases <- list(
     list(report = "Reference-Report", name = "reference_data",
          data = withheld_base()$ref, interval = 43.7,

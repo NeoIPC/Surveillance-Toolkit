@@ -433,21 +433,27 @@ $script:NeoIPCMetadataUntranslatedTypes = @('programRules', 'programRuleVariable
 
 # Per-string Weblate PRIORITY for the metadata PO. The converter exports the @Translatable surface of every type but
 # those above (DHIS2 marks `name` @Translatable on every object — BaseIdentifiableObject.getDisplayName), and much of
-# it is internal labels no end-user sees (raw data-element / category / userRole names). So
-# every (type, TOKEN) listed below is ELEVATED to the given Weblate priority (higher = translated first); every
-# (type, TOKEN) NOT listed is DEPRIORITIZED to $NeoIPCMetadataLowTranslationPriority so translators clear the
-# user-facing strings first and the internal ones sink to the bottom of the queue. The bands: form-entry labels
-# (200) > option values / notifications (150) > user-facing titles + descriptions (100, the Weblate default — no
-# flag emitted) > the unlisted internal remainder (low). Retune as translation needs change.
+# it is internal labels no end-user sees (raw data-element / category / userRole names). Weblate offers a string with a
+# higher priority earlier. The bands follow what Tracker Capture and Capture show their users:
+#   300  a text that states an infection definition, by name: $NeoIPCMetadataDefinitionTexts
+#   200  what always stands on the screen: the names of fields, options, sections, stages, attributes, the program, and
+#        the patient, and the labels of dates
+#   150  what users read when they need it: help texts, descriptions of sections and stages, the messages of the rules,
+#        and notifications
+#   100  names in lists and analyses (the Weblate default, for which no flag is written)
+#   10   every (type, TOKEN) that is not listed, the internal names, which so sink to the bottom of the queue
+$script:NeoIPCMetadataDefinitionTranslationPriority = 300
 $script:NeoIPCMetadataLowTranslationPriority = 10
 $script:NeoIPCMetadataTranslationPriorities = [ordered]@{
-    dataElements                 = [ordered]@{ FORM_NAME = 200 }                                                   # data-entry field labels
-    trackedEntityAttributes      = [ordered]@{ FORM_NAME = 200; NAME = 150 }
-    programStageSections         = [ordered]@{ NAME = 200; DESCRIPTION = 100 }                                     # form section headers
+    dataElements                 = [ordered]@{ FORM_NAME = 200; DESCRIPTION = 150 }                                # data-entry field labels, their help texts
+    trackedEntityAttributes      = [ordered]@{ FORM_NAME = 200; NAME = 200; DESCRIPTION = 150 }
+    trackedEntityTypes           = [ordered]@{ NAME = 200 }
+    programStageSections         = [ordered]@{ NAME = 200; DESCRIPTION = 150 }                                     # form section headers
     programSections              = [ordered]@{ NAME = 200 }
-    programs                     = [ordered]@{ ENROLLMENT_DATE_LABEL = 200; INCIDENT_DATE_LABEL = 200; NAME = 100; SHORT_NAME = 100; DESCRIPTION = 100 }
-    programStages                = [ordered]@{ EXECUTION_DATE_LABEL = 200; NAME = 150; DESCRIPTION = 100 }
-    options                      = [ordered]@{ NAME = 150 }                                                        # dropdown values
+    programs                     = [ordered]@{ ENROLLMENT_DATE_LABEL = 200; INCIDENT_DATE_LABEL = 200; NAME = 200; SHORT_NAME = 100; DESCRIPTION = 150 }
+    programStages                = [ordered]@{ EXECUTION_DATE_LABEL = 200; NAME = 200; DESCRIPTION = 150 }
+    options                      = [ordered]@{ NAME = 200 }                                                        # dropdown values
+    programRuleActions           = [ordered]@{ CONTENT = 150 }                                                     # warnings and errors
     programNotificationTemplates = [ordered]@{ SUBJECT_TEMPLATE = 150; MESSAGE_TEMPLATE = 150 }                    # messages users receive
     organisationUnitGroups       = [ordered]@{ NAME = 100; SHORT_NAME = 100; DESCRIPTION = 100 }
     organisationUnitGroupSets    = [ordered]@{ NAME = 100; SHORT_NAME = 100; DESCRIPTION = 100 }

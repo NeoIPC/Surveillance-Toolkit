@@ -173,12 +173,12 @@ test_that("the Partner Report calculates its department data at the reference's 
     include_invalid_patients = FALSE,
     include_world_bank_class = "full",
     include_country = "full",
-    include_hospital = "full",
-    include_department = "full",
-    include_patient = "full",
-    patient_columns = c("birth_weight", "gestational_age", "siblings"),
-    include_enrollment = "full",
-    include_event = "full",
+    include_hospital = "pseudo",
+    include_department = "pseudo",
+    include_patient = "pseudo",
+    patient_columns = c("birth_weight", "gestational_age"),
+    include_enrollment = "pseudo",
+    include_event = "pseudo",
     include_test_data = FALSE)
   reference_mock <- new_report_import_mock()
   httr2::local_mocked_responses(reference_mock$mock)
@@ -267,9 +267,8 @@ test_that("the Partner Report renders a stored department dataset whose
            benchmark, and records both thresholds", {
   before <- ls(globalenv())
   on.exit({
-    for (f in c("partner_file", "reference_file")) {
-      if (exists(f, envir = parent.frame())) unlink(get(f, envir = parent.frame()))
-    }
+    if (exists("partner_file")) unlink(partner_file)
+    if (exists("reference_file")) unlink(reference_file)
     added <- setdiff(ls(globalenv()), before)
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
@@ -321,9 +320,8 @@ test_that("the Partner Report reads a stored department dataset without a
            sparse-data threshold member at the engine's default of 16", {
   before <- ls(globalenv())
   on.exit({
-    for (f in c("partner_file", "reference_file")) {
-      if (exists(f, envir = parent.frame())) unlink(get(f, envir = parent.frame()))
-    }
+    if (exists("partner_file")) unlink(partner_file)
+    if (exists("reference_file")) unlink(reference_file)
     added <- setdiff(ls(globalenv()), before)
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
@@ -1029,7 +1027,7 @@ test_that("the Partner testing table's notes follow the stored flags", {
 })
 
 # The infectious-agent table over the typed tree, the department's own rows:
-# its engine share is over microbiologically confirmed infections, so its
+# its engine share is over infections with an identified agent, so its
 # sparse-data note takes the share form naming them, and a row the engine
 # could not draw an interval for stands bare with the no-interval note.
 test_that("the Partner infectious-agent table merges the own intervals", {
@@ -1057,7 +1055,7 @@ test_that("the Partner infectious-agent table merges the own intervals", {
   expect_equal(norm(body_cells(tbl, header_en$rate))[[2]], "24.0")
   expect_match(
     notes_text(tbl),
-    share_note("microbiologically confirmed infections"), fixed = TRUE)
+    share_note("infections with an identified infectious agent"), fixed = TRUE)
   expect_match(notes_text(tbl), "cannot be estimated", fixed = TRUE)
   expect_equal(engine_workings_shown(tbl), character(0))
 })
@@ -1120,7 +1118,7 @@ test_that("the Partner infectious-agent table notes both blocks by their flags",
                      "tbl-agent-per-infection-rate")
   rate_notes <- cell_footnotes(tbl, header_en$rate)
   expect_match(rate_notes[["2"]],
-               "microbiologically confirmed infections in the denominator",
+               "infections with an identified infectious agent in the denominator",
                fixed = TRUE)
   expect_match(rate_notes[["3"]], "Fewer than 9 infants", fixed = TRUE)
   # The Total's count cell carries two notes — the sparse-data rate sentence
@@ -1139,7 +1137,7 @@ test_that("the Partner infectious-agent table notes both blocks by their flags",
   expect_match(pooled_notes[["1"]],
                "independent events; the rate is uncertain", fixed = TRUE)
   expect_match(pooled_notes[["2"]],
-               "microbiologically confirmed infections in the denominator",
+               "infections with an identified infectious agent in the denominator",
                fixed = TRUE)
   expect_match(pooled_notes[["3"]], "fewer than 8 degrees of freedom",
                fixed = TRUE)

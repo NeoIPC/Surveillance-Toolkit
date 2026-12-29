@@ -62,9 +62,18 @@
         'Test-QuartoInstallation'
         'Split-NeoIPCLocale'
         'Resolve-NeoIPCLocaleQmd'
+        'Resolve-NeoIPCReportFolder'
+        'Initialize-NeoIPCReportFolder'
         # ReportEdition
         'Get-NeoIPCReportPreset'
+        'Get-NeoIPCComparedReferenceName'
         'Get-NeoIPCReferenceDatasetDepartmentCount'
+        'Get-NeoIPCReferenceDatasetEdition'
+        'Get-NeoIPCReferenceEditionPresetConflict'
+        'Resolve-NeoIPCReferenceEditionDoi'
+        'Test-NeoIPCPathWithin'
+        'Test-NeoIPCFolderWithin'
+        'Assert-NeoIPCFolderWritable'
         # ConfidenceIntervals
         'Assert-NeoIPCConfidenceIntervalsValue'
         # PAT

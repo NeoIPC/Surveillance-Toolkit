@@ -54,14 +54,9 @@ iad_engine <- !is.null(iad_table) &&
 
 check_outlier_interpretation <- FALSE
 
-# Render the table when the department has infections of the types at all:
-# the guard tests the Tested share's own denominator on engine data — a
-# department that had every tested infection read negative still has shares
-# to show, all of them zero — while a pre-engine table stands or falls by
-# its positive count.
-if (!is.null(iad_table) &&
-    sum(if (iad_engine) iad_table$total_own else iad_table$n_own,
-        na.rm = TRUE) > 0) {
+# Whether the department has rows to show is answered in `_setup.qmd`, since
+# the comparison texts name the table only where it prints.
+if (detection_table_printed) {
 
   # The reference block stands wherever the join ran and was not refused.
   # The withheld marks are read measure by measure below, and one measure's
@@ -171,12 +166,12 @@ if (!is.null(iad_table) &&
 
   # Reset to the default CI pattern in case an earlier sibling table mutated
   # the shared `ci_pattern_text` to inline.
-  ci_pattern_text <- ci_pattern_text_default
+  ci_pattern_text <- interval_pattern(tbl_data, "_ref")
 
   # The interval texts the merged cells print: the department's own intervals
   # never open a side, the reference's quartiles print an open lower limit as
   # the minimum of this measure, 0, and an open upper as open.
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
     partner_own_ci_text(sR, fmt_ci, "tested_own_ci_text",
@@ -248,7 +243,7 @@ if (!is.null(iad_table) &&
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = sR$table_headers$count,
       sep_mark = sR$digit_group_separator,
@@ -292,7 +287,8 @@ if (!is.null(iad_table) &&
   # A table whose stored data predates the engine has no Tested column.
   tested <- share_col_widths(
     cw, own = "tested_pooled_own" %in% names(tbl_data),
-    reference = "tested_pooled_ref" %in% names(tbl_data))
+    reference = "tested_pooled_ref" %in% names(tbl_data),
+    quartiles = shows_quartile(tbl_data, "_ref"))
 
   if (has_reference) {
     tbl <- tbl |>
@@ -630,9 +626,13 @@ if (!is.null(iad_table) &&
   # tested share's under their own prefix.
   tbl <- hide_engine_columns(
     tbl, prefixes = c("", "tested_"), suffixes = c("_own", "_ref")) |>
+    leave_out_empty_quartiles(sR) |>
     open_limit_note(sR)
 
-  tbl
+  gt_explain_abbreviations(
+    tbl, sR,
+    extra = as.character(sR$`tbl-infectious-agent-detection-rate`$`tbl-cap`),
+    show = !isFALSE(params$includeInfectiousAgentDetectionRateTable))
 } else {
   no_data_table()
 }

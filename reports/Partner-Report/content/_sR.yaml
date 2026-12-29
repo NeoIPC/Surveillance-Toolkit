@@ -199,10 +199,14 @@ outlier:
     This may reflect a higher-acuity case mix or a surgical referral centre
     profile.
   surgery_share_above_pooled: >-
-    The share of patients operated on is more than ten times the pooled share
-    of the reference population in {groups}, where the reference gives no
-    quartiles. This may reflect a higher-acuity case mix or a surgical
+    The share of patients operated on is above the confidence interval of the
+    pooled share of the reference population in {groups}, where the reference
+    gives no quartiles. This may reflect a higher-acuity case mix or a surgical
     referral centre profile.
+  # Translators: how the sentence above names each of its groups, in the place
+  # of {groups}: the group, the department's share, and the upper limit of the
+  # confidence interval, as in "Neurosurgery (6.3%, upper limit 4.1%)".
+  surgery_share_above_pooled_group: "{name} ({figure}%, upper limit {limit}%)"
   surgery_share_below: >-
     The share of patients operated on is below the reference range in {groups}.
     This may reflect patients transferred elsewhere for surgery.
@@ -214,10 +218,15 @@ outlier:
     Operations per patient operated on are above the reference range in
     {groups}. This may reflect complex cases or staged and repeated procedures.
   surgery_operations_above_pooled: >-
-    Operations per patient operated on are more than ten times the pooled
-    number of the reference population in {groups}, where the reference gives
-    no quartiles. This may reflect complex cases or staged and repeated
-    procedures.
+    Operations per patient operated on are above the confidence interval of
+    the pooled number of the reference population in {groups}, where the
+    reference gives no quartiles. This may reflect complex cases or staged and
+    repeated procedures.
+  # Translators: how the sentence above names each of its groups, in the place
+  # of {groups}: the group, the department's operations per patient operated
+  # on, and the upper limit of the confidence interval, as in "Neurosurgery
+  # (2.4, upper limit 1.6)".
+  surgery_operations_above_pooled_group: "{name} ({figure}, upper limit {limit})"
   surgery_operations_below: >-
     Operations per patient operated on are below the reference range in
     {groups}. This may reflect fewer staged or repeated procedures.
@@ -280,12 +289,34 @@ outlier:
     pooled rates calls for caution.
   # ── Composable interpretation framework ───────────────────────
   composed:
-    # Stands under a low device-associated rate beside little use of its
-    # device, for every device. The rate is one per device-day, so little use
-    # is no reason for a low rate; it makes the rate uncertain where it leaves
-    # few device-days, which it need not in a large department.
-    # Translators: "this" is the low use that the sentence before names.
-    action_few_device_days: "Where this means few device-days, a low rate may also be due to chance."
+    # What stands under a low rate is composed of these sentences, so that every
+    # such text names all the reasons there can be.
+    # Translators: the list begins with {reasons}, the reasons of the rate at
+    # hand, which stand as `low_reasons` with its pairing below, as in "Possible
+    # reasons are central line care, case mix, and chance."
+    low_rate: "Possible reasons are {reasons}, case mix, and chance."
+    # Translators: the same for a rate whose diagnostics no table of the report
+    # tells of, so that the sentence on the figures does not follow.
+    low_rate_diagnostics: "Possible reasons are {reasons}, case mix, diagnostic practices, and chance."
+    # Translators: these two follow `low_rate`, for rates of sepsis/BSI or of all
+    # infections, and for rates of pneumonia. {ref_detection_table} is a table in
+    # brackets with a space before it, " (Table 9)".
+    low_rate_detection: >-
+      The figures on infectious-agent detection{ref_detection_table} may help
+      show whether differences in diagnostic practices contribute.
+    low_rate_detection_pneumonia: >-
+      The figures on infectious-agent detection for
+      pneumonia{ref_detection_table} may help show whether differences in
+      diagnostic practices contribute.
+    # The rate is one per device-day, so little use of the device is no reason
+    # for a low rate; it makes the rate uncertain where it leaves few
+    # device-days, which it need not in a large department.
+    # Translators: ends the text on a low device-associated rate beside little
+    # use of its device, which the text has named before.
+    low_rate_few_device_days: "Chance weighs more where the low use means few device-days."
+    # Translators: the reason that begins the list for the rates of primary
+    # sepsis/BSI and of all severe infections.
+    low_reasons_prevention: "prevention"
     # Translators: stands under a rate of 0, for every infection and every
     # device, in place of the possible reasons for a low rate. The sentence
     # before names the rate: "The CVC-associated sepsis/BSI rate is below the
@@ -377,8 +408,17 @@ outlier:
     The following metrics are above the 75th percentile of the
     reference population:
   framing_above_pooled: >-
-    The following metrics are more than ten times the pooled rate of the
-    reference population. The reference gives no quartiles for them:
+    The following metrics are above the confidence interval of the pooled rate
+    of the reference population. The reference gives no quartiles for them:
+  # Translators: one entry of the list beneath each of the two texts that speak
+  # of the confidence interval of the pooled rate or share: the metric, the
+  # department's figure, and the upper limit of that interval, as in
+  # "Pneumonia: 4.2, upper limit 2.9".
+  # The text breaks after its colon, since po4a takes a colon, a space, and a
+  # brace in one line for an inline dictionary and stops.
+  above_pooled_entry: >-
+    {name}:
+    {figure}, upper limit {limit}
   framing_below_q1: >-
     The following metrics are below the 25th percentile of the
     reference population:
@@ -397,9 +437,9 @@ outlier:
     of the reference population:
   share_framing_above_pooled: >-
     For each of the following groups, the share of the patients given any
-    antibiotic who were given one of the group is more than ten times the
-    pooled share of the reference population. The reference gives no
-    quartiles for them:
+    antibiotic who were given one of the group is above the confidence
+    interval of the pooled share of the reference population. The reference
+    gives no quartiles for them:
   share_framing_below_q1: >-
     For each of the following groups, the share of the patients given any
     antibiotic who were given one of the group is below the 25th percentile
@@ -410,9 +450,9 @@ outlier:
     share of the reference population. The reference gives no quartiles for
     them:
   generic_summary: >-
-    The values for {metric_names} are notably different from the
-    reference population and should be reviewed in the context of
-    your department's clinical setting and case mix.
+    The values for {metric_names} differ from the reference population
+    and should be reviewed in the context of your department's clinical
+    setting and case mix.
 
   heading: "Comparison with reference data"
 
@@ -427,8 +467,8 @@ outlier:
     microbiome-supportive strategies and may also reflect limited
     availability of approved probiotic products.
   intestinal_microbiome_interpretation_hm_high: >-
-    High human milk feeding may reflect an established feeding strategy
-    associated with lower infection and NEC risk.
+    High human milk feeding may reflect lactation support, donor milk
+    availability, or feeding pathways.
   intestinal_microbiome_interpretation_hm_high_pro_low: >-
     Human milk feeding is above the reference range while probiotic
     use is below it. In settings with high human milk exposure, the
@@ -475,22 +515,23 @@ outlier:
       The elevation may be concentrated in non-device-associated
       infections. Blood culture practices and clinical sepsis
       diagnostic criteria may warrant review.
-    action_low: >-
-      Infectious-agent detection rates{ref_detection_table} may help confirm
-      this reflects effective prevention rather than differences in
-      diagnostic practices.
-    action_low_narrowed: >-
-      This pattern may reflect a low rate of non-device-associated
-      sepsis/BSI.
-      Infectious-agent detection rates{ref_detection_table} may help
-      confirm adequate diagnostic workup.
+    # Translators: `low_reasons` and `low_reasons_narrowed`, here and in the
+    # pairings below, fill {reasons} in the sentences `low_rate` and
+    # `low_rate_diagnostics` above, where they begin the list. The narrowed ones
+    # stand where a rate is low although its device-associated part is high;
+    # those of `low_reasons_narrowed_little_use`, where the department used the
+    # devices less than the reference besides.
+    low_reasons_narrowed: "a low rate of non-device-associated sepsis/BSI"
+    low_reasons_narrowed_little_use: >-
+      a low rate of non-device-associated sepsis/BSI, little use of vascular
+      catheters
     metric_label: "primary sepsis/BSI rate"
     paired_label: "device-associated sepsis/BSI rates"
 
   # In every pairing, `above_is_concerning` speaks of the paired measure: true
   # where much of it goes with a high rate, as with the use of a device, false
-  # where it protects, as human milk does. An action `*_narrowed` is given
-  # where the paired measure contradicts the rate.
+  # where it protects, as human milk does. An action or reason `*_narrowed` is
+  # given where the paired measure contradicts the rate.
 
   # Definition 5: CVC-associated sepsis/BSI ↔ CVC utilization (simple)
   pairing_dev_ass_cvc:
@@ -501,10 +542,7 @@ outlier:
     action_elevated_narrowed: >-
       A focused review of central line insertion and maintenance
       practices may be warranted rather than utilization patterns.
-    action_low: >-
-      Infectious-agent detection rates{ref_detection_table} may help confirm
-      this reflects effective central line care rather than
-      differences in diagnostic practices.
+    low_reasons: "central line care"
     metric_label: "CVC-associated sepsis/BSI rate"
     paired_label: "CVC utilization"
   pairing_dev_ass_inv:
@@ -515,10 +553,7 @@ outlier:
     action_elevated_narrowed: >-
       A focused review of invasive ventilation care practices may be
       warranted rather than utilization patterns.
-    action_low: >-
-      Infectious-agent detection for pneumonia{ref_detection_table} may help
-      confirm this reflects effective invasive ventilation care
-      rather than differences in diagnostic practices.
+    low_reasons: "invasive ventilation care"
     metric_label: "INV-associated pneumonia rate"
     paired_label: "INV utilization"
   pairing_dev_ass_niv:
@@ -529,9 +564,7 @@ outlier:
     action_elevated_narrowed: >-
       A focused review of non-invasive ventilation care practices may
       be warranted rather than utilization patterns.
-    action_low: >-
-      This may reflect effective non-invasive ventilation care
-      practices.
+    low_reasons: "non-invasive ventilation care"
     metric_label: "NIV-associated pneumonia rate"
     paired_label: "NIV utilization"
   # Definition 6: PVC-associated sepsis/BSI ↔ PVC utilization (simple)
@@ -543,9 +576,7 @@ outlier:
     action_elevated_narrowed: >-
       A focused review of peripheral line management practices may
       be warranted.
-    action_low: >-
-      This may reflect effective peripheral line management
-      practices.
+    low_reasons: "peripheral line care"
     metric_label: "PVC-associated sepsis/BSI rate"
     paired_label: "PVC utilization"
   # Definitions 7–9: VS/INV/NIV-associated pneumonia ↔ utilization (simple)
@@ -558,10 +589,7 @@ outlier:
       A focused review of respiratory care practices and pneumonia
       prevention measures may be warranted rather than utilization
       patterns.
-    action_low: >-
-      Infectious-agent detection rates{ref_detection_table} may help confirm
-      this reflects effective ventilatory care rather than differences
-      in diagnostic practices.
+    low_reasons: "ventilatory care"
     metric_label: "ventilatory support-associated pneumonia rate"
     paired_label: "ventilatory support utilization"
   # Definition 3: Pneumonia ↔ pneumonia associated with any ventilatory
@@ -576,13 +604,11 @@ outlier:
       The elevation may be concentrated in pneumonia not associated with
       ventilatory support. Pneumonia diagnostic criteria and
       infectious-agent detection{ref_detection_table} may warrant review.
-    action_low: >-
-      Infectious-agent detection for pneumonia{ref_detection_table} may
-      help confirm this reflects effective respiratory care rather than
-      differences in diagnostic practices.
-    action_low_narrowed: >-
-      Pneumonia diagnostic criteria and case ascertainment practices
-      may warrant review.
+    low_reasons: "respiratory care"
+    low_reasons_narrowed: "a low rate of pneumonia not associated with ventilatory support"
+    low_reasons_narrowed_little_use: >-
+      a low rate of pneumonia not associated with ventilatory support, little
+      use of that support
     fallback_paired_label: "ventilatory support utilization"
     metric_label: "pneumonia rate"
 
@@ -598,9 +624,7 @@ outlier:
     action_elevated_secondary: >-
       Feeding protocols, probiotic administration practices, and
       antibiotic stewardship may be relevant considerations.
-    action_low: >-
-      This may reflect effective feeding and protective care
-      practices or case mix differences.
+    low_reasons: "feeding, protective care"
     metric_label: "necrotizing enterocolitis rate"
     primary_paired_label: "human milk exposure"
     secondary_paired_label: "probiotic exposure"
@@ -611,9 +635,10 @@ outlier:
       The component rates (primary sepsis/BSI and pneumonia) and the
       device-associated infection rates{ref_dev_ass_table} may help
       identify where the elevation is concentrated.
-    action_low: >-
-      Diagnostic completeness{ref_detection_table} may help confirm
-      this is supported by thorough microbiological workup.
+    # Translators: follows the sentence that names the reasons for a low rate.
+    low_detail: >-
+      The component rates (primary sepsis/BSI and pneumonia) may help identify
+      where the low rate comes from.
     metric_label: "overall severe infection rate"
   resistance_test_interpretation_routine_high: >-
     High resistance testing rates suggest extensive testing, which may
@@ -655,8 +680,9 @@ outlier:
   # ── Vascular catheter interpretation ───────────────────────────────
   vascular_catheter_interpretation_pvc_high_cvc_low: >-
     PVC utilization is above the reference range while CVC
-    utilization is below it. This pattern may suggest a
-    peripheral-access preference that reduces central-line exposure.
+    utilization is below it. This may suggest greater reliance on
+    peripheral access, which is associated with different complication
+    profiles.
 
   # ── Ventilatory support interpretation ─────────────────────────────
   ventilatory_support_interpretation_all_above: >-
@@ -680,9 +706,9 @@ outlier:
     non-invasive support or differences in weaning practices.
   ventilatory_support_interpretation_niv_high_inv_low: >-
     Non-invasive ventilation is above the reference range while
-    invasive ventilation is below it. This pattern may be consistent
-    with a non-invasive-first strategy that reduces the need for
-    intubation.
+    invasive ventilation is below it. This pattern may suggest a lower
+    threshold for initiating non-invasive support or differences in
+    escalation and weaning practices.
   ventilatory_support_interpretation_niv_high_inv_mid: >-
     Non-invasive ventilation is above the reference range while
     invasive ventilation is within it. This may reflect broader use
@@ -694,18 +720,21 @@ outlier:
     run.
 
   # ── Infectious agent groupings (tbl-agent-per-infection-rate) ───
+  # The rate is a share of the infections with an infectious agent, so it is low
+  # as well where other infectious agents are frequent.
   agent_staphylococci_cns_low: >-
-    Low coagulase-negative staphylococci detection rates may reflect
-    strict blood culture criteria or effective contamination prevention
-    practices. Coagulase-negative staphylococci are common skin
-    commensals, and detection rates are influenced by both true infection
-    and contamination.
+    Low coagulase-negative staphylococci detection rates may reflect lower
+    contamination rates, stricter blood culture criteria, fewer
+    coagulase-negative staphylococcal infections, more infections with other
+    infectious agents, case mix, or chance. Coagulase-negative staphylococci
+    are common skin commensals, and detection rates are influenced by both
+    true infection and contamination.
   agent_staphylococci_cns_high: >-
     Elevated coagulase-negative staphylococci detection rates may reflect
     higher contamination rates, more liberal blood culture criteria, or
     a genuine increase in coagulase-negative staphylococcal infections.
-    These organisms are common skin commensals and elevated rates may
-    warrant review of blood culture collection practices.
+    These infectious agents are common skin commensals and elevated rates
+    may warrant review of blood culture collection practices.
   agent_staphylococci_cops_high: >-
     Elevated coagulase-positive staphylococci detection rates may
     indicate increased Staphylococcus aureus burden. This may warrant
@@ -714,13 +743,14 @@ outlier:
   agent_enterobacterales_high: >-
     Elevated Enterobacterales detection rates may suggest
     environmental or hygiene-related transmission patterns. Collective
-    elevation across Gram-negative organisms may warrant environmental
-    surveillance and review of hand hygiene and surface disinfection
-    practices.
+    elevation across Gram-negative infectious agents may warrant
+    environmental surveillance and review of hand hygiene and surface
+    disinfection practices.
   agent_enterobacterales_low: >-
-    Low Enterobacterales detection rates relative to the reference
-    may reflect differences in patient population, antibiotic exposure
-    patterns, or microbiological sampling practices.
+    Low Enterobacterales detection rates relative to the reference may
+    reflect fewer Enterobacterales infections, more infections with other
+    infectious agents, case mix, antibiotic exposure, microbiological
+    sampling practices, or chance.
 
   # ── Resistance groupings (tbl-abr-infection-rate) ───────────────
   # No text says which antibiotics work: a rate beside the reference range
@@ -775,6 +805,14 @@ reference_lacking_table_note: >-
 # note above gives the edition's reason instead.
 reference_lacking_dataset_note: The reference dataset does not carry this table.
 
+tbl-validation-summary:
+  # Translators:
+  # A note beneath the table of the records the validation rules flagged, in the Partner Report.
+  # Each name in the table is a link to a web page with the rule's explanation.
+  rule_footnote: >-
+    Each name leads to the explanation of its rule. Your department's Validation
+    Report lists the records under the same numbers.
+
 tbl-abr-infection-rate:
   n_footnote: "{column}: The aggregated number of infections with resistant infectious agents in your department's infants."
   n_footnote_engine: >-
@@ -795,43 +833,11 @@ tbl-abr-infection-rate:
     are both needed to interpret resistance burden.
 
 tbl-organism-resistance-rate:
-  abr_table_contrast: >-
-    While {reference} reports the rate of infections involving resistant
-    infectious agents, this table uses the detections of each infectious
-    agent as the denominator.
-  abr_table_contrast_engine: >-
-    While {reference} reports the infections per 1000 patient-days with a
-    resistant infectious agent, this table counts the infections with a
-    result for the infectious agent of the row.
-  # Translators: the introduction and closing sentences of the resistance
-  # table. "@tbl-organism-resistance-rate" is a cross-reference anchor Quarto
-  # replaces with the table's number; keep it untranslated and exactly where
-  # its sentence places it, as moving or altering it breaks the reference.
-  intro: >-
-    @tbl-organism-resistance-rate presents resistance rates by infectious
-    agent, showing, for each detected infectious agent, the proportion of
-    detections that fall into a given resistance category.
-  # Translators: the engine's introduction sentence; keep the anchor
-  # "@tbl-organism-resistance-rate" untranslated and exactly where it stands.
-  intro_engine: >-
-    @tbl-organism-resistance-rate presents resistance rates by infectious
-    agent, showing, for each infectious agent, the percentage of the
-    infections with a result for it in which it was recorded resistant in a
-    given resistance category.
-  closing: >-
-    This distinction is clinically important: a high organism-specific
-    resistance rate for a particular species may indicate local selective
-    pressure, clonal spread, or gaps in antimicrobial stewardship targeting
-    that organism.
-  closing_engine: >-
-    This distinction is clinically important: a high infectious-agent-specific
-    resistance rate may indicate local selective pressure, clonal spread, or
-    gaps in antimicrobial stewardship targeting that agent.
-  n_footnote: "{column}: The number of resistant detections of this organism in your department's infants."
+  n_footnote: "{column}: The number of resistant detections of this infectious agent in your department's infants."
   n_footnote_engine: >-
     {column}: The infections in your department with at least one infectious
     agent at or beneath the row recorded resistant in this category.
-  rate_footnote: "{column}: The organism-specific resistance rate for your department (percentage of tested detections that are resistant)."
+  rate_footnote: "{column}: The infectious-agent-specific resistance rate for your department (percentage of tested detections that are resistant)."
   rate_footnote_engine: >-
     {column}: The percentage of your department's infections with a result for
     an infectious agent of the row in which at least one was recorded resistant
@@ -840,17 +846,10 @@ tbl-organism-resistance-rate:
 tbl-agent-per-infection-rate:
   n_footnote: "{column}: The aggregated number of infections with this infectious agent detected in your department's infants."
   n_footnote_engine: >-
-    {column}: The microbiologically confirmed infections in your
-    department's infants in which an infectious agent at or beneath the row
-    was found. The Total counts the infectious agents in all
-    microbiologically confirmed infections.
+    {column}: The infections in your department with an infectious agent of
+    the row; in the Total, the number of infectious agents.
   rate_footnote: "{column}: The percentage of infections in your department where this infectious agent was detected."
-  rate_footnote_engine: >-
-    {column}: The percentage of your department's microbiologically confirmed
-    infections with an infectious agent other than Unidentifiable, Not
-    listed, or a code the released list lacks in which an infectious agent at
-    or beneath the row was found. The Total gives the infectious agents per
-    100 microbiologically confirmed infections.
+  rate_footnote_engine: "{column}: The Agent-per-Infection Rate for your department."
 
 tbl-device-associated-incidence-density-rates:
   n_footnote: "{column}: The aggregated number of device-associated infections in your department's infants."
@@ -880,13 +879,10 @@ tbl-infectious-agent-detection-rate:
   # frequency. Keep the anchor "@tbl-infectious-agent-detection-rate"
   # untranslated and exactly where it stands.
   intro_engine: >-
-    @tbl-infectious-agent-detection-rate shows, for each infection type, the
-    share of that type's infections that were tested and the positive share of
-    those tested infections whose test recorded at least one infectious agent.
-    Understanding these testing and positivity patterns helps in developing
-    targeted surveillance strategies, appropriate empirical therapy
-    guidelines, and infection prevention protocols tailored to your
-    department.
+    Understanding the testing and positivity patterns in
+    @tbl-infectious-agent-detection-rate helps in developing targeted
+    surveillance strategies, appropriate empirical therapy guidelines, and
+    infection prevention protocols tailored to your department.
   n_footnote: "{column}: The aggregated number of infections with identified infectious agents in your department's infants."
   rate_footnote: "{column}: The Infectious Agent Detection Rate for your department (percentage of infections with identified agent)."
   n_footnote_engine: "{column}: The aggregated number of your department's infections of the type whose test recorded an infectious agent."
@@ -913,43 +909,60 @@ tbl-antibiotic-utilization:
   rate_footnote_stored: >-
     {column}: The Antibiotic Exposure Density Rate calculated for your department's
     infants.
+tbl-patients-exposed:
+  # Translators: "the factor" is the device, support, or measure that a row of
+  # the table names, or any antibiotic.
+  n_footnote: "{column}: The patients in your department with at least one day of the factor."
 tbl-risk-density-rates:
+  # Translators: the introduction to the table of risk and protective factors.
+  # "@tbl-risk-density-rates" is a cross-reference anchor that Quarto replaces
+  # with the table's number; keep it untranslated and whole.
+  intro: >-
+    @tbl-risk-density-rates shows how often your department's infants were exposed
+    to invasive devices, ventilatory support, and antibiotics, and to protective
+    measures such as human milk, kangaroo care, and probiotics. The comparison
+    with the reference shows where your department differs from the others.
+  # Translators: the same introduction where the table shows no reference.
+  intro_no_reference: >-
+    @tbl-risk-density-rates shows how often your department's infants were exposed
+    to invasive devices, ventilatory support, and antibiotics, and to protective
+    measures such as human milk, kangaroo care, and probiotics.
+  # Translators: "the factor" is the device, support, or measure that a row of
+  # the table names, or any antibiotic.
   n_footnote: >-
+    {column}: The days with the factor in your department; for the AWaRe
+    categories, their days of therapy; for the share, all days of therapy.
+  # The same note for a dataset stored before the days of therapy.
+  n_footnote_stored: >-
     {column}: The aggregated number of days the risk/protective factor was present in
     your department's infants.
   rate_footnote: >-
     {column}: The Exposure Density Rate calculated for your department's infants.
 
 tbl-secondary-bsi-rates:
-  n_footnote: "{column}: The aggregated number of infections with secondary bloodstream infection in your department's infants."
+  n_footnote: "{column}: The infections in your department with a secondary BSI that names an infectious agent."
   rate_footnote: "{column}: The Secondary Bloodstream Infection Rate for your department (percentage of infections with secondary BSI)."
 
 tbl-ssi-rate-per-100-procedures:
   # Translators: in the footnotes beginning {column}, {column} is replaced by
   # the column's own heading from this table, already translated; keep it as
   # written.
-  n_footnote: "{column}: The surgical site infections attributed to your department's procedures of this row."
-  procedures_footnote: "{column}: Your department's surgical procedures of this row; the rate stands per 100 of them."
+  n_footnote: "{column}: The surgical site infections of the row's type that are attributed to one of your department's surgical procedures."
+  procedures_footnote: "{column}: Your department's surgical procedures, the same for every type of SSI; the rate stands per 100 of them."
+  # The same two notes in the view with the procedure groups and their strata,
+  # each of whose rows counts procedures of its own.
+  n_footnote_groups: "{column}: The surgical site infections attributed to your department's procedures of this row; the row of a type counts that type alone."
+  procedures_footnote_groups: "{column}: Your department's surgical procedures of this row; the rate stands per 100 of them."
   rate_footnote: "{column}: The Surgical Site Infection Rate for your department."
 
 tbl-surgical-procedure-rates:
-  # Translators: the sentence introducing the surgery table, printed only
-  # where the table prints; where it does not, the section's remaining
-  # introduction stands alone. "@tbl-surgical-procedure-rates" is a
-  # cross-reference anchor Quarto replaces with the table's number; keep it
-  # untranslated and exactly where its sentence places it, as moving or
-  # altering it breaks the reference.
+  # Translators: the introduction to the table of surgical procedures.
   intro: >-
-    @tbl-surgical-procedure-rates shows, for your department, the share of
-    patients operated on and the operations per patient operated on, per
-    procedure group.
-  # Translators: the sentence with which the section announces its two
-  # measures, printed only where the surgery table prints; where it does
-  # not, the section's general sentence stands alone. Keep the two measure
-  # names as in `intro` and the table's column spanners.
-  section_announcement: >-
-    The following subsection presents the share of patients operated on and
-    the operations per patient operated on, by procedure group.
+    The kinds of operations in a department bear on its infection rates. The
+    reference shows how your department's differ from those of the others.
+  # Translators: the same introduction where the table shows no reference.
+  intro_no_reference: >-
+    The kinds of operations in a department bear on its infection rates.
   # The department's own figures for the two measures; the "No." counts use the
   # shared per-measure footnotes in `common.yaml`.
   share_rate_footnote: >-

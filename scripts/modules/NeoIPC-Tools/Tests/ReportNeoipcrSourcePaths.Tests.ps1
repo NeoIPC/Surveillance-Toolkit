@@ -160,7 +160,7 @@ Describe 'The reports load neoipcr only the one way' {
             'Validation-Report/_setup.qmd', 'Patient-Data-Report/_setup.qmd',
             'Partner-Certificate/_setup.qmd', 'Partner-Report/Generate-PartnerData.R',
             'Reference-Report/Generate-ReferenceData.R',
-            'Patient-Data-Report/Generate-PatientData.R', 'common/getDataset.R') {
+            'Patient-Data-Report/Generate-PatientData.R') {
             $file = Join-Path $repoRoot ('reports/{0}' -f $source)
             $reason = 'the {0} must load neoipcr with no argument' -f $source
             $calls = Select-String -LiteralPath $file -Pattern '(?<![\w.])load_neoipcr\s*\(\s*\)' -CaseSensitive |

@@ -8,6 +8,10 @@
 If you want to change information in an event form that has already been completed and is protected from changes, you must first incomplete it.
 If the enrolment has already been completed, it must also be reopened for editing before the event form can be incompleted (see @sec-solution-5).
 
+Before you do so, look for compulsory answers that the form leaves blank, and make sure that you can give all of them: a reopened form can only be completed with every compulsory answer, and a form that remains open after the end of surveillance takes the patient out of the analyses.
+While such an answer is blank, the platform can also delete or change other values as soon as the form is open for editing.
+In that case, note the values that the form shows before you reopen it, enter the missing answers before you change anything else, leave the form, or reload the page, and check the values afterwards.
+
 To incomplete it, open the relevant event form (see @sec-solution-15) in the tracked entity dashboard and then click the 'Incomplete' button, which is usually located at the bottom left of the event form (see @fig-incomplete-event).
 
 ::: {.callout-note}

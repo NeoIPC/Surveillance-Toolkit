@@ -124,79 +124,44 @@ property was twice looked for in the wrong file and the wrong language.
 | Which languages a component has | Weblate's database only | yes, but nothing here can restore or assert it |
 
 **The language set is the one of those with no representation in this repository at all, so it can drift
-unseen.** Every component carries the same eleven target languages: `af`, `de`, `el`, `es`, `et`, `fr`,
-`he`, `it`, `ne`, `tr`, and `uk`. A component's languages are added one component at a time and do not
-propagate, so the sets can part again. Nothing in git would show that, and no gate here can
-check it — which is the argument for the **Add missing languages** add-on
+unseen.** Every component carries the same twelve target languages: `af`, `de`, `el`, `es`, `et`, `fr`,
+`he`, `it`, `ne`, `sv`, `tr`, and `uk`. The **Add missing languages** add-on
 ([`weblate.consistency.languages`](https://docs.weblate.org/en/latest/admin/addons.html#addon-weblate-consistency-languages))
-rather than for remembering to add each language six times. Unlike most add-ons it is scoped to the whole
-project, it runs on installation, daily, and whenever a language is added, and it only ever **adds** —
-so a language deliberately withheld from one component is not expressible once it is on. Its own stated
-limit is that components shared *from another project* are outside its reach; none of NeoIPC's are.
+keeps the sets together: it is installed for the whole project, it runs daily and whenever a language is added,
+and it brings a language of one component to the others. It only ever **adds**, so a language deliberately
+withheld from one component is not expressible, and a language that disappears from a component comes back.
+Its own stated limit is that components shared *from another project* are outside its reach; none of NeoIPC's
+are.
 
-**Storing a source flag is not the same as it taking effect, and `priority:N` is the case where they come
-apart.** Observed on the live instance, three independent ways agreeing:
+**A priority reaches a translator by one of two routes, and only one of them serves every language.**
+`priority:N` says how early Weblate offers a string: the higher number comes first, and 100 is the default.
+What counts is the *target* unit's `priority` field, which Weblate derives from the flags of the source string:
 
-1. Every source unit of `neoipc-dhis2-metadata` carries the flag the template gives it
-   (`flags: "priority:10"`, `"priority:200"`). The template is parsed; the flags are real.
-2. The **target** units of the same strings carry `flags: ""` and `priority: 100`, the default — and the
-   translate view's own string-information panel for `dataElements/NEOIPC_ADMISSION_DOL/NAME` in German
-   reports no flags set at all.
-3. The German queue offers `NAME`, `SHORT_NAME`, `FORM_NAME`, `DESCRIPTION` in that order — positional —
-   where `FORM_NAME` at `priority:200` would come first if priority were ordering it.
-
-So the scheme is stored and inert *for its stated purpose*: it does not reorder any translator's work.
-
-A detail that makes the asymmetry legible: the source unit's flag panel shows `priority:200, read-only`,
-but the template carries only `priority:200` — Weblate adds `read-only` itself, so what that panel displays
-is a **merged** set rather than the file's. The target panel for the same string displays nothing at all,
-not even an injected flag. Two consequences worth knowing before reasoning about either: `read-only` on a
-source unit is Weblate's own marker and not something to look for in the `.pot`, and the panel's pencil
-edits `extra_flags` while the panel *displays* the merge, so a flag can be visible there and not be
-editable away.
-
-Two traps to avoid when reasoning about this. The `.po` files contain no flags at all, but that proves
-nothing either way — Weblate strips source flags when it writes a target file, so their absence is what a
-working mechanism looks like too. And a count of flags in the template proves only that the template has
-them. What settles it is the target unit's own `flags`/`priority`, and the order the translate view
-actually offers.
-
-**A source unit's `extra_flags` DOES reach every language, and that is the only per-string route there
-is.** Established by a reversible probe on one string, since no amount of reading settles it. Setting
-`extra_flags: "priority:900"` on the source unit of a `priority:10` string moved its German target from
-`priority: 100` to `900`, its flag panel from empty to `priority:900`, and its position in the German
-queue from fourth to first — while the source unit's own `flags` stayed `priority:10`, i.e. the file
-value, untouched. Clearing `extra_flags` reverted all three. `needs_commit` was false throughout: this
-field is Weblate's database, so it produces nothing for the repository to commit.
-
-Attempting the same on the *target* unit is refused outright — *"Source strings properties can be set only
-on source strings"* — so there is no per-language flag at all. One write per string covers every language.
-
-| Route | Reaches the target? |
+| Route | Which languages it reaches |
 |---|---|
-| Source unit's **file** flags, i.e. what the `.pot` carries | **No** |
-| Source unit's **`extra_flags`** (API, `wlc edit-unit --extra-flags`) | **Yes**, all languages |
-| Target unit's `extra_flags` | **Rejected by the API** |
+| Source unit's **file** flags, i.e. what the `.pot` carries | **only a language that is added after the flag is there** |
+| Source unit's **`extra_flags`** (web interface, API, `wlc edit-unit --extra-flags`) | **every language**, and it outweighs the file's flag |
+| Target unit's `extra_flags` | a priority there is not used: a string's rank is the same in every language |
 
-Consequences worth stating before anyone builds on this. A per-string scheme that must actually take
-effect has to go through the API, which means it is **invisible in git and absent from a freshly created
-component** — so the repository has to stay the source of truth with the API call as a reconciliation
-step, and a declarative *rule* (a Bulk edit add-on's query, which is small enough to record here) is
-preferable to thousands of imperative writes that cannot be. And when checking whether a flag is live for
-a language, read the **target's** `priority` field or its flag panel — **not** the target's API `flags`
-field, which stayed `""` throughout even while `priority:900` was demonstrably in effect and ordering the
-queue.
+Measured on `neoipc-dhis2-metadata`, whose template carries a priority for most of its strings: Swedish, added
+when the flags had long been there, has the template's 10, 150, and 200 on its strings, while German, which is
+older than the flags, has 100 on the same strings. An extra flag on the source string gives both the new value.
+So the template is the place where an order is written down and reviewed, and extra flags carry it to the
+languages that exist already. The extra flags live in Weblate's database: they are invisible in git, and a
+component created anew does not have them, but then every one of its languages is added after the template's flags.
 
-Why the `.pot` is nonetheless the right home for source metadata: for a bilingual gettext component
+Three traps when checking whether a flag is in effect. Read the **target's** `priority` field, or the order that
+the translate view offers, **not** the target's `flags` or `extra_flags`, which stay empty even where a priority
+orders the queue. The `.po` files carry no such flag either way, since Weblate strips source flags when it writes
+a language. And `read-only` on a source unit is Weblate's own marker, which its flag panel merges with the file's
+flags, and nothing to look for in the `.pot`.
+
+Why the `.pot` is the right home for source metadata: for a bilingual gettext component
 Weblate treats it as the **source translation** (`is_source: true`, `filename: po/<catalogue>.pot`), so
 source-string flags are read from there onto the source units — and Weblate deliberately **strips them
 when writing each `.po`**, because a source property has no business being duplicated per language. Write
 such flags into the `.pot` only; a generator that also writes them into every `.po` produces thousands of
 lines of churn that Weblate removes again on the next write.
-
-What that does *not* buy is effect on the target units, which is the distinction the rest of this section
-establishes. Both statements hold at once: the template is where the flag belongs, and the template is not
-how the flag reaches a translator.
 
 ## Settings that must not diverge
 
@@ -257,10 +222,7 @@ project, and they have the greatest audience reach.
 
 > **Unverified: that any of this orders anything.** The field accepts the values and reads them back, and
 > its own help text says *"Components with higher priority are offered first to translators"* — but that
-> is the claim, not evidence for it, and the sibling `priority:N` *string* flag carried an equally clear
-> claim while ordering nothing (see [Priority within a component](#priority-within-a-component--intended-and-not-achievable-from-the-repository)).
-> The mechanism here is different — a stored component field rather than a flag Weblate strips out of a
-> file — so that failure does not implicate it, and naming that difference is still not proof. The only
+> is the claim, not evidence for it. The only
 > observable is the rendered project page, and that is a **human** interface: Hosted Weblate deliberately
 > keeps automated clients out of its HTML, and the API — which is the machine interface, and is where every
 > other finding in this document came from — returns components in creation order, so it cannot show the
@@ -281,30 +243,27 @@ priority**, which is why the catalogue that matters most carries 60 rather than 
 "priority", pointing in opposite directions, is a genuine trap — confirm against the wording in the
 component settings UI, which labels the values ("Very high" … "Very low") rather than showing numbers.
 
-### Priority within a component — intended, and not achievable from the repository
+### Priority within a component
 
-Component priority is only half of it: the ordering above holds *between* catalogues, and two of them
-have a further ordering *inside* them that component priority cannot express. That needs a per-string
-priority.
+Component priority orders the catalogues; what comes first *inside* one needs a priority on each string. The
+principle is the same in all of them: **a text that states an infection definition comes first**, since a wrong
+translation there changes which infections are recorded, then what a user sees, and last what only
+administrators see or what stays the same in every language. The two routes, and why both are used, are
+above under *Where each kind of fact lives*.
 
-**Writing `priority:N` into the `.pot` does not deliver it**, and `metadata` is the proof rather than
-the exception. Nearly every string of that catalogue carries such a flag (`priority:10`, `priority:150`, or
-`priority:200`), emitted by the metadata pipeline — and it orders nobody's queue, because those
-flags reach the source units and stop there. So **no catalogue has a working within-component ordering
-today**, including the one that looks configured. The measurements and the three-way confirmation are
-above, under *Where each kind of fact lives*.
+| Catalogue | 300 | 200 | 150 | 100 | 10 |
+|---|---|---|---|---|---|
+| **metadata** | texts that state a definition: criteria, their help texts, and the messages that go with them | what always stands on the screen: names of fields, options, sections, stages, attributes, and the program, labels of dates | help texts, descriptions, messages of the rules, notifications | names in lists and analyses | internal names |
+| **documentation** | the infection definitions, who is included, and what makes an infection device-associated or a secondary bloodstream infection | the data dictionary on infections and surgical procedures | — | everything else | — |
+| **infectious agents** | ranks and basic options (*Species*, *Unknown*) | every other text that a language translates: groups and their definitions, common names, labels, licence lines | — | the scientific names | — |
 
-The route that does work is a **source-string extra flag** set through the web interface or the API,
-which propagates to every language from one write. Its cost is that it lives in Weblate's database:
-invisible in git, unreviewable in a pull request, and absent from a component recreated from scratch.
-That argues for expressing an ordering as a *rule* — a Bulk edit add-on's query, which is small enough
-to record here — rather than as thousands of individual writes that cannot be.
+**Metadata** writes its order into the template: `$NeoIPCMetadataTranslationPriorities` and
+`$NeoIPCMetadataDefinitionTexts` in `scripts/modules/NeoIPC-Tools/Private/`. po4a writes the templates of the
+other catalogues and can carry no flag, so their order stands in Weblate's extra flags alone and is recorded
+here. In all three, extra flags carry the order to the languages.
 
-`po/reports.pot` and `po/infectious_agents.pot` carry zero `priority:N` flags, which is now the correct
-state rather than an omission to correct: the flag would be inert there too. What follows is the
-intended ordering, recorded so that whoever configures it does so deliberately rather than inventing it.
-
-**Within reports**, the Partner Report, the Patient-Data Report and the Partner Certificate rank
+**Reports** have no order of their own yet; their strings are offered as they stand in the template. The
+intended one: the Partner Report, the Patient-Data Report and the Partner Certificate rank
 highest: they are meant to reach non-academic team members, patients and the general public, who have
 no English fallback. The Validation Report is for people entering data — important, but most of them
 **currently** have to get along with an untranslated DHIS2 user interface and, for now, untranslated
@@ -314,9 +273,6 @@ audience can read it in English.
 That "currently" is load-bearing rather than hedging: the metadata catalogue exists to remove exactly
 that condition, so this particular justification expires as that catalogue fills. Revisit the
 Validation Report's standing then — do not read it as a permanent property of its audience.
-
-**Within the infectious-agent list**, the handful of strings that are genuinely translatable rank
-clearly above the nomenclature, which is identical in most languages.
 
 ### Inert
 

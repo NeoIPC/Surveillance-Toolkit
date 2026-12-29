@@ -158,3 +158,23 @@ test_that("a Reference secondary-BSI table from before the follow-up share
   expect_false(grepl("Followed up", notes, fixed = TRUE))
   expect_equal(sum(declared_widths(gt_tbl)), 100, tolerance = 1e-6)
 })
+
+test_that("the Partner secondary-BSI table states the rate formula without reference data", {
+  own_only <- fixture_secbsi_own() |>
+    dplyr::select(-dplyr::ends_with("_ref"))
+  tbl <- render_case("Partner-Report", "all", "benchmark_data", list(
+    secondary_bsi_rate_table = own_only),
+    label = "tbl-secondary-bsi-rates")
+
+  notes <- vapply(tbl$`_footnotes`$footnotes,
+                  function(note) paste(as.character(note), collapse = "\n"),
+                  character(1))
+  formula <- grep("\\frac", notes, fixed = TRUE, value = TRUE)
+  expect_length(formula, 1L)
+  expect_match(
+    formula[[1L]],
+    paste0("\\text{Secondary BSI rate} = \\frac{\\text{Number of infections ",
+           "with secondary BSI}}{\\text{Number of infections with follow-up ",
+           "for secondary BSI}} \\times 100"),
+    fixed = TRUE)
+})

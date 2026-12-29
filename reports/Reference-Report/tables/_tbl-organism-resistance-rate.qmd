@@ -31,18 +31,14 @@ include_localised("_methods-organism-resistance.Rmd")
 # dataset outlives every release, and without them a dataset holding the
 # resistance table under the older name would render no resistance table;
 # see the marker of the same scope in `_setup.qmd`.
-ia_slot <- if (identical(infectious_agent_rows, "ontology"))
-  "infectious_agent_resistance_rate_ontology_table" else
-  "infectious_agent_resistance_rate_table"
+ia_slot <- ia_stored_slot(reference_data, infectious_agent_resistance_slots)
+if (is.null(ia_slot)) {
+  # Nothing stored: the name of the last slot tried stays, as in the chain of
+  # fallbacks the list encodes, so the sentence below can ask the dataset what
+  # it withholds of the table that did not stand.
+  ia_slot <- infectious_agent_resistance_slots[length(infectious_agent_resistance_slots)]
+}
 tbl_data <- reference_data[[ia_slot]]
-if (is.null(tbl_data)) {
-  ia_slot <- "infectious_agent_resistance_rate_table"
-  tbl_data <- reference_data[[ia_slot]]
-}
-if (is.null(tbl_data)) {
-  ia_slot <- "organism_resistance_rate_table"
-  tbl_data <- reference_data[[ia_slot]]
-}
 
 # Rows keyed by node_id come from the classification engine; rows keyed by
 # their printed label come from the taxonomy that preceded it.
@@ -138,7 +134,7 @@ ci_pattern_text <- ci_pattern_text_inline
 # the older shape — leaves no text, and that cell stands with the bare figure.
 # The Tested share folds its interval under the same setting as the rate; it
 # is a pooled share, so its bounds are never open.
-fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
 if ("ci_lower" %in% names(tbl_data))
   tbl$pooled_ci_text <- interval_display(
     tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
@@ -186,7 +182,7 @@ gt_tbl <- tbl |>
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
-    locale = locale_gt) |>
+    dec_mark = sR$decimal_mark) |>
   fmt_integer(
     columns = tidyselect::any_of(sR$table_headers$count),
     sep_mark = sR$digit_group_separator,
@@ -484,7 +480,7 @@ if (ia_engine && "tested_pooled" %in% names(tbl_data)) {
   }
 }
 
-gt_tbl <- add_infectious_agents_source_note(gt_tbl)
+gt_tbl <- add_infectious_agents_source_note(gt_tbl, list(reference_data$metadata))
 
 # Resistance category overlap source note
 gt_tbl <- gt_tbl |>
@@ -492,10 +488,11 @@ gt_tbl <- gt_tbl |>
     source_note = sR$`tbl-abr-infection-rate`$resistance_overlap_footnote)
 
 # The summary block counts the same infections as the groups, apart from
-# them; it is a property of the engine's groups version.
+# them; it is a property of the engine's groups version. The categories differ
+# in the rows of theirs, so the note names none.
 if (ia_engine && ia_groups && any(ia_summary, na.rm = TRUE))
   gt_tbl <- gt_tbl |>
-    gt::tab_source_note(source_note = sR$summary_block_note)
+    gt::tab_source_note(source_note = sR$summary_block_note_unnamed)
 
 # n.o.s. definition source note
 ia_residual <- if (ia_engine)
@@ -534,6 +531,7 @@ gt_tbl <- gt_tbl |>
 # the Tested share's under its prefix — stand beside the figures it stores
 # and are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl, prefixes = c("", "tested_")) |>
+  leave_out_empty_quartiles(sR) |>
   open_limit_note(sR)
 
 row_keys <- withheld_key_values(tbl_data, ia_slot)

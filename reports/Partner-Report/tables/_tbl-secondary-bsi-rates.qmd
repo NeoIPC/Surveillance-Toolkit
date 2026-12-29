@@ -125,7 +125,7 @@ if (!is.null(sec_bsi) &&
   # never opens a side, the reference's quartiles print an open lower limit as
   # the minimum of this measure, 0, and an open upper as open. The followed-up
   # shares carry no interval, so they need no text.
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
     partner_ref_ci_texts(sR, fmt_ci, share = TRUE)
@@ -214,7 +214,7 @@ if (!is.null(sec_bsi) &&
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = sR$table_headers$count,
       sep_mark = sR$digit_group_separator,
@@ -334,6 +334,15 @@ if (!is.null(sec_bsi) &&
           c(
             sR$table_headers$rate)),
         id = "secondary_bsi_rate"
+      ) |>
+      tab_footnote(
+        footnote = rate_formula(
+          name = sR$`tbl-secondary-bsi-rates`$rate_name,
+          numerator = sR$`tbl-secondary-bsi-rates`$rate_numerator,
+          denominator = sR$`tbl-secondary-bsi-rates`$rate_denominator,
+          factor = format_integer(100)),
+        locations = cells_column_spanners(spanners = "secondary_bsi_rate"),
+        placement = "right"
       )
     # The reference dataset took part in the render but does not hold this
     # table: the note below gives the edition's reason where the dataset
@@ -539,9 +548,10 @@ if (!is.null(sec_bsi) &&
 
   # The engine's workings stand beside the figures and are never printed.
   tbl <- hide_engine_columns(tbl, suffixes = c("_own", "_ref")) |>
+    leave_out_empty_quartiles(sR) |>
     open_limit_note(sR)
 
-  tbl
+  gt_explain_abbreviations(tbl, sR, show = !isFALSE(params$includeSecondaryBsiRateTable))
 } else {
   no_data_table()
 }

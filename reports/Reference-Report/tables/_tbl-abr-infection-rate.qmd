@@ -30,14 +30,12 @@ include_localised("_methods-abr-infection.Rmd")
 # dataset outlives every release, and this report renders a dataset saved
 # before the engine arrived no matter how far compatibility moves on; see the
 # marker of the same scope in `_setup.qmd`.
-ia_slot <- if (identical(infectious_agent_rows, "ontology"))
-  "abr_infection_rate_ontology_table" else "abr_infection_rate_table"
-tbl_data <- reference_data[[ia_slot]]
-if (is.null(tbl_data)) {
-  ia_slot <- "abr_infection_rate_table"
-  tbl_data <- reference_data[[ia_slot]]
+ia_slot <- ia_stored_slot(reference_data, abr_rate_slots)
+if (is.null(ia_slot)) {
+  abort_table_not_stored(reference_data,
+                         abr_rate_slots[length(abr_rate_slots)])
 }
-if (is.null(tbl_data)) abort_table_not_stored(reference_data, ia_slot)
+tbl_data <- reference_data[[ia_slot]]
 
 # Rows keyed by node_id come from the classification engine; rows keyed by
 # their printed label come from the taxonomy that preceded it.
@@ -103,7 +101,7 @@ ci_pattern_text <- ci_pattern_text_inline
 # the engine stores it: an open lower limit as the minimum of this measure, 0,
 # and an open upper limit as open. A limit a row lacks without an open flag —
 # the older shape — leaves no text, and that cell stands with the bare figure.
-fmt_ci <- function(x) format_ci_number(x, locale = locale_gt)
+fmt_ci <- function(x) format_ci_number(x, sR)
 tbl$pooled_ci_text <- interval_display(
   tbl_data$ci_lower, tbl_data$ci_upper, FALSE, FALSE,
   minimum = 0, open_text = sR$interval_open, fmt = fmt_ci)
@@ -139,7 +137,7 @@ gt_tbl <- tbl |>
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
-    locale = locale_gt) |>
+    dec_mark = sR$decimal_mark) |>
   fmt_integer(
     columns = sR$table_headers$count,
     sep_mark = sR$digit_group_separator,
@@ -371,7 +369,9 @@ if (ia_engine) {
       gt_tbl <- gt_tbl |>
         gt::tab_footnote(
           footnote = interpolate_translation(
-            sR$`tbl-abr-infection-rate`$block_total_only_footnote,
+            if (is_count_one(ia_total_only[ia_row_i]))
+              sR$`tbl-abr-infection-rate`$block_total_only_footnote_one
+            else sR$`tbl-abr-infection-rate`$block_total_only_footnote,
             count = format_integer(ia_total_only[ia_row_i])),
           locations = gt::cells_body(
             columns = sR$table_headers$count,
@@ -380,7 +380,7 @@ if (ia_engine) {
   }
 }
 
-gt_tbl <- add_infectious_agents_source_note(gt_tbl)
+gt_tbl <- add_infectious_agents_source_note(gt_tbl, list(reference_data$metadata))
 
 # Resistance category overlap source note
 gt_tbl <- gt_tbl |>
@@ -388,10 +388,11 @@ gt_tbl <- gt_tbl |>
     source_note = sR$`tbl-abr-infection-rate`$resistance_overlap_footnote)
 
 # The summary block counts the same infections as the groups, apart from
-# them; it is a property of the engine's groups version.
+# them; it is a property of the engine's groups version. The categories differ
+# in the rows of theirs, so the note names none.
 if (ia_engine && ia_groups && any(ia_summary, na.rm = TRUE))
   gt_tbl <- gt_tbl |>
-    gt::tab_source_note(source_note = sR$summary_block_note)
+    gt::tab_source_note(source_note = sR$summary_block_note_unnamed)
 
 # n.o.s. definition source note
 ia_residual <- if (ia_engine)
@@ -433,6 +434,7 @@ gt_tbl <- gt_tbl |>
 # The engine's workings — effective values, degrees of freedom, and flags —
 # stand beside the figures it stores and are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl) |>
+  leave_out_empty_quartiles(sR) |>
   open_limit_note(sR)
 
 row_keys <- withheld_key_values(tbl_data, ia_slot)

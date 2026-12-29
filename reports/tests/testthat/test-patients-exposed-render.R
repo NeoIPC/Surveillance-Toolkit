@@ -99,7 +99,14 @@ test_that("the Partner exposed-patients table renders the benchmark join over
   expect_equal(grep("(", quartile_days, fixed = TRUE), c(6L, 14L, 22L))
 
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(notes, "Abbreviations: CI, confidence interval", fixed = TRUE)
+  # The note is derived at the table itself: it explains the abbreviations
+  # the table prints; CI prints nowhere, so no note expands it.
+  expect_match(notes, paste("Abbreviations: CVC, central venous catheter;",
+                            "INV, invasive ventilation;",
+                            "NIV, non-invasive ventilation;",
+                            "PVC, peripheral venous catheter."),
+               fixed = TRUE)
+  expect_no_match(notes, "CI, confidence interval", fixed = TRUE)
   # The exposed share denominates on patients, so its sparse-data footnote
   # names them as the units of the share form.
   expect_match(notes, "16 independent patients in the denominator",
@@ -275,7 +282,14 @@ test_that("the Reference exposed-patients table renders the reference table
   expect_equal(grep("(", quartile_days, fixed = TRUE), c(6L, 14L, 22L))
 
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
-  expect_match(notes, "Abbreviations: CI, confidence interval", fixed = TRUE)
+  # The note is derived at the table itself: it explains the abbreviations
+  # the table prints; CI prints nowhere, so no note expands it.
+  expect_match(notes, paste("Abbreviations: CVC, central venous catheter;",
+                            "INV, invasive ventilation;",
+                            "NIV, non-invasive ventilation;",
+                            "PVC, peripheral venous catheter."),
+               fixed = TRUE)
+  expect_no_match(notes, "CI, confidence interval", fixed = TRUE)
   expect_match(notes, "16 independent patients in the denominator",
                fixed = TRUE)
   expect_match(notes, "the share is uncertain, as its confidence interval shows",

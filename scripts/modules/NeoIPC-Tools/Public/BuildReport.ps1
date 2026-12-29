@@ -107,6 +107,10 @@ function Write-NeoIPCBuildReport {
         [System.Collections.Specialized.OrderedDictionary]$ExtraFields
     )
 
+    # The word on a failed build is an error, after which the outputs still have to be named, also in a session
+    # that stops at errors.
+    if (-not $PSBoundParameters.ContainsKey('ErrorAction')) { $ErrorActionPreference = 'Continue' }
+
     $completedAt = (Get-Date -AsUTC).ToString('o')
     $status = if ($Errors.Count -gt 0) { 'failed' }
               elseif (-not $BuildCompleted) { 'cancelled' }

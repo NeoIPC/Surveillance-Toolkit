@@ -88,13 +88,15 @@ test_that("an absent or refused reference case-mix figure prints its department'
     base$benchmark <- withheld_benchmark_figures_at(base$benchmark)
     for (case in join_state_cases) {
       if (case$figure == "fig-bw") {
-        own_alt <- list(q1 = gram_label(800), q2 = gram_label(1000),
-                        q3 = gram_label(1200), mean = gram_label(1000),
-                        from = gram_label(500), to = gram_label(1500))
+        own_alt <- list(q1 = alt_birth_weight_words(800),
+                        q2 = alt_birth_weight_words(1000),
+                        q3 = alt_birth_weight_words(1200),
+                        mean = alt_birth_weight_words(1000))
       } else {
-        own_alt <- list(q1 = week_label(34), q2 = week_label(36),
-                        q3 = week_label(38), mean = week_label(36),
-                        from = week_label(30), to = week_label(43))
+        own_alt <- list(q1 = alt_gestational_age_words(238),
+                        q2 = alt_gestational_age_words(252),
+                        q3 = alt_gestational_age_words(271),
+                        mean = alt_gestational_age_words(254))
       }
       for (state in c("absent", "refused")) {
         benchmark_data <<- join_state_benchmark(base, case$slot, state)
@@ -118,12 +120,9 @@ test_that("an absent or refused reference case-mix figure prints its department'
           figure_option(case$file, "fig-alt"),
           paste(
             sR$`fig-alt`[[case$figure]]$`no-bnch`,
-            interp_alt("count-department", count = format_integer(10L)),
             interp_alt("values-department", q1 = own_alt$q1,
                        q2 = own_alt$q2, q3 = own_alt$q3,
-                       mean = own_alt$mean),
-            interp_alt("curve-department", from = own_alt$from,
-                       to = own_alt$to)),
+                       mean = own_alt$mean)),
           info = paste(case$figure, state))
         expect_match(
           figure_option(case$file, "fig-cap"),

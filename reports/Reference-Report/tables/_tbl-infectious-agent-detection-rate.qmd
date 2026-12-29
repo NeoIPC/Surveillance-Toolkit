@@ -90,12 +90,12 @@ data_scale <- if (tested_w > 0)
 # Reset to the default CI pattern in case an earlier sibling table mutated
 # the shared `ci_pattern` to inline.
 ci_pattern <- ci_pattern_default
-ci_pattern_text <- ci_pattern_text_default
+ci_pattern_text <- interval_pattern(tbl_data)
 
 # The interval texts the merged cells print, open sides included. A stored
 # table from before the interval engine carries plain bounds and no flags,
 # and the same helper stands — both bounds there, no side open.
-fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
 tbl <- tbl |>
   dplyr::mutate(
     pooled_ci_text = interval_display(
@@ -148,7 +148,7 @@ gt_tbl <- tbl |>
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
-    locale = locale_gt) |>
+    dec_mark = sR$decimal_mark) |>
   fmt_integer(
     columns = sR$table_headers$count,
     sep_mark = sR$digit_group_separator,
@@ -432,6 +432,7 @@ gt_tbl <- gt_tbl |>
 # stand beside both shares' figures, the tested share's under its prefix, and
 # are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl, prefixes = c("", "tested_")) |>
+  leave_out_empty_quartiles(sR) |>
   open_limit_note(sR)
 
 row_keys <- list(inf = as.character(tbl_data$inf))
@@ -446,5 +447,8 @@ gt_tbl |>
     sR, pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci) |>
   table_unless_withheld(
     reference_data, "infectious_agent_detection_rate_per_inf_type_table", sR,
-    row_keys)
+    row_keys) |>
+  gt_explain_abbreviations(
+    sR,
+    extra = as.character(sR$`tbl-infectious-agent-detection-rate`$`tbl-cap`))
 ```

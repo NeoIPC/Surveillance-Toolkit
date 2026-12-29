@@ -2,19 +2,29 @@
 #| output: asis
 # Reference-specific methodology (pooled rate, quartiles, CIs) is only
 # shown when reference data is present.
-has_ref <- exists("has_reference") && has_reference
-
-if (has_ref) cat(sR$methods$pooled_rate, "\n")
-if (has_ref)
+if (exists("has_reference") && has_reference) cat(sR$methods$pooled_rate, "\n")
+if (quartiles_shown)
   cat("\n", quartiles_text(benchmark_data, sR, suffix = "_ref"), "\n")
 
 # CI flags: Partner Report has granular flags; Reference Report has include_ci.
-has_any_ci <- if (exists("include_rate_ci")) include_rate_ci || include_pooled_ci else if (exists("include_ci")) include_ci else TRUE
+# The setting on the reference's intervals prints none where no table holds a
+# pooled figure of the reference.
+has_own_ci <- if (exists("include_rate_ci")) include_rate_ci else if (exists("include_ci")) include_ci else TRUE
+has_pooled_ci <- if (exists("include_pooled_ci")) include_pooled_ci else if (exists("include_ci")) include_ci else TRUE
+has_any_ci <- has_own_ci || (has_pooled_ci && holds_reference_figures(benchmark_data))
 has_q_ci <- if (exists("include_quartile_ci")) include_quartile_ci else if (exists("include_ci")) include_ci else TRUE
-if (has_any_ci) cat("\n", sR$methods$ci_rates, "\n")
-if (has_ref && has_q_ci) cat("\n", sR$methods$ci_quartile_bootstrap, "\n")
+# The method the figures carry: the stored texts stand where no table holds
+# the workings the interval engine writes beside its intervals.
+engine_intervals <- interval_engine_workings(benchmark_data, side = "own")
+if (has_any_ci)
+  cat("\n", if (engine_intervals) sR$methods$ci_rates else sR$methods$ci_rates_stored, "\n")
+# The department's own intervals say which clustering they allowed for.
+if (has_own_ci && engine_intervals)
+  cat("\n", if (network_effects_named(benchmark_data)) sR$methods$ci_rates_own_network
+      else sR$methods$ci_rates_own_alone, "\n")
+if (quartiles_shown && has_q_ci)
+  cat("\n", if (engine_intervals) sR$methods$ci_quartiles
+      else sR$methods$ci_quartiles_stored, "\n")
 ```
 
 `r sR$methods$sparse_data`
-
-`r sR$methods$no_interval_rule`

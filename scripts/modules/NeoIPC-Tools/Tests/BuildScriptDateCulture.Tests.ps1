@@ -37,11 +37,11 @@
 
 BeforeAll {
     $expected = @(
-        @{ Name = 'Build-PartnerReport.ps1'; Path = 'Build-PartnerReport.ps1'; Bound = 4; Timestamp = 3 }
+        @{ Name = 'Build-PartnerReport.ps1'; Path = 'Build-PartnerReport.ps1'; Bound = 4; Timestamp = 1 }
         @{ Name = 'Build-ReferenceReport.ps1'; Path = 'Build-ReferenceReport.ps1'; Bound = 2; Timestamp = 1 }
         @{ Name = 'Build-PatientDataReport.ps1'; Path = 'Build-PatientDataReport.ps1'; Bound = 0; Timestamp = 1 }
-        @{ Name = 'Build-PartnerCertificate.ps1'; Path = 'Build-PartnerCertificate.ps1'; Bound = 0; Timestamp = 3 }
-        @{ Name = 'Build-ValidationReport.ps1'; Path = 'Build-ValidationReport.ps1'; Bound = 0; Timestamp = 2 }
+        @{ Name = 'Build-PartnerCertificate.ps1'; Path = 'Build-PartnerCertificate.ps1'; Bound = 0; Timestamp = 1 }
+        @{ Name = 'Build-ValidationReport.ps1'; Path = 'Build-ValidationReport.ps1'; Bound = 0; Timestamp = 1 }
         @{ Name = 'Build-NeoIPCCoreProtocol.ps1'; Path = 'Build-NeoIPCCoreProtocol.ps1'; Bound = 0; Timestamp = 1 }
         @{ Name = 'PoHeader.ps1'; Path = 'modules/NeoIPC-Tools/Private/PoHeader.ps1'; Bound = 0; Timestamp = 1 }
         @{ Name = 'Tracker.ps1'; Path = 'modules/NeoIPC-Tools/Public/Tracker.ps1'; Bound = 7; Timestamp = 0 }
@@ -149,11 +149,19 @@ Describe 'The build scripts stamp their file names, build-report JSON, revision 
         }
     }
 
+    It 'gives the files of one report build one time, in UTC' {
+        # The one stamp of each script names its reports, its datasets, and its build report, so
+        # that they can be told to belong together.
+        foreach ($group in $groups | Where-Object Name -Match '^Build-(Partner|Reference|Patient|Validation)') {
+            $group.Timestamp.Count | Should -Be 1 -Because "$($group.Name) reads the clock once"
+            $group.Timestamp.Clock | Should -BeExactly 'utc' -Because "a time zone tells the files of $($group.Name) apart from its build report"
+        }
+    }
+
     It 'writes the Gregorian year at every timestamp under a Buddhist-calendar culture' {
-        # Each site is judged against its own clock's Gregorian year:
-        # one script stamps some sites from local time and others from
-        # UTC, and those two disagree on their year near the turn of
-        # the year.
+        # Each site is judged against its own clock's Gregorian year,
+        # since local time and UTC disagree on it near the turn of the
+        # year.
         $years = @{ local = [datetime]::Now.Year.ToString(); utc = [datetime]::UtcNow.Year.ToString() }
         $original = [cultureinfo]::CurrentCulture
         try {

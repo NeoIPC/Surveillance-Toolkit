@@ -7,6 +7,20 @@
   "programStageDataElements": [
     {
       "dataElement": {
+        "id": "wxIOvNRgLIE",
+        "code": "NEOIPC_SURVEILLANCE_END_REASON",
+        "valueType": "INTEGER_POSITIVE",
+        "displayName": "NeoIPC Surveillance end Reason",
+        "displayShortName": "NeoIPC Surv. end Reason",
+        "displayFormName": "Reason",
+        "displayDescription": "Reason for the end of surveillance. This can be either death or the discharge/transfer of the patient.",
+        "optionSet": {
+          "code": "NEOIPC_SURVEILLANCE_END_REASON"
+        }
+      }
+    },
+    {
+      "dataElement": {
         "id": "Xn8q3giOGcB",
         "code": "NEOIPC_SURVEILLANCE_END_PATIENT_DAYS",
         "valueType": "INTEGER_ZERO_OR_POSITIVE",

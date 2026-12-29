@@ -1,23 +1,24 @@
 ```{r}
 #| label: fig-ga
-#| fig-alt: !expr 'case_mix_figure_description(reference_data$gestational_age_figure, labels_wk, "gestational_age", "fig-ga", round_values = FALSE)'
+#| fig-alt: !expr 'case_mix_figure_description(reference_data$gestational_age_figure, gestational_age_words, "fig-ga", round_values = FALSE)'
 #| results: asis
-#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-ga`, interpolate_translation(sR$fig_sample_size, count = format_integer(figure_record_count(reference_data$gestational_age_figure))), (if (nrow(reference_data$gestational_age_figure$density) > 1L) interpolate_translation(sR$`fig-cap`$panels$reference) else interpolate_translation(sR$`fig-cap`$panels$`reference-no-curve`)), interpolate_translation(sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
+#| fig-cap: !expr 'paste(sR$`fig-cap`$`fig-ga`, interpolate_translation(sR$fig_sample_size, count = format_integer(figure_record_count(reference_data$gestational_age_figure))), {p <- case_mix_figure_panel(reference_data$gestational_age_figure); if (p == "reference-bars") {panel_sentence <- interpolate_translation(sR$`fig-cap`$panels$`reference-bars`, step = sprintf("%i%s%s", 7L, sR$unit_separator, sR$day)); if (is.null(case_mix_figure_trim(reference_data$gestational_age_figure))) panel_sentence else paste(panel_sentence, sR$`fig-cap`$panels$`reference-hatched`)} else if (p == "reference") sR$`fig-cap`$panels$reference else sR$`fig-cap`$panels$`reference-no-curve`}, interpolate_translation(sR$`fig-cap`$markers$`no-bnch`, quantile_25 = format_percent_value("25", sR), quantile_50 = format_percent_value("50", sR), quantile_75 = format_percent_value("75", sR)))'
 
 ga_scale_min <- reference_data$gestational_age_figure$scale$min
 ga_scale_max <- reference_data$gestational_age_figure$scale$max
 density_data <- reference_data$gestational_age_figure$density
 # The marks carry the record count, an older stored figure its frequency
-# table; the figure prints only from ten records, and the curve stands at
-# the height of a count per completed week, while its area falls short of a
-# histogram of the same records by the mass outside the span it kept. Its
-# stored points' spacing comes from the points themselves, which a curve
-# trimmed at both ends has left. The reference figure has no bars to fall
-# back on, so below the ten records a note takes the figure's place, and
-# another where the dataset withholds the figure.
+# table. The curve stands on the scale of a count per completed week, as the
+# bars beneath it do. The engine can leave out either end of both, and the
+# figure hatches such an end, whose patients the marks count all the same; the
+# caption says what the hatching means. The spacing of the curve's points
+# comes from the points themselves, since a curve short of an axis end has
+# fewer of them. Nothing of the figure prints below ten records, where a note
+# takes its place, as another does where the dataset withholds the figure.
 n_records <- figure_record_count(reference_data$gestational_age_figure)
 draw_marks <- n_records >= 10L
 draw_curve <- draw_marks && NROW(density_data) > 1L
+bars <- if (draw_marks) figure_bars(reference_data$gestational_age_figure)
 in_its_place <- if (withheld_figure(reference_data, "gestational_age_figure"))
   c(sR$withheld_gestational_age_figure_note, sR$`fig-cap`$`fig-ga`) else
   if (!draw_marks) c(sR$fig_not_enough_data, sR$fig_ten_records_needed)
@@ -41,7 +42,29 @@ if (!is.null(in_its_place)) {
     NA_real_
   }
 
+  # The bars take their bin's width: derived from the gap between the bars
+  # present, the width would draw a sparse bar wide over the empty bins beside
+  # it.
   A_plot <- ggplot()
+  # Hatching stands beneath the bars and the curve: ggplot2 draws layers in
+  # the order they are added, so it is added first.
+  hatch <- case_mix_figure_hatch(reference_data$gestational_age_figure)
+  if (!is.null(hatch)) {
+    for (band in seq_len(nrow(hatch))) {
+      A_plot <- A_plot + hatched(hatch$from[band], hatch$to[band])
+    }
+  }
+  if (!is.null(bars)) {
+    A_plot <- A_plot +
+      geom_col(
+        data = bars,
+        aes(
+          x = gestational_age_cat,
+          y = n),
+        fill = "white",
+        colour = "grey45",
+        width = 7)
+  }
   if (draw_curve) {
     A_plot <- A_plot +
       geom_line(

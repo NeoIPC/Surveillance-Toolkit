@@ -16,7 +16,32 @@
 # the engine's calculations consume exactly what an import returns, and a
 # hand-built shape hides a rename the calculations would trip on.
 
+# `fixtures/pdr-cancelled-stays.json`, read below, holds a synthetic record
+# imported through the real `neoipcr::import_dhis2()` over httr2's mocked
+# responses with the Patient Data Report's own dataset options, read from its
+# `_setup.qmd` assignment, captured by `generate-cancelled-stays-import.R`
+# beside the fixture at the commit `neoipcr-commit` names. The record carries
+# a completed stay beside a cancelled stay whose admission form stays open and
+# a cancelled stay without any form, two stays of one admission date — one
+# completed, one cancelled and carrying its own end and infection forms —
+# antibiotic substances of which one is stored without a day count, and a
+# patient held by a cancelled stay alone; it drives the Patient Data Report's
+# cancelled-stay render tests.
+
 fixture_import_exposure_patients <- function() {
   path <- report_path("tests", "fixtures", "import-exposure-patients.json")
+  jsonlite::unserializeJSON(readChar(path, file.info(path)$size))
+}
+
+fixture_import_pdr_cancelled_stays <- function() {
+  path <- report_path("tests", "fixtures", "pdr-cancelled-stays.json")
+  jsonlite::unserializeJSON(readChar(path, file.info(path)$size))
+}
+
+# neoipcr's own invented network with each department three times, for the tests
+# of a birth-weight class or gestational-age range: the exposure cohort above has
+# no patient in any. `tools/generate-repeated-network-import.R` writes it.
+fixture_import_repeated_network <- function() {
+  path <- report_path("tests", "fixtures", "import-repeated-network.json")
   jsonlite::unserializeJSON(readChar(path, file.info(path)$size))
 }

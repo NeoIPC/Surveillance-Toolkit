@@ -1,0 +1,23 @@
+// Nepali translation, written for the NeoIPC Core Protocol; Asciidoctor has none
+:appendix-caption: परिशिष्ट
+:appendix-refsig: {appendix-caption}
+:caution-caption: सावधानी
+:chapter-signifier: अध्याय
+:chapter-refsig: {chapter-signifier}
+:example-caption: उदाहरण
+:figure-caption: चित्र
+:important-caption: महत्त्वपूर्ण
+:last-update-label: अन्तिम पटक अद्यावधिक
+ifdef::listing-caption[:listing-caption: सूची]
+ifdef::manname-title[:manname-title: नाम]
+:note-caption: टिप्पणी
+:part-signifier: भाग
+:part-refsig: {part-signifier}
+ifdef::preface-title[:preface-title: प्रस्तावना]
+:section-refsig: खण्ड
+:table-caption: तालिका
+:tip-caption: सुझाव
+:toc-title: विषयसूची
+:untitled-label: शीर्षकविहीन
+:version-label: संस्करण
+:warning-caption: चेतावनी

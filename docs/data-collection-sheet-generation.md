@@ -121,7 +121,7 @@ appears. A construct that hides something must never be a mask here.
 block, a mark or a run of text.
 
 The relative-`href` rule is why a raster referenced from a generated SVG is named relative to *that SVG*
-rather than to the document: an `xlink:href="img/LOGO_NEOIPC_2.png"` written from inside `img/` sends the
+rather than to the document: an `xlink:href="img/Example.png"` written from inside `img/` sends the
 renderer looking for `img/img/…`.
 
 **The artwork is read with an XML parser**, like every other SVG input here, and the body it inlines is

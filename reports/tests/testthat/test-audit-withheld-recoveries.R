@@ -601,7 +601,50 @@ test_that("a figure the twin withholds too is reported as not checked, never as 
   expect_true(all(is.na(shared$true_value)))
 })
 
-test_that("a table the engine takes whole is reported, and an identity may name its rows", {
+test_that("an identity on a row that its table does not hold beside a removal without a key is warned of", {
+  # The engine records without a key that it may have taken rows out of a
+  # table, so that the index does not name them. A row that is missing there
+  # was taken, or its key is mistyped, and nothing tells the two apart.
+  dataset <- function(marks, rows = 1:2) {
+    twin <- list(n_infections = data.frame(
+      inf_type = c("bsi", "hap"), total = c(5L, 3L))[rows, ])
+    twin$withheld <- do.call(audit_fx_index, marks)
+    list(overall = audit_fx_edition("overall", twin, twin, twin$withheld))
+  }
+  at <- function(type) {
+    list(edition = "overall", table = "n_infections", part = "total",
+         keys = c(inf_type = type))
+  }
+  check <- function(editions, target = "bsi", total = "hap", component = "bsi") {
+    audit_check_identity_targets(
+      editions, list(list(name = "sum", target = at(target), total = at(total),
+                          components = list(at(component)))),
+      audit_fx_slot_keys, audit_fx_layout, audit_fx_axis_pieces)
+  }
+  removal <- list(audit_fx_mark("n_infections", "row_removed"))
+  editions <- dataset(removal)
+  expect_silent(check(editions))
+  for (role in c("target", "total", "component")) {
+    said <- tryCatch({
+      do.call(check, c(list(editions), stats::setNames(list("nec"), role)))
+      "no warning"
+    }, audit_identity_row_absent = conditionMessage)
+    expect_match(said, "identity 'sum'", fixed = TRUE, label = role)
+    expect_match(said, "n_infections$total[inf_type=nec]", fixed = TRUE,
+                 label = role)
+  }
+  # An index that names the row says that it was taken.
+  expect_silent(check(dataset(list(
+    audit_fx_mark("n_infections", "row_removed", c(inf_type = "nec")))),
+    total = "nec"))
+  # A table taken whole holds nothing that a key could have found.
+  expect_silent(check(dataset(removal, rows = 0L), total = "nec"))
+  # Without a removal, the key names no figure, which is refused.
+  expect_error(check(dataset(list()), total = "nec"),
+               class = "audit_identity_target_no_row")
+})
+
+test_that("each removal that the engine records is reported, and an identity may name its rows", {
   edition <- audit_fx_control_pair()
   target <- list(edition = "overall", table = "resistance_test_rate_table",
                  part = "n", keys = c(cond = "routine", abr = "mrsa"))
@@ -616,12 +659,17 @@ test_that("a table the engine takes whole is reported, and an identity may name 
       audit_engine_declarations())))
   findings <- audit_fx_run_engine(list(overall = edition))
   removed <- findings[findings$part == "row_removed", ]
+  # The first five go whole. The two detection tables lose the rows that only
+  # the withheld infections explain, and the engine records a removal for each
+  # whether or not a row went.
   expect_setequal(
     removed$table,
     c("abr_infection_rate_table", "abr_infection_rate_ontology_table",
       "infectious_agent_resistance_rate_table",
       "infectious_agent_resistance_rate_ontology_table",
-      "resistance_test_rate_table"))
+      "resistance_test_rate_table",
+      "infectious_agent_detection_rate_per_agent_table",
+      "infectious_agent_detection_rate_per_agent_ontology_table"))
   expect_identical(unique(removed$status), "not-checked")
 })
 
@@ -1890,6 +1938,44 @@ test_that("a stored frequency mark on a bin the edition holds no row for reads a
     "birth_weight_figure$frequency[birth_weight_cat=2000]")
 })
 
+test_that("a bin beyond the points at which a reference's bars end is reported, not read as a zero", {
+  # A reference's bars leave out its ends, whose records its marks count, so a
+  # bin there has no bar whatever it holds. Between the two points at which its
+  # curve begins and ends, a bin without a bar has no infants.
+  reading_of <- function(bin, n, curve = c(925, 1125)) {
+    twin <- list(birth_weight_figure = c(
+      list(density = data.frame(birth_weight = curve,
+                                density = rep(0.1, length(curve)))),
+      audit_fx_figure("950" = 4, "1050" = 3, "1100" = 2),
+      list(location_parameters = data.frame(n = n))))
+    findings <- audit_fx_run(
+      list(bw500 = audit_fx_pair("bw500", twin, list(
+        audit_fx_mark("birth_weight_figure", "frequency",
+                      c(birth_weight_cat = bin))))),
+      list())
+    expect_identical(nrow(findings), 1L)
+    findings[c("status", "true_value")]
+  }
+  zero <- function(finding) {
+    expect_identical(finding$status, "no-identity")
+    expect_identical(finding$true_value, 0)
+  }
+  zero(reading_of("1000", n = 20L))
+  for (bin in c("900", "1150", "1500"))
+    expect_identical(reading_of(bin, n = 20L)$status, "figure-not-in-twin",
+                     label = bin)
+  # Where the bars hold every record that the marks count, as a department's
+  # do, no bin holds more.
+  zero(reading_of("1500", n = 9L))
+  # Bars that leave records out beside no curve say nothing of any other bin.
+  expect_identical(reading_of("1000", n = 20L, curve = numeric())$status,
+                   "figure-not-in-twin")
+  # A number of records that is itself withheld does not say that the bars hold
+  # them all.
+  expect_identical(reading_of("1500", n = NA_integer_)$status,
+                   "figure-not-in-twin")
+})
+
 test_that("a stored frequency mark keyed on a column other than the axis is reported, not read as a zero", {
   # The zero reading belongs to the figure's axis: the engine's frequency
   # piece holds one row per bin its first column names, so an absent bar
@@ -2443,7 +2529,10 @@ test_that("a whole-row mark withholds a logical and a text measure; the logical 
   rows <- findings[findings$edition == "bw500", ]
   expect_identical(sort(rows$measure), c("flag", "notes", "total"))
   expect_identical(rows$true_value[rows$measure == "flag"], 1)
-  expect_identical(rows$status[rows$measure == "flag"], "printed-equal")
+  # Both stand alike in the overall edition, which is worth a look for the
+  # count alone.
+  expect_identical(rows$status[rows$measure == "total"], "printed-equal")
+  expect_identical(rows$status[rows$measure == "flag"], "no-identity")
   # The text measure stands withheld too, but no number was taken from it.
   expect_identical(rows$status[rows$measure == "notes"], "no-identity")
   expect_true(is.na(rows$true_value[rows$measure == "notes"]))
@@ -2611,7 +2700,10 @@ test_that("the example file declares the identities that close on the five publi
   class_tables <- c("incidence_density_rate_table",
                     "dev_ass_incidence_density_rate_table",
                     "usage_density_rate_table", "patients_exposed_table")
-  published <- c("overall", "bw500-999", "bw1000-1499", "ga24-27", "ga28-31")
+  # The names are those that the build gives its datasets, so that the command
+  # it prints for the audit finds these identities.
+  source(report_path("common", "reference-editions.R"), local = env)
+  published <- env$reference_edition_slugs()
   factors <- c("cvc", "pvc", "inv", "niv", "ab", "human_milk", "probiotic",
                "kangaroo_care")
   within <- c("days-inv-from-vs", "days-niv-from-vs",
@@ -2644,11 +2736,11 @@ test_that("the example file declares the identities that close on the five publi
            part = "total", keys = character()))
   }
   bw <- identities[[1]]
-  expect_identical(bw$target$edition, "bw500-999")
-  expect_identical(bw$components[[1]]$edition, "bw1000-1499")
+  expect_identical(bw$target$edition, "500-999-g")
+  expect_identical(bw$components[[1]]$edition, "1000-1499-g")
   ga <- identities[[2]]
-  expect_identical(ga$target$edition, "ga24-27")
-  expect_identical(ga$components[[1]]$edition, "ga28-31")
+  expect_identical(ga$target$edition, "24-27-weeks")
+  expect_identical(ga$components[[1]]$edition, "28-31-weeks")
 })
 
 test_that("the example's identities within one report recover each figure withheld alone", {
@@ -2687,7 +2779,7 @@ test_that("the example's identities give the withheld figures back from the five
   # warning on identities that check nothing would name the others.
   identities <- Filter(function(identity) {
     identity$target$table == "n_patients" &&
-      identity$target$edition %in% c("bw500-999", "ga24-27")
+      identity$target$edition %in% c("500-999-g", "24-27-weeks")
   }, get("audit_identities", envir = env))
   ga_fx <- function(...) {
     counts <- c(...)
@@ -2728,14 +2820,14 @@ test_that("the example's identities give the withheld figures back from the five
                        ga_figure = ga_fx("164.5" = 9, "171.5" = 2,
                                          "178.5" = 4, "185.5" = 2,
                                          "199.5" = 2, "206.5" = 6)),
-    "bw500-999" = audit_fx_edition(
-      "bw500-999", bw_routes$published, bw_twin,
+    "500-999-g" = audit_fx_edition(
+      "500-999-g", bw_routes$published, bw_twin,
       rbind(bw_routes$published$withheld, audit_fx_index(bw_marks[[2]]))),
-    "bw1000-1499" = fx_built("bw1000-1499", 8,
+    "1000-1499-g" = fx_built("1000-1499-g", 8,
                              ga_figure = ga_fx("171.5" = 2, "178.5" = 1)),
-    "ga24-27" = fx_built("ga24-27", 8,
+    "24-27-weeks" = fx_built("24-27-weeks", 8,
                          list(audit_fx_mark("n_patients", cell = 1L))),
-    "ga28-31" = fx_built("ga28-31", 17))
+    "28-31-weeks" = fx_built("28-31-weeks", 17))
   cnd <- NULL
   findings <- withCallingHandlers(
     audit_fx_run(editions, identities),
@@ -2759,18 +2851,18 @@ test_that("the example's identities give the withheld figures back from the five
   expect_identical(
     sort(recovered$identity),
     c("bw-rest-empty-n-patients", "ga-rest-empty-n-patients"))
-  bw <- recovered[recovered$edition == "bw500-999" &
+  bw <- recovered[recovered$edition == "500-999-g" &
                     recovered$table == "n_patients", ]
   expect_identical(bw$true_value, 17)
   expect_identical(
     bw$given_by,
-    paste("overall: n_patients$total", "bw1000-1499: n_patients$total",
+    paste("overall: n_patients$total", "1000-1499-g: n_patients$total",
           sep = " - "))
-  ga <- recovered[recovered$edition == "ga24-27", ]
+  ga <- recovered[recovered$edition == "24-27-weeks", ]
   expect_identical(ga$true_value, 8)
   expect_identical(
     ga$given_by,
-    paste("overall: n_patients$total", "ga28-31: n_patients$total",
+    paste("overall: n_patients$total", "28-31-weeks: n_patients$total",
           sep = " - "))
   # The withheld bar at 178.5 days of the birth-weight edition's own
   # gestational-age figure stands outside every declared identity: its value
@@ -2791,7 +2883,7 @@ test_that("a class's withheld number of patients is recovered from any contribut
   identities <- get("audit_identities", envir = env)
   # The run holds this one edition, so the identities of the others are left
   # out, which the run would only name as unsupplied.
-  identities <- Filter(\(i) startsWith(i$name, "bw500-999-contributors-"),
+  identities <- Filter(\(i) startsWith(i$name, "500-999-g-contributors-"),
                        identities)
   slot_keys <- c(audit_fx_slot_keys,
                  list(table_contributors = c("table", "abr", "row")))
@@ -2809,8 +2901,8 @@ test_that("a class's withheld number of patients is recovered from any contribut
                                    c(table = table), cell = cell),
       silent, seq_along(silent) + 1L, USE.NAMES = FALSE))
     findings <- audit_recoveries(
-      list("bw500-999" = audit_fx_edition(
-        "bw500-999", audit_fx_publish(twin, marks, slot_keys = slot_keys),
+      list("500-999-g" = audit_fx_edition(
+        "500-999-g", audit_fx_publish(twin, marks, slot_keys = slot_keys),
         twin, do.call(audit_fx_index, marks))),
       identities, slot_keys = slot_keys, layout_columns = audit_fx_layout,
       figure_axis_pieces = audit_fx_axis_pieces)
@@ -2820,7 +2912,7 @@ test_that("a class's withheld number of patients is recovered from any contribut
   for (kept in tables) {
     row <- found(setdiff(tables, kept))
     expect_identical(row$status, "recovered", info = kept)
-    expect_identical(row$identity, paste0("bw500-999-contributors-", kept))
+    expect_identical(row$identity, paste0("500-999-g-contributors-", kept))
   }
   expect_identical(found(tables)$status, "not-given-back")
 })
@@ -2837,8 +2929,8 @@ test_that("the class count from the overall bars answers on its own, and only on
   # refuted in the datasets, and the run must then report the withheld
   # count as not given back rather than name a wrong one.
   bars <- list(
-    name = "ga24-27-n-patients-from-bars",
-    target = list(edition = "ga24-27", table = "n_patients",
+    name = "24-27-weeks-n-patients-from-bars",
+    target = list(edition = "24-27-weeks", table = "n_patients",
                   part = "total", keys = character()),
     total = list(edition = "overall", table = "n_patients",
                  part = "total", keys = character()),
@@ -2866,13 +2958,13 @@ test_that("the class count from the overall bars answers on its own, and only on
   editions <- list(
     overall = audit_fx_edition("overall", overall_twin, overall_twin,
                                audit_fx_index()),
-    "ga24-27" = audit_fx_pair(
-      "ga24-27", list(n_patients = audit_fx_patients(8)),
+    "24-27-weeks" = audit_fx_pair(
+      "24-27-weeks", list(n_patients = audit_fx_patients(8)),
       list(audit_fx_mark("n_patients", cell = 1L))))
   findings <- audit_fx_run(editions, list(bars))
   recovered <- findings[findings$status == "recovered", ]
   expect_identical(nrow(recovered), 1L)
-  expect_identical(recovered$identity, "ga24-27-n-patients-from-bars")
+  expect_identical(recovered$identity, "24-27-weeks-n-patients-from-bars")
   expect_identical(recovered$true_value, 8)
   expect_identical(recovered$candidate, 8)
   # The citation names the bars as read: the held ones from their rows, and
@@ -2880,8 +2972,8 @@ test_that("the class count from the overall bars answers on its own, and only on
   # holds no row at either.
   expect_match(recovered$given_by, "gestational_age_cat=101.5]", fixed = TRUE)
   expect_match(recovered$given_by, "gestational_age_cat=290.5]", fixed = TRUE)
-  editions[["ga24-27"]] <- audit_fx_pair(
-    "ga24-27", list(n_patients = audit_fx_patients(9)),
+  editions[["24-27-weeks"]] <- audit_fx_pair(
+    "24-27-weeks", list(n_patients = audit_fx_patients(9)),
     list(audit_fx_mark("n_patients", cell = 1L)))
   findings <- audit_fx_run(editions, list(bars))
   expect_identical(nrow(findings[findings$status == "recovered", ]), 0L)

@@ -161,11 +161,38 @@ if (!has_reference) {
       stub() ~ pct(30),
       own_value ~ pct(35),
       ref_value ~ pct(35)
-    ) |>
-    tab_footnote(
-      footnote = sR$headerList$effectiveAnalysisPeriodFootnote,
-      locations = cells_stub(rows = parameter == sR$headerList$effectiveAnalysisPeriod)
-    ) |>
+    )
+
+  # The period's footnote is the dataset's own: one text, one stub-row
+  # footnote as ever. Where the reference's dataset carries the
+  # whole-range-import record the two texts differ — the department
+  # presents its own patients' span, the reference figure a whole-range
+  # import's — and each column's period cell then carries its own
+  # footnote, so the mark stands beside the figure it explains.
+  period_note_own <- dR$own$effectiveAnalysisPeriodFootnote
+  period_note_ref <- dR$ref$effectiveAnalysisPeriodFootnote
+  if (identical(period_note_own, period_note_ref)) {
+    tbl <- tbl |>
+      tab_footnote(
+        footnote = period_note_own,
+        locations = cells_stub(rows = parameter == sR$headerList$effectiveAnalysisPeriod)
+      )
+  } else {
+    tbl <- tbl |>
+      tab_footnote(
+        footnote = period_note_own,
+        locations = cells_body(
+          columns = own_value,
+          rows = parameter == sR$headerList$effectiveAnalysisPeriod)
+      ) |>
+      tab_footnote(
+        footnote = period_note_ref,
+        locations = cells_body(
+          columns = ref_value,
+          rows = parameter == sR$headerList$effectiveAnalysisPeriod)
+      )
+  }
+  tbl <- tbl |>
     fmt_markdown(
       columns = !1,
       rows = parameter %in% c(sR$headerList$country, sR$headerList$countries)

@@ -1,0 +1,281 @@
+{
+  "programs": [
+    {
+      "id": "D8mSSpOpsKj",
+      "programStages": [
+        {
+          "id": "YGowWPumDia",
+          "name": "Admission",
+          "displayName": "Aufnahme",
+          "displayFormName": "Aufnahme",
+          "displayDescription": "Admission stage description",
+          "programStageDataElements": [
+            {
+              "dataElement": {
+                "id": "Lwa9Jp5xSnR",
+                "code": "NEOIPC_ADMISSION_LOS",
+                "valueType": "INTEGER_ZERO_OR_POSITIVE",
+                "displayName": "NeoIPC Admission Length of Stay",
+                "displayShortName": "NeoIPC Adm. LOS",
+                "displayFormName": "Day of occurrence after admission",
+                "displayDescription": "Length of Stay (should always be 0). For Reporting purpose only"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "rvq4L9wWbwW",
+                "code": "NEOIPC_ADMISSION_DOL",
+                "valueType": "INTEGER_POSITIVE",
+                "displayName": "NeoIPC Admission on day of life",
+                "displayShortName": "NeoIPC Adm. DOL",
+                "displayFormName": "Admission on day of life",
+                "displayDescription": "For infants that have not been delivered in your own hospital, record the infant's day of life on the day of admission (day of birth = day of life 1. The next day, starting at 00:00, is the second day of life.)"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "AgBqfnnsUzd",
+                "code": "NEOIPC_ADMISSION_TYPE",
+                "valueType": "INTEGER_POSITIVE",
+                "displayName": "NeoIPC Admission type",
+                "displayShortName": "NeoIPC Adm. type",
+                "displayFormName": "Admission type",
+                "displayDescription": "Describes if the infant was born in your hospital or if it was admitted after birth and if so, how long after birth.",
+                "optionSet": {
+                  "code": "NEOIPC_ADMISSION_TYPES"
+                }
+              }
+            }
+          ],
+          "code": "NEOIPC_STG_ADM"
+        },
+        {
+          "id": "BHWwaviIFvy",
+          "name": "Surgical Procedure",
+          "displayName": "Operativer Eingriff",
+          "displayFormName": "Operativer Eingriff",
+          "displayDescription": "Surgical procedure stage description",
+          "programStageDataElements": [
+            {
+              "dataElement": {
+                "id": "DTZ9HfILgnX",
+                "code": "NEOIPC_SURGERY_EMERGENCY_PROCEDURE",
+                "valueType": "BOOLEAN",
+                "displayName": "NeoIPC Surgery Emergency procedure",
+                "displayShortName": "NeoIPC Surg. Emergency",
+                "displayFormName": "Emergency procedure",
+                "displayDescription": "Yes: A procedure that is documented per the facility's protocol to be an emergency or urgent procedure. No: The intervention is initiated and performed in a planned manner Unknown: No information available."
+              }
+            },
+            {
+              "dataElement": {
+                "id": "OVCzlltgwNt",
+                "code": "NEOIPC_SURGERY_IMPLANT",
+                "valueType": "BOOLEAN",
+                "displayName": "NeoIPC Surgery Implant",
+                "displayShortName": "NeoIPC Surg. Implant",
+                "displayFormName": "Implant",
+                "displayDescription": "An implant is a foreign body of non-human origin that is permanently placed into a patient during an operation and is not routinely manipulated for diagnostic or therapeutic purposes (e.g.; vascular prostheses, screws, wires, meshes)."
+              }
+            },
+            {
+              "dataElement": {
+                "id": "vVHhhpB31DW",
+                "code": "NEOIPC_SURGERY_REVISION_PROCEDURE",
+                "valueType": "BOOLEAN",
+                "displayName": "NeoIPC Surgery Revision procedure",
+                "displayShortName": "NeoIPC Surg. Rev. proc.",
+                "displayFormName": "Revision procedure",
+                "displayDescription": "Revision procedures are follow-up, replacement or corrective procedures after an initial procedure."
+              }
+            },
+            {
+              "dataElement": {
+                "id": "BsacMxp5fja",
+                "code": "NEOIPC_SURGERY_PRIMARY_CLOSURE",
+                "valueType": "BOOLEAN",
+                "displayName": "NeoIPC Surgery Primary closure",
+                "displayShortName": "NeoIPC Surg. Primary closure",
+                "displayFormName": "Primary closure",
+                "displayDescription": "The closure of the skin level during the original surgery, regardless of the presence of wires, wicks, drains, or other devices or objects extruding through the incision."
+              }
+            },
+            {
+              "dataElement": {
+                "id": "Yu7iGKrtyeL",
+                "code": "NEOIPC_SURGERY_WOUND_CLASS",
+                "valueType": "INTEGER_POSITIVE",
+                "displayName": "NeoIPC Surgery Wound class",
+                "displayShortName": "NeoIPC Surg. Wound class",
+                "displayFormName": "Wound class",
+                "displayDescription": "An assessment of the degree of contamination of a surgical wound at the time of the surgical procedure.",
+                "optionSet": {
+                  "code": "NEOIPC_WOUND_CLASSES"
+                }
+              }
+            },
+            {
+              "dataElement": {
+                "id": "mWLdYcsxiR6",
+                "code": "NEOIPC_SURGERY_ENDOSCOPIC_PROCEDURE",
+                "valueType": "BOOLEAN",
+                "displayName": "NeoIPC Surgery Endoscopic procedure",
+                "displayShortName": "NeoIPC Surg. Endo",
+                "displayFormName": "Endoscopic procedure"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "VaJLazkIZ5E",
+                "code": "NEOIPC_SURGERY_MAIN_PROCEDURE_CODE",
+                "valueType": "TEXT",
+                "displayName": "NeoIPC Surgery Main procedure code",
+                "displayShortName": "NeoIPC Surg. Main proc. code",
+                "displayFormName": "Main procedure code (ICHI)"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "zPmHnqnPgpf",
+                "code": "NEOIPC_SURGERY_SIDE_PROCEDURE_CODE_1",
+                "valueType": "TEXT",
+                "displayName": "NeoIPC Surgery Side procedure code 1",
+                "displayShortName": "NeoIPC Surg. Side proc. code 1",
+                "displayFormName": "Side procedure code (ICHI)"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "aFchS2IgTuh",
+                "code": "NEOIPC_SURGERY_SIDE_PROCEDURE_CODE_2",
+                "valueType": "TEXT",
+                "displayName": "NeoIPC Surgery Side procedure code 2",
+                "displayShortName": "NeoIPC Surg. Side proc. code 2",
+                "displayFormName": "Side procedure code (ICHI)"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "ki0ykiLotTO",
+                "code": "NEOIPC_SURGERY_PROCEDURE_DESCRIPTION",
+                "valueType": "TEXT",
+                "displayName": "NeoIPC Surgery Procedure description",
+                "displayShortName": "NeoIPC Surg. Proc. desc.",
+                "displayFormName": "Procedure description"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "pojfTuJ4RlC",
+                "code": "NEOIPC_SURGERY_INFECTION_SIGNS",
+                "valueType": "LONG_TEXT",
+                "displayName": "NeoIPC Surgery Infection signs",
+                "displayShortName": "NeoIPC Surg. Inf. signs",
+                "displayFormName": "Signs of infection at time of surgery"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "rIXwdgfrfkf",
+                "code": "NEOIPC_SURGERY_DURATION",
+                "valueType": "INTEGER_POSITIVE",
+                "displayName": "NeoIPC Surgery Duration",
+                "displayShortName": "NeoIPC Surg. Duration",
+                "displayFormName": "Duration (minutes)"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "lgO6BRWuni9",
+                "code": "NEOIPC_SURGERY_ASA_SCORE",
+                "valueType": "INTEGER_POSITIVE",
+                "displayName": "NeoIPC Surgery ASA-Score",
+                "displayShortName": "NeoIPC Surgery ASA",
+                "displayFormName": "ASA-Score",
+                "optionSet": {
+                  "code": "NEOIPC_ASA_SCORE"
+                }
+              }
+            },
+            {
+              "dataElement": {
+                "id": "AmCKOzIAn8i",
+                "code": "NEOIPC_SURGERY_DOL",
+                "valueType": "INTEGER_POSITIVE",
+                "displayName": "NeoIPC SURGERY Day of life",
+                "displayShortName": "NeoIPC SURGERY DOL",
+                "displayFormName": "Day of life"
+              }
+            },
+            {
+              "dataElement": {
+                "id": "ey4XJquYYBI",
+                "code": "NEOIPC_SURGERY_LOS",
+                "valueType": "INTEGER_ZERO_OR_POSITIVE",
+                "displayName": "NeoIPC SURGERY Length of Stay",
+                "displayShortName": "NeoIPC SURGERY LOS",
+                "displayFormName": "Day of occurrence after admission"
+              }
+            }
+          ],
+          "code": "NEOIPC_STG_SURGERY"
+        }
+      ],
+      "programTrackedEntityAttributes": [
+        {
+          "trackedEntityAttribute": {
+            "id": "yQwpowV0o08",
+            "code": "NEOIPC_PATIENT_ID",
+            "valueType": "TEXT",
+            "displayName": "NeoIPC Patient Identifier",
+            "displayShortName": "NeoIPC Pat. Id",
+            "displayFormName": "NeoIPC Patient Identifier",
+            "displayDescription": "Use this identifier to uniquely identify a patient in the system. Ideally use an unique random string of characters. If have a requirement to identify a patient you have entered here, you can use this identifier as the NeoIPC key for pseudonymization. NEVER use an identifier that is used anywhere else and that you do not fully control (e.g. do NOT use the patient id from your hospital information system)."
+          }
+        },
+        {
+          "trackedEntityAttribute": {
+            "id": "E5OMg8BC8be",
+            "code": "NEOIPC_TEA_SEX",
+            "valueType": "LETTER",
+            "displayName": "NeoIPC Patient Sex",
+            "displayShortName": "NeoIPC Pat. Sex",
+            "displayFormName": "Sex",
+            "displayDescription": "Typically the phenotypic sex of the patient. If sex cannot be determined from the patient's phenotype or genotype, or if the genotype is neither XX nor XY, it is considered undetermined for purposes of surveillance.",
+            "optionSet": {
+              "id": "R2yCnsqxamL",
+              "code": "NEOIPC_SEX_VALUES"
+            }
+          }
+        },
+        {
+          "trackedEntityAttribute": {
+            "id": "q2ijTWehrUh",
+            "code": "NEOIPC_TEA_MULTIPLE_BIRTH",
+            "valueType": "TRUE_ONLY",
+            "displayName": "NeoIPC Patient Multiple birth",
+            "displayShortName": "NeoIPC Pat. Mult. birth",
+            "displayFormName": "Multiple birth",
+            "displayDescription": "Check this field if the infant is part of a multiple birth."
+          }
+        },
+        {
+          "trackedEntityAttribute": {
+            "id": "RWgBBhSiu5U",
+            "code": "NEOIPC_TEA_SIBLINGS",
+            "valueType": "INTEGER_POSITIVE",
+            "displayName": "NeoIPC Patient Infants in birth",
+            "displayShortName": "NeoIPC Pat. Infants",
+            "displayFormName": "Number of infants in birth",
+            "displayDescription": "The number of infants delivered from the (multiple) pregnancy this infant belongs to. Please report the total number of infants including the one you are recording here."
+          }
+        }
+      ]
+    }
+  ],
+  "trackedEntityTypes": [
+    {
+      "id": "TET_PATIENT"
+    }
+  ]
+}

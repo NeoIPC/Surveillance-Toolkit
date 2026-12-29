@@ -31,52 +31,9 @@ include_localised("_methods-agent-per-infection.Rmd")
 ```
 
 ```{r}
-# The version of the table the report renders: the reporting groups of the
-# released classification, or the full ontology when the parameter asks for
-# it. A neoipcr that predates the classification engine carries no ontology
-# version, and the groups version is all there is to show.
-# NEOIPC-PERMANENT(dataset-format): never drop this fallback. A stored
-# dataset outlives every release, and without the fallback this report would
-# not render a dataset saved before the engine arrived when the ontology is
-# asked for; see the marker of the same scope in `_setup.qmd`.
-ia_slot <- if (identical(infectious_agent_rows, "ontology"))
-  "infectious_agent_detection_rate_per_agent_ontology_table" else
-  "infectious_agent_detection_rate_per_agent_table"
-tbl_data <- benchmark_data[[ia_slot]]
-if (is.null(tbl_data)) {
-  ia_slot <- "infectious_agent_detection_rate_per_agent_table"
-  tbl_data <- benchmark_data[[ia_slot]]
-}
-
-# Rows keyed by node_id come from the classification engine; rows keyed by
-# their printed label come from the taxonomy that preceded it. This stands in
-# its own chunk because knitr evaluates a `!expr` chunk option before the
-# chunk's own code, and the caption reads it.
-ia_engine <- "node_id" %in% names(tbl_data)
-ia_groups <- identical(ia_slot, "infectious_agent_detection_rate_per_agent_table")
-
-# The infection-type columns beside the department's own share. Each row's
-# own share among the confirmed infections of that type is what the Partner
-# Report shows; the denominators themselves are not printed. These stand in
-# this chunk because the option deciding the landscape page reads them, and
-# knitr evaluates a `!expr` chunk option before the chunk's own code.
-ia_type_headers <- c(
-  bsi = sR$primary_sepsis_bsi_sc,
-  hap = sR$pneumonia_sc,
-  nec = sR$necrotizing_enterocolitis_sc,
-  ssi = sR$ssi_sc)
-ia_types <- if (ia_engine)
-  ia_type_headers[paste0("pooled_", names(ia_type_headers), "_own") %in%
-                     names(tbl_data)] else
-    character(0)
-
-# With the type columns the table stands wider than the portrait page: the
-# PDF takes it on a landscape page of its own, HTML keeps the page as it is.
-# The table itself prints only where the department has rows, the guard the
-# table chunk reads for itself; without this last condition the no-data
-# table would take a landscape page of its own.
-ia_landscape <- knitr::is_latex_output() && length(ia_types) > 0 &&
-  !is.null(tbl_data) && sum(tbl_data$n_own, na.rm = TRUE) > 0
+#| output: asis
+#| eval: !expr 'isTRUE(params$includeAgentPerInfectionRateTable) && ia_landscape_calls("ia_landscape")'
+cat(ia_landscape_open())
 ```
 
 ```{r}
@@ -84,7 +41,6 @@ ia_landscape <- knitr::is_latex_output() && length(ia_types) > 0 &&
 #| label: tbl-agent-per-infection-rate
 #| tbl-cap: !expr 'if (ia_engine) sR$`tbl-agent-per-infection-rate`$tbl_cap_engine else sR$`tbl-agent-per-infection-rate`$`tbl-cap`'
 #| tbl-cap-location: top
-#| landscape: !expr 'ia_landscape'
 
 check_outlier_interpretation <- FALSE
 
@@ -148,7 +104,7 @@ if (!is.null(tbl_data) &&
 
   # Reset to the default CI pattern in case an earlier sibling table mutated
   # the shared `ci_pattern_text` to inline.
-  ci_pattern_text <- ci_pattern_text_default
+  ci_pattern_text <- interval_pattern(tbl_data, "_ref")
 
   # The interval texts the merged cells print: the department's own intervals
   # — the pooled share's and each infection type's — never open a side, the
@@ -162,7 +118,7 @@ if (!is.null(tbl_data) &&
   } else {
     0
   }
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   tbl_data <- tbl_data |>
     partner_own_ci_text(sR, fmt_ci, "pooled_own_ci_text") |>
     partner_ref_ci_texts(
@@ -287,7 +243,7 @@ if (!is.null(tbl_data) &&
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = sR$table_headers$count,
       sep_mark = sR$digit_group_separator,
@@ -473,7 +429,9 @@ if (!is.null(tbl_data) &&
         level = if (has_reference) 2 else 1
       ) |>
       tab_footnote(
-        footnote = sR$`tbl-agent-per-infection-rate`$type_share_footnote,
+        footnote = interpolate_translation(
+          sR$`tbl-agent-per-infection-rate`$type_share_footnote,
+          column = sR$`tbl-agent-per-infection-rate`$type_columns_label),
         locations = cells_column_spanners(spanners = "agent_type_shares"),
         placement = "right"
       )
@@ -496,6 +454,17 @@ if (!is.null(tbl_data) &&
     )
 
   if (ia_engine) {
+    tbl <- tbl |>
+      tab_footnote(
+        footnote = sR$`tbl-agent-per-infection-rate`$identified_footnote,
+        locations = cells_column_spanners(spanners = "infectious_agent_detection_rate"),
+        placement = "right") |>
+      tab_footnote(
+        footnote = interpolate_translation(
+          sR$`tbl-agent-per-infection-rate`$total_footnote, row = sR$total),
+        locations = cells_stub(rows = tbl_data$level == 0),
+        placement = "right")
+
     # A share is flagged where its denominator is sparse; the Total, a count
     # and not a share, is flagged on its own count. The denominators are not
     # printed, so the footnote marks the share itself. The stored flag
@@ -520,8 +489,8 @@ if (!is.null(tbl_data) &&
     # stored without one carries the no-interval note alone.
     ia_few_infants <- ia_flag_fig & few_infants_rows(tbl_data) &
       !ia_no_interval
-    # A group or agent row prints a share over microbiologically confirmed
-    # infections, so its footnote takes the share form.
+    # A group or agent row prints a share over the infections with an identified
+    # infectious agent, so its footnote takes the share form.
     sparse_note <- interpolate_translation(
       if (include_rate_ci) sR$sparse_data_share_footnote
       else sR$sparse_data_share_footnote_no_ci,
@@ -593,7 +562,9 @@ if (!is.null(tbl_data) &&
       tbl <- tbl |>
         gt::tab_footnote(
           footnote = interpolate_translation(
-            sR$`tbl-agent-per-infection-rate`$total_only_footnote,
+            if (is_count_one(ia_total_only))
+              sR$`tbl-agent-per-infection-rate`$total_only_footnote_one
+            else sR$`tbl-agent-per-infection-rate`$total_only_footnote,
             count = format_integer(ia_total_only)),
           locations = cells_body(
             columns = sR$table_headers$count,
@@ -632,7 +603,9 @@ if (!is.null(tbl_data) &&
       include_quartile_ci = include_quartile_ci,
       has_reference = has_reference)
 
-  tbl <- add_infectious_agents_source_note(tbl)
+  tbl <- add_infectious_agents_source_note(
+    tbl,
+    list(benchmark_data$metadata$own, benchmark_data$metadata$ref))
 
   # n.o.s. definition source note: the engine marks a residual row by its
   # identity, the older table by its taxon. The footnote beside `nos_footnote`
@@ -654,7 +627,7 @@ if (!is.null(tbl_data) &&
   if (ia_engine && ia_groups && any(ia_summary, na.rm = TRUE)) {
     tbl <- tbl |>
       gt::tab_source_note(
-        source_note = sR$summary_block_note)
+        source_note = ia_summary_note(tbl_data, ia_summary, sR))
   }
 
   # The reference's withheld rows stand noted on their blanked figures, at
@@ -746,9 +719,10 @@ if (!is.null(tbl_data) &&
   # benchmark saved without them prints none. The rendered rows stand in
   # the stored order, so the built table's labels name the rows when their
   # counts differ.
-  ia_contrib <- contributors_note(benchmark_data, ia_slot, sR, rule = "count",
-                                  units = sR$contributors$unitsConfirmedInfections,
-                                  row_labels = as.character(tbl$`_data`$group))
+  ia_contrib <- contributors_note(
+    benchmark_data, ia_slot, sR,
+    measures = agent_quartile_measures(
+      tbl_data, as.character(tbl$`_data`$group), sR, "_ref"))
   if (has_reference && length(ia_contrib))
     tbl <- tbl |>
       gt::tab_source_note(source_note = ia_contrib)
@@ -761,12 +735,20 @@ if (!is.null(tbl_data) &&
       as.vector(outer(paste0("_", names(ia_types)),
                       c("_own", "_ref"), paste0)),
       "_own", "_ref")) |>
+    leave_out_empty_quartiles(sR) |>
     open_limit_note(sR)
 
-  tbl
+  gt_explain_abbreviations(
+    tbl, sR, show = !isFALSE(params$includeAgentPerInfectionRateTable))
 } else {
   no_data_table()
 }
+```
+
+```{r}
+#| output: asis
+#| eval: !expr 'isTRUE(params$includeAgentPerInfectionRateTable) && ia_landscape_calls("ia_landscape")'
+cat(ia_landscape_close())
 ```
 
 ```{r}

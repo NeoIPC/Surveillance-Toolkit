@@ -1,0 +1,42 @@
+{
+  "organisationUnitGroups": [
+    {
+      "code": "COUNTRY",
+      "organisationUnits": [
+        {
+          "id": "P3M2xL6Gtbs",
+          "name": "Switzerland",
+          "code": "CH",
+          "displayName": "Switzerland",
+          "displayShortName": "Switzerland",
+          "displayDescription": "Swiss Confederation"
+        },
+        {
+          "id": "TS5pOUJsdoa",
+          "name": "Germany",
+          "code": "DE",
+          "displayName": "Germany",
+          "displayShortName": "Germany",
+          "displayDescription": "Federal Republic of Germany"
+        }
+      ]
+    },
+    {
+      "code": "TEST_UNITS",
+      "organisationUnits": [
+        {
+          "id": "VUNdfvqcGI7",
+          "code": "TEST_01",
+          "displayName": "Test unit 01",
+          "displayShortName": "Test 01"
+        },
+        {
+          "id": "hzte6b3Z8Zd",
+          "code": "TEST_02",
+          "displayName": "Test unit 02",
+          "displayShortName": "Test 02"
+        }
+      ]
+    }
+  ]
+}

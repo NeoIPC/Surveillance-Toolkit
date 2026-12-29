@@ -145,7 +145,7 @@ if (surgery_table_state$printed) {
   # opens a side; the reference's quartiles print an open lower limit as the
   # minimum of their measure and an open upper one as open. A share reaches 0,
   # while every patient operated on had at least 1 operation.
-  fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+  fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
   with_ci_texts <- surgery_data |>
     partner_own_ci_text(
       sR, fmt_ci, "pooled_share_own_ci_text",
@@ -213,13 +213,16 @@ if (surgery_table_state$printed) {
   for (ci_text in ci_texts)
     tbl_data[[ci_text]] <- with_ci_texts[[ci_text]]
 
+  # The department's own figures carry the "Rate" heading, as in every other
+  # Partner table with a joined reference; "Pooled" stands over reference
+  # figures only, where pooling names how the figure is made.
   labels <- c(
     count_share = sR$table_headers$count_no,
-    pooled = sR$table_headers$pooled,
+    pooled = sR$table_headers$rate,
     pooled_ref = sR$table_headers$pooled,
     q1 = sR$table_headers$q1, q2 = sR$table_headers$q2, q3 = sR$table_headers$q3,
     count_operations = sR$table_headers$count_no,
-    pooled_operations = sR$table_headers$pooled,
+    pooled_operations = sR$table_headers$rate,
     pooled_ref_operations = sR$table_headers$pooled,
     q1_ref_operations = sR$table_headers$q1,
     q2_ref_operations = sR$table_headers$q2,
@@ -243,7 +246,7 @@ if (surgery_table_state$printed) {
       decimals = 1,
       sep_mark = sR$digit_group_separator,
       min_sep_threshold = 2,
-      locale = locale_gt) |>
+      dec_mark = sR$decimal_mark) |>
     fmt_integer(
       columns = tidyselect::all_of(count_cols[count_cols %in% names(tbl_data)]),
       sep_mark = sR$digit_group_separator,
@@ -327,13 +330,13 @@ if (surgery_table_state$printed) {
     gt::tab_footnote(
       footnote = interpolate_translation(
         sR$`tbl-surgical-procedure-rates`$share_rate_footnote,
-        column = sR$table_headers$pooled),
+        column = sR$table_headers$rate),
       locations = cells_column_labels(columns = "pooled"),
       placement = "right") |>
     gt::tab_footnote(
       footnote = interpolate_translation(
         sR$`tbl-surgical-procedure-rates`$operations_rate_footnote,
-        column = sR$table_headers$pooled),
+        column = sR$table_headers$rate),
       locations = cells_column_labels(columns = "pooled_operations"),
       placement = "right") |>
     gt::tab_footnote(
@@ -470,9 +473,16 @@ if (surgery_table_state$printed) {
   # put together from the loop's variables is one it cannot read.
   surgery_outlier_texts <- character(0)
   for (measure in c("share", "operations")) {
-    outliers <- get_outliers(classify_measure(measure))
+    states <- classify_measure(measure)
+    outliers <- get_outliers(states)
     for (direction in names(outliers)) {
       if (length(outliers[[direction]]) == 0L) next
+      groups <- localize_procedure_groups(outliers[[direction]], sR)
+      # The sentence names the pooled interval, which the table prints only
+      # where a setting asks for it.
+      if (direction == "above_pooled")
+        groups <- beside_upper_limits(groups, outliers[[direction]], states,
+                                      sR, form = measure)
       surgery_outlier_texts <- c(surgery_outlier_texts, as.character(
         interpolate_translation(
           switch(paste0(measure, "_", direction),
@@ -487,8 +497,7 @@ if (surgery_table_state$printed) {
             operations_below_pooled =
               sR$outlier$surgery_operations_below_pooled),
           .open = "{", .close = "}",
-          groups = join_group_names(
-            localize_procedure_groups(outliers[[direction]], sR), sR))))
+          groups = join_group_names(groups, sR))))
     }
   }
 
@@ -593,27 +602,27 @@ if (surgery_table_state$printed) {
   # table prints no pooled reference figure to speak of, and a benchmark
   # stored without the entry prints no note.
   if (has_reference) {
-    share_shown <- any(!is.na(tbl_data$q1))
-    operations_shown <- any(!is.na(surgery_data$q1_operations_ref))
     contrib <- contributors_note(
       benchmark_data, "surgery_rate_table", sR,
       measures = list(
         list(rule = "inclusionSurgeryShare",
-             counts = if (share_shown)
+             counts = if (shows_quartile(tbl_data))
                ref_quartile_departments_share else NA_real_),
         list(measure = sR$contributors$measureSurgeryOperations,
              rule = "count",
              units = sR$contributors$unitsPatientsOperatedInGroup,
              labels = tbl_data$pro_cat,
-             counts = if (operations_shown)
+             counts = if (operations_quartiles_shown)
                ref_quartile_departments_operations
              else rep(NA_real_, nrow(tbl_data)))))
-    tbl <- open_limit_note(tbl, sR)
+    tbl <- leave_out_empty_quartiles(tbl, sR, list(paste0("q", 1:3))) |>
+      open_limit_note(sR)
     if (length(contrib))
       tbl <- tbl |> gt::tab_source_note(source_note = contrib)
   }
 
-  tbl
+  gt_explain_abbreviations(
+    tbl, sR, show = !isFALSE(params$includeSurgicalProcedureRateTable))
 } else if (surgery_table_state$older_stored) {
   surgery_outlier_texts <- character(0)
   no_data_table(sR$`tbl-surgical-procedure-rates`$older_release)

@@ -260,7 +260,8 @@ withheld_key_values <- function(table_data, table) {
 
 # Which printed rows of one table the index withholds the reference quartiles
 # of: the answer is TRUE where it covers the row's `q1` or its `q3` — either
-# one blanked leaves no interquartile range to classify against — read through
+# one blanked leaves no interquartile range for a figure to stand in, though
+# the other still tells what lies outside it — read through
 # `withheld_reference_measure()` at exactly those parts, so a keyed part mark,
 # a whole-row mark, a keyless part mark, and a whole-table mark each answer
 # the rows they cover, and so does the removal of the whole table every row.
@@ -368,10 +369,11 @@ withheld_printed_parts <- function(parts, joined, suffix = "_ref",
 }
 
 # Whether the dataset withholds a piece of a case-mix figure that the report
-# draws, the whole figure among them, whose mark names no piece. The curve and
-# the marks stand on one axis, so without one of them no figure is drawn.
+# draws, the whole figure among them, whose mark names no piece. The bars, the
+# curve, and the marks stand on one axis and show one distribution, so without
+# one of them no figure is drawn.
 withheld_figure <- function(dataset, figure) {
-  any(vapply(c("density", "location_parameters", "scale"), function(piece) {
+  any(vapply(c("density", "frequency", "location_parameters", "scale"), function(piece) {
     withheld_is_withheld(dataset, figure, part = piece)
   }, logical(1)))
 }

@@ -65,8 +65,10 @@ cw <- compute_col_widths(tbl_data, stub_min = 25)
 
 # The follow-up share's width comes out of the stub, as the resistance tables
 # do for their share column, and the data columns share any shortfall in
-# proportion so the declared widths keep their 100%.
-followup_w <- if (sec_followup) cw$pooled else 0
+# proportion so the declared widths keep their 100%. The share prints no
+# interval, so it takes no more than its head needs, and leaves the room to the
+# columns whose intervals would else break off their figure.
+followup_w <- if (sec_followup) min(cw$pooled, 10) else 0
 # The floor guards the stub after the Followed up column's width is taken
 # from it; without that column, as in a table whose stored data predates
 # the engine, nothing is taken and the stub stands at its computed width.
@@ -92,7 +94,7 @@ ci_pattern_text <- ci_pattern_text_inline
 # NEOIPC-PERMANENT(dataset-format): never drop the check on the quartiles'
 # limits. A dataset of neoipcr 0.0.0.9008 holds this table's quartiles without
 # them, and outlives every release.
-fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
 tbl <- tbl |>
   dplyr::mutate(
     pooled_ci_text = interval_display(
@@ -128,7 +130,7 @@ gt_tbl <- tbl |>
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
-    locale = locale_gt) |>
+    dec_mark = sR$decimal_mark) |>
   fmt_integer(
     columns = sR$table_headers$count,
     sep_mark = sR$digit_group_separator,
@@ -347,6 +349,7 @@ gt_tbl <- gt_tbl |>
 # The engine's workings — effective values, degrees of freedom, and flags —
 # stand beside the figures it stores and are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl) |>
+  leave_out_empty_quartiles(sR) |>
   open_limit_note(sR)
 
 row_keys <- list(event_type_key = as.character(tbl_data$event_type_key))
@@ -357,5 +360,6 @@ gt_tbl |>
       stats::setNames(list("followup_pooled"), sR$table_headers$followed_up)),
     sR, pooled_ci = include_pooled_ci, quartile_ci = include_quartile_ci) |>
   table_unless_withheld(
-    reference_data, "secondary_bsi_rate_table", sR, row_keys)
+    reference_data, "secondary_bsi_rate_table", sR, row_keys) |>
+  gt_explain_abbreviations(sR)
 ```

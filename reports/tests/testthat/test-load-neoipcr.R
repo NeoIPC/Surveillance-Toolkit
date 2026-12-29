@@ -360,3 +360,11 @@ test_that("load_neoipcr() leaves testthat off the search path in a fresh session
 test_that("the source-branch load leaves no pkgload shims on the search path", {
   expect_false("devtools_shims" %in% search())
 })
+
+# A machine that runs these tests has pkgload, so the refusal without it cannot be observed. The
+# loader's code is read instead: `all.names()` lists what it calls and leaves out the text of its
+# messages, one of which names the command.
+test_that("the loader installs no package", {
+  loader <- parse(report_path("common", "load-neoipcr.R"), keep.source = FALSE)
+  expect_false("install.packages" %in% all.names(loader))
+})

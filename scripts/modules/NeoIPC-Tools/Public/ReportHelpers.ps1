@@ -52,15 +52,18 @@ function Get-NeoIPCRenderLogLevel {
 
 <#
 .SYNOPSIS
-Whether a render output line is the loader naming the neoipcr it loaded.
+Whether an output line of a render or a data step is one that every build shows.
 
 .DESCRIPTION
-load_neoipcr() (reports/common/load-neoipcr.R) announces every load on stderr: the source
-branch names the checkout it read, the installed branch the version and the library. A
-render must not run a neoipcr the operator cannot see it chose, so Invoke-QuartoRender,
-Invoke-Rscript, and the Partner wrapper test every line the level classifier leaves
-unclassified against this before falling through to Write-Verbose, which hides the line at
-the verbosity people actually run.
+Two kinds of line are. Invoke-QuartoRender and Invoke-Rscript test every line the level
+classifier leaves unclassified against them before falling through to Write-Verbose, which
+hides the line at the verbosity people actually run.
+
+1. load_neoipcr() (reports/common/load-neoipcr.R) announces every load on stderr: the source
+   branch names the checkout it read, the installed branch the version and the library. A
+   render must not run a neoipcr the operator cannot see it chose.
+2. Generate-ReferenceData.R names each dataset as it begins to calculate it, which takes
+   minutes for each of up to ten.
 
 .PARAMETER Line
 One line of the render output, ANSI colour sequences included.
@@ -79,26 +82,33 @@ function Test-NeoIPCRenderAnnouncement {
         $ansi = '^(\e\[[0-9;]*m)*'
         # ${ansi} bounds the variable name: "$ansiLoading" would be one identifier, and the
         # dropped anchor would match a WARN line that merely contains the phrase.
-        $Line -match "${ansi}Loading neoipcr\b"
+        $Line -match "${ansi}(Loading neoipcr\b|INFO \[reference-report\] Calculating dataset\b)"
     }
 }
 
 <#
 .SYNOPSIS
-Whether a render output line is the head of a Quarto filter warning.
+Whether a render output line is the head of a Quarto warning of several lines.
 
 .DESCRIPTION
+Two kinds of Quarto's warnings continue on lines that carry no level of their own.
+Invoke-QuartoRender forwards these as part of the warning; otherwise the build log
+shows the head alone and hides the rest of what was warned about at every verbosity.
+
 Quarto's Lua filters print "WARNING (<file>:<line>) <message>" and colour the
 whole of it, so the colour reset lands on a line of its own after the message
 (refs/quarto-cli/src/resources/filters/common/log.lua). A message may hold
 newlines — the stray-fence diagnostic of the normalize filter begins with one,
-so its head carries no text and every line of the message follows on lines
-that carry no level of their own. Invoke-QuartoRender therefore forwards the
-lines after such a head as part of the warning, up to the first blank one,
-whether the head carries text or not; otherwise the build log shows the head
-alone and hides the rest of what was warned about at every verbosity. Pandoc's
-"[WARNING]" lines and the reports' logger records are single lines and are
-not heads in this sense.
+so its head carries no text and every line of the message follows. Such a
+warning ends at the first blank line, whether its head carries text or not.
+
+"PDF validation failed for <standard>:" precedes up to five rules that the PDF
+breaks, or a line that points to veraPDF's output, which Quarto also prints
+where veraPDF could not run (refs/quarto-cli/src/core/verapdf.ts). No blank line
+ends it: "Output created: <file>" follows.
+
+Pandoc's "[WARNING]" lines and the reports' logger records are single lines and
+are not heads in this sense.
 
 .PARAMETER Line
 One line of the render output, ANSI colour sequences included.
@@ -117,7 +127,7 @@ function Test-NeoIPCRenderWarningHead {
         # caller_info() prints; parentheses holding anything else are some
         # other tool's warning, with no continuation to absorb.
         $ansi = '(\e\[[0-9;]*m)*'
-        return $Line -match ('^' + $ansi + 'WARNING \([^)]*\.lua:\d+\)')
+        return $Line -match ('^' + $ansi + '(WARNING \([^)]*\.lua:\d+\)|WARN(ING)?: PDF validation failed for )')
     }
 }
 
@@ -204,10 +214,11 @@ function Invoke-WithNeoIPCAuth {
     }
 
     try {
-        # Clear all auth env vars first
+        # Clear all auth env vars first. [NullString]::Value removes a variable; $null would bind as '' and leave it
+        # present but empty, here and in the caller's session afterwards.
         foreach ($name in @('NEOIPC_DHIS2_TOKEN', 'NEOIPC_DHIS2_USER',
                            'NEOIPC_DHIS2_PASSWORD', 'NEOIPC_DHIS2_SESSION_ID')) {
-            [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+            [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
         }
 
         # Set env vars matching the resolved auth type
@@ -222,7 +233,7 @@ function Invoke-WithNeoIPCAuth {
         # Set extra env vars
         if ($ExtraEnvVars) {
             foreach ($kvp in $ExtraEnvVars.GetEnumerator()) {
-                [Environment]::SetEnvironmentVariable($kvp.Key, $kvp.Value, 'Process')
+                [Environment]::SetEnvironmentVariable($kvp.Key, $kvp.Value ?? [NullString]::Value, 'Process')
             }
         }
 
@@ -232,13 +243,7 @@ function Invoke-WithNeoIPCAuth {
     finally {
         # Restore original env vars
         foreach ($name in $saved.Keys) {
-            $originalValue = $saved[$name]
-            if ($null -eq $originalValue) {
-                [Environment]::SetEnvironmentVariable($name, $null, 'Process')
-            }
-            else {
-                [Environment]::SetEnvironmentVariable($name, $originalValue, 'Process')
-            }
+            [Environment]::SetEnvironmentVariable($name, $saved[$name] ?? [NullString]::Value, 'Process')
         }
     }
 }
@@ -270,6 +275,14 @@ function Invoke-QuartoRender {
         [Parameter()]
         [string]$Description = 'Quarto render'
     )
+
+    # Every line of a render's error is an error of its own: the first must not end the call in a session that
+    # stops at errors.
+    if (-not $PSBoundParameters.ContainsKey('ErrorAction')) { $ErrorActionPreference = 'Continue' }
+    # A module's function does not see the preferences that a build's own -Verbose and -Debug set, but the
+    # level that the build hands its children says the same.
+    if (-not $PSBoundParameters.ContainsKey('Verbose') -and $env:NEOIPC_LOG_LEVEL -in 'verbose', 'debug') { $VerbosePreference = 'Continue' }
+    if (-not $PSBoundParameters.ContainsKey('Debug') -and $env:NEOIPC_LOG_LEVEL -eq 'debug') { $DebugPreference = 'Continue' }
 
     $messages = [System.Collections.Generic.List[string]]::new()
     $errorLines = [System.Collections.Generic.List[string]]::new()
@@ -312,13 +325,15 @@ function Invoke-QuartoRender {
             }
         }
         elseif ($warningBody) {
-            # The rest of a filter warning runs to the first blank line — the
-            # colour reset Quarto prints after the message — whatever its lines
-            # look like: a sentence that happens to begin with WARNING or ERROR
-            # is still part of the message, and must neither restart the
-            # classification nor mark the render as failed.
-            if (($s -replace '\e\[[0-9;]*m', '') -match '^\s*$') {
+            # The rest of a warning runs to the first blank line — the colour
+            # reset Quarto prints after a filter's message — or to the line on
+            # the finished file, whatever its lines look like: a sentence that
+            # happens to begin with WARNING or ERROR is still part of the
+            # message, and must neither restart the classification nor mark the
+            # render as failed.
+            if (($s -replace '\e\[[0-9;]*m', '') -match '^(\s*$|Output created:)') {
                 $warningBody = $false
+                $s | Write-Verbose
             }
             else {
                 $s | Write-Warning
@@ -334,8 +349,6 @@ function Invoke-QuartoRender {
             # could warn about the records it was built from while the build log
             # stayed silent at the verbosity people actually run.
             $s | Write-Warning
-            # A filter warning's message may continue on lines that carry no
-            # level of their own, up to the first blank one.
             $warningBody = Test-NeoIPCRenderWarningHead -Line $s
         }
         elseif (Test-NeoIPCRenderAnnouncement -Line $s) {
@@ -418,6 +431,12 @@ function Invoke-Rscript {
         [Parameter()]
         [string]$Command = 'Rscript'
     )
+
+    # As in Invoke-QuartoRender: the first line of an error must not end the call, and the build's verbosity
+    # comes from the level that it hands its children.
+    if (-not $PSBoundParameters.ContainsKey('ErrorAction')) { $ErrorActionPreference = 'Continue' }
+    if (-not $PSBoundParameters.ContainsKey('Verbose') -and $env:NEOIPC_LOG_LEVEL -in 'verbose', 'debug') { $VerbosePreference = 'Continue' }
+    if (-not $PSBoundParameters.ContainsKey('Debug') -and $env:NEOIPC_LOG_LEVEL -eq 'debug') { $DebugPreference = 'Continue' }
 
     $messages = [System.Collections.Generic.List[string]]::new()
     $errorLines = [System.Collections.Generic.List[string]]::new()
@@ -574,6 +593,94 @@ function Resolve-NeoIPCLocaleQmd {
     }
 
     throw "No QMD found for '$BaseName' in locale '$Locale'. Expected '$qmdFilePath' or '$defaultQmdFilePath'."
+}
+
+<#
+.SYNOPSIS
+Resolve the folder a report build writes to, as its caller names it.
+
+.DESCRIPTION
+Takes a path relative to the caller's current location, which .NET's current directory does not follow;
+one with a tilde at its start for the home folder, which PowerShell expands for its own commands and not
+for a script's parameter; and one on a drive that the caller made with New-PSDrive. The folder need not
+exist, and none is created. A path that leads to no folder of the file system is refused.
+
+.PARAMETER Path
+The path as the caller gave it.
+
+.OUTPUTS
+[string] The full path of the folder.
+
+.EXAMPLE
+$outputDirPath = Resolve-NeoIPCReportFolder -Path '~/reports'
+
+Gives the folder reports in the caller's home folder.
+#>
+function Resolve-NeoIPCReportFolder {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+
+    # Inside a try, so that a refusal reaches the caller even where SilentlyContinue would let it pass here.
+    try {
+        [System.IO.Path]::GetFullPath((Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'folder' -SessionState $PSCmdlet.SessionState))
+    }
+    catch { $PSCmdlet.ThrowTerminatingError($_) }
+}
+
+<#
+.SYNOPSIS
+Make a folder that a report build writes to, where it does not exist yet.
+
+.DESCRIPTION
+Ends in an error where the path is a file or lies below one, or where the folder cannot be made, so that a
+build stops there and does not find out when it writes its report.
+
+.PARAMETER Path
+The full path of the folder, as Resolve-NeoIPCReportFolder gives it.
+
+.PARAMETER Parameter
+The build's parameter that names the folder, for the error's text.
+
+.PARAMETER WhatIf
+Says which folder it would make, and makes none; a path that is a file is still refused.
+
+.PARAMETER Confirm
+Asks before it makes the folder, which it does not without this switch, as its confirm impact is Medium. A
+folder that is declined ends in an error, like one that cannot be made.
+
+.EXAMPLE
+Initialize-NeoIPCReportFolder -Path $outputDirPath -Parameter '-OutputDir' -WhatIf:$WhatIfPreference
+
+Makes the output directory of a build, or says so in a preview, whose preference a module's function does
+not see.
+#>
+function Initialize-NeoIPCReportFolder {
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [Parameter(Mandatory)]
+        [string]$Parameter
+    )
+
+    # Inside a try, so that a refusal reaches the caller even where SilentlyContinue would let it pass here.
+    try {
+        if (Test-Path -LiteralPath $Path -PathType Container) { return }
+        # New-Item takes the path of an existing file without a word, and a path below one, too.
+        if (Test-Path -LiteralPath $Path) {
+            throw "The path of $Parameter, '$Path', is a file. Name a folder."
+        }
+        New-Item -ItemType Directory -Path $Path -Force -ErrorAction Stop | Out-Null
+        if (-not $WhatIfPreference -and -not (Test-Path -LiteralPath $Path -PathType Container)) {
+            throw "The folder of $Parameter, '$Path', was not made."
+        }
+    }
+    catch { $PSCmdlet.ThrowTerminatingError($_) }
 }
 
 <#

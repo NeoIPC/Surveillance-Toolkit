@@ -156,7 +156,7 @@ function Read-PatientInfo {
             }
             $attributeCodes = [string[]]@($columns.Values)
 
-            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token }
+            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Scheme -Hostname (Resolve-NeoIPCDhis2Hostname -Hostname $Hostname) -Port $Port }
             $endpoint = @{ Auth = $Auth }
             if ($Scheme) { $endpoint.Scheme = $Scheme }
             if ($Hostname) { $endpoint.Hostname = $Hostname }
@@ -445,7 +445,7 @@ function Read-EnrolmentInfo {
             if (-not (Test-NeoIPCTrackerReadInput -Cmdlet $PSCmdlet -Given $given -Explicit $explicit -ExpectingInput:$MyInvocation.ExpectingInput -Received:$received)) { return }
             $ordinal = [System.StringComparer]::Ordinal
 
-            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token }
+            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Scheme -Hostname (Resolve-NeoIPCDhis2Hostname -Hostname $Hostname) -Port $Port }
             $endpoint = @{ Auth = $Auth }
             if ($Scheme) { $endpoint.Scheme = $Scheme }
             if ($Hostname) { $endpoint.Hostname = $Hostname }
@@ -851,7 +851,7 @@ function Read-EventInfo {
                         -Message "-DataElementCode holds '$code' and a code that differs from it only in case, which DataValues cannot tell apart; '$code' is left out."
                 })
 
-            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token }
+            if (-not $Auth) { $Auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Scheme -Hostname (Resolve-NeoIPCDhis2Hostname -Hostname $Hostname) -Port $Port }
             $endpoint = @{ Auth = $Auth }
             if ($Scheme) { $endpoint.Scheme = $Scheme }
             if ($Hostname) { $endpoint.Hostname = $Hostname }

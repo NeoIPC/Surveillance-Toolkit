@@ -1,24 +1,6 @@
 # The Partner Report as a whole, over a department's data joined with its
 # reference.
 
-# Each table under the parameter that shows it.
-partner_tables <- c(
-  "tbl-incidence-density-rates" = "includeIncidenceDensityTable",
-  "tbl-device-associated-incidence-density-rates" =
-    "includeDeviceAssociatedIncidenceDensityTable",
-  "tbl-secondary-bsi-rates" = "includeSecondaryBsiRateTable",
-  "tbl-agent-per-infection-rate" = "includeAgentPerInfectionRateTable",
-  "tbl-abr-infection-rate" = "includeResistantPathogenInfectionRateTable",
-  "tbl-organism-resistance-rate" = "includeOrganismResistanceRateTable",
-  "tbl-infectious-agent-detection-rate" =
-    "includeInfectiousAgentDetectionRateTable",
-  "tbl-resistance-test-rate" = "includeAntibioticResistanceTestRateTable",
-  "tbl-risk-density-rates" = "includeRiskDensityRateTable",
-  "tbl-patients-exposed" = "includeRiskDensityRateTable",
-  "tbl-antibiotic-utilization" = "includeAntibioticUtilisationTable",
-  "tbl-surgical-procedure-rates" = "includeSurgicalProcedureRateTable",
-  "tbl-ssi-rate-per-100-procedures" = "includeSsiRateTable")
-
 # Each section with the first words beneath its heading, and the tables that
 # it stands for.
 partner_sections <- local({
@@ -38,7 +20,7 @@ partner_sections <- local({
       opening = "Understanding the epidemiology of infectious agents",
       tables = agents),
     "### Diagnostics" = list(
-      opening = "Reliable interpretation of infectious agent",
+      opening = "What microbiology finds",
       tables = diagnostics),
     "## Risk and Protective Factors" = list(
       opening = "Exposure to invasive devices",
@@ -65,10 +47,10 @@ test_that("each table prints for its own parameter, and each section opens with 
     includeIncidenceDensityTable = 12L,
     includeDeviceAssociatedIncidenceDensityTable = 13L,
     includeSecondaryBsiRateTable = 6L)
-  expect_setequal(names(shown_in), partner_tables)
+  expect_setequal(names(shown_in), report_tables)
   expect_identical(anyDuplicated(shown_in), 0L)
   sections_in <- vapply(partner_sections, function(section) {
-    Reduce(bitwOr, shown_in[partner_tables[section$tables]])
+    Reduce(bitwOr, shown_in[report_tables[section$tables]])
   }, integer(1))
   expect_identical(anyDuplicated(sections_in), 0L)
   for (bit in 2L^(0:3)) {
@@ -76,13 +58,13 @@ test_that("each table prints for its own parameter, and each section opens with 
                  logical(1))
     report <- knit_partner_report(withheld_base()$benchmark, as.list(on))
     expect_null(report$message)
-    expected <- names(partner_tables)[on[partner_tables]]
+    expected <- names(report_tables)[on[report_tables]]
     lines <- Filter(nzchar, visible_lines(report))
     lines <- lines[!grepl("^:::", lines)]
     # The report builds a table that is switched off all the same, and hides
     # it.
     tables <- knitted_tables(list(text = paste(lines, collapse = "\n")))
-    expect_setequal(intersect(tables, names(partner_tables)), expected)
+    expect_setequal(intersect(tables, names(report_tables)), expected)
     for (heading in names(partner_sections)) {
       section <- partner_sections[[heading]]
       opening <- which(startsWith(lines, section$opening))
@@ -95,8 +77,19 @@ test_that("each table prints for its own parameter, and each section opens with 
     pointers <- unlist(regmatches(
       lines, gregexpr("@tbl-[a-z0-9-]*[a-z0-9]", lines)))
     expect_identical(
-      setdiff(intersect(sub("^@", "", pointers), names(partner_tables)),
+      setdiff(intersect(sub("^@", "", pointers), names(report_tables)),
               expected),
       character(0))
   }
+})
+
+test_that("a stored file's report misses no file of validation exceptions", {
+  log <- withr::local_tempfile()
+  withr::local_envvar(NEOIPC_LOG_FILE = log)
+  report <- knit_partner_report(withheld_base()$benchmark)
+  expect_null(report$message)
+  # The log has the lines of the report's own setup, so it is the right one.
+  written <- readLines(log)
+  expect_gt(length(written), 0L)
+  expect_length(grep("exception", written, ignore.case = TRUE), 0L)
 })

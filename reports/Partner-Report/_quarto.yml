@@ -17,6 +17,10 @@ execute:
 filters:
   - "../filters/pandoc-quotes.lua"
   - "../filters/fix-gt-footnote-display-math.lua"
+  - "../filters/split-gt-footnote-block.lua"
+  - "../filters/hang-gt-stub-indent.lua"
+  - "../filters/fix-gt-group-heading-width.lua"
+  - "../filters/keep-tables-whole.lua"
   - "../filters/date-meta-now.lua"
 format:
   html:
@@ -75,21 +79,52 @@ format:
       text: |
         \usepackage{float}
         \usepackage{placeins}
-        \usepackage{pdflscape}
         \floatplacement{figure}{H}
         \floatplacement{table}{H}
         \usepackage{graphicx}
+        % NEOIPC-COMPAT(graphics-transparency-group): see the Reference
+        % Report's _quarto.yml.
+        \makeatletter\let\Gread@transgrouptrue\Gread@transgroupfalse\makeatother
+        % The narrow no-break space, U+202F, of the tables' numbers: see the
+        % Reference Report's _quarto.yml.
+        \catcode"202F=\active
+        \protected\def^^^^202f{\,}
         \usepackage{wrapfig}
         \usepackage{scrlayer-scrpage}
         \ModifyLayer[addvoffset=-.6ex]{scrheadings.foot.above.line}
         \ModifyLayer[addvoffset=-.6ex]{plain.scrheadings.foot.above.line}
-        \ihead{\includegraphics[width=4cm]{../logos/LOGO_NEOIPC_2.png}}
-        \ifoot*{\includegraphics[width=1.37cm]{../logos/eu-flag-hr.jpg}}
+        \ihead{\includegraphics[width=4cm]{../logos/NeoIPC-Logo-Horizontal.pdf}}
+        \ifoot*{\includegraphics[height=1.01cm]{../logos/EU-Emblem.pdf}}
         \ofoot*{\pagemark}
         \newcommand{\FooterText}{}
         \cfoot*{%
           \raggedright
-          \hspace{1.6cm}\parbox{0.8\textwidth}{\FooterText}
+          \hspace{1.73cm}\parbox[b][1.01cm][c]{0.8\textwidth}{\FooterText}
+        }
+        % The wide-table sections take landscape pages of their own: pages that
+        % are landscape themselves, so the running header stands at their top
+        % and the footer at their bottom, nothing rotated. The report's
+        % landscape fences call these two macros, once for each landscape
+        % part; why they leave the widths of the header and the footer alone
+        % and keep \footskip, the Reference Report's _quarto.yml says.
+        \newlength{\IAportraitfootskip}
+        \newcommand{\IAlandscapeBegin}{%
+          \clearpage
+          \setlength{\IAportraitfootskip}{\footskip}%
+          \global\pagewidth=297mm
+          \global\pageheight=210mm
+          \global\paperwidth=297mm
+          \global\paperheight=210mm
+          \newgeometry{layoutwidth=297mm,layoutheight=210mm,top=25mm,bottom=25mm,left=25mm,right=25mm,footskip=20mm,heightrounded}%
+        }
+        \newcommand{\IAlandscapeEnd}{%
+          \clearpage
+          \global\pagewidth=210mm
+          \global\pageheight=297mm
+          \global\paperwidth=210mm
+          \global\paperheight=297mm
+          \restoregeometry
+          \setlength{\footskip}{\IAportraitfootskip}%
         }
     number-sections: true
   docx:

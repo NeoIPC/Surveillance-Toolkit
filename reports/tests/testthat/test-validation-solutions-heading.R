@@ -82,7 +82,7 @@ test_that("a problem prints the solutions its text leads to and no other", {
 test_that("a raised problem whose detail cites no solution prints no Solutions heading", {
   section <- validation_section(20L)
   expect_true(any(grepl(
-    "^### The Manually Entered Pathogen Cannot Be Assigned", section)))
+    "^### The Manually Entered Infectious Agent Cannot Be Assigned", section)))
   expect_false(any(grepl("^## Solutions", section)))
   expect_false(any(grepl(
     "Since the NeoIPC Surveillance currently uses the Tracker Capture App",
@@ -90,7 +90,7 @@ test_that("a raised problem whose detail cites no solution prints no Solutions h
   # Nothing stands after the detail: neither the solutions' page break nor
   # their heading. Page breaks before it (the section's and the problems
   # introduction's own) are not this defect's shape.
-  detail_at <- max(grep("^### The Manually Entered Pathogen", section))
+  detail_at <- max(grep("^### The Manually Entered Infectious Agent", section))
   expect_false(any(grepl("\\newpage",
                          section[detail_at:length(section)], fixed = TRUE)))
 })

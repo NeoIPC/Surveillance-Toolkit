@@ -68,13 +68,13 @@ cw <- compute_col_widths(tbl_data, stub_min = 30)
 # shared `ci_pattern` to inline, which would otherwise overflow this table's
 # narrow rate columns when both pooled and quartile CIs are shown.
 ci_pattern <- ci_pattern_default
-ci_pattern_text <- ci_pattern_text_default
+ci_pattern_text <- interval_pattern(tbl_data)
 
 # The interval texts the merged cells print, one column per figure, read as
 # the engine stores it: an open lower limit as the minimum of this measure, 0,
 # and an open upper limit as open. A limit a row lacks without an open flag —
 # the older shape — leaves no text, and that cell stands with the bare figure.
-fmt_ci <- function(x, ...) format_ci_number(x, ..., locale = locale_gt)
+fmt_ci <- function(x, ...) format_ci_number(x, sR, ...)
 tbl <- tbl |>
   dplyr::mutate(
     pooled_ci_text = interval_display(
@@ -113,7 +113,7 @@ gt_tbl <- tbl |>
     decimals = 1,
     sep_mark = sR$digit_group_separator,
     min_sep_threshold = 2,
-    locale = locale_gt) |>
+    dec_mark = sR$decimal_mark) |>
   fmt_integer(
     columns = sR$table_headers$count,
     sep_mark = sR$digit_group_separator,
@@ -303,6 +303,7 @@ gt_tbl <- gt_tbl |>
 # The engine's workings — effective values, degrees of freedom, and flags —
 # stand beside the figures it stores and are never printed.
 gt_tbl <- hide_engine_columns(gt_tbl) |>
+  leave_out_empty_quartiles(sR) |>
   open_limit_note(sR)
 
 # The reference's contributors beneath the table, as the dataset carries

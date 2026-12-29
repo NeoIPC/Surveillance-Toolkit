@@ -40,17 +40,6 @@ if (is.null(data$signatory)) rlang::abort("You have to provide a signatory")
 if (is.null(data$signatureImagePath)) rlang::abort("You have to provide a signatureImagePath")
 if (!file.exists(data$signatureImagePath)) rlang::abort(paste0("'", data$signatureImagePath,"' is not a valid file path."))
 
-# NEOIPC-COMPAT(partner-certificate-stay-department): see the fetch branch.
-# Whether the events name the department of the stay, as neoipcr's
-# import_dhis2() has given them since v0.0.0.9009. The guard reads the events
-# their join consumes rather than gating on the installed package's version,
-# so it checks the very column whose absence breaks that join. The reports' R
-# tests read this one assignment out of the purled setup by name, which is
-# why it stands at the top level, assigned once.
-events_carry_stay_department <- function(events) {
-  "enrollment_department_key" %in% names(events)
-}
-
 # The years in which the department's stays end. The events table carries the
 # department of the recording unit and the department of the stay beside one
 # another; the certified period follows the stay, so the join reads the stay's
@@ -64,12 +53,10 @@ stay_end_form_years <- function(events, department) {
     lubridate::year()
 }
 
-# The centre block of the certificate: the certified period or the note that
-# stands in its place, and the sentence naming the department at the hospital
-# after it. The years in which the department's stays end decide which the
-# block gives. The reports' R tests read this one assignment out of the
-# purled setup by name, which is why it stands at the top level, assigned
-# once.
+# The centre block of the certificate: the certified period, and the sentence
+# naming the department at the hospital after it. The reports' R tests read
+# this one assignment out of the purled setup by name, which is why it stands
+# at the top level, assigned once.
 certificate_period_block <- function(sR, data) {
   hospital <- paste(
     "\\vspace*{1.25\\baselineskip}",
@@ -81,16 +68,6 @@ certificate_period_block <- function(sR, data) {
     "\\vspace*{1.25\\baselineskip}",
     sep = "\n\n"
   )
-  # A year left unset arrives as integer(0), which an == comparison would
-  # turn into an error of its own; the block reads it as unset.
-  # NEOIPC-COMPAT(partner-certificate-stay-department): see the fetch branch.
-  if (length(data$startYear) == 0 || length(data$endYear) == 0) {
-    return(c(
-      sR$period_unavailable_note,
-      "\\vspace*{1.25\\baselineskip}",
-      interpolate_translation(sR$department_participated, hospital = hospital)
-    ))
-  }
   c(
     if (data$startYear == data$endYear) {sR$content[2]} else {sR$content[3]},
     "\\vspace*{1.25\\baselineskip}",
@@ -129,27 +106,39 @@ if (is.null(data$startYear) || is.null(data$endYear) || is.null(data$hospitalNam
     scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
     port = params$dhis2Port, path = params$dhis2Path)
 
-  # Import date from our DHIS2 server
-  ds <- with_error_trace(neoipcr::import_dhis2(
+  # Of the patients, no more than the keys that count them. The import takes no
+  # `department_filter`: DHIS2 answers one with the patients that the department
+  # owns in the program, and each patient has one owner, so the certificate of a
+  # department would miss a patient whose record another one owns.
+  ds <- with_error_trace(import_pseudonymized(
     connection_options = connection_options,
     dataset_options = neoipcr::dhis2_dataset_options(
       surveillance_end_from = startFrom,
       surveillance_end_to = endTo,
       include_hospital = "full",
       include_department = "full",
-      include_patient = "full",
-      patient_columns = c("id", "sex", "birth_weight", "gestational_age",
-                           "delivery_mode", "siblings"),
-      include_enrollment = "full",
-      include_event = "full"
+      include_patient = "pseudo",
+      include_enrollment = "pseudo",
+      include_event = "pseudo"
       )))
 
   department <- ds$metadata$departments |>
     dplyr::filter(code == data$departmentCode) |>
     dplyr::select(department_key, hospital_key)
 
-  if (nrow(department) < 1)
-    rlang::abort(paste0("Could not find a department with the code '", data$departmentCode, "'."))
+  years <- stay_end_form_years(ds$events, department)
+  # The import returns no department without such a stay, so a code that the
+  # platform does not have leaves the same nothing.
+  if (length(years) == 0L) {
+    asked <- c(if (!is.null(data$startYear)) paste("from", data$startYear),
+               if (!is.null(data$endYear)) paste("to", data$endYear))
+    rlang::abort(c(
+      paste0("No stay with a completed surveillance end was found for the ",
+             "department '", data$departmentCode, "' in the period asked for (",
+             if (is.null(asked)) "all years" else paste(asked, collapse = " "),
+             "), so there is nothing to certify."),
+      i = "The code may also be wrong, or name a department that the account cannot see."))
+  }
 
   if (is.null(data$nPatients))
     data$nPatients <- ds$enrollments |>
@@ -158,20 +147,11 @@ if (is.null(data$startYear) || is.null(data$endYear) || is.null(data$hospitalNam
     unique() |>
     length()
 
-  # NEOIPC-COMPAT(partner-certificate-stay-department): remove once every
-  # environment that renders the certificate runs neoipcr v0.0.0.9009 or
-  # later, that is NeoIPC-Reporting's pinned neoipcr and the reports'
-  # declared minimum. The certified period follows the stays in the events
-  # table; where an older neoipcr's events carry no department of the stay,
-  # the years stay unset and the certificate prints its note naming the
-  # release instead of a period.
-  if (events_carry_stay_department(ds$events)) {
-    if (is.null(data$startYear))
-      data$startYear <- stay_end_form_years(ds$events, department) |> min()
+  if (is.null(data$startYear))
+    data$startYear <- min(years)
 
-    if (is.null(data$endYear))
-      data$endYear <- stay_end_form_years(ds$events, department) |> max()
-  }
+  if (is.null(data$endYear))
+    data$endYear <- max(years)
 
   if (is.null(data$hospitalName))
     data$hospitalName <- ds$metadata$hospitals  |>
@@ -179,11 +159,11 @@ if (is.null(data$startYear) || is.null(data$endYear) || is.null(data$hospitalNam
     dplyr::pull(displayName)
 
   rm(department)
+  rm(years)
   rm(ds)
 }
 
-# Make sure numbers aren't strings. A year left unset coerces to integer(0),
-# which the period block above reads as unset.
+# Make sure numbers aren't strings.
 data$startYear <- as.integer(data$startYear)
 data$endYear <- as.integer(data$endYear)
 data$nPatients <- as.integer(data$nPatients)

@@ -59,7 +59,7 @@ coarse_state <- function(state) {
     state,
     c("zero", "below_q1", "extreme_below_pooled") ~ "low",
     c("q1_to_q2", "q2_to_q3") ~ "mid",
-    c("above_q3", "extreme_above_pooled") ~ "high",
+    c("above_q3", "above_pooled") ~ "high",
     default = NA_character_
   )
 }
@@ -124,10 +124,7 @@ select_clause <- function(concordance, paired_coarse, pairing, sR,
 
 # Select the action string based on direction and concordance. A pairing may
 # carry an action of its own for a rate its partner contradicts
-# (`*_narrowed`) and for a low rate that its partner agrees with
-# (`action_low_concordant`): that a low rate rests on few device-days is said
-# only where the device was used little, not where its use is ordinary or
-# unknown.
+# (`*_narrowed`).
 select_action <- function(metric_coarse, concordance, pairing) {
   if (metric_coarse == "high") {
     if (concordance == "discordant")
@@ -135,27 +132,63 @@ select_action <- function(metric_coarse, concordance, pairing) {
     else
       pairing$action_elevated
   } else {
-    switch(concordance,
-      concordant = pairing$action_low_concordant,
-      discordant = pairing$action_low_narrowed) %||% pairing$action_low
+    if (concordance == "discordant")
+      pairing$action_low_narrowed %||% pairing$action_low
+    else
+      pairing$action_low
   }
 }
 
-# `pairing` with the advice for a rate of 0 in place of every advice on a low
-# rate where the department recorded no such infection. Those speak of how the
-# infections were prevented or detected, and refer to a table that prints
-# nothing for a department without one.
-with_zero_advice <- function(pairing, state_map, metric, sR) {
-  if (!is.null(pairing) && is_at_zero(state_map, metric))
-    pairing[c("action_low", "action_low_narrowed", "action_low_concordant")] <-
-      list(sR$outlier$composed$action_none_recorded)
+# `pairing` with its advice on a low rate of `metric`, `action_low` and, where
+# the pairing has reasons of its own for it, `action_low_narrowed`. The advice
+# names every reason a low rate can have: those of the pairing, case mix,
+# diagnostic practices, and chance. For the rates in the switch below, the
+# table on infectious-agent detection can show whether diagnostic practices
+# contribute; it is named for that where the report prints it, and otherwise
+# they stand among the reasons.
+#
+# Little use of the devices is among the reasons for `action_low_narrowed` only
+# where `little_used` says that the department is known to have used them
+# little.
+#
+# Where the department recorded no such infection, the advice says that
+# instead: the reasons speak of how the infections were prevented or detected,
+# and the table prints nothing for a department without one.
+with_low_advice <- function(pairing, state_map, metric, sR,
+                            little_used = FALSE) {
+  if (is.null(pairing)) return(NULL)
+  composed <- sR$outlier$composed
+  if (is_at_zero(state_map, metric)) {
+    pairing[c("action_low", "action_low_narrowed")] <-
+      list(composed$action_none_recorded)
+    return(pairing)
+  }
+  figures <- if (exists("ref_detection_table") && nzchar(ref_detection_table))
+    switch(metric,
+      si = , bsi = , cvc = composed$low_rate_detection,
+      hap = , vs = , inv = composed$low_rate_detection_pneumonia)
+  advice <- function(reasons) {
+    named <- as.character(interpolate_translation(
+      if (is.null(figures)) composed$low_rate_diagnostics else
+        composed$low_rate,
+      reasons = reasons, .open = "{", .close = "}"))
+    paste(c(named, pairing$low_detail, figures), collapse = " ")
+  }
+  # `$` completes a name from its beginning, and these keys begin alike, so
+  # they are read by their whole names.
+  pairing$action_low <-
+    advice(pairing[["low_reasons"]] %||% composed$low_reasons_prevention)
+  narrowed <- pairing[[if (little_used) "low_reasons_narrowed_little_use" else
+    "low_reasons_narrowed"]]
+  if (!is.null(narrowed)) pairing$action_low_narrowed <- advice(narrowed)
   pairing
 }
 
 # True for a state judged by the pooled rate, where the reference gives no
 # quartiles and no text may speak of a reference range.
 is_pooled_state <- function(state) {
-  !is.null(state) && grepl("^extreme_", as.character(state))
+  !is.null(state) &&
+    as.character(state) %in% c("above_pooled", "extreme_below_pooled")
 }
 
 # The opening of an interpretation: where the rate stands, against the
@@ -455,6 +488,15 @@ used_no_more <- function(usage, devices) {
   }, logical(1)))
 }
 
+# Whether the department is known to have used the `devices` little: each less
+# than the reference does, and none of their `kinds` more. The states alone
+# decide. A use without a comparison thus never counts as little, since the
+# table on the use prints the department's figure beside the pooled one all the
+# same; nor does a use of 0 that its state does not place below the reference.
+used_little <- function(usage, devices, kinds = character(0)) {
+  all(positions(usage, devices) %in% "low") && used_no_more(usage, kinds)
+}
+
 # An infection's row and, where the department recorded none, the rows of its
 # kinds, which are named after it: a text that says so speaks of them as well.
 with_kinds_at_zero <- function(infection, state_map) {
@@ -472,7 +514,9 @@ interpret_severe_infection <- function(state_map, sR, registry = NULL) {
   si_state <- first_state(state_map, "si")
   if (!is.null(si_state)) {
     si_text <- compose_interpretation(
-      si_state, sR$outlier$pairing_severe_infection, NULL, sR)
+      si_state,
+      with_low_advice(sR$outlier$pairing_severe_infection, state_map, "si", sR),
+      NULL, sR)
     if (!is.null(si_text)) parts <- c(parts, si_text)
   }
 
@@ -480,7 +524,9 @@ interpret_severe_infection <- function(state_map, sR, registry = NULL) {
   # device-associated table (tbl-device-associated-incidence-density-rates)
   bsi_state <- first_state(state_map, "bsi")
   if (!is.null(bsi_state) && coarse_state(bsi_state) %in% c("high", "low")) {
-    pairing <- with_zero_advice(sR$outlier$pairing_bsi, state_map, "bsi", sR)
+    pairing <- with_low_advice(
+      sR$outlier$pairing_bsi, state_map, "bsi", sR,
+      little_used = used_little(usage, c("cvc", "pvc")))
     catheters <- rates_in_use(dev_ass, c("cvc", "pvc"))
     speaking <- speaking_catheters(bsi_state, catheters)
     # One catheter takes its own name, and both together that of the pair.
@@ -504,7 +550,9 @@ interpret_severe_infection <- function(state_map, sR, registry = NULL) {
   # support (primary) + use of ventilatory support (fallback)
   hap_state <- first_state(state_map, "hap")
   if (!is.null(hap_state) && coarse_state(hap_state) %in% c("high", "low")) {
-    pairing <- with_zero_advice(sR$outlier$pairing_hap, state_map, "hap", sR)
+    pairing <- with_low_advice(
+      sR$outlier$pairing_hap, state_map, "hap", sR,
+      little_used = used_little(usage, "vs", kinds = c("inv", "niv")))
     pairing$primary_paired_label <- device_rate_names("vs", sR)
     vs_dev_state <- first_state(dev_ass, "vs")
     vs_util_state <- first_state(usage, "vs")
@@ -532,8 +580,14 @@ interpret_severe_infection <- function(state_map, sR, registry = NULL) {
                                paired_ref = pairing[[ref]]))
     }
 
-    if (!is.null(vs_dev_state) && !is.na(vs_dev_state) &&
-        !vs_dev_state %in% c("no_benchmark", "na")) {
+    rate_speaks <- !is.null(vs_dev_state) && !is.na(vs_dev_state) &&
+      !vs_dev_state %in% c("no_benchmark", "na")
+    # The narrowed reasons explain a low rate beside a high one under the
+    # support. Where the use of the support speaks instead, no such rate is
+    # known, and the reasons are those of any low rate.
+    if (!rate_speaks) pairing$action_low_narrowed <- NULL
+
+    if (rate_speaks) {
       # Primary: the row that speaks stands with the clause its own state
       # carries — a comparison of its own, or the reason it carries none.
       hap_text <- compose_interpretation(
@@ -619,7 +673,7 @@ interpret_nec <- function(state_map, sR, registry = NULL) {
   nec_coarse <- coarse_state(nec_state)
   if (is.na(nec_coarse) || nec_coarse == "mid") return(character(0))
 
-  pairing <- with_zero_advice(sR$outlier$pairing_nec, state_map, "nec", sR)
+  pairing <- with_low_advice(sR$outlier$pairing_nec, state_map, "nec", sR)
   if (is.null(pairing)) return(character(0))
   usage <- registry$usage_density_rate_table
 
@@ -698,13 +752,8 @@ compose_grouped_dev_ass <- function(devices, total_device, state_map,
     coarse_states %in% c("high", "low") & !is.na(coarse_states)])
   if (length(outlier_devs) == 0) return(character(0))
 
-  # A device's pairing, with the advice that is the same for every device.
-  pairing_of <- function(d) {
-    pairing <- sR$outlier[[paste0(pairing_prefix, d)]]
-    if (!is.null(pairing))
-      pairing$action_low_concordant <- sR$outlier$composed$action_few_device_days
-    with_zero_advice(pairing, state_map, d, sR)
-  }
+  pairing_of <- function(d) with_low_advice(
+    sR$outlier[[paste0(pairing_prefix, d)]], state_map, d, sR)
   metric_labels <- function(devs) {
     join_group_names(vapply(devs, function(d)
       sR$outlier[[paste0(pairing_prefix, d)]]$metric_label %||% d,
@@ -723,6 +772,19 @@ compose_grouped_dev_ass <- function(devices, total_device, state_map,
           is_pooled_state(first_state(usage, d)))
   }
   comparisons <- vapply(outlier_devs, comparison, character(1))
+  # `text` on the device `d`, which ends, where the department used the device
+  # little, with what that does to a low rate. A text on several devices that
+  # compare alike says so once. Of a use that is ordinary or unknown, and
+  # beside a rate of 0, there is nothing of the kind to say.
+  ended <- function(text, d) {
+    if (is.null(text)) return(NULL)
+    if (coarse_states[[d]] == "low" && !is_at_zero(state_map, d) &&
+          use_concordance(d) == "concordant")
+      text <- paste(text, sR$outlier$composed$low_rate_few_device_days)
+    text
+  }
+  text_on <- function(d, pairing = pairing_of(d)) compose_interpretation(
+    state_map[[d]], pairing, first_state(usage, d), sR)
 
   parts <- character(0)
 
@@ -745,20 +807,13 @@ compose_grouped_dev_ass <- function(devices, total_device, state_map,
         extended_pairing <- pairing
       }
 
-      text <- compose_interpretation(
-        state_map[[total_device]], extended_pairing,
-        first_state(usage, total_device), sR)
-      if (!is.null(text)) parts <- c(parts, text)
+      parts <- c(parts, ended(text_on(total_device, extended_pairing),
+                              total_device))
     }
 
     # Add individual text only for components that diverge from the total
-    for (dev in setdiff(components, alike)) {
-      pairing <- pairing_of(dev)
-      if (is.null(pairing)) next
-      text <- compose_interpretation(
-        state_map[[dev]], pairing, first_state(usage, dev), sR)
-      if (!is.null(text)) parts <- c(parts, text)
-    }
+    for (dev in setdiff(components, alike))
+      parts <- c(parts, ended(text_on(dev), dev))
     return(parts)
   }
 
@@ -771,8 +826,7 @@ compose_grouped_dev_ass <- function(devices, total_device, state_map,
       rest_devs <- outlier_devs[-1]
       pairing <- pairing_of(first_dev)
       if (!is.null(pairing)) {
-        text <- compose_interpretation(
-          state_map[[first_dev]], pairing, first_state(usage, first_dev), sR)
+        text <- text_on(first_dev, pairing)
         similar <- as.character(interpolate_translation(
           sR$outlier$composed$similar_pattern,
           metric_labels = metric_labels(rest_devs),
@@ -781,22 +835,16 @@ compose_grouped_dev_ass <- function(devices, total_device, state_map,
           coarse_states[[d]], use_concordance(d), pairing_of(d)))
         others <- setdiff(unlist(advice[-1]), advice[[1]])
         if (!is.null(text))
-          parts <- c(parts, paste(c(text, similar, vapply(
+          parts <- c(parts, ended(paste(c(text, similar, vapply(
             others, resolve_table_refs, character(1), USE.NAMES = FALSE)),
-            collapse = " "))
+            collapse = " "), first_dev))
       }
       return(parts)
     }
   }
 
   # ── Case 3: single outlier or divergent peers — individual text ─
-  for (dev in outlier_devs) {
-    pairing <- pairing_of(dev)
-    if (is.null(pairing)) next
-    text <- compose_interpretation(
-      state_map[[dev]], pairing, first_state(usage, dev), sR)
-    if (!is.null(text)) parts <- c(parts, text)
-  }
+  for (dev in outlier_devs) parts <- c(parts, ended(text_on(dev), dev))
   parts
 }
 
@@ -1020,10 +1068,18 @@ outlier_groupings <- list(
 # the state query helpers — is sourced from `metric-states.R` at the top of
 # this file, so that the tests in `../tests/` exercise the same code.
 
+# The entries of a callout's list of `metrics`, which stand outside the
+# reference in one direction of `outlier_directions` and are called `labels`: a
+# metric above the pooled interval is listed with its figure and the limit.
+list_entries <- function(labels, metrics, direction, state_map, sR) {
+  if (direction != "above_pooled") return(labels)
+  beside_upper_limits(labels, metrics, state_map, sR)
+}
+
 # Compose structured output for a single group.
 # Returns NULL where no metric of the group stands outside the reference, a
 # string (zero early-exit), or a list with:
-#   $listed         — the labels of its metrics per direction of
+#   $listed         — the list entries of its metrics per direction of
 #                     `outlier_directions`
 #   $interpretation — character vector (0-N interpretation sentences)
 #   $unexplained    — the labels of those metrics that no sentence speaks of
@@ -1066,7 +1122,9 @@ compose_group_text <- function(group_config, state_map, sR, registry = NULL,
   # The general sentence on the metrics without one of their own is composed
   # by format_outlier_text(), once for the whole table.
   list(
-    listed = lapply(outliers, name_all),
+    listed = sapply(names(outliers), function(direction)
+      list_entries(name_all(outliers[[direction]]), outliers[[direction]],
+                   direction, state_map, sR), simplify = FALSE),
     interpretation = as.character(interpretation),
     unexplained = name_all(setdiff(unlist(outliers, use.names = FALSE),
                                    explained))
@@ -1081,6 +1139,7 @@ group_outliers <- function(state_map, table_name = NULL, sR = NULL,
   grouped <- list(
     grouped_text = list(),
     ungrouped = get_outliers(state_map),
+    state_map = state_map,
     table_name = table_name,
     labels = labels
   )
@@ -1189,12 +1248,13 @@ format_outlier_text <- function(outlier_groups, sR) {
 
   # Collect from ungrouped items (always use generic fallback)
   for (direction in names(listed)) {
-    direction_labels <- vapply(
-      outlier_groups$ungrouped[[direction]] %||% character(0), function(m)
-        localize_metric_name(m, sR, outlier_groups$table_name,
-                             outlier_groups$labels),
+    metrics <- outlier_groups$ungrouped[[direction]] %||% character(0)
+    direction_labels <- vapply(metrics, function(m)
+      localize_metric_name(m, sR, outlier_groups$table_name,
+                           outlier_groups$labels),
       character(1), USE.NAMES = FALSE)
-    listed[[direction]] <- c(listed[[direction]], direction_labels)
+    listed[[direction]] <- c(listed[[direction]], list_entries(
+      direction_labels, metrics, direction, outlier_groups$state_map, sR))
     generic_labels <- c(generic_labels, direction_labels)
   }
 
@@ -1393,12 +1453,13 @@ if(is.null(localeObj$territory)){
   locale_gt <- paste0(localeObj$language, "-", localeObj$territory)
   locale_stringi <- paste0(localeObj$language, "_", localeObj$territory)
 }
-options(`gt.locale` = locale_gt)
 
 sR <- get_string_resources(localeObj)
 
-# The prose takes the decimal mark gt prints for this very locale, read once
-# here where the locale is built.
+# The text and the tables print the language's decimal mark, which gt knows
+# for this very locale, and the string resources' group mark from five digits
+# on. gt puts a locale's own marks and grouping over those a call names, so
+# the locale serves this one read, and no table and no option hands it to gt.
 sR$decimal_mark <- table_decimal_mark(locale_gt)
 
 # The reconciliation table labels each reconciliation neoipcr applies; a
@@ -1415,9 +1476,9 @@ for (pairing_name in names(pairing_table_refs)) {
 
 # ── Conditional cross-reference variables for glue placeholders ────
 # When the target table is disabled, the reference resolves to empty
-# and the text reads naturally without the cross-reference.
-ref_detection_table <- if (params$includeInfectiousAgentDetectionRateTable)
-  " (@tbl-infectious-agent-detection-rate)" else ""
+# and the text reads naturally without the cross-reference. That of the
+# table on infectious-agent detection, `ref_detection_table`, stands below,
+# where the dataset is read.
 ref_dev_ass_table <- if (params$includeDeviceAssociatedIncidenceDensityTable)
   " (@tbl-device-associated-incidence-density-rates)" else ""
 ref_org_rr_table <- if (params$includeOrganismResistanceRateTable)
@@ -1584,16 +1645,17 @@ compute_col_widths <- function(tbl_data, stub_min, has_reference = TRUE,
 # as the rate's and the pooled figure's, whose settings decide whether they print
 # an interval, but beside a reference no wider than they need: for the share with
 # its interval on one line or, in the smaller type beside the quartiles'
-# intervals, on two, and for the head of a share that never prints one
-# (`interval`). The stub gives up that room as far as 22, and the other columns
-# share the rest in proportion: `scale` is the factor to their widths, so that
-# all add up to 100.
-share_col_widths <- function(cw, own, reference, interval = TRUE) {
+# intervals, on two (`quartiles` says whether the table shows any), and for the
+# head of a share that never prints one (`interval`). The stub gives up that
+# room as far as 22, and the other columns share the rest in proportion: `scale`
+# is the factor to their widths, so that all add up to 100.
+share_col_widths <- function(cw, own, reference, interval = TRUE,
+                             quartiles = TRUE) {
   most <- if (!reference) {
     cw$rate
   } else if (!interval) {
     10
-  } else if (include_quartile_ci) {
+  } else if (include_quartile_ci && quartiles) {
     11
   } else {
     17
@@ -1663,7 +1725,9 @@ typedParams <- list(
   gestationWeeksFrom = if (!is.null(params$gestationWeeksFrom)) as.integer(params$gestationWeeksFrom) else NULL,
   gestationWeeksTo = if (!is.null(params$gestationWeeksTo)) as.integer(params$gestationWeeksTo) else NULL,
   includeNonCorePatients = if (!is.null(params$includeNonCorePatients)) as.logical(params$includeNonCorePatients) else FALSE,
-  includeInvalidPatients = get_validation_exceptions(params$validationExceptionFile)
+  # A stored file's import has applied them.
+  includeInvalidPatients = if (is.null(params$partnerDataFile))
+    get_validation_exceptions(params$validationExceptionFile)
 )
 
 # Assigned on every path, because the header reads it unconditionally and a
@@ -1752,7 +1816,7 @@ if (!is.null(params$partnerDataFile)) {
   }
 } else {
   overall_reference_data <- read_reference_file(params$overallReferenceDataFile)
-  unit_data <- with_error_trace(neoipcr::import_dhis2(
+  unit_data <- with_error_trace(import_pseudonymized(
       connection_options = get_connection_options(
         scheme = params$dhis2Scheme, hostname = params$dhis2Hostname,
         port = params$dhis2Port, path = params$dhis2Path),
@@ -1768,12 +1832,12 @@ if (!is.null(params$partnerDataFile)) {
         include_invalid_patients = typedParams$includeInvalidPatients,
         include_world_bank_class = "full",
         include_country = "full",
-        include_hospital = "full",
-        include_department = "full",
-        include_patient = "full",
-        patient_columns = c("birth_weight", "gestational_age", "siblings"),
-        include_enrollment = "full",
-        include_event = "full",
+        include_hospital = "pseudo",
+        include_department = "pseudo",
+        include_patient = "pseudo",
+        patient_columns = c("birth_weight", "gestational_age"),
+        include_enrollment = "pseudo",
+        include_event = "pseudo",
         include_test_data = isTRUE(params$includeTestData)
         )) |>
     calculate_partner_department_data(
@@ -1799,6 +1863,77 @@ sparse_threshold <- sparse_threshold_from(benchmark_data)
 
 ```
 
+```{r Sources section flags}
+#| include: false
+
+# The closing sources section prints the half whose tables print. The
+# department's own figures print whatever the reference withholds, so what
+# decides beside a table's switch is the question its chunk asks: whether the
+# department has anything to count in it. A department without an infectious
+# agent, or without a day of antibiotics, reads that there are no data, and a
+# table that prints no name and no substance owes its sources no entry. The
+# entries that one table alone cites follow that table.
+# Within the infectious-agent half the NHSN list follows the half and the
+# catalogues behind the printed names follow the three tables on their own
+# flag: the incidence table's kinds of primary sepsis/BSI classify the
+# recognized pathogens and the common commensals by the list without
+# printing a name, and they pull the half in on the two conditions the
+# table's own chunk asks — the department has a rate to print, and the
+# stored rows carry the kinds, under the same keys the Reference Report's
+# table recodes. A department without patient-days prints no table and owes
+# no entry, as the Reference Report's withheld and empty shapes owe none.
+# The Access share targets also ask whether the stored risk table carries
+# the share row: an earlier shape prints no share footnote (at
+# `_tbl-risk-density-rates.qmd`), and the documents leave with it. The reads
+# of `benchmark_data` stand after the data chunk that assigns it, as
+# `sparse_threshold` beside them does.
+# The slot lists name the slots each of the three tables tries, in the order
+# it tries them; the shape checks below read them too.
+# NEOIPC-PERMANENT(dataset-format): never drop the older names from them, as
+# stated at `_tbl-abr-infection-rate.qmd`.
+abr_rate_slots <- c(if (identical(infectious_agent_rows, "ontology"))
+  "abr_infection_rate_ontology_table",
+  "abr_infection_rate_table")
+infectious_agent_resistance_slots <- c(if (identical(infectious_agent_rows, "ontology"))
+  "infectious_agent_resistance_rate_ontology_table",
+  "infectious_agent_resistance_rate_table",
+  "organism_resistance_rate_table")
+agent_per_infection_slots <- c(
+  if (identical(infectious_agent_rows, "ontology"))
+    "infectious_agent_detection_rate_per_agent_ontology_table",
+  "infectious_agent_detection_rate_per_agent_table")
+own_table_prints <- function(switched_on, slots, count = "n_own") {
+  slot <- ia_stored_slot(benchmark_data, slots)
+  switched_on && !is.null(slot) &&
+    sum(benchmark_data[[slot]][[count]], na.rm = TRUE) > 0
+}
+risk_table_prints <- own_table_prints(
+  params$includeRiskDensityRateTable, "usage_density_rate_table",
+  count = "days_own")
+antibiotic_utilization_prints <- own_table_prints(
+  params$includeAntibioticUtilisationTable, "antibiotic_utilization_table")
+agent_per_infection_prints <- own_table_prints(
+  params$includeAgentPerInfectionRateTable, agent_per_infection_slots)
+resistant_prints <- own_table_prints(
+  params$includeResistantPathogenInfectionRateTable, abr_rate_slots)
+infectious_agent_resistance_prints <- own_table_prints(
+  params$includeOrganismResistanceRateTable, infectious_agent_resistance_slots)
+show_infectious_agent_name_sources <- agent_per_infection_prints ||
+  resistant_prints || infectious_agent_resistance_prints
+show_infectious_agent_sources <- show_infectious_agent_name_sources ||
+  (params$includeIncidenceDensityTable &&
+     any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own)) &&
+     any(c("bsi_recognized", "bsi_commensal") %in%
+           as.character(
+             benchmark_data$incidence_density_rate_table$inf)))
+show_antibiotic_sources <- risk_table_prints || antibiotic_utilization_prints
+show_atc_source <- antibiotic_utilization_prints
+show_access_share_sources <- risk_table_prints &&
+  ("access_share" %in%
+     as.character(benchmark_data$usage_density_rate_table$factor))
+
+```
+
 ```{r Methods shape checks}
 #| include: false
 
@@ -1806,8 +1941,8 @@ sparse_threshold <- sparse_threshold_from(benchmark_data)
 # the engine's or the earlier definition of the measure, following the shape
 # of the table they describe. The checks stand here because the content files
 # are included after every table chunk has run, and a table's own shape flag
-# would then name whichever table ran last. The slot lists mirror the slot
-# fallbacks of `_tbl-abr-infection-rate.qmd`,
+# would then name whichever table ran last. The slot lists above mirror the
+# slot fallbacks of `_tbl-abr-infection-rate.qmd`,
 # `_tbl-organism-resistance-rate.qmd`, and
 # `_tbl-agent-per-infection-rate.qmd`, the detection marker that of
 # `_tbl-infectious-agent-detection-rate.qmd`.
@@ -1816,26 +1951,31 @@ sparse_threshold <- sparse_threshold_from(benchmark_data)
 # list says: a stored dataset outlives every release, and without them the
 # report would no longer render a dataset saved before the engine arrived.
 # Reasoned at `_tbl-abr-infection-rate.qmd`.
-abr_rate_engine <- ia_engine_table(
-  benchmark_data,
-  c(if (identical(infectious_agent_rows, "ontology"))
-      "abr_infection_rate_ontology_table",
-    "abr_infection_rate_table"))
+abr_rate_engine <- ia_engine_table(benchmark_data, abr_rate_slots)
 organism_rate_engine <- ia_engine_table(
-  benchmark_data,
-  c(if (identical(infectious_agent_rows, "ontology"))
-      "infectious_agent_resistance_rate_ontology_table",
-    "infectious_agent_resistance_rate_table",
-    "organism_resistance_rate_table"))
+  benchmark_data, infectious_agent_resistance_slots)
 detection_rate_engine <- local({
   iad <- benchmark_data$infectious_agent_detection_rate_per_inf_type_table
   !is.null(iad) && "tested_pooled_own" %in% names(iad)
 })
+# Whether that table prints rows: its chunk and the texts that name the table
+# read this one answer. The engine's table stands where the department has
+# infections of the types at all: one whose every tested infection read
+# negative still has shares to show, all of them zero. A table from before the
+# engine stands or falls by its positive count.
+# NEOIPC-PERMANENT(dataset-format): see the marker of this scope at
+# `surgery_table_state`.
+detection_table_printed <- local({
+  iad <- benchmark_data$infectious_agent_detection_rate_per_inf_type_table
+  counts <- if ("tested_pooled_own" %in% names(iad)) iad$total_own else iad$n_own
+  sum(counts, na.rm = TRUE) > 0
+})
+# The table as the comparison texts name it, empty where the reader gets none.
+ref_detection_table <- if (params$includeInfectiousAgentDetectionRateTable &&
+                             detection_table_printed)
+  " (@tbl-infectious-agent-detection-rate)" else ""
 agent_per_infection_engine <- ia_engine_table(
-  benchmark_data,
-  c(if (identical(infectious_agent_rows, "ontology"))
-      "infectious_agent_detection_rate_per_agent_ontology_table",
-    "infectious_agent_detection_rate_per_agent_table"))
+  benchmark_data, agent_per_infection_slots)
 
 # The surgical procedure table's chunk reads this state to choose between the
 # table and its standing sentences; the section's prose names the table only
@@ -1880,43 +2020,27 @@ surgery_table_state <- local({
             "pooled_operations_own") %in% names(surgery_data)))
 })
 
-# Whether the section's prose may name the procedure table is the switch and
+# Whether the section's prose may speak of the procedure table is the switch and
 # the dataset read together: the surgery section opens on either of its two
-# tables' switches (`show_section_surgical`), and the section's opening is
-# included outside the `.show()` div by which `_content.qmd` hides the
-# procedure table's file. With that switch off and the SSI rate table's on,
-# the section stands and the dataset can carry a printable table, so an
-# opening reading the dataset alone would name a table the reader never
-# gets. The opening and the introduction, which stands inside the div with
-# the table, print their sentences from this one fact; the table's chunk
-# needs no such read, as it stands inside the switch's `.show()` already.
+# tables' switches (`show_section_surgical`), so with this one's off the
+# section can stand and the dataset carry a printable table that the reader
+# never gets. The text that says what the table gives prints from this one fact;
+# the table's chunk needs no such read, as it stands inside the switch's
+# `.show()` already.
 surgery_prose_names_table <- params$includeSurgicalProcedureRateTable &&
   surgery_table_state$printed
 
-# The contrast sentence of the infectious-agent resistance table's
-# introduction names the measures of both resistance tables, so it waits for
-# both checks above and takes the engine's wording only where both of them
-# are the engine's.
-abr_table_contrast <- table_note(
-  params$includeResistantPathogenInfectionRateTable,
-  interpolate_translation(
-    if (abr_rate_engine && organism_rate_engine)
-      sR$`tbl-organism-resistance-rate`$abr_table_contrast_engine else
-      sR$`tbl-organism-resistance-rate`$abr_table_contrast,
-    reference = "@tbl-abr-infection-rate"))
-# The introduction and closing sentences of the resistance table speak of the
-# measure that table computes, so they wait for the resistance table's check
-# alone.
-# NEOIPC-PERMANENT(dataset-format): never drop these earlier-wording
-# selections, whatever the compatibility list says: a stored dataset outlives
-# every release, and without them the report would describe an older dataset's
-# measures in the engine's words. Reasoned at `_tbl-abr-infection-rate.qmd`.
-organism_resistance_intro <- if (organism_rate_engine)
-  sR$`tbl-organism-resistance-rate`$intro_engine else
-  sR$`tbl-organism-resistance-rate`$intro
-organism_resistance_closing <- if (organism_rate_engine)
-  sR$`tbl-organism-resistance-rate`$closing_engine else
-  sR$`tbl-organism-resistance-rate`$closing
+# The entry for WHO's International Classification of Health Interventions
+# (ICHI) stands where the footnote of the table of surgical procedures names
+# one of its codes, which is where this prose may name the table. The entry for
+# the World Bank stands where a list on the title page names an income group:
+# the department's own countries, or the reference's. The box on the
+# composition of the dataset takes its groups from these two lists.
+show_ichi_source <- surgery_prose_names_table
+show_world_bank_source <-
+  names_an_income_group(benchmark_data$metadata$own$countries) ||
+  ("ref" %in% benchmark_data$dataset_names &&
+     names_an_income_group(benchmark_data$metadata$ref$countries))
 
 # The antibiotic utilization table's methods text states the use rate's scale, so
 # it follows the department's own shape: the days-of-therapy shape counts days of
@@ -1960,6 +2084,12 @@ secondary_bsi_rate_engine <- local({
   sb <- benchmark_data$secondary_bsi_rate_table
   !is.null(sb) && "followup_pooled_own" %in% names(sb)
 })
+
+# Whether the reference gives a quartile for any table that the report's
+# parameters show; the methods texts that speak of quartiles print only then.
+quartiles_shown <- report_shows_quartiles(benchmark_data, params,
+                                          suffix = "_ref",
+                                          rows = infectious_agent_rows)
 ```
 
 ```{r Classify metrics}
@@ -2014,6 +2144,17 @@ not_comparable_tables <- local({
   if (!is.null(nc) && is.data.frame(nc) && nrow(nc) > 0) unique(nc$table) else
     character(0)
 })
+
+# Whether the introductions to the tables of risk factors and of surgical
+# procedures speak of the reference: each only where its table prints and shows
+# the reference's figures, which the table's chunk reads in the same way.
+risk_table_compares <- risk_table_prints &&
+  "pooled_ref" %in% names(benchmark_data$usage_density_rate_table) &&
+  !not_comparable_here("usage_density_rate_table", not_comparable_tables)
+surgery_table_compares <- surgery_prose_names_table &&
+  all(c("pooled_share_ref", "q1_share_ref") %in%
+        names(benchmark_data$surgery_rate_table)) &&
+  !not_comparable_here("surgery_rate_table", not_comparable_tables)
 
 # Classify all tables: table_name → named ordered factor (metric_id → state).
 # A row classified without a benchmark is told apart by the reason: the
@@ -2567,10 +2708,11 @@ pal <- c(NeoIPC_pallette[5],NeoIPC_pallette[2],NeoIPC_pallette[6])
 ```{r Case-mix figure records}
 #| include: false
 
-# The value-axis labels of the two case-mix figures. A figure's `!expr`
-# options evaluate before its chunk body, and its description states the
-# values under the very labels its axis prints, so the two labels stand here
-# and the figure chunks read them beside their own breaks.
+# The value-axis labels of the two case-mix figures, which stand where the
+# figure prints its scale. A figure's `!expr` options evaluate before its
+# chunk body, so the two labels stand here and the figure chunks read them
+# beside their own breaks. The description states its values in words of its
+# own, below; the axis shows weeks and grams alone.
 label_bw <- function(x) {
   paste(
     format(x),
@@ -2586,6 +2728,61 @@ week_labels <- function(x) {
     ),
     sR$week_abbreviation,
     sep = sR$unit_separator)
+}
+
+# One value of a case-mix figure as the screen-reader description states it.
+# Both formatters take the value and whether it is the reference's because
+# the description hands every value over the same way. A gestational age
+# stored at its week's middle, 7 × week + 3.5, says the completed week
+# and no day: the engine keeps that middle for a reference quartile or mean
+# whose records do not span three departments, and it reads as completed
+# weeks alone; the value itself tells that placeholder from a real age, of
+# either side, so the gestational age needs no reference side. Every other
+# gestational age goes to whole days first, then into whole weeks and the
+# days left, as a mark reaching the description can come fractional while a
+# screen reader saying "28.6" conveys no more than "28 weeks 4 days"; a
+# birth weight spelled out where the axis abbreviates, and a reference's at
+# a multiple of 50 grams read "about": such a value stands as well at the
+# centre of the 50-gram bin the engine stores when a quartile's or the
+# mean's bin cannot be published as at an exact weight, and the number
+# cannot tell the two. A department's own weight is its records' value and
+# reads exact wherever it stands.
+gestational_age_words <- function(x, reference = FALSE) {
+  # The week-middle test stands on the stored value before any rounding:
+  # rounded, the middle lands 3 or 4 days past the week it marks by which
+  # way the even-number rounding turns. The engine truncates every mark it
+  # stores to a whole day, quartiles and means alike, so the one value it
+  # keeps at a week's middle is that week's placeholder.
+  if (x %% 7 == 3.5) {
+    interpolate_translation(sR$`fig-alt`$data$`weeks_completed`,
+                            weeks = format_integer((x - 3.5) %/% 7))
+  } else {
+    days <- round(x)
+    rest <- days %% 7
+    weeks <- format_integer(days %/% 7)
+    # Each branch passes its own template's placeholders alone: the whole-
+    # week key names only weeks, so a days value there would drop out
+    # silently.
+    if (rest == 0) {
+      interpolate_translation(sR$`fig-alt`$data$weeks, weeks = weeks)
+    } else if (rest == 1) {
+      interpolate_translation(sR$`fig-alt`$data$`weeks-days_day_one`,
+                              weeks = weeks, days = format_integer(rest))
+    } else {
+      interpolate_translation(sR$`fig-alt`$data$`weeks-days`,
+                              weeks = weeks, days = format_integer(rest))
+    }
+  }
+}
+
+birth_weight_words <- function(x, reference = FALSE) {
+  if (reference && !is.na(x) && x %% 50 == 0) {
+    interpolate_translation(sR$`fig-alt`$data$about_grams,
+                            grams = format_integer(x))
+  } else {
+    interpolate_translation(sR$`fig-alt`$data$grams,
+                            grams = format_integer(x))
+  }
 }
 
 # The number of patient records a case-mix figure's dataset holds. A figure
@@ -2660,20 +2857,22 @@ case_mix_figure_panels <- function(figure, dataset_names) {
 }
 
 # The screen-reader description of a case-mix figure: the construction
-# sentence naming what draws, then the values the figure shows of it — the
-# patient count wherever the figure prints, a dataset's quartiles and mean
-# wherever its box plot prints, and its drawn span wherever its curve
-# prints. The caller hands out the dataset names only where the reference
-# reading is "shown", so a withheld, refused, or absent reference never
-# reaches the description, and a withheld reference and no reference at all
-# render identically. A figure too small to draw stands a note in its place,
-# and a note states no values. The numbers are the figure's own stored
-# numbers read under its axis labels: gestational ages in completed weeks,
-# birth weights rounded to whole grams first, since the ends of a trimmed
-# density and a mean are seldom whole while the axis only ever shows its
-# whole breaks.
+# sentence naming what draws, then the values the figure shows of it — a
+# dataset's quartiles and mean wherever its box plot prints, and the
+# reference's patient count wherever its box plot prints. The department's
+# own count belongs to the caption and stands in no sentence, and a drawn
+# curve spans none either: the stored ends of a density read wider or
+# narrower than the figure's own claim. The caller hands out the dataset
+# names only where the reference reading is "shown", so a withheld, refused,
+# or absent reference never reaches the description, and a withheld reference
+# and no reference at all render identically. A figure too small to draw
+# stands a note in its place, and a note states no values. The numbers are
+# the figure's own stored numbers read under its value formatters, each
+# rounded whole first; the reference's marks reach the formatters as the
+# reference's, so a birth weight that stands on a stored bin's centre reads
+# about, and the department's as its own.
 case_mix_figure_description <- function(figure, dataset_names, label,
-                                        x_column, figure_key, round_values) {
+                                        figure_key, round_values) {
   marks <- case_mix_figure_marks(figure, dataset_names)
   panels <- case_mix_figure_panels(figure, dataset_names)
   sentences <- list(sR$`fig-alt`[[figure_key]][[panels$panel]])
@@ -2681,15 +2880,8 @@ case_mix_figure_description <- function(figure, dataset_names, label,
     return(chunk_option_text(sentences[[1]]))
   }
   data <- sR$`fig-alt`$data
-  value <- function(x) {
-    label(if (round_values) round(x) else x)
-  }
-  density_split <- function(dataset) {
-    rows <- figure$density
-    if (is.null(rows) || !("dataset" %in% names(rows))) {
-      return(rows)
-    }
-    rows[rows$dataset == dataset, , drop = FALSE]
+  value <- function(x, reference = FALSE) {
+    label(if (round_values) round(x) else x, reference = reference)
   }
   marks_rows <- function(dataset) {
     rows <- figure$location_parameters
@@ -2698,43 +2890,25 @@ case_mix_figure_description <- function(figure, dataset_names, label,
     }
     rows[1, , drop = FALSE]
   }
-  own_records <- figure_record_count(figure, "own")
-  sentences <- c(sentences, list(interpolate_translation(
-    if (own_records == 1L) data[["count-department_one"]]
-    else data[["count-department"]],
-    count = format_integer(own_records))))
   if (marks$own) {
     own_row <- marks_rows("own")
     sentences <- c(sentences, list(interpolate_translation(
       data[["values-department"]],
       q1 = value(own_row$q1), q2 = value(own_row$q2),
       q3 = value(own_row$q3), mean = value(own_row$mean))))
-    own_density <- density_split("own")
-    if (NROW(own_density) > 1L) {
-      sentences <- c(sentences, list(interpolate_translation(
-        data[["curve-department"]],
-        from = value(min(own_density[[x_column]])),
-        to = value(max(own_density[[x_column]])))))
-    }
   }
   if (marks$ref) {
-    ref_records <- figure_record_count(figure, "ref")
-    sentences <- c(sentences, list(interpolate_translation(
-      if (ref_records == 1L) data[["count-reference_one"]]
-      else data[["count-reference"]],
-      count = format_integer(ref_records))))
     ref_row <- marks_rows("ref")
-    sentences <- c(sentences, list(interpolate_translation(
-      data[["values-reference"]],
-      q1 = value(ref_row$q1), q2 = value(ref_row$q2),
-      q3 = value(ref_row$q3), mean = value(ref_row$mean))))
-    ref_density <- density_split("ref")
-    if (NROW(ref_density) > 1L) {
-      sentences <- c(sentences, list(interpolate_translation(
-        data[["curve-reference"]],
-        from = value(min(ref_density[[x_column]])),
-        to = value(max(ref_density[[x_column]])))))
-    }
+    sentences <- c(sentences, list(
+      interpolate_translation(
+        data[["count-reference"]],
+        count = format_integer(figure_record_count(figure, "ref"))),
+      interpolate_translation(
+        data[["values-reference"]],
+        q1 = value(ref_row$q1, reference = TRUE),
+        q2 = value(ref_row$q2, reference = TRUE),
+        q3 = value(ref_row$q3, reference = TRUE),
+        mean = value(ref_row$mean, reference = TRUE))))
   }
   chunk_option_text(paste(sentences, collapse = " "))
 }

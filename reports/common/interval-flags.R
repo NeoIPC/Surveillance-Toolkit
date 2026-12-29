@@ -165,6 +165,15 @@ reference_period <- function(dataset) {
   paste(vapply(limits, format, character(1)), collapse = " to ")
 }
 
+# Whether the metadata of a joined benchmark names the reference whose design
+# effects the department's own figures took, where NULL or NA means they took
+# none. The one place that condition is read, by the caution below and by the
+# choice of the text on the department's own intervals.
+network_effects_named <- function(benchmark) {
+  effects <- benchmark$metadata$own$network_effects
+  !(is.null(effects) || is.na(effects))
+}
+
 # What whoever builds a Partner Report should know where the figures of its
 # department took no design effects of the network, or NULL where they did or
 # where the report compares with no reference. `benchmark` is what
@@ -173,9 +182,8 @@ reference_period <- function(dataset) {
 # NEOIPC-PERMANENT(dataset-format): a dataset stored before the metadata named
 # it took none, and reads so here.
 network_effects_caution <- function(benchmark) {
-  effects <- benchmark$metadata$own$network_effects
   if (!"ref" %in% benchmark$dataset_names ||
-      !(is.null(effects) || is.na(effects))) {
+      network_effects_named(benchmark)) {
     return(NULL)
   }
   paste0(
@@ -188,25 +196,60 @@ network_effects_caution <- function(benchmark) {
       "is given that beside it."))
 }
 
+# Whether the interval engine calculated the figures of `dataset` — the
+# method its texts then name — or an earlier release stored them. Only the
+# engine writes a flag column beside every interval, in every kind of
+# dataset: `no_interval` on the overall figures, `no_interval_own` beside a
+# department's own, `no_interval_ref` beside a reference's; a figure that
+# carries a measure or a test keeps the word and the side in its flag, as
+# in `no_interval_share_own` or `tested_no_interval_own`. A dataset stored
+# by an earlier release holds the limits of its exact Poisson, Wilson, and
+# bootstrap intervals and none of these flags. The flags, not the design
+# effect, are the sign that holds for every report: a class or range takes
+# the overall reference's design effect and stores none of its own.
+# `reports/Partner-Report/metric-states.R` tells the two shapes apart by the
+# reference side's flags. `side` is "own" for the Partner Report, whose texts
+# describe the department's own intervals and whose data calculated today
+# always carries their flags, and "reference" for the Reference Report; a
+# stored Partner join carries the reference side's flags from its stored
+# reference and must still read as stored. "ref" asks for that side of a join.
+# NEOIPC-PERMANENT(dataset-format): a stored dataset outlives every release,
+# and a rename of one of these columns, or a call that stops naming the
+# department's dataset `own`, reads a new dataset as a stored one.
+interval_engine_workings <- function(dataset, side) {
+  flag <- if (side == "reference") "no_interval" else
+    paste0("no_interval.*_", side, "$")
+  any(vapply(dataset, function(member) {
+    is.data.frame(member) && any(grepl(flag, names(member)))
+  }, logical(1)))
+}
+
+# Whether any table of a joined benchmark holds a pooled figure of the
+# reference. The figures decide: a join that refuses every table of its
+# reference, as of one stored under other rate definitions, still names the
+# reference and leaves the columns of its figures empty.
+holds_reference_figures <- function(benchmark) {
+  any(vapply(benchmark, function(member) {
+    is.data.frame(member) &&
+      !all(is.na(member[grepl("^pooled.*_ref$", names(member))]))
+  }, logical(1)))
+}
+
 # A limit formatted as the merged column's own `gt::fmt_number()` renders the
-# figure beside it: the limits go through gt's own vector formatter behind the
-# report's locale, so gt's rules — rounding, decimal mark, grouping, and the
-# grouping threshold — are the interval text's rules. gt's locale path takes
-# that threshold from the locale's CLDR `minimum_grouping_digits`, grouping
-# from 10^(that + 2) of the rounded value — 1,000 for en, de, it, and el but
-# 10,000 for es and et, two of the Reference Report's languages — and ignores
-# the caller's `min_sep_threshold` and `sep_mark` (gt 1.4.0); a grouping the
-# reports re-implemented printed a group mark the figure beside it lacks in
-# every locale whose marks differ from the string resource's. `locale` is the
-# report's `locale_gt`, which every interval-bearing table has in scope. gt
+# figure beside it: the limits go through gt's own vector formatter, so the
+# marks and grouping the reader sees between them are those of the figure
+# they flank: the decimal mark and the group mark of the string resources
+# `sR`, and no group mark at four digits. No call hands gt a locale, which
+# would put the locale's own marks and grouping in their place (gt 1.4.0). gt
 # itself prints the string "NA" for a missing limit, so a missing limit stays
 # NA here — `interval_display()` then voids the whole text and the cell keeps
 # the bare figure.
-format_ci_number <- function(x, decimals = 1L, locale) {
+format_ci_number <- function(x, sR, decimals = 1L) {
   missing_limit <- is.na(x)
   text <- as.character(gt::vec_fmt_number(
     if (all(missing_limit)) numeric(0) else x[!missing_limit],
-    decimals = decimals, locale = locale))
+    decimals = decimals, dec_mark = sR$decimal_mark,
+    sep_mark = sR$digit_group_separator, min_sep_threshold = 2))
   if (all(missing_limit)) {
     return(rep(NA_character_, length(x)))
   }
@@ -267,6 +310,128 @@ any_quartile_interval <- function(data, suffix = "") {
     paste0(rep(c("q1", "q2", "q3"), each = 2L), c("_ci_lower", "_ci_upper")),
     suffix, paste0)
   any(!is.na(unlist(data[intersect(limits, names(data))])))
+}
+
+# Whether any row of a table shows a quartile. `suffix` is what the columns of
+# the quartiles carry behind their names, one or several.
+shows_quartile <- function(data, suffix = "") {
+  quartiles <- outer(c("q1", "q2", "q3"), suffix, paste0)
+  any(!is.na(unlist(data[intersect(quartiles, names(data))])))
+}
+
+# How a table prints an interval with its figure: in the pattern that the report
+# has for a table whose quartiles crowd it, on a line of its own beside their
+# intervals, and else on the figure's line.
+interval_pattern <- function(data, suffix = "") {
+  if (shows_quartile(data, suffix)) ci_pattern_text_default else
+    ci_pattern_text_inline
+}
+
+# How many departments enter the quartiles of each row, for the note beneath a
+# table, which says so only of a measure whose quartiles show in some row: `NA`
+# in every row otherwise. `rows` picks the rows of a measure that has columns of
+# its own in the built table.
+shown_quartile_departments <- function(data, suffix = "",
+                                       rows = rep(TRUE, nrow(data))) {
+  data <- data[rows, ]
+  counts <- data[[paste0("quartile_departments", suffix)]]
+  if (shows_quartile(data, suffix)) counts else rep(NA, length(counts))
+}
+
+# The least share of a table's width, in percent, of a column that is alone
+# beneath its group's head, so that the head keeps its words whole: "Reference
+# data" in English, "Referenzdaten" in German.
+single_head_width <- 15
+
+# A built table without the quartiles that none of its rows shows: three columns
+# of dashes would take their room from the intervals. The other columns share
+# the room in proportion to their widths, down to `single_head_width` for one
+# that this leaves alone beneath its group's head. `measures` gives the built
+# columns of the three quartiles, once for each measure that the table has.
+leave_out_empty_quartiles <- function(
+    gt_tbl, sR,
+    measures = list(unlist(sR$table_headers[c("q1", "q2", "q3")]))) {
+  head <- gt_tbl$`_boxhead`
+  visible <- head$type %in% c("default", "stub")
+  empty <- unlist(lapply(measures, function(columns) {
+    columns <- intersect(columns, head$var[visible])
+    if (all(is.na(unlist(gt_tbl$`_data`[columns])))) columns
+  }))
+  if (length(empty) == 0L) {
+    return(gt_tbl)
+  }
+  percent <- as.numeric(sub("%$", "", unlist(head$column_width[visible])))
+  left <- !head$var[visible] %in% empty
+  gt_tbl <- gt::cols_hide(gt_tbl, columns = tidyselect::all_of(empty))
+  if (length(percent) != sum(visible) || anyNA(percent)) {
+    rlang::abort("a table that leaves its quartiles out gives no width of a column in percent")
+  }
+  total <- sum(percent)
+  columns <- head$var[visible][left]
+  percent <- percent[left] * total / sum(percent[left])
+  alone <- unlist(Filter(function(beneath) length(beneath) == 1L, lapply(
+    gt_tbl$`_spanners`$vars, intersect, columns)))
+  narrow <- columns %in% alone & percent < single_head_width
+  if (any(narrow)) {
+    percent[narrow] <- single_head_width
+    percent[!narrow] <- percent[!narrow] *
+      (total - sum(percent[narrow])) / sum(percent[!narrow])
+  }
+  gt::cols_width(gt_tbl, .list = Map(function(column, width) {
+    rlang::new_formula(column, gt::pct(width))
+  }, columns, percent))
+}
+
+# The tables of both reports that print quartiles, by the parameter that shows
+# each: the dataset's table, and the measures in it whose quartiles print, by
+# what the names of their columns carry behind the quartile's.
+tables_with_quartiles <- list(
+  includeRiskDensityRateTable = list(
+    usage_density_rate_table = "", patients_exposed_table = ""),
+  includeAntibioticUtilisationTable = list(
+    antibiotic_utilization_table = c("", "_share")),
+  includeSurgicalProcedureRateTable = list(
+    surgery_rate_table = c("_share", "_operations")),
+  includeIncidenceDensityTable = list(incidence_density_rate_table = ""),
+  includeDeviceAssociatedIncidenceDensityTable = list(
+    dev_ass_incidence_density_rate_table = ""),
+  includeSecondaryBsiRateTable = list(secondary_bsi_rate_table = ""),
+  includeInfectiousAgentDetectionRateTable = list(
+    infectious_agent_detection_rate_per_inf_type_table = ""),
+  includeAntibioticResistanceTestRateTable = list(
+    resistance_test_rate_table = ""),
+  includeAgentPerInfectionRateTable = list(
+    infectious_agent_detection_rate_per_agent_table = ""),
+  includeResistantPathogenInfectionRateTable = list(
+    abr_infection_rate_table = ""),
+  includeOrganismResistanceRateTable = list(
+    infectious_agent_resistance_rate_table = ""))
+
+# Whether the dataset holds a quartile for any table that the report's
+# parameters show, which every methods text that speaks of quartiles asks first.
+# The figures decide and not whether the dataset has a reference: beside a
+# reference of an earlier release, the join can leave each of the reference's
+# figures empty. A table that the report replaces with a line, as the Partner
+# Report does without data of the department's own, counts as well. `suffix` is
+# the one a join gave the reference's columns, and `rows` says which rows the
+# tables of infectious agents print, the reporting groups or the whole ontology.
+report_shows_quartiles <- function(dataset, params, suffix = "",
+                                   rows = "groups") {
+  shown <- vapply(names(tables_with_quartiles),
+                  function(name) isTRUE(params[[name]]), logical(1))
+  tables <- unlist(unname(tables_with_quartiles[shown]), recursive = FALSE)
+  any(vapply(names(tables), function(table) {
+    ontology <- sub("_table$", "_ontology_table", table)
+    held <- if (identical(rows, "ontology") && !is.null(dataset[[ontology]]))
+      dataset[[ontology]] else dataset[[table]]
+    # NEOIPC-PERMANENT(dataset-format): a stored dataset outlives every
+    # release, and an earlier one has this table under its earlier name.
+    if (is.null(held) &&
+        identical(table, "infectious_agent_resistance_rate_table")) {
+      held <- dataset$organism_resistance_rate_table
+    }
+    is.data.frame(held) && shows_quartile(held, paste0(tables[[table]], suffix))
+  }, logical(1)))
 }
 
 # The rows of a reference's shares whose limits print as whole percents: those

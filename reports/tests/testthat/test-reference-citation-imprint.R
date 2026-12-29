@@ -1,6 +1,7 @@
 # The Reference Report's citation: the page-1 imprint's citation row, set in
-# the AMA Manual of Style's form — no period after the DOI, the year of the
-# analysis period's end (the current year where the dataset names no end), the
+# the AMA Manual of Style's form — no period after the DOI, the year of
+# publication the build names (without one, that of the analysis period's end, or
+# the current year where the dataset names no end), the
 # narrowed ranges after the title in the header's own words, the edition label
 # there in the overall edition — and the citation left out when the build
 # handed in no usable title, a title, DOI, or edition label that is not one
@@ -72,6 +73,14 @@ run_citation_case <- function(citation = list(), narrowed = FALSE,
     if (length(added) > 0L) rm(list = added, envir = globalenv())
   })
   install_render_setup("Reference-Report", "none")
+  # The header prints the third-party reproduction note under the closing
+  # sources section's two half-flags, and the chunk refuses the render on a
+  # missing flag; this extraction has no `_setup.qmd` before it to compute
+  # them. Both are set here, so the note prints as it does for any report
+  # whose tables print — these cases assert the imprint's lines, not the
+  # note. The name sweep on exit takes them out with the other globals.
+  show_infectious_agent_sources <<- TRUE
+  show_antibiotic_sources <<- TRUE
   sR$decimal_mark <<- table_decimal_mark(locale_gt)
   params <<- citation
   reference_data <<- list(metadata = list(
@@ -107,7 +116,7 @@ test_that("a narrowed dataset with a DOI cites the report in AMA form", {
     ":   NeoIPC Surveillance Network. *", citation_title, ": ",
     citation_dR()$birthweightFilter, sR$headerList$and,
     citation_dR()$gestationalAgeFilter,
-    "*. NeoIPC Surveillance Network; 2024. doi:", citation_doi)
+    "*. Charité – Universitätsmedizin Berlin; 2024. doi:", citation_doi)
   hits <- which(out == expected)
   expect_identical(length(hits), 1L)
   # The range words are the header's own: the citation holds the very value
@@ -138,6 +147,10 @@ test_that("the citation row stands after the copyright row and before the note",
   expect_lt(licence, holder)
   expect_lt(holder, cite)
   expect_lt(cite, note)
+  # The holder names the institution, since the network is no legal entity.
+  expect_identical(out[[holder + 2L]], paste0(
+    ":   © The NeoIPC Surveillance Network at ",
+    "Charité – Universitätsmedizin Berlin"))
 })
 
 test_that("the narrowed ranges follow the dataset's options, not the printed filter", {
@@ -150,7 +163,7 @@ test_that("the narrowed ranges follow the dataset's options, not the printed fil
   out <- run_citation_case(list(citationTitle = citation_title,
                                 citationDoi = citation_doi))
   expected <- paste0(":   NeoIPC Surveillance Network. *", citation_title,
-                     "*. NeoIPC Surveillance Network; 2024. doi:",
+                     "*. Charité – Universitätsmedizin Berlin; 2024. doi:",
                      citation_doi)
   expect_identical(sum(out == expected), 1L)
 })
@@ -162,7 +175,7 @@ test_that("a citation without a DOI ends at the year's period", {
                      ": ", citation_dR()$birthweightFilter,
                      citation_strings_en$sR$headerList$and,
                      citation_dR()$gestationalAgeFilter,
-                     "*. NeoIPC Surveillance Network; 2024.")
+                     "*. Charité – Universitätsmedizin Berlin; 2024.")
   expect_identical(sum(out == expected), 1L)
   expect_false(any(grepl("doi:", out, fixed = TRUE)))
 })
@@ -172,9 +185,54 @@ test_that("the citation falls back to the current year without a period end", {
                                 citationDoi = citation_doi),
                            period_end = NULL)
   expected <- paste0(":   NeoIPC Surveillance Network. *", citation_title,
-                     "*. NeoIPC Surveillance Network; ",
+                     "*. Charité – Universitätsmedizin Berlin; ",
                      format(Sys.Date(), "%Y"), ". doi:", citation_doi)
   expect_identical(sum(out == expected), 1L)
+})
+
+test_that("the citation prints the year of publication that the build names", {
+  # The analysis period ends in 2024 and the edition appears in January 2025. A
+  # number arrives from Quarto as an integer or a double, and both print alike.
+  for (year in list(2025L, 2025)) {
+    out <- run_citation_case(list(citationTitle = citation_title,
+                                  citationDoi = citation_doi,
+                                  citationEdition = "January 2025",
+                                  citationYear = year))
+    expected <- paste0(":   NeoIPC Surveillance Network. *", citation_title,
+                       ": January 2025*. Charité – Universitätsmedizin Berlin; 2025. doi:",
+                       citation_doi)
+    expect_identical(sum(out == expected), 1L)
+  }
+  # A class or range prints no label, so the year alone dates its citation.
+  out <- run_citation_case(list(citationTitle = citation_title,
+                                citationYear = 2025L),
+                           narrowed = TRUE)
+  expect_identical(
+    sum(endsWith(out, "*. Charité – Universitätsmedizin Berlin; 2025.")), 1L)
+  # The year in which the period ends is a year of publication like any other.
+  out <- run_citation_case(list(citationTitle = citation_title,
+                                citationYear = 2024L))
+  expect_identical(
+    sum(endsWith(out, "*. Charité – Universitätsmedizin Berlin; 2024.")), 1L)
+  # A dataset without a period end has nothing to hold the year against.
+  out <- run_citation_case(list(citationTitle = citation_title,
+                                citationYear = 2023L),
+                           period_end = NULL)
+  expect_identical(
+    sum(endsWith(out, "*. Charité – Universitätsmedizin Berlin; 2023.")), 1L)
+})
+
+test_that("a year that cannot be the year of publication is refused, naming the value", {
+  for (year in list(2023L, 2024.5, NA_integer_, "2025", c(2025L, 2026L))) {
+    err <- expect_error(
+      run_citation_case(list(citationTitle = citation_title,
+                             citationYear = year)),
+      class = "neoipcr_citation_year_refused")
+    msg <- conditionMessage(err)
+    expect_match(msg, "citationYear", fixed = TRUE)
+    expect_match(msg, "2024-11-29", fixed = TRUE)
+    expect_match(msg, trimws(utils::capture.output(str(year))), fixed = TRUE)
+  }
 })
 
 test_that("no title from the build leaves the citation out of the imprint", {
@@ -278,7 +336,7 @@ test_that("a title carrying a colon and a DOI carrying a space-hash print whole 
          citationDoi = "10.5281/neoipc.2026 #41"))
   expected <- paste0(":   NeoIPC Surveillance Network. *",
                      "NeoIPC Surveillance Report: high-risk neonates",
-                     "*. NeoIPC Surveillance Network; 2024. doi:",
+                     "*. Charité – Universitätsmedizin Berlin; 2024. doi:",
                      "10.5281/neoipc.2026 #41")
   expect_identical(sum(out == expected), 1L)
 })
@@ -291,7 +349,7 @@ test_that("the overall edition's citation carries its edition label", {
                                 citationDoi = citation_doi,
                                 citationEdition = "December 2026"))
   expected <- paste0(":   NeoIPC Surveillance Network. *", citation_title,
-                     ": December 2026*. NeoIPC Surveillance Network; 2024. doi:",
+                     ": December 2026*. Charité – Universitätsmedizin Berlin; 2024. doi:",
                      citation_doi)
   expect_identical(sum(out == expected), 1L)
 })
@@ -304,7 +362,7 @@ test_that("a whitespace-only title, DOI, or edition label stands as absent", {
                                 citationDoi = citation_doi,
                                 citationEdition = " "))
   expected <- paste0(":   NeoIPC Surveillance Network. *", citation_title,
-                     "*. NeoIPC Surveillance Network; 2024. doi:",
+                     "*. Charité – Universitätsmedizin Berlin; 2024. doi:",
                      citation_doi)
   expect_identical(sum(out == expected), 1L,
                    label = "a blank edition label stands where none was given")
@@ -312,7 +370,7 @@ test_that("a whitespace-only title, DOI, or edition label stands as absent", {
                                 citationDoi = " "))
   expect_identical(sum(out == paste0(":   NeoIPC Surveillance Network. *",
                                      citation_title,
-                                     "*. NeoIPC Surveillance Network; 2024.")),
+                                     "*. Charité – Universitätsmedizin Berlin; 2024.")),
                    1L,
                    label = "a blank DOI leaves the citation at the year")
   out <- run_citation_case(list(citationTitle = " ",
@@ -334,7 +392,7 @@ test_that("a narrowed edition keeps its ranges where the edition label would sta
     ":   NeoIPC Surveillance Network. *", citation_title, ": ",
     citation_dR()$birthweightFilter, citation_strings_en$sR$headerList$and,
     citation_dR()$gestationalAgeFilter,
-    "*. NeoIPC Surveillance Network; 2024. doi:", citation_doi)
+    "*. Charité – Universitätsmedizin Berlin; 2024. doi:", citation_doi)
   expect_identical(sum(out == expected), 1L)
 })
 

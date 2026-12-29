@@ -78,7 +78,8 @@ problem_info  <- tibble::tribble(
   71L, 71L, 41L, 41L,
   72L, 72L, 41L, 41L,
   73L, 73L, 39L, 39L,
-  74L, 74L, 42L, 42L
+  74L, 74L, 42L, 42L,
+  75L, 75L, 43L, 43L
 )
 problem_detail_info <- tibble::tribble(
   ~id, ~sortOrder, ~usedSolutions,
@@ -93,7 +94,7 @@ problem_detail_info <- tibble::tribble(
   9L,9L, c(1L,4L,5L,6L,7L,8L,9L,10L,11L,13L,15L),  # The Patient Record Contains an Enrolment Whose Time Interval Overlaps With That of Another Enrolment
   10L, 10L, c(1L,4L,5L,8L,9L,10L,11L,15L),         # The Number of Patient Days Does Not Match the Calculated Value
   11L, 11L, c(1L,4L,5L,7L,8L,9L,10L,12L,14L,15L),  # The Surgical Site Infection Did Not Occur During the Follow-Up Period of a Surgical Procedure
-  12L,12L, NULL,                                   # The Manually Entered Pathogen Cannot Be Assigned
+  12L,12L, NULL,                                   # The Manually Entered Infectious Agent Cannot Be Assigned
   13L,13L, c(1L,4L,5L,9L,10L,15L),                 # The Sum of All Antibiotic Substance Days Is Less Than the Total Number of Antibiotic Days
   14L, 14L, c(1L,4L,5L,9L,10L,15L),                # The Surgical Procedure Has an Invalid ICHI Code
   15L, 15L, c(1L,4L,5L,8L,9L,10L,14L,15L),         # The Patient Record Has a Completed Enrolment but no Surveillance End Form
@@ -112,7 +113,7 @@ problem_detail_info <- tibble::tribble(
   28L, 28L, c(15L,9L),                             # The Infection Is Recorded as Device-Associated but the Enrolment Has No Days of That Device
   29L, 29L, c(15L,9L,11L),                         # A Cumulative Day Count Exceeds the Number of Patient Days
   30L, 30L, c(15L,9L),                             # The Antibiotic Substance Entries Are Inconsistent
-  31L, 31L, c(15L,9L),                             # The Secondary Bloodstream Infection Item Disagrees With the Organisms Recorded
+  31L, 31L, c(15L,9L),                             # The Secondary Bloodstream Infection Item Disagrees With the Infectious Agents Recorded
   32L, 32L, c(1L,17L),                             # Fewer Than Two Infants Recorded for a Multiple Birth
   33L, 33L, c(1L,17L,2L),                          # The Patient Record Holds Neither a Birth Weight Nor a Gestational Age
   34L, 34L, c(1L,17L),                             # The Gestational Age Is Recorded in a Format the Registration Form Does Not Accept
@@ -123,7 +124,8 @@ problem_detail_info <- tibble::tribble(
   39L, 39L, c(1L,17L),                             # The Patient Record Lacks the Birth Weight
   40L, 40L, NULL,                                  # A Record Stands Under a Department Other Than Its Stay's
   41L, 41L, c(15L,9L,8L,12L),                      # The Record Cannot Say Which Operation Opened the Infected Site
-  42L, 42L, c(15L,9L,8L,4L)                        # A Day Count Is Missing From the Surveillance End Form
+  42L, 42L, c(15L,9L,8L,4L),                       # A Day Count Is Missing From the Surveillance End Form
+  43L, 43L, c(15L,9L,8L,4L,11L)                    # A Compulsory Answer Is Missing From a Completed Form
 )
 # The coded values a rule records that a sentence shows as a localized label:
 # the rule, the context field the code is read from, the placeholder the label
@@ -138,7 +140,8 @@ context_decorations <- tibble::tribble(
   51L,      "count",          "count_label",   "day_counts",
   55L,      "sec_bsi",        "sec_bsi_label", "secondary_bsi_items",
   61L,      "infection_type", "ssi_type",      "ssi_types",
-  74L,      "count",          "count_label",   "day_counts"
+  74L,      "count",          "count_label",   "day_counts",
+  75L,      "item",           "item_label",    "compulsory_answers"
 )
 # The maps the decorations look their labels up in, under the names the table
 # above gives them, each keyed on the values the rule's field holds. The string
@@ -149,7 +152,9 @@ context_decorations <- tibble::tribble(
 # live key from a dead one, and a label reached by a name taken from a table
 # would count as unused. The devices take the glossary's abbreviations, which
 # the sepsis form's options and the surveillance end form's day counts use;
-# the day counts are keyed by neoipcr's count names already.
+# the day counts are keyed by neoipcr's count names already. The compulsory
+# answers are neoipcr's names, the event type of a form and the column of its
+# table, and take the names the forms show, one of which stands on three forms.
 label_maps <- function(sR) list(
   ssi_types = list(
     "1" = sR$ssi_types$superficial_incisional,
@@ -165,6 +170,22 @@ label_maps <- function(sR) list(
     niv = sR$niv,
     inv = sR$inv),
   day_counts = sR$day_counts,
+  compulsory_answers = list(
+    adm_type                        = sR$compulsory_answers$admission_type,
+    pro_main_procedure_code         = sR$compulsory_answers$main_procedure_code,
+    pro_wound_class                 = sR$compulsory_answers$wound_class,
+    pro_implant                     = sR$compulsory_answers$implant,
+    pro_primary_closure             = sR$compulsory_answers$primary_closure,
+    pro_revision_procedure          = sR$compulsory_answers$revision_procedure,
+    bsi_dev_ass                     = sR$compulsory_answers$catheter_association,
+    nec_sec_bsi                     = sR$compulsory_answers$secondary_bsi,
+    hap_dev_ass                     = sR$compulsory_answers$device_association,
+    hap_sec_bsi                     = sR$compulsory_answers$secondary_bsi,
+    hap_microbiological_test_result = sR$compulsory_answers$microbiological_test,
+    ssi_infection_type              = sR$compulsory_answers$ssi_type,
+    ssi_sec_bsi                     = sR$compulsory_answers$secondary_bsi,
+    ssi_infection_present           = sR$compulsory_answers$infection_at_surgery,
+    end_reason                      = sR$compulsory_answers$surveillance_end_reason),
   secondary_bsi_items = list(
     "1"  = sR$secondary_bsi_items$present,
     "0"  = sR$secondary_bsi_items$absent,
@@ -190,7 +211,7 @@ solution_info <-tibble::tribble(
   10L,  3L, # Opening an Enrolment in the Tracked Entity Instance Dashboard
   17L,  4L, # Changing the Data in a Patient Record's Profile
    2L,  5L, # Deleting a Patient Record
-   3L,  6L, # Adding an Enrollment to a Patient Record
+   3L,  6L, # Adding an Enrolment to a Patient Record
    4L,  7L, # Completing an Enrolment
    5L,  8L, # Reopening a Closed Enrolment to Make Changes
   13L,  9L, # Deleting an Enrolment

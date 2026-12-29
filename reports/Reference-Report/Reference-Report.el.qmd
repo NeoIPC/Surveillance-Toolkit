@@ -5,6 +5,7 @@ params:
   citationTitle: NULL
   citationDoi: NULL
   citationEdition: NULL
+  citationYear: NULL
   reportingPeriodFrom: NULL
   reportingPeriodTo: NULL
   birthWeightFrom: NULL

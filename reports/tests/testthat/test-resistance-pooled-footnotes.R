@@ -35,7 +35,7 @@ test_that("the Partner resistance table from before the engine keeps its
     label = "tbl-organism-resistance-rate")
   notes <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_match(notes,
-    "The organism-specific resistance rate calculated across all infants from all departments",
+    "The infectious-agent-specific resistance rate calculated across all infants from all departments",
     fixed = TRUE)
   expect_no_match(notes, "infectious-agent resistance rate", fixed = TRUE)
 })

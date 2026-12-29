@@ -104,11 +104,11 @@ refused_join_cases <- list(
   list(label = "tbl-surgical-procedure-rates",
        file = "_tbl-surgical-procedure-rates.qmd",
        slot = "surgery_rate_table",
-       # The surgery table's two measures print their department's count and
-       # Pooled for both, under internal names; the reference columns print
-       # under internal names too, so they are named as absent variables
-       # rather than through the `_ref` suffix.
-       own_headers = c(header_en$count_no, header_en$pooled),
+        # The surgery table's two measures print their department's count and
+        # Rate for both, under internal names; the reference columns print
+        # under internal names too, so they are named as absent variables
+        # rather than through the `_ref` suffix.
+        own_headers = c(header_en$count_no, header_en$rate),
        own_vars = c("count_share", "pooled", "count_operations",
                     "pooled_operations"),
        absent_vars = c("pooled_ref", "q1", "q2", "q3",
@@ -180,8 +180,9 @@ test_that("each Partner table with a refused join prints its department's rows
 
     # No reference column prints, nor stands in the built table under any
     # name: no header prints that the department's own block does not
-    # legitimately carry — the surgery table's own measures print Pooled
-    # themselves — and no variable carries the `_ref` suffix the join gave
+    # legitimately carry — the surgery table's own measures print Rate
+    # themselves, like every other Partner table's — and no variable carries
+    # the `_ref` suffix the join gave
     # it; the testing table's Tested share and the secondary-BSI follow-up
     # share keep their engine names under the shared header, and the exposed
     # table's pivot renames them.

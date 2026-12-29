@@ -1,12 +1,17 @@
 ```{r}
 #| output: asis
 cat(sR$methods$pooled_rate, "\n")
-cat("\n", quartiles_text(reference_data, sR), "\n")
+if (quartiles_shown) cat("\n", quartiles_text(reference_data, sR), "\n")
 
-if (include_pooled_ci) cat("\n", sR$methods$ci_rates, "\n")
-if (include_quartile_ci) cat("\n", sR$methods$ci_quartile_bootstrap, "\n")
+# The method the figures carry: the stored texts stand where no table holds
+# the workings the interval engine writes beside its intervals.
+engine_intervals <- interval_engine_workings(reference_data, side = "reference")
+if (include_pooled_ci)
+  cat("\n", if (engine_intervals) sR$methods$ci_rates
+      else sR$methods$ci_rates_stored, "\n")
+if (quartiles_shown && include_quartile_ci)
+  cat("\n", if (engine_intervals) sR$methods$ci_quartiles
+      else sR$methods$ci_quartiles_stored, "\n")
 ```
 
 `r sR$methods$sparse_data`
-
-`r sR$methods$no_interval_rule`

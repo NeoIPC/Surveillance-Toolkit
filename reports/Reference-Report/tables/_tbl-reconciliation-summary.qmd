@@ -24,6 +24,6 @@ if (is.null(reconciliation)) {
   if (is.null(tbl))
     no_data_table(reconciliation_strings$no_reconciliations)
   else
-    tbl
+    gt_explain_abbreviations(tbl, sR)
 }
 ```

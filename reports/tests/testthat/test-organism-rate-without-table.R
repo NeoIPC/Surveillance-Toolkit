@@ -3,7 +3,7 @@ test_that("the Reference organism-resistance table prints its note when the
   expect_output(
     render_case("Reference-Report", "all", "reference_data", list(),
                 label = "tbl-organism-resistance-rate"),
-    "No organism-specific resistance data available for these report settings.",
+    "No infectious-agent resistance data available for these report settings.",
     fixed = TRUE)
 })
 

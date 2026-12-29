@@ -1,1 +1,1 @@
-`r organism_resistance_intro` `r abr_table_contrast` `r organism_resistance_closing`
+@tbl-organism-resistance-rate presents resistance rates by infectious agent. A high resistance rate of an infectious agent may reflect selective pressure from local antibiotic use or clonal spread.

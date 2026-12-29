@@ -3,7 +3,7 @@
 # registered in po/reports.po4a.cfg, so its third-party names, citations, URLs, and
 # licence terms are never sent to translators. The section's R chunk reads it with a
 # YAML parser and prints each entry's terms verbatim; the section's own translatable
-# words — its intro, the two subsection headings, the "Licence" label, and the
+# words — its intro, the three subsection headings, the "Licence" label, and the
 # translation-catalogue note — stand in common.yaml.
 #
 # A source carries a `licence:` (a short licence designation) or a `terms:` (a full
@@ -136,9 +136,9 @@ sources:
     licence: "CC BY-NC-SA 3.0 IGO"
     licence_url: "https://creativecommons.org/licenses/by-nc-sa/3.0/igo/"
     note: >-
-      Cited for the Access share footnote's WHO reference, the impact framework's
-      target 4 b: "ACCESS group antibiotics at ≥60% of overall antibiotic
-      consumption" (indicator 4 b.1).
+      Cited for the note on Access in the table of risk and protective factors,
+      which names WHO's target, the impact framework's target 4 b: "ACCESS group
+      antibiotics at ≥60% of overall antibiotic consumption" (indicator 4 b.1).
     citation: >-
       World Health Organization. Thirteenth General Programme of Work 2019–2023:
       promote health, keep the world safe, serve the vulnerable. Geneva: World
@@ -148,9 +148,9 @@ sources:
     name: "Political declaration of the high-level meeting on antimicrobial resistance: United Nations General Assembly resolution 79/2"
     url: "https://undocs.org/A/RES/79/2"
     note: >-
-      Cited for the Access share footnote's UN reference, paragraph 64 of the
-      resolution, which asks for at least 70% overall human antibiotic use
-      globally by 2030.
+      Cited for the note on Access in the table of risk and protective factors,
+      which names the UN's target. Paragraph 64 of the resolution asks for at
+      least 70% overall human antibiotic use globally by 2030.
     citation: >-
       United Nations General Assembly. Political declaration of the high-level
       meeting on antimicrobial resistance: resolution 79/2. A/RES/79/2.
@@ -167,3 +167,35 @@ sources:
       Based on information from the WHO Collaborating Centre for Drug Statistics
       Methodology, Oslo, edition 2026: ATC classification index with DDDs, 2026. Oslo,
       Norway 2026.
+
+  # The citation is WHO's own wording: its licence for the classifications
+  # (icd.who.int/en/docs/icd11-license.pdf) asks for it in any published report
+  # that mentions ICHI, and names the licence below.
+  - id: ichi
+    name: "WHO International Classification of Health Interventions (ICHI), draft 2021"
+    url: "https://www.who.int/standards/classifications/international-classification-of-health-interventions"
+    licence: "CC BY-ND 3.0 IGO"
+    licence_url: "https://creativecommons.org/licenses/by-nd/3.0/igo/"
+    note: >-
+      Cited for the footnote of the table of surgical procedures, which names one
+      of its codes.
+    citation: >-
+      International Classification of Health Interventions (ICHI), World Health
+      Organization (WHO) draft 2021. Licensed under the Creative Commons
+      Attribution-NoDerivatives 3.0 IGO licence (CC BY-ND 3.0 IGO)
+
+  # The classification's page offers its download as catalogue resource
+  # DR0095333 "Current classification by income", listed under dataset 0037712,
+  # whose licence reads "Creative Commons Attribution 4.0"; the designation
+  # below is that resource's licence.
+  - id: world_bank
+    name: "World Bank country and lending groups"
+    url: "https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups"
+    licence: "CC BY 4.0"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    note: >-
+      Where a report gives the names of the groups in a language other than
+      English, the translation is not the World Bank's.
+    citation: >-
+      The World Bank. World Bank country and lending groups. Washington, DC:
+      The World Bank.

@@ -7,7 +7,9 @@
 # PRINTED in the datasets handed to the audit: a coordinate a mark covers is
 # not printed, and an identity with an unprintable component never fires —
 # the reader cannot subtract a blank either. The edition names must be the
-# `--edition` names of the run. A target names the one figure the sum
+# `--edition` names of the run; those below are the ones that
+# `Build-ReferenceReport.ps1 -EditionSet` gives its datasets and prints in the
+# audit's command. A target names the one figure the sum
 # recovers: its edition above all, since a sum over one edition's printed
 # figures recovers that edition's withheld figure and no other edition's; its
 # `part` names that figure's measure, never the empty part that would stand
@@ -26,7 +28,9 @@
 # birth weight, so the stored 1000 covers 975 to 1024 g and prints the
 # label "975 g - 1024 g" (R/scales.R at the engine pin). The piece holds no
 # row for a bin with no infants, and a reader of the figure — and the
-# audit — reads the absent bar as zero.
+# audit — reads the absent bar as zero between the two points at which the
+# figure's curve begins and ends. Beyond them the reference's bars leave the
+# bins out, and a coordinate there names no figure.
 #
 # The five published editions are the overall report and the reports of the
 # birth-weight classes 500 to 999 g and 1000 to 1499 g and of the
@@ -34,10 +38,10 @@
 # covers the overall edition's infants exactly once, but the class or range
 # the reports do not publish, the rest, prints no figures of its own: what
 # the withholding protects is that a reader cannot work the rest's figures
-# out from the published editions. Five kinds of identity are known to
-# close on these editions, numbered in their own descriptions below; the
-# example carries identities of kinds 1, 4, and 5, the only kinds these
-# datasets give the audit, for the reason kind 2's description gives.
+# out from the published editions. Five kinds of identity are described
+# below, each with its number; the example carries identities of kinds 1, 4,
+# and 5, and the descriptions of kinds 2 and 3 say why it carries none of
+# theirs.
 #
 # Kind 1, the rest-empty sum, gives the withheld class count as the overall
 # count less the other class's, with the check that the overall count less
@@ -54,22 +58,23 @@
 # edition's bin less the other class's bin of the same bin gives the
 # withheld class's bin wherever no infant of the rest falls in that bin, and
 # a withheld bin outside that condition leaves the identity refuted, not
-# wrong. No identity of this kind is declared below: densities are not
-# additive, and a reference dataset stores a density curve, not counts per
-# bin. A dataset whose reference figures still hold the per-bin frequency
-# piece can declare this kind.
+# wrong. No identity of this kind is declared below: a class withholds a
+# figure so that the patient records which no report prints come from at least
+# 3 departments together, and what single bins tell beyond that is accepted
+# (neoipcr's API-DESIGN.md, §13.11.2), so that a finding would name no fault.
 #
 # Kind 3, the class's count from the overall edition's bars: the overall
 # edition's figure of one variable sums every infant by that variable, so
 # the overall count less the edition's own bars outside a class's range
-# gives the class's count. Like kind 2 it is beyond the reference editions,
-# whose figures print no bars to subtract; it is described for a rehearsal
-# whose datasets still carry them. The engine bins gestational age at the
-# middle of the completed week, and a class of whole completed weeks cuts
-# the day axis at the same seven-day steps, so every bar stands wholly
-# inside or wholly outside the kept range — no bar holds infants on both
-# sides of an edge. The equation closes only under two conditions, numbered
-# here and referred to by number wherever this file takes them up:
+# gives the class's count. It never closes on the reference editions, whose
+# figures print no bar of their ends, so that a component there names no
+# figure; it is described for a rehearsal whose datasets hold the bars of
+# every bin. The engine bins gestational age at the middle of the completed
+# week, and a class of whole completed weeks cuts the day axis at the same
+# seven-day steps, so every bar stands wholly inside or wholly outside the
+# kept range — no bar holds infants on both sides of an edge. The equation
+# closes only under two conditions, numbered here and referred to by number
+# wherever this file takes them up:
 #   1. Every bar outside the kept range that the overall piece prints
 #      stands among the components; bars with no row read as zero, but a
 #      bar neither named nor printed would leave the sum too small.
@@ -115,27 +120,27 @@
 audit_identities <- list(
   list(
     name = "bw-rest-empty-n-patients",
-    target = list(edition = "bw500-999", table = "n_patients", part = "total",
+    target = list(edition = "500-999-g", table = "n_patients", part = "total",
                   keys = character()),
     total = list(edition = "overall", table = "n_patients", part = "total",
                  keys = character()),
     components = list(
-      list(edition = "bw1000-1499", table = "n_patients", part = "total",
+      list(edition = "1000-1499-g", table = "n_patients", part = "total",
            keys = character()))),
   list(
     name = "ga-rest-empty-n-patients",
-    target = list(edition = "ga24-27", table = "n_patients", part = "total",
+    target = list(edition = "24-27-weeks", table = "n_patients", part = "total",
                   keys = character()),
     total = list(edition = "overall", table = "n_patients", part = "total",
                  keys = character()),
     components = list(
-      list(edition = "ga28-31", table = "n_patients", part = "total",
+      list(edition = "28-31-weeks", table = "n_patients", part = "total",
            keys = character()))))
   # Kinds 2 and 3 stand described in the header without instances here, for
   # the reason each description gives.
 
 audit_identities <- c(audit_identities, unlist(
-  lapply(c("bw500-999", "bw1000-1499", "ga24-27", "ga28-31"),
+  lapply(c("500-999-g", "1000-1499-g", "24-27-weeks", "28-31-weeks"),
          function(edition) {
     lapply(c("incidence_density_rate_table",
              "dev_ass_incidence_density_rate_table",
@@ -153,7 +158,7 @@ audit_identities <- c(audit_identities, unlist(
   }), recursive = FALSE))
 
 audit_identities <- c(audit_identities, unlist(
-  lapply(c("overall", "bw500-999", "bw1000-1499", "ga24-27", "ga28-31"),
+  lapply(c("overall", "500-999-g", "1000-1499-g", "24-27-weeks", "28-31-weeks"),
          function(edition) {
     days <- function(factor) {
       list(edition = edition, table = "usage_density_rate_table", part = "n",

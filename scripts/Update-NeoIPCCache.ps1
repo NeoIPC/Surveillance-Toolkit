@@ -23,7 +23,8 @@ Refresh the data-element-codes cache.
 
 .PARAMETER Token
 Optional token string or path to a file containing the token. If omitted,
-uses environment variable or prompts for credentials.
+uses the environment variable NEOIPC_DHIS2_TOKEN. Without a token, or with one
+that does not work, prompts for a username and password.
 
 .PARAMETER Dhis2Scheme
 http or https. Default https.
@@ -85,7 +86,7 @@ if (-not $Sites -and -not $DataElements) {
     $DataElements = $true
 }
 
-$auth = Resolve-NeoIPCAuth -Token $Token
+$auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Dhis2Scheme -Hostname $Dhis2Hostname -Port $Dhis2Port
 
 $connArgs = @{ Auth = $auth }
 if ($Dhis2Scheme)   { $connArgs.Scheme   = $Dhis2Scheme }

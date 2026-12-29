@@ -57,7 +57,7 @@ bullets <- function(text)
   sub("^- ", "", grep("^- ", strsplit(text, "\n", fixed = TRUE)[[1]], value = TRUE))
 general <- function(...) paste0(
   "The values for ", paste0('"', c(...), '"', collapse = " and "),
-  " are notably different from the reference population")
+  " differ from the reference population and should be reviewed")
 
 # ── Lists and the general sentence ──────────────────────────────────
 
@@ -79,14 +79,16 @@ test_that("an excess in a total stands in the callout beside whatever its parts 
 test_that("each table names its metrics itself", {
   with_callouts(function() {
     # The names of the rows that the callout can list, as each table prints
-    # them, "Any" under "Ventilatory support" written out.
+    # them, "Any" under "Ventilatory support" written out, and "Access" under
+    # "Antibiotics, share of all days of therapy (%)" too, which would stand
+    # there twice.
     printed <- list(
       usage_density_rate_table = c(
         cvc = "CVC", pvc = "PVC", vs = "Any ventilatory support", inv = "INV",
         niv = "NIV", human_milk = "Human milk", probiotic = "Probiotics",
         kangaroo_care = "Kangaroo care", ab = "Any antibiotic", a = "Access",
         w = "Watch", r = "Reserve", nc = "Not classified",
-        access_share = "Access share"),
+        access_share = "Access, share of all days of therapy"),
       dev_ass_incidence_density_rate_table = c(
         cvc = "CVC-associated sepsis/BSI", pvc = "PVC-associated sepsis/BSI",
         vs = "Any ventilatory support-associated pneumonia",
@@ -129,7 +131,7 @@ test_that("a stored share over all infection types is in no list, whatever its d
 test_that("the lists stand in the order of the directions, each under its own text", {
   with_callouts(function() {
     text <- callout("incidence_density_rate_table", nec = "extreme_below_pooled",
-                    si = "below_q1", hap = "extreme_above_pooled", bsi = "above_q3")
+                    si = "below_q1", hap = "above_pooled", bsi = "above_q3")
     heads <- unlist(sR$outlier[paste0("framing_", names(outlier_directions))])
     expect_length(heads, 4L)
     at <- vapply(heads, function(head) regexpr(head, text, fixed = TRUE)[1L], 1)
@@ -137,7 +139,24 @@ test_that("the lists stand in the order of the directions, each under its own te
     expect_identical(bullets(text), c("Primary sepsis/BSI", "Pneumonia",
                                       "Severe infection", "NEC"))
     # A rate judged by the pooled rate has a callout even where it is alone.
-    expect_true(has_outliers(states(hap = "extreme_above_pooled")))
+    expect_true(has_outliers(states(hap = "above_pooled")))
+  })
+})
+
+test_that("a metric above the pooled interval stands with its figure and the limit", {
+  with_callouts(function() {
+    # One metric of a group, one that no group claims, and one that the
+    # quartiles judge, whose list needs no limit.
+    map <- structure(
+      states(bsi = "above_pooled", nec = "above_q3", other = "above_pooled"),
+      figures = list(own = c(4.2, 9, 1234.5), upper = c(2.9, 3, 1000)))
+    text <- format_outlier_text(
+      group_outliers(map, "incidence_density_rate_table", sR, list()), sR)
+    expect_identical(bullets(text), c(
+      "NEC", "Primary sepsis/BSI: 4.2, upper limit 2.9",
+      "Other: 1234.5, upper limit 1000.0"))
+    # Only the list carries the numbers, not the sentences beneath it.
+    expect_identical(lengths(gregexpr("upper limit", text, fixed = TRUE)), 2L)
   })
 })
 
@@ -193,7 +212,7 @@ test_that("an excess stands before the sentence on a total of zero", {
     expect_true(startsWith(text, sR$outlier$framing_above_q3))
     expect_match(text, sR$outlier$severe_infection_si_zero, fixed = TRUE)
     text <- callout("dev_ass_incidence_density_rate_table", vs = "zero",
-                    inv = "zero", niv = "zero", cvc = "extreme_above_pooled",
+                    inv = "zero", niv = "zero", cvc = "above_pooled",
                     pvc = "below_q1")
     at <- vapply(c("framing_above_pooled", "dev_ass_ventilatory_support_vs_zero",
                    "framing_below_q1"), function(key)
@@ -218,7 +237,7 @@ test_that("the kinds of an infection are named only where one was recorded", {
                     nec = "zero", nec_medical = "zero")
     expect_identical(bullets(text), c("Primary sepsis/BSI", "Clinical sepsis",
                                       "NEC", "Medical NEC"))
-    expect_no_match(text, "notably different", fixed = TRUE)
+    expect_no_match(text, "The values for", fixed = TRUE)
   })
 })
 
@@ -237,10 +256,12 @@ test_that("a rate of zero is not credited to prevention or sent to an empty tabl
         alone(table, row, "zero"),
         alone(table, row, "extreme_below_pooled", at_zero = row))) {
         expect_match(case, sober, fixed = TRUE, info = row)
-        expect_no_match(case, "effective|DETECTION|chance", info = row)
+        expect_no_match(case, "Possible reasons|DETECTION|chance", info = row)
       }
       # A low rate above 0 keeps its reasons.
-      expect_no_match(alone(table, row, "below_q1"), sober, fixed = TRUE, info = row)
+      low <- alone(table, row, "below_q1")
+      expect_no_match(low, sober, fixed = TRUE, info = row)
+      expect_match(low, "Possible reasons are ", fixed = TRUE, info = row)
     }
     # Two catheters share a text only where neither or both are at 0.
     both <- function(...) callout("dev_ass_incidence_density_rate_table", ...)
@@ -402,7 +423,7 @@ test_that("a text begins with the result it speaks of", {
 test_that("no metric outside the reference passes unlisted or without a word", {
   with_callouts(function() {
     outside <- unlist(outlier_directions)
-    played <- c("above_q3", "below_q1", "q1_to_q2", "extreme_above_pooled",
+    played <- c("above_q3", "below_q1", "q1_to_q2", "above_pooled",
                 "extreme_below_pooled", "no_benchmark")
     wrong <- character(0)
     for (table in names(group_rows)) for (rows in group_rows[[table]]) {
@@ -436,6 +457,55 @@ test_that("no metric outside the reference passes unlisted or without a word", {
 })
 
 # ── What a text may claim ───────────────────────────────────────────
+
+test_that("no text calls care or prevention effective", {
+  with_callouts(function() {
+    texts <- unlist(sR$outlier)
+    # The one text left with the word speaks of antibiotics, and says where to
+    # read which of them work.
+    expect_identical(names(texts)[grepl("effective", texts, ignore.case = TRUE)],
+                     "abr_gram_negative_3gcr_high_only")
+  })
+})
+
+test_that("a low rate is laid to no reason alone, whatever stands beside it", {
+  with_callouts(function() {
+    # Every infection's rate low beside every place of the other rates and of
+    # the use of the devices: wherever a text says that a rate is low, the
+    # reasons that every rate can have follow before the next one is spoken of.
+    ref_detection_table <<- " (DETECTION)"
+    places <- c("above_q3", "below_q1", "q1_to_q2", "extreme_below_pooled", "no_benchmark")
+    devices <- c("cvc", "pvc", "vs", "inv", "niv")
+    wrong <- character(0)
+    for (rate in places) for (use in places) {
+      registry <- list(
+        dev_ass_incidence_density_rate_table = states(stats::setNames(rep(rate, 5), devices)),
+        usage_density_rate_table = states(stats::setNames(rep(use, 7), c(
+          devices, "human_milk", "probiotic"))))
+      low <- function(rows) states(stats::setNames(rep("below_q1", length(rows)), rows))
+      texts <- c(
+        interpret_severe_infection(low(c("si", "bsi", "hap")), sR, registry),
+        interpret_nec(low("nec"), sR, registry),
+        interpret_dev_ass_vascular_catheter(low(devices), sR, registry),
+        interpret_dev_ass_ventilatory_support(low(devices), sR, registry))
+      expect_length(texts, 6L)
+      whole <- grepl(paste0("Possible reasons are [^.]+, case mix, (diagnostic practices, )?",
+                            "and chance\\."), texts) &
+        grepl("diagnostic practices", texts, fixed = TRUE)
+      wrong <- c(wrong, texts[!whole])
+    }
+    expect_identical(unique(wrong), character(0))
+    expect_no_match(unlist(sR$outlier), "\\bconfirm\\b", ignore.case = TRUE)
+    # The texts on a low share of one infectious agent stand as a whole. Such a
+    # share is low where other infectious agents are frequent as well.
+    for (agent in c("staphylococci_cns", "enterobacterales"))
+      expect_match(
+        sR$outlier[[paste0("agent_", agent, "_low")]], paste0(
+          "may reflect [^.]*fewer [^.,]+ infections, ",
+          "more infections with other infectious agents, ",
+          "case mix[^.]*, or chance\\."), info = agent)
+  })
+})
 
 test_that("the text on 3GCR draws no conclusion on carbapenems", {
   with_callouts(function() {
@@ -533,7 +603,8 @@ test_that("a text on two uses says where each of them stands", {
         "low high" = "Human milk feeding is below the reference range while probiotic use is above it")))
     for (pair in pairs) for (first in metric_state_levels) for (second in metric_state_levels) {
       state <- stats::setNames(c(first, second), pair[[1]])
-      place <- ifelse(startsWith(state, "extreme_"), NA, coarse_state(state))
+      place <- ifelse(state %in% c("above_pooled", "extreme_below_pooled"), NA,
+                      coarse_state(state))
       expected <- pair[[3]][paste(place, collapse = " ")]
       says <- paste(pair[[2]](states(state), sR), collapse = " ")
       info <- paste(pair[[1]], state, collapse = ", ")
@@ -547,7 +618,7 @@ test_that("a text on two uses says where each of them stands", {
 test_that("the text on several primary infection types needs more than one", {
   with_callouts(function() {
     rows <- c("nec", "hap", "ssi")
-    cases <- expand.grid(rep(list(c("above_q3", "q1_to_q2", "extreme_above_pooled")), 3),
+    cases <- expand.grid(rep(list(c("above_q3", "q1_to_q2", "above_pooled")), 3),
                          stringsAsFactors = FALSE)
     for (i in seq_len(nrow(cases))) {
       state <- stats::setNames(unlist(cases[i, ]), rows)

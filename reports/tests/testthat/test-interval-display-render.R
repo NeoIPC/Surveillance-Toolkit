@@ -555,8 +555,8 @@ test_that("the agent tree merges the pooled, type, and quartile intervals", {
   expect_equal(norm(body_cells(tbl, header_en$q3))[2], "52.0 (44.0\u2013open)")
   text <- paste(unlist(tbl$`_footnotes`$footnotes), collapse = "\n")
   expect_match(text, "cannot be estimated", fixed = TRUE)
-  expect_match(text, "fewer than 16 independent microbiologically confirmed infections",
-               fixed = TRUE)
+  expect_match(text, paste("fewer than 16 independent infections with an",
+                           "identified infectious agent"), fixed = TRUE)
   expect_match(text, "None recorded in 4 of 18 departments", fixed = TRUE)
   expect_equal(engine_workings_shown(tbl), character(0))
 })
@@ -584,7 +584,7 @@ test_that("the agent table notes the Total, the few infants and the open Total q
                "independent events; the rate is uncertain", fixed = TRUE)
   pooled_notes <- cell_footnotes(tbl, header_en$pooled)
   expect_match(pooled_notes[["2"]],
-               "microbiologically confirmed infections in the denominator",
+               "infections with an identified infectious agent in the denominator",
                fixed = TRUE)
   # The third row carries two notes on its pooled cell, its no-interval note
   # and the few-infants note; gt records one row per call, both named for the

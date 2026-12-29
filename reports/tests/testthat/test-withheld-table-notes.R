@@ -158,8 +158,16 @@ test_that("the Partner secondary-BSI table prints without a reference block
   # absence alone; the edition's reason would be a claim of its own.
   expect_match(notes, "does not carry this table", fixed = TRUE)
   expect_equal(length(grep("carries only the tables", notes, fixed = TRUE)), 0L)
-  # The note renders, not only stands stored.
-  expect_match(gt::as_raw_html(tbl), "does not carry this table", fixed = TRUE)
+  # The note renders, not only stands stored. The department-only table also
+  # carries its rate-formula footnote, which gt's as_raw_html refuses to render
+  # without katex, the package reports' machines do not carry. That formula row
+  # is held out of this HTML assertion; every other footnote stays.
+  formula_footnote <- grepl("\\frac", as.character(tbl$`_footnotes`$footnotes),
+                           fixed = TRUE)
+  expect_true(any(formula_footnote))
+  html_tbl <- tbl
+  html_tbl$`_footnotes` <- tbl$`_footnotes`[!formula_footnote, ]
+  expect_match(gt::as_raw_html(html_tbl), "does not carry this table", fixed = TRUE)
 })
 
 test_that("a table standing without the reference block goes unexplained when
@@ -444,8 +452,8 @@ test_that("the Partner detection table's blood-culture note stands on the
     withheld = list(ref = mark_index)),
     label = "tbl-infectious-agent-detection-rate")
 
-  bsi_note <- paste("The form does not record whether a blood culture was",
-                    "taken, so the share takes every episode, clinical sepsis",
+  bsi_note <- paste("The form currently does not record whether a blood culture",
+                    "was taken, so the share takes every episode, clinical sepsis",
                     "included, and the row has no share tested.")
   withheld_note <- "The reference dataset withholds this figure."
   fn <- cell_footnotes(tbl, "tested_pooled_ref")
@@ -1333,11 +1341,15 @@ test_that("no report tells an agent of the withheld infections alone from one ne
   }
   references <- lapply(list(found_alone, never_found),
                        withheld_marked_reference, marks = overall_rate)
-  # The case is one only where the calculation did take rows out.
-  expect_identical(nrow(references[[1]][[agent_slots[[1]]]]),
-                   nrow(references[[2]][[agent_slots[[1]]]]))
-  expect_true(any(!is.na(references[[1]]$withheld$key_column) &
-                    references[[1]]$withheld$part == "row_removed"))
+  # The case is one only where the calculation did take rows out. The record
+  # of the removal does not show that: it stands on both references alike.
+  for (slot in agent_slots) {
+    expect_lt(nrow(references[[1]][[slot]]), nrow(found_alone$ref[[slot]]))
+    expect_identical(nrow(references[[1]][[slot]]),
+                     nrow(references[[2]][[slot]]))
+  }
+  expect_true("row_removed" %in% references[[1]]$withheld$part)
+  expect_identical(references[[1]]$withheld, references[[2]]$withheld)
 
   printed <- function(report, data_name, data, rows) {
     tbl <- render_case(report, "all", data_name, data,
