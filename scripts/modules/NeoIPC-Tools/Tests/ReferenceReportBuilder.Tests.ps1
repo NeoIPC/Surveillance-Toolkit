@@ -190,6 +190,7 @@ using System.Management.Automation.Host;
 using System.Security;
 public sealed class PromptChoiceAnswerUI : PSHostUserInterface {
     public readonly List<string> Prompts = new List<string>();
+    public readonly List<string> HiddenPrompts = new List<string>();
     public readonly List<string> DeclineContains = new List<string>();
     public override PSHostRawUserInterface RawUI => null;
     public override string ReadLine() => "";
@@ -203,11 +204,14 @@ public sealed class PromptChoiceAnswerUI : PSHostUserInterface {
     public override void WriteProgress(long sourceId, ProgressRecord record) { }
     public override void WriteVerboseLine(string message) { }
     public override void WriteWarningLine(string message) { }
-    // Read-Host -AsSecureString asks through this.
-    public override Dictionary<string, PSObject> Prompt(string caption, string message, Collection<FieldDescription> descriptions) =>
-        descriptions.All(d => d.ParameterTypeFullName == typeof(SecureString).FullName)
+    // Read-Host -AsSecureString asks through this. The prompt text arrives as the name of the one
+    // SecureString field, caption and message coming empty; the answer itself is never recorded.
+    public override Dictionary<string, PSObject> Prompt(string caption, string message, Collection<FieldDescription> descriptions) {
+        HiddenPrompts.Add(string.Join(",", descriptions.Select(d => d.Name)));
+        return descriptions.All(d => d.ParameterTypeFullName == typeof(SecureString).FullName)
             ? descriptions.ToDictionary(d => d.Name, d => PSObject.AsPSObject(new System.Net.NetworkCredential("", HiddenAnswer).SecurePassword))
             : throw new NotSupportedException();
+    }
     public override PSCredential PromptForCredential(string c, string m, string u, string t) => throw new NotSupportedException();
     public override PSCredential PromptForCredential(string c, string m, string u, string t, PSCredentialTypes a, PSCredentialUIOptions o) => throw new NotSupportedException();
     public override int PromptForChoice(string caption, string message, Collection<ChoiceDescription> choices, int defaultChoice) {
@@ -283,6 +287,7 @@ public sealed class PromptChoiceAnswerHost : PSHost {
                 Warnings = @($ps.Streams.Warning | ForEach-Object { $_.Message })
                 Notices  = @($ps.Streams.Information | ForEach-Object { "$_" })
                 Prompts  = @($h.AnswerUserInterface.Prompts)
+                HiddenPrompts = @($h.AnswerUserInterface.HiddenPrompts)
             }
         }
         finally {
@@ -1409,6 +1414,14 @@ for ($i = 0; $i -lt $args.Count; $i++) {
     }
     if ($args[$i] -eq '--backup-dataset' -and $i + 1 -lt $args.Count) {
         Set-Content -LiteralPath "$($args[$i + 1])" -Value 'archive'
+        if (${env:NEOIPC_FAKE_RSCRIPT_BACKUP_LOG}) {
+            # The value itself stays out of the log: what is written says only whether the variable
+            # that reaches the child is the one the test named, absent, or something else.
+            $seen = if (-not [Environment]::GetEnvironmentVariables().Contains('NEOIPC_BACKUP_PASSWORD')) { 'absent' }
+                elseif ([Environment]::GetEnvironmentVariable('NEOIPC_BACKUP_PASSWORD') -ceq ${env:NEOIPC_FAKE_RSCRIPT_BACKUP_EXPECT}) { 'expected' }
+                else { 'other' }
+            Set-Content -LiteralPath ${env:NEOIPC_FAKE_RSCRIPT_BACKUP_LOG} -Value $seen
+        }
     }
     if ($args[$i] -eq '--unwithheld-twin' -and $i + 1 -lt $args.Count) {
         $dest = "$($args[$i + 1])" -replace '^[^=]+=', ''
@@ -2244,6 +2257,34 @@ for (spec in strsplit(commandArgs(trailingOnly = TRUE), "|", fixed = TRUE)) {
             @(Get-ChildItem -LiteralPath $build.Out -Recurse -Filter '*.7z') | Should -BeNullOrEmpty
             @($build.Result.Notices) -like "*'$($archive[0].FullName)'. Never publish it." |
                 Should -HaveCount 1 -Because 'the build ends by naming the file with every patient''s records'
+        }
+
+        It 'asks for the password although the caller''s environment carries one, and gives the typed answer to the data child' {
+            # As the builder's help says: it clears any value the environment already carried before
+            # asking, so an ambient one never stands in for the typed one, and the caller's own value
+            # stands again after the build.
+            $seenLog = Join-Path $TestDrive 'backup-password-seen-by-child.txt'
+            $prior = [Environment]::GetEnvironmentVariable('NEOIPC_BACKUP_PASSWORD', 'Process')
+            try {
+                [Environment]::SetEnvironmentVariable('NEOIPC_BACKUP_PASSWORD', 'an-ambient-value', 'Process')
+                ${env:NEOIPC_FAKE_RSCRIPT_BACKUP_LOG} = $seenLog
+                ${env:NEOIPC_FAKE_RSCRIPT_BACKUP_EXPECT} = 'the-typed-answer'
+                $build = & $BuildWithBackup 'out-backup-typed-past-ambient' "-BackupDir '$TestDrive/archive-typed-past-ambient'" 'the-typed-answer'
+                $build.Result.Thrown | Should -BeNullOrEmpty
+                $build.Result.Errors | Should -BeNullOrEmpty
+                $build.Report.status | Should -BeExactly 'success'
+                # Counted with -ceq, not -Contain: a prompt whose text drifted in case is no longer
+                # the prompt this test holds.
+                @($build.Result.HiddenPrompts | Where-Object { $_ -ceq 'Backup password' }).Count | Should -BeGreaterThan 0 -Because 'the prompt must come although the caller''s environment carried a value'
+                (Get-Content -LiteralPath $seenLog -First 1) | Should -BeExactly 'expected' -Because 'the data child must run on the typed answer, not on the ambient value nor on nothing'
+                [Environment]::GetEnvironmentVariable('NEOIPC_BACKUP_PASSWORD', 'Process') | Should -BeExactly 'an-ambient-value' -Because 'the caller''s own value must stand again after the build'
+            } finally {
+                foreach ($name in 'NEOIPC_FAKE_RSCRIPT_BACKUP_LOG', 'NEOIPC_FAKE_RSCRIPT_BACKUP_EXPECT') {
+                    [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
+                }
+                if ($null -eq $prior) { [Environment]::SetEnvironmentVariable('NEOIPC_BACKUP_PASSWORD', [NullString]::Value, 'Process') }
+                else { [Environment]::SetEnvironmentVariable('NEOIPC_BACKUP_PASSWORD', $prior, 'Process') }
+            }
         }
 
         It 'refuses <What> for its password before any child runs' -ForEach @(

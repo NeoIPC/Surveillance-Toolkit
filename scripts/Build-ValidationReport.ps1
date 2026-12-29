@@ -369,11 +369,10 @@ try {
     $qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Validation-Report' -Locale $OutputLocale
     $qmdFileName = [System.IO.Path]::GetFileName($qmdFilePath)
 
-    if ($localeParts.Territory) {
-        $env:LC_ALL = "${OutputLocale}.UTF-8"
-    } else {
-        [Environment]::SetEnvironmentVariable('LC_ALL', $null, 'Process')
-    }
+    # LC_ALL goes to the render's child processes for the duration of each render: the full locale where
+    # it names a territory (R's territory-specific resources), cleared where it does not. $null in the
+    # scoping hashtable removes the variable rather than leaving it present and empty.
+    $lcAllForLocale = if ($localeParts.Territory) { "${OutputLocale}.UTF-8" } else { $null }
 
     if ($isCombined) {
         # Combined mode: single report with no departmentFilter (covers all departments)
@@ -406,7 +405,9 @@ try {
 
         if ($PSCmdlet.ShouldProcess($outFileName, 'Render combined validation report')) {
             Write-Host "Generating combined validation report..."
-            $result = Invoke-QuartoRender -Arguments $quartoArgs -Description 'combined validation report' -InformationAction $moduleInformationAction
+            $result = Use-ScopedEnvironment -Variables @{ LC_ALL = $lcAllForLocale } -ScriptBlock {
+                Invoke-QuartoRender -Arguments $quartoArgs -Description 'combined validation report' -InformationAction $moduleInformationAction
+            }
             $currentEntry = $currentEntry | Complete-NeoIPCBuildStep -Result $result
             if ($result.Status -eq 'Error') {
                 $errMsg = 'Quarto render failed for combined report.'
@@ -451,7 +452,9 @@ try {
 
             if ($PSCmdlet.ShouldProcess($outFileName, "Render validation report for $siteCode")) {
                 Write-Host "Generating validation report for $siteCode..."
-                $result = Invoke-QuartoRender -Arguments $quartoArgs -Description "validation report for $siteCode" -InformationAction $moduleInformationAction
+                $result = Use-ScopedEnvironment -Variables @{ LC_ALL = $lcAllForLocale } -ScriptBlock {
+                    Invoke-QuartoRender -Arguments $quartoArgs -Description "validation report for $siteCode" -InformationAction $moduleInformationAction
+                }
                 $currentEntry = $currentEntry | Complete-NeoIPCBuildStep -Result $result
                 if ($result.Status -eq 'Error') {
                     $errMsg = "Quarto render failed for $siteCode."

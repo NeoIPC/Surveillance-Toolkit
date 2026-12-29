@@ -274,11 +274,10 @@ $scriptTimestamp = [datetime]::UtcNow.ToString("yyyy-MM-dd_HHmmss'Z'", [culturei
 try {
     Set-Location -LiteralPath $reportDirPath
 
-    if ($localeParts.Territory) {
-        $env:LC_ALL = "${OutputLocale}.UTF-8"
-    } else {
-        [Environment]::SetEnvironmentVariable('LC_ALL', $null, 'Process')
-    }
+    # LC_ALL goes to the render's child processes for the duration of each render: the full locale where
+    # it names a territory (R's territory-specific resources), cleared where it does not. $null in the
+    # scoping hashtable removes the variable rather than leaving it present and empty.
+    $lcAllForLocale = if ($localeParts.Territory) { "${OutputLocale}.UTF-8" } else { $null }
 
     if ($DepartmentCode) {
         $deptArgs = @{ Auth = $auth }
@@ -314,7 +313,9 @@ try {
 
             if ($PSCmdlet.ShouldProcess($outFileName, "Render partner certificate for $siteCode")) {
                 Write-Host "Generating partner certificate for $siteCode..."
-                $result = Invoke-QuartoRender -Arguments $quartoArgs -Description "partner certificate for $siteCode" -InformationAction $moduleInformationAction
+                $result = Use-ScopedEnvironment -Variables @{ LC_ALL = $lcAllForLocale } -ScriptBlock {
+                    Invoke-QuartoRender -Arguments $quartoArgs -Description "partner certificate for $siteCode" -InformationAction $moduleInformationAction
+                }
                 $currentEntry = $currentEntry | Complete-NeoIPCBuildStep -Result $result
                 if ($result.Status -eq 'Error') {
                     $errMsg = "Quarto render failed for $siteCode (exit code $($result.ExitCode))."
@@ -345,7 +346,9 @@ try {
 
         if ($PSCmdlet.ShouldProcess($outFileName, "Render partner certificate for $HospitalName")) {
             Write-Host "Generating partner certificate for $HospitalName..."
-            $result = Invoke-QuartoRender -Arguments $quartoArgs -Description "partner certificate for $HospitalName" -InformationAction $moduleInformationAction
+            $result = Use-ScopedEnvironment -Variables @{ LC_ALL = $lcAllForLocale } -ScriptBlock {
+                Invoke-QuartoRender -Arguments $quartoArgs -Description "partner certificate for $HospitalName" -InformationAction $moduleInformationAction
+            }
             $currentEntry = $currentEntry | Complete-NeoIPCBuildStep -Result $result
             if ($result.Status -eq 'Error') {
                 $errMsg = "Quarto render failed for $HospitalName (exit code $($result.ExitCode))."
