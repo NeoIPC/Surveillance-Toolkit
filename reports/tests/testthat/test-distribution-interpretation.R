@@ -300,10 +300,10 @@ test_that("the trimmed fixture's medians read outside the reference marks' bins"
 test_that("a reference median stored off its bin's centre verdicts against the bin that holds it", {
   install_render_setup("Partner-Report", "none")
   setup_definition("Partner-Report", "interpret_distribution")
-  # The engine rounds a reference mark to its bin's centre unless that bin
-  # holds records of at least three departments, so a stored median may be
-  # the exact one: 2620 g stands in the bin 2575 through 2624 g, so 2600
-  # reads similar and 2630 higher, against the bin and not the value.
+  # The engine stores a reference mark at its bin's centre or as it is, so a
+  # stored median may be the exact one: 2620 g stands in the bin 2575 through
+  # 2624 g, so 2600 reads similar and 2630 higher, against the bin and not the
+  # value.
   text <- interpret(list(q1 = 2500, q2 = 2600, q3 = 2700, mean = 2610, n = 30L),
                     list(q1 = 2550, q2 = 2620, q3 = 2700, mean = 2620, n = 15L),
                     "birth_weight")

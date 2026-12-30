@@ -1,0 +1,405 @@
+# The R setup the reports' R test job (report-r-tests) and build-metadata share: one
+# place installs the packages, so the two jobs cannot drift. Both need neoipcr: the
+# reports' R tests fail without it, and the NeoIPC-Tools
+# module tests drive the report builds, whose data reads go through it.
+name: Set up R, its packages, and neoipcr
+inputs:
+  save-library:
+    # One job of a run saves the library: the first one's stands, and every other would pack the
+    # same packages for nothing.
+    description: Whether this job saves the installed packages to the cache, in a run on the default branch.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install R for the interpolation gate's behavioural half
+      id: r
+      # ReportInterpolationHygiene proves that a translated string cannot reach R's evaluator, and
+      # the half that PROVES it runs R: it asks the helper to interpolate `{Sys.time()}` and
+      # requires a refusal. Those assertions were skipped wherever Rscript was absent, which is
+      # every runner, so the security property was gated by a grep alone and the log read the same
+      # either way. The test now fails on a runner without R rather than skipping, so this install
+      # is what keeps it green — and glue comes from apt because the helper calls glue_safe. The
+      # glossary casing test runs R too: it reads the glossary with yaml and upper-cases through
+      # stringr, whose locale-aware casing comes from stringi. ReportStringResources reads the
+      # string resources with their YAML handlers and loads the Validation Report's formatter
+      # from its .qmd chunks with knitr; the formatter builds its tables with tibble and dplyr,
+      # the income-class labels are looked up with purrr, and the validation exception list's
+      # upload time is read with lubridate, as the reporting image installs it.
+      # jsonlite joins the list for the builder tests and Get-NeoIPCReferenceDatasetDepartmentCount,
+      # which count contributing departments by decoding a serialized dataset with
+      # jsonlite::unserializeJSON, and write their fixtures with jsonlite::serializeJSON.
+      # The compiler toolchain (r-base-dev) and the headers serve the steps below where they
+      # have to build from CRAN's sources: libxml2 for gt's xml2 dependency, libuv for fs, and
+      # libcurl for curl, since gt imports juicyjuice, which imports V8, which imports curl and
+      # uses it to obtain its static libv8 build. sass, which gt imports, comes from Ubuntu, so
+      # that such a build does not bury the log in its compiler's warnings; Ubuntu's 0.4.10 is
+      # above gt 1.4.0's floor of 0.4.9.
+      #
+      # Recommended packages are left out: r-base-core recommends the
+      # recommended R packages, and r-cran-glue recommends dplyr, knitr, rmarkdown and testthat,
+      # none of which the tests read. What the tests need is listed here instead, plus testthat
+      # and rlang for the reports' R test job, which takes this action through the same
+      # installation, whose resistance-table tests build their tables with the gt installed
+      # below, and tidyr for the exposed-patients render tests, which pivot the engine's
+      # tables with tidyr::pivot_wider in the chunks they evaluate: without tidyr that call
+      # throws inside test_that and the suite goes red on the missing package, so it belongs in
+      # this list. The case-mix figure tests evaluate both reports' figure renders, which draw
+      # with ggplot2 and stack their two panels with patchwork's operator; where either package
+      # is absent testthat would skip those tests green rather than fail them, and a gate that
+      # skips is a gate that never ran.
+      # The reports' tests need testthat 3.1.5 at the floor: expect_no_error() first stands
+      # there, and the withheld-figure guard test reads it.
+      shell: bash
+      run: |
+        # libssl-dev is the build requirement of openssl, which httr2 and ids
+        # import; the CRAN closure of neoipcr builds it in the step below.
+        # libsodium-dev and libicu-dev are not among the requirements: they
+        # belong to sodium and jose, which that closure only suggests, and to
+        # stringi, which apt supplies prebuilt with r-cran-stringr.
+        sudo apt-get update -qq
+        sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
+          libuv1-dev libcurl4-openssl-dev libssl-dev \
+          r-cran-glue r-cran-yaml r-cran-stringr \
+          r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
+          r-cran-testthat r-cran-rlang r-cran-ggplot2 r-cran-patchwork r-cran-sass \
+          locales
+        # test-infectious-agent-rows.R skips its case under Turkish casing without this locale.
+        sudo locale-gen tr_TR.UTF-8
+        mkdir -p "$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
+        # The library changes with Ubuntu's release and R's version, and the week
+        # brings the packages' newer versions in.
+        {
+          echo "library=$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
+          echo "key=r-library-$(. /etc/os-release && echo "$VERSION_CODENAME")-$(Rscript -e 'cat(format(getRversion()))')-$(date -u +%G-W%V)"
+        } >> "$GITHUB_OUTPUT"
+        # One helper, sourced by the steps below from the runner's temporary
+        # directory, so that where the packages come from stands here alone.
+        cat > "${RUNNER_TEMP}/install-packages.R" <<'RSCRIPT'
+        # Ready-made builds for this Ubuntu from Posit's public package server
+        # first, which sends them to an R that names its version and platform in
+        # the request, and the sources from CRAN's own machine after it.
+        # https://cloud.r-project.org is not among the servers: its delivery
+        # network answers some files with a redirect to a folder that does not
+        # exist and keeps that answer for a whole region, in which every job that
+        # asks for the file fails until it expires.
+        options(HTTPUserAgent = sprintf("R/%1$s R (%1$s %2$s %3$s %4$s)", getRversion(),
+                                        R.version$platform, R.version$arch, R.version$os))
+        ubuntu <- sub("^VERSION_CODENAME=", "",
+                      grep("^VERSION_CODENAME=", readLines("/etc/os-release"), value = TRUE))
+        package_servers <- c(
+          paste0("https://packagemanager.posit.co/cran/__linux__/", ubuntu, "/latest"),
+          "https://cran.r-project.org")
+        # What still has to be installed for the packages to work: those of them
+        # that R does not load, and every requirement, down to the last one's,
+        # that is not installed. install.packages() copies a ready-made build
+        # without looking for its requirements, so a package can stand in the
+        # library, at the right version, whose requirement no server delivered.
+        # Loading alone does not show it: a package that names a requirement
+        # only where it calls it loads without it and fails in use. A new R does
+        # the loading, so that this one keeps no earlier version loaded.
+        missing_for <- function(packages) {
+          loads <- suppressWarnings(system2(
+            file.path(R.home("bin"), "Rscript"),
+            c("-e", shQuote("for (p in commandArgs(TRUE)) if (requireNamespace(p, quietly = TRUE)) cat(p, fill = TRUE)"),
+              packages),
+            stdout = TRUE, stderr = FALSE))
+          installed <- installed.packages(noCache = TRUE)
+          required <- unlist(tools::package_dependencies(
+            packages, installed, which = c("Depends", "Imports"), recursive = TRUE),
+            use.names = FALSE)
+          unique(c(setdiff(packages, loads), setdiff(required, rownames(installed))))
+        }
+        install_from_servers <- function(what, done, install_at,
+                                         addresses = package_servers,
+                                         rounds = 2, between = 60,
+                                         must = TRUE) {
+          # One installation. install_at(address) installs from one
+          # address and takes only what is still missing, so a package one
+          # try already brought in is not built twice — which goes for a
+          # dependency too, since install.packages() builds only the
+          # requirements it does not find installed. The caller's done()
+          # decides when the installation has succeeded. The addresses are
+          # gone through back to back, and the whole list at most rounds
+          # times with a pause of between seconds between the rounds, for the
+          # case that every server is down for a moment. A failed try prints
+          # its one line naming what was wanted, which address was asked, and
+          # what it answered. Where must is TRUE the call then ends the step
+          # with an error that names the package, as it does without this
+          # helper; where FALSE, the caller's own checks decide, as with gt
+          # and its pinned addresses below. install.packages() reports a
+          # failure as a warning, which this handler takes before the warn = 2
+          # option makes an error of it, so that one failed package does not
+          # end the installation of the others.
+          attempt <- 0L
+          for (round in seq_len(rounds)) {
+            for (i in seq_along(addresses)) {
+              address <- addresses[[i]]
+              attempt <- attempt + 1L
+              if (done()) {
+                if (attempt > 1L) {
+                  message(what, ": installed after attempt ", attempt, ".")
+                }
+                return(invisible(TRUE))
+              }
+              # A plain assignment: <<- from here looks past this function's
+              # own frame, so it would create a global and leave this
+              # variable standing with the earlier tries' answers, which each
+              # later line would then print again.
+              problems <- character()
+              withCallingHandlers(
+                tryCatch(
+                  install_at(address),
+                  error = function(e) problems <<- c(problems, conditionMessage(e))),
+                warning = function(w) {
+                  problems <<- c(problems, conditionMessage(w))
+                  invokeRestart("muffleWarning")
+                })
+              if (done()) {
+                message(what, ": installed after attempt ", attempt, ".")
+                return(invisible(TRUE))
+              }
+              line <- paste0(what, " from ", address, ": ",
+                             paste(problems, collapse = " ; "))
+              if (round == rounds && i == length(addresses)) {
+                message(line, " — this was the last attempt.")
+              } else if (i == length(addresses)) {
+                message(line, " — trying the addresses again in ",
+                        between, " s.")
+                Sys.sleep(between)
+              } else {
+                message(line, " — trying the next address.")
+              }
+            }
+          }
+          if (must) {
+            stop(paste0("no server delivered ", what, " in ",
+                        rounds * length(addresses), " attempts."),
+                 call. = FALSE)
+          }
+          invisible(FALSE)
+        }
+        RSCRIPT
+
+    # The runs on the default branch fill the cache, and every pull request reads it, so that most
+    # runs ask no server for a package. A run that finds no library installs one and goes on; what
+    # the steps below check of a package, they check of a restored one as well.
+    - name: Restore the installed packages
+      id: library
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.r.outputs.library }}
+        key: ${{ steps.r.outputs.key }}-${{ hashFiles('.github/actions/setup-r/action.yml', 'reports/tests/fixtures/neoipcr-commit') }}
+
+    - name: Install gt, which formats the reports' tables
+      # The decimal-mark gate reads gt's own output, and gt has no Ubuntu package, so it is
+      # installed with its own dependencies, not its Suggests, several of which build against
+      # system libraries this runner does not carry. It goes into the runner user's R library, as
+      # yaml12 does in the yaml-reader-agreement job, which R puts on its library path once it
+      # exists. The gate's mark expectations are written against gt 1.4.0, so gt is pinned as
+      # yaml12 is; the version line below refuses this step when it is absent — a gate that skips
+      # is a gate that never ran.
+      shell: bash
+      run: |
+        Rscript - <<'EOF'
+        options(warn = 2)
+        source(file.path(Sys.getenv("RUNNER_TEMP"), "install-packages.R"))
+        # The tests are written against gt 1.4.0's built table, read from its internals.
+        # dependencies = NA takes gt's own requirements, not its Suggests.
+        # gt is pinned at each server's present address and then its archive, one round
+        # through all four: once a newer gt is out, the present address of 1.4.0 answers
+        # 404 for good, and the pause between rounds would only be spent there. A version
+        # other than 1.4.0 is not retried, and the check below stays behind the tries.
+        lib <- path.expand(Sys.getenv("R_LIBS_USER"))
+        install_from_servers(
+          "gt with its requirements",
+          done = function() !length(missing_for("gt")),
+          function(server) install.packages(missing_for("gt"), repos = server,
+                                            dependencies = NA, lib = lib, Ncpus = 4),
+          must = FALSE)
+        pinned <- unlist(lapply(package_servers, function(server) {
+          paste0(server, "/src/contrib/", c("", "Archive/gt/"), "gt_1.4.0.tar.gz")
+        }))
+        install_from_servers(
+          "gt 1.4.0",
+          done = function() identical(try(format(packageVersion("gt", lib.loc = lib)), silent = TRUE), "1.4.0"),
+          # install.packages() reports a download that fails, as at the address a release has left, and carries on.
+          function(url) install.packages(url, type = "source", repos = NULL, lib = lib),
+          addresses = pinned,
+          rounds = 1L,
+          must = FALSE)
+        stopifnot(identical(format(packageVersion("gt", lib.loc = lib)), "1.4.0"))
+        # The version alone passes a gt without one of its requirements. A
+        # restored library is checked here like an installed one.
+        lacking <- missing_for("gt")
+        if (length(lacking)) {
+          stop("gt 1.4.0 stands, and these packages that it needs do not: ",
+               paste(lacking, collapse = ", "), ".", call. = FALSE)
+        }
+        EOF
+        Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "tidyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
+
+    - name: Install neoipcr for the tests that load it
+      # The reports' tests need neoipcr loaded and fail rather than skip
+      # without it (a skipped case is green): the withheld fixtures and
+      # the engine oracle, which mark and read the withheld surface
+      # through the package's own `withhold_cells()` and
+      # `get_benchmark_data()`; the withheld render tests, whose fixtures
+      # are likewise marked through `withhold_cells()` while the Partner
+      # table chunks they render never load the package; the antibiotic
+      # render tests, whose Reference Report chunk drives
+      # neoipcr::get_antibiotic_utilization_table() over the stored
+      # datasets; and the reports' data steps, which pass the reference's
+      # sparse threshold to the engine. The module's report-build tests need
+      # it too: they drive the report builds, whose data reads go through
+      # the package, and fail when it cannot load. They read the engine as the pinned
+      # commit builds it, which the release that reports/compatibility.yml
+      # pins does not carry, so this step installs the
+      # commit the pointer at reports/tests/fixtures/neoipcr-commit
+      # names, read there alone, so the pointer and every regeneration
+      # move CI together. Each fixture family states the commit its
+      # stored bytes were built at in its own header. A test step that checks
+      # the reports against the shape their fixtures read claims nothing for
+      # a release; the tag-only step in the build-docs job still refuses a
+      # reports release that names an unreleased neoipcr. The checkout's own
+      # DESCRIPTION names its hard dependencies with the version constraints
+      # it tests at, and only those missing or failing one of their constraints
+      # go into the user library: the apt step
+      # above carries several of them, and installing a dependency
+      # regardless puts a newer build in front of the apt one
+      # the job was provisioned with, which the version line then hides
+      # until the step reprints the loaded versions.
+      # options(warn = 2) is the gt step's rule, since install.packages
+      # reports a failed build as a warning and the step would otherwise pass
+      # on the apt copy of the package whose build failed. neoipcr itself then
+      # installs from the checkout with R CMD INSTALL, since install.packages
+      # reads a directory as a CRAN package name and finds none unless repos
+      # is NULL, and R CMD INSTALL needs the Imports already present.
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The pointer file is read by the guard the fixture generators
+        # share, not by a second copy of the rule: a file not naming
+        # exactly one commit is refused before it is used, with a
+        # message naming the file, and CI cannot drift from the rule
+        # the generators enforce because CI runs that rule's code.
+        neoipcr_commit="$(Rscript -e 'source("reports/tests/tools/fixture-commit-check.R"); cat(.named_fixture_commit("reports/tests/fixtures/neoipcr-commit", "reports/tests/fixtures"))')"
+        git clone --filter=blob:none https://github.com/NeoIPC/neoipcr /tmp/neoipcr-src
+        git -C /tmp/neoipcr-src checkout -q "$neoipcr_commit"
+        Rscript - <<'EOF'
+        options(warn = 2)
+        source(file.path(Sys.getenv("RUNNER_TEMP"), "install-packages.R"))
+        lib <- path.expand(Sys.getenv("R_LIBS_USER"))
+        dcf <- read.dcf("/tmp/neoipcr-src/DESCRIPTION")
+        fields <- intersect(c("Depends", "Imports"), colnames(dcf))
+        # tools:::.split_dependencies() is R's own reader of a
+        # DESCRIPTION dependency field, unexported; no exported base R
+        # function reads the field's version constraints. It errors on
+        # an invalid version specification such as "(*)," and the step
+        # then stops; it does not error on a comma inside a parenthesized
+        # constraint group but mis-splits it, and the names it produces
+        # then fail the install, which options(warn = 2) turns into an
+        # error. R's own DESCRIPTION check refuses both forms, so
+        # neoipcr's fields never hold either.
+        entries <- list()
+        for (f in fields) {
+          # rlang::abort with the caught condition as parent, so R's own
+          # message — which names the version specification it refused,
+          # for example "invalid version specification '*'" — survives
+          # in the log.
+          parsed <- tryCatch(
+            tools:::.split_dependencies(dcf[1, f]),
+            error = function(e) rlang::abort(
+              paste0("reading the ", f, " field of neoipcr's DESCRIPTION with R's own dependency reader stopped; this step cannot evaluate that field's version constraints"),
+              parent = e))
+          entries <- c(entries, parsed)
+        }
+        deps <- unique(vapply(entries, function(e) e$name, character(1)))
+        deps <- setdiff(deps, "R")
+        # A package that is installed but too old for a constraint counts
+        # here, not as present: the constraints are the versions neoipcr is
+        # tested at, and an older copy — Ubuntu's from the apt step, say —
+        # answers no constraint of it. The helper's done() and its install
+        # both ask this function, so what one address brought in and what now
+        # meets its constraints drops out of the next address's install. What
+        # one of them needs in turn and lacks counts as well.
+        unmet <- function() {
+          need <- missing_for(deps)
+          for (pkg in deps) {
+            ent <- entries[vapply(entries, function(e) identical(e$name, pkg), logical(1))]
+            have <- tryCatch(packageVersion(pkg), error = function(e) NULL)
+            # Every constraint the package carries is evaluated, all
+            # entries of its name together; an entry whose version R's
+            # reader left as text is one this step will not evaluate,
+            # and the package is installed anew.
+            ok <- !is.null(have) && all(vapply(ent, function(e) {
+              if (is.null(e$op)) return(TRUE)
+              if (!inherits(e$version, "package_version")) return(FALSE)
+              ver <- e$version
+              switch(e$op,
+                     "<"  = have < ver,
+                     "<=" = have <= ver,
+                     ">"  = have > ver,
+                     ">=" = have >= ver,
+                     "==" = have == ver,
+                     "="  = have == ver,
+                     "!=" = have != ver,
+                     FALSE)
+            }, logical(1)))
+            if (!ok) need <- c(need, pkg)
+          }
+          unique(need)
+        }
+        need <- unmet()
+        if (length(need)) {
+          message("installing for neoipcr: ", paste(need, collapse = ", "))
+          install_from_servers(
+            paste(need, collapse = ", "),
+            done = function() !length(unmet()),
+            function(server) install.packages(unmet(), repos = server,
+                                              lib = lib, Ncpus = 4))
+        }
+        # ggplot2 and patchwork ride along: the withheld case-mix
+        # figure tests render the birth-weight and gestational-age
+        # figures after loading them — the tests' render harness loads
+        # patchwork as the Partner Report's setup does, so the
+        # figures' composition runs — and the reports' R test job
+        # fails on a package they miss rather than skipping them.
+        # neoipcr imports neither, so the constraint walk above never
+        # reaches them; each is installed only where nothing
+        # already loaded satisfies it.
+        for (pkg in c("ggplot2", "patchwork")) {
+          if (length(missing_for(pkg))) {
+            message("installing for the figure tests: ", pkg)
+            install_from_servers(
+              pkg,
+              done = function() !length(missing_for(pkg)),
+              function(server) install.packages(missing_for(pkg), repos = server,
+                                                 lib = lib, Ncpus = 4))
+          }
+        }
+        for (pkg in sort(unique(c(deps, "ggplot2", "patchwork")))) {
+          cat(pkg, as.character(packageVersion(pkg)), "\n")
+        }
+        EOF
+        lib="$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
+        R CMD INSTALL -l "$lib" /tmp/neoipcr-src
+        Rscript -e 'stopifnot(requireNamespace("neoipcr", quietly = TRUE)); cat("neoipcr", as.character(packageVersion("neoipcr")), "\n")'
+
+    - name: Save the installed packages for the next runs
+      # From the default branch alone: only its caches reach every pull request, and a cache that a
+      # pull request saved would take the room of theirs. A saved library is never changed; its key
+      # is.
+      if: inputs.save-library == 'true' && github.ref == 'refs/heads/main' && steps.library.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.r.outputs.library }}
+        key: ${{ steps.library.outputs.cache-primary-key }}
+# The portability gate holds every committed YAML file to the subset its readers agree on,
+# and a block scalar that runs to the end of the text reads differently under R's yaml
+# and the others; the run blocks above are block scalars, so the description is the last
+# node and folds with >-, which every reader reads alike.
+description: >-
+  Installs R with the packages this repository's checks read, the pinned gt among them, and
+  neoipcr at the commit the reports' fixture pointer names. The packages come from the cache,
+  or else ready-made from Posit's public package server or as sources from CRAN.

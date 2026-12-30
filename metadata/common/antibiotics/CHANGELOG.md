@@ -11,6 +11,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+## [0.3.0-alpha] - 2026-12-30
+
 ### Added
 
 - A complete Ukrainian catalogue, `po/antibiotics.uk.po`: the substances after the lists of the Ministry of Health of
@@ -19,11 +21,17 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   has reviewed yet. `README.md` records each name's source.
 - The rest of the German catalogue, `po/antibiotics.de.po`: the remaining substances, the ATC groups under names
   that NeoIPC chose, and the descriptions of the AWaRe categories. It is a machine translation.
+- Complete catalogues in nine more languages: Dutch, Estonian, French, Greek, Italian, Lithuanian, Nepali, Spanish, and
+  Swedish. They are unofficial machine translations that no expert has reviewed yet, but for 158 of the 304 Spanish
+  texts, which are older. In Nepali the substances keep their English names. `README.md` says which source the names of
+  each language follow.
 - `README.md` carries the disclaimer that WHO asks of a translation of its classification, in English, German, and
   Ukrainian.
 
 ### Changed
 
+- Twelve Spanish names are corrected: "Sulfametizol" and "Miocamicina", which were misspelled, and ten quinolones, which
+  now end in "-oxacino" like the others, as WHO's Spanish nonproprietary names do.
 - The short name of the ATC group `J01CA` is "Extended-spectrum penicillins" instead of "Extended spectrum
   Penicillins " with a space at its end.
 - The description of the AWaRe group set gives the target of 70% of human antibiotic use from the Access group as what it

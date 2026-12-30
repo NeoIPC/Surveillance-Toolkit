@@ -1,13 +1,13 @@
 ### Der chirurgische Eingriff hat einen ungültigen ICHI-Code {#sec-problem-details-14}
 
-The stratification of surgical procedures in NeoIPC Surveillance is complicated by the lack of an internationally used coding system for surgical and other medical procedures.
-Although many countries use variants of the WHO's ‘International Classification Of Procedures In Medicine’ (ICPM), almost all of them have national variants, making international comparisons difficult.
-For this reason, when developing the NeoIPC Surveillance methods, we have decided to use the International Classification of Health Interventions (ICHI), which is currently being developed by the WHO in connection with ICD-11.
-The disadvantage of this decision is that none of our partners can use their familiar national coding system for procedures. The advantage, however, is that we can rely on a modern and very comprehensive coding system that allows us to group and analyse different groups of procedures in a meaningful way.
+Die Stratifizierung operativer Eingriffe in der NeoIPC Surveillance wird dadurch erschwert, dass es kein international gebräuchliches Kodierungssystem für operative und andere medizinische Prozeduren gibt.
+Zwar verwenden viele Länder Varianten der „International Classification of Procedures in Medicine“ (ICPM) der WHO, aber fast alle haben nationale Varianten, was internationale Vergleiche erschwert.
+Aus diesem Grund haben wir uns bei der Entwicklung der Methoden der NeoIPC Surveillance für die International Classification of Health Interventions (ICHI) entschieden, die derzeit von der WHO im Zusammenhang mit der ICD-11 entwickelt wird.
+Der Nachteil dieser Entscheidung ist, dass keiner unserer Partner sein vertrautes nationales Kodierungssystem für Prozeduren verwenden kann. Der Vorteil ist, dass wir uns auf ein modernes und sehr umfassendes Kodierungssystem stützen, das es erlaubt, verschiedene Gruppen von Prozeduren sinnvoll zusammenzufassen und zu analysieren.
 
-Bitte geben Sie daher in den Feldern "Main procedure code (ICHI)" und "Side procedure code (ICHI)" immer gültige ICHI-Kodes ein.
+Bitte geben Sie daher in den Feldern „Haupteingriffs-Code (ICHI)“ und „Nebeneingriffs-Code (ICHI)“ immer gültige ICHI-Codes ein.
 
-Sie können die entsprechenden Codes finden, indem Sie in der ICHI Reference Classification unter https://icd.who.int/dev11/l-ichi/en oben links im Feld "Search" die englische Bezeichnung der Prozedur (oder einen Teil davon) eingeben.
+Sie können die entsprechenden Codes finden, indem Sie in der ICHI Reference Classification unter https://icd.who.int/dev11/l-ichi/en oben links im Feld „Search“ die englische Bezeichnung der Prozedur (oder einen Teil davon) eingeben.
 
 Sollten Sie Probleme haben, den richtigen Code zu finden, kontaktieren Sie uns bitte und wir werden Ihnen gerne weiterhelfen.
 

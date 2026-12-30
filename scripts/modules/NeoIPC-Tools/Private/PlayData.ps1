@@ -40,9 +40,11 @@ function Get-NeoIPCPlayDataCodeMap {
     .PARAMETER Auth
         Auth hashtable from Resolve-NeoIPCAuth (Token or Basic).
     .PARAMETER OrgUnitCode
-        Org-unit codes to resolve to UIDs (for the builder). Fetched via filter code:in:[...].
+        Org-unit codes to resolve to UIDs (for the builder). Looked up among the org units of the caller's
+        data-capture hierarchy (Resolve-NeoIPCOrgUnit); a code none of them has stays out of the map.
     .PARAMETER OrgUnitId
-        Org-unit UIDs to resolve to codes (for the serializer). Fetched via filter id:in:[...].
+        Org-unit UIDs to resolve to codes (for the serializer). Looked up among the org units of the caller's
+        data-capture hierarchy (Resolve-NeoIPCOrgUnit); a UID none of them has stays out of the map.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -95,14 +97,13 @@ function Get-NeoIPCPlayDataCodeMap {
     }
 
     $ouCodeToId = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal); $ouIdToCode = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
-    $ouFilters = @()
-    if ($OrgUnitCode) { $ouFilters += "code:in:[$((@($OrgUnitCode | Where-Object { $_ } | Select-Object -Unique)) -join ',')]" }
-    if ($OrgUnitId) { $ouFilters += "id:in:[$((@($OrgUnitId | Where-Object { $_ } | Select-Object -Unique)) -join ',')]" }
-    foreach ($f in $ouFilters) {
-        $ouResp = Invoke-NeoIPCDhis2Get @endpoint -Path 'api/organisationUnits' -Fields 'id', 'code' -Filter $f -Confirm:$false -WhatIf:$false
-        foreach ($ou in @($ouResp.organisationUnits)) {
-            if ($ou.code) { $ouCodeToId[[string]$ou.code] = [string]$ou.id; $ouIdToCode[[string]$ou.id] = [string]$ou.code }
-        }
+    # The org units are looked up among the org units of the caller's data-capture hierarchy, like every org-unit
+    # lookup here (Resolve-NeoIPCOrgUnit reasons the filters once): a code holding ',' or ']' survives only in a
+    # like filter, and a code the hierarchy does not hold stays out of these maps instead of being fetched from
+    # elsewhere. The converters fail loud on a unit a map did not resolve. With neither list given, no read is made.
+    $ou = Resolve-NeoIPCOrgUnit -Endpoint $endpoint -Code @($OrgUnitCode) -Id @($OrgUnitId) -Fields 'id', 'code'
+    foreach ($unit in $ou.Units) {
+        if ($unit['code']) { $ouCodeToId[[string]$unit['code']] = [string]$unit['id']; $ouIdToCode[[string]$unit['id']] = [string]$unit['code'] }
     }
 
     @{
@@ -264,7 +265,7 @@ function ConvertTo-NeoIPCPlayDataPayload {
     $ouFilter = if ($OrgUnitCode) { [System.Collections.Generic.HashSet[string]]::new([string[]]@($OrgUnitCode)) } else { $null }
 
     function Resolve-Ou([string]$code) {
-        if (-not $Maps.OrgUnitCodeToId.ContainsKey($code)) { throw "Play data references org unit '$code', which the instance code map did not resolve." }
+        if (-not $Maps.OrgUnitCodeToId.ContainsKey($code)) { throw "Play data references org unit '$code', which the instance code map did not resolve: it is not among the account's data-capture org units and those below them." }
         $Maps.OrgUnitCodeToId[$code]
     }
 
@@ -389,7 +390,7 @@ function ConvertTo-NeoIPCPlayDataRow {
     $edvRows = [System.Collections.Generic.List[object]]::new()
 
     function Resolve-OuCode([string]$id) {
-        if (-not $Maps.OrgUnitIdToCode.ContainsKey($id)) { throw "Generator payload references org-unit UID '$id', which the instance code map did not reverse-resolve." }
+        if (-not $Maps.OrgUnitIdToCode.ContainsKey($id)) { throw "Generator payload references org-unit UID '$id', which the instance code map did not reverse-resolve: it is not among the account's data-capture org units and those below them." }
         $Maps.OrgUnitIdToCode[$id]
     }
 

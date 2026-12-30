@@ -3,6 +3,7 @@ source("../common/load-neoipcr.R")
 load_neoipcr()
 source("../common/helpers.R")
 source("../common/logging.R")
+source("../common/list-names.R")
 suppressMessages(library(tidyverse, warn.conflicts = FALSE, quietly = TRUE))
 configure_logging(report = "validation-report")
 ```
@@ -18,6 +19,7 @@ invisible(Sys.setlocale(category = "LC_ALL", locale = locale))
 invisible(Sys.setLanguage(localeObj$language))
 language <- localeObj$language
 sR <- get_string_resources(localeObj)
+list_names <- read_list_names(localeObj)
 
 departmentFilter <- params$departmentFilter
 support_email_address <- "NeoIPC-Support@charite.de"
@@ -93,7 +95,10 @@ dataset_options <- neoipcr::dhis2_dataset_options(
   include_ineligible_patients = TRUE,
   include_unenrolled_patients = TRUE,
   include_invalid_patients = TRUE,
-  locale = locale)
+  # DHIS2 stores the German texts under "de", and "de_DE.UTF-8" is no language to
+  # it. Five other languages have their country in it, such as el_GR
+  # (metadata/package-languages.yml).
+  locale = localeObj$language)
 
 data <- with_error_trace(neoipcr::import_dhis2(
   connection_options = connection_options,

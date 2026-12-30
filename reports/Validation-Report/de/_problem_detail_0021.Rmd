@@ -1,0 +1,13 @@
+### Die Patientenregistrierung ist seit mehr als 120 Tagen offen und hat kein Surveillance-Ende-Formular {#sec-problem-details-21}
+
+Normalerweise wird die Surveillance beendet und die Patientenregistrierung danach abgeschlossen, wenn das Kind entlassen oder verlegt wird oder stirbt.
+Diese Meldung erscheint im Validierungsbericht, wenn eine Patientenregistrierung mehr als 120 Tage nach dem Aufnahmedatum noch offen ist und kein Surveillance-Ende-Formular hat.
+Ein so langer Aufenthalt ist eine Ausnahme. Meist hat das Kind die Abteilung längst verlassen, und die Patientenregistrierung wurde nie abgeschlossen.
+Solange sie nicht abgeschlossen ist, können die Daten des Patienten nicht in Auswertungen einbezogen werden.
+
+Wenn das Kind tatsächlich noch in der Abteilung ist, können Sie diese Meldung einfach ignorieren. Sie verschwindet, sobald die Surveillance beendet wurde.
+
+Andernfalls öffnen Sie bitte das Tracked Entity Instance Dashboard der Patientenakte (siehe @sec-solution-1) und dort die Patientenregistrierung (siehe @sec-solution-10). Fügen Sie ein Surveillance-Ende-Formular hinzu (siehe @sec-solution-14), füllen Sie es aus, schließen Sie es ab (siehe @sec-solution-8) und schließen Sie erst dann die Patientenregistrierung ab (siehe @sec-solution-4).
+Das Surveillance-Ende-Formular muss hinzugefügt werden, bevor die Patientenregistrierung abgeschlossen wird: Ohne dieses Formular fehlen einer abgeschlossenen Patientenregistrierung die Nennerdaten, aus denen die Raten berechnet werden.
+
+Wenn Sie alle Patientenakten Ihrer Abteilung mit einer offenen Patientenregistrierung sehen möchten, auch solche, die dieser Bericht noch nicht aufführt, verwenden Sie den in @sec-solution-16 beschriebenen Listenfilter.

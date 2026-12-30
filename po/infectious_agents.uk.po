@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
 "POT-Creation-Date: 2026-12-20 14:21+0100\n"
-"PO-Revision-Date: 2026-12-28 10:35+0000\n"
+"PO-Revision-Date: 2026-12-29 19:32+0000\n"
 "Language-Team: Ukrainian <https://hosted.weblate.org/projects/neoipc/neoipc-infectious-agents/uk/>\n"
 "Language: uk\n"
 "MIME-Version: 1.0\n"
@@ -25363,10 +25363,8 @@ msgstr "Parte, A.C., Sardà Carbasse, J., Meier-Kolthoff, J.P., Reimer, L.C. and
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:29
-#, fuzzy
-#| msgid "Licensed under the Creative Commons http://creativecommons.org/licenses/by-sa/4.0/[Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)] license."
 msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by-sa/4.0/[Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)] licence."
-msgstr "Поширюється на умовах ліцензії Creative Commons http://creativecommons.org/licenses/by-sa/4.0/[Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)]."
+msgstr "Поширюється на умовах ліцензії Creative Commons https://creativecommons.org/licenses/by-sa/4.0/[Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)]."
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:31
@@ -25385,8 +25383,6 @@ msgstr "Vincent Robert, Duong Vu, Ammar Ben Hadj Amor, Nathalie van de Wiele, Ca
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:46
-#, fuzzy
-#| msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by-nc-nd/4.0/[Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)] license."
 msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by-nc-nd/4.0/[Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)] licence."
 msgstr "Поширюється на умовах ліцензії Creative Commons https://creativecommons.org/licenses/by-nc-nd/4.0/[Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)]."
 
@@ -25407,10 +25403,8 @@ msgstr "Lefkowitz EJ, Dempsey DM, Hendrickson RC, Orton RJ, Siddell SG, Smith DB
 
 #. type: bibliography
 #: metadata/common/infectious-agents/Output-Footer.adoc:57
-#, fuzzy
-#| msgid "Licensed under the Creative Commons http://creativecommons.org/licenses/by-sa/4.0/[Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)] license."
 msgid "Licensed under the Creative Commons https://creativecommons.org/licenses/by/4.0/[Attribution 4.0 International (CC BY 4.0)] licence."
-msgstr "Поширюється на умовах ліцензії Creative Commons http://creativecommons.org/licenses/by-sa/4.0/[Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)]."
+msgstr "Поширюється на умовах ліцензії Creative Commons https://creativecommons.org/licenses/by/4.0/[Attribution 4.0 International (CC BY 4.0)]."
 
 #. type: Title =
 #: metadata/common/infectious-agents/Output-Header.adoc:1

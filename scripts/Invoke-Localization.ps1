@@ -34,10 +34,14 @@
       3. Run po4a to regenerate the .pot and the localized files, then restore
          every Weblate-owned .po so the run leaves them byte-identical
       4. Update the glossary template and generate localized YAML
+      5. Update the antibiotic template and catalogues
+      6. Write the names of the lists' entries for the reports, one file for each
+         language (reports/common/list-names.<language>.yaml)
 
     Render mode:
       Runs po4a with --no-update: produces the localized artifacts from the
-      catalogues exactly as committed, writing neither .pot nor .po.
+      catalogues exactly as committed, writing neither .pot nor .po. Rendering the
+      reports includes step 6.
 
     Test mode:
       Runs string layer validation in read-only mode.
@@ -721,6 +725,24 @@ function Invoke-AntibioticTranslation {
     }
 }
 
+function Invoke-ReportListName {
+    # Write the names that the reports print for the lists' entries (NeoIPC-Tools), from the lists and their catalogues
+    # as they stand. Neither a template nor a catalogue is written, so -Render takes this step too. A name that a
+    # catalogue does not translate yet is no failure: the report prints the dataset's English one, and this says so.
+    $module = Join-Path $repoRoot 'scripts' 'modules' 'NeoIPC-Tools'
+
+    if ($DryRun) {
+        Write-Host "[DryRun] Import-Module $module; Export-NeoIPCReportListName"
+        return
+    }
+    Write-Host "Writing the names of the lists for the reports (reports/common/list-names.<language>.yaml)"
+    Import-Module -Name $module -Force -Verbose:$false
+    foreach ($written in Export-NeoIPCReportListName) {
+        $missing = if ($written.Untranslated.Count) { ", $($written.Untranslated.Count) without a translation" }
+        Write-Host "  $($written.Language) $($written.List): $($written.Names) names differ from the English$missing"
+    }
+}
+
 function Invoke-FixStringLayers {
     $script = Join-Path $PSScriptRoot 'Test-StringResourceLayers.ps1'
 
@@ -749,6 +771,7 @@ if ($Update) {
     $runPo4a        = $Config -eq 'all' -or $po4aConfigs -contains $Config
     $runGlossary    = $Config -eq 'all' -or $Config -eq 'glossary'
     $runAntibiotics = $Config -eq 'all' -or $Config -eq 'antibiotics'
+    $runListNames   = $Config -in 'all', 'reports', 'antibiotics', 'infectious_agents'
 
     # Step 1: Validate/fix string layers (may move keys between YAML files)
     if ($runLayers) {
@@ -827,6 +850,11 @@ if ($Update) {
         Invoke-AntibioticTranslation
     }
 
+    # Step 6: Write the lists' names for the reports, last, since it reads catalogues that the steps above write or restore.
+    if ($runListNames) {
+        Invoke-ReportListName
+    }
+
     } finally {
         Restore-TimestampOnlyTemplate -Snapshot $potSnapshot
     }
@@ -849,6 +877,9 @@ elseif ($Render) {
     $targets = if ($Config -eq 'all') { $po4aConfigs } else { @($Config) }
     foreach ($target in $targets) {
         Invoke-Po4a -ConfigPath $configMap[$target] -NoUpdate
+    }
+    if ($targets -contains 'reports') {
+        Invoke-ReportListName
     }
 
     Write-Host "`nLocalized artifacts rendered; catalogues untouched."

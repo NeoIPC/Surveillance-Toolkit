@@ -143,26 +143,68 @@ ia_prints_names <- function(table_data) {
     any(ia_row_sources(table_data) %in% c("lpsn", "mycobank", "ictv"))
 }
 
-# The names the tables print for their rows. A dataset names its Total and the
-# rows of `ia_not_shown_rows()` in English whatever the report's language is, so
-# these take `total` and `not_shown`, the report's own words for them; every
-# other row keeps the name the dataset gives. A table that the calculation took
-# every row out of has no names.
-ia_printed_names <- function(table_data, total, not_shown = NULL) {
+# The names the tables print for their rows. A dataset names every row in
+# English whatever the report's language is, so the Total and the rows of
+# `ia_not_shown_rows()` take `total` and `not_shown`, the report's own words for
+# them, and every other row its name in `translated`, the names of the
+# infectious agents that `read_list_names()` gives by their English ones. A name
+# that has none there stays as the dataset has it. The table's own `group` stays
+# English, since a row is matched with the reference's marks by it. A table that
+# the calculation took every row out of has no names.
+ia_printed_names <- function(table_data, total, not_shown = NULL,
+                             translated = NULL) {
   labels <- as.character(table_data$group)
+  if (length(translated) > 0L) {
+    named <- ia_listed_names(table_data)
+    residual <- which(named != labels)
+    labels <- names_in_language(named, named, translated)
+    labels[residual] <- paste(labels[residual], "n.o.s.")
+  }
   labels[ia_total_rows(table_data)] <- total
   if (!is.null(not_shown))
     labels[ia_not_shown_rows(table_data)] <- not_shown
   labels
 }
 
-# The printed label of every row, under its lowercased identity: the state
-# maps of the outlier framework are keyed lowercased, and the texts quote the
-# table by these labels. `total` is the report's word for the Total.
-ia_metric_labels <- function(table_data, total) {
+# The printed label of every row, under the lowercased identity by which the
+# state maps of the outlier framework know it, since the texts quote the table
+# by these labels. `total` and `translated` are those of `ia_printed_names()`.
+# NEOIPC-PERMANENT(dataset-format): a table from before the engine has no
+# `node_id` and is known by its rows' English names, each behind its resistance
+# category where the table has any, and it outlives every release.
+ia_metric_labels <- function(table_data, total, translated = NULL) {
+  identities <- if ("node_id" %in% names(table_data)) {
+    ia_row_identities(table_data)
+  } else if ("abr" %in% names(table_data)) {
+    paste(table_data$abr, table_data$group, sep = ":")
+  } else {
+    as.character(table_data$group)
+  }
   stats::setNames(
-    ia_printed_names(table_data, total),
-    ia_fold_identifier(ia_row_identities(table_data)))
+    ia_printed_names(table_data, total, translated = translated),
+    ia_fold_identifier(identities))
+}
+
+# The English names under which the NeoIPC list has the rows. neoipcr names a
+# residual row by the row above it (`paste(name, "n.o.s.")` in its
+# `.infectious_agent_layout()`), and the notes beneath the tables explain the
+# letters, which every language keeps.
+ia_listed_names <- function(table_data) {
+  sub(" n[.]o[.]s[.]$", "", as.character(table_data$group))
+}
+
+# Which rows stand under a name that the report translates. A scientific name is
+# set in italics, and its translation, as "Bakterien" for the domain Bacteria, is
+# none.
+ia_translated_rows <- function(table_data, translated) {
+  ia_listed_names(table_data) %in% names(translated)
+}
+
+# Whether any of `tables` prints such a name, each the rows of a table, or NULL
+# for one that does not print.
+ia_any_translated <- function(tables, translated) {
+  any(vapply(Filter(Negate(is.null), tables),
+             \(rows) any(ia_translated_rows(rows, translated)), logical(1)))
 }
 
 # The index of the one row of `table_data` whose identity is `identity`,
@@ -244,13 +286,14 @@ ia_summary_rows <- function(table_data) {
 # summary rows, whose infections the groups' rows count again. It names them by
 # the first and the last, as the table prints them, where rows of both
 # attributes stand there. `summary` marks them among the rows of `table_data`,
-# whose order is the table's.
-ia_summary_note <- function(table_data, summary, sR) {
+# whose order is the table's, and `translated` is that of `ia_printed_names()`.
+ia_summary_note <- function(table_data, summary, sR, translated = NULL) {
   rows <- which(summary)
   attributes <- sub("\\|.*$", "", as.character(table_data$node_id[rows]))
   if (!all(ia_summary_attributes %in% attributes))
     return(sR$summary_block_note_unnamed)
-  labels <- as.character(table_data$group[rows])
+  labels <- ia_printed_names(table_data, sR$total,
+                             translated = translated)[rows]
   interpolate_translation(sR$summary_block_note,
                           first = labels[[1L]],
                           last = labels[[length(labels)]])
@@ -306,9 +349,12 @@ few_departments_resistance <- function(gt_tbl, sR, suffix = "",
 room_for_few_departments <- function(gt_tbl, sR, suffix = "",
                                      column = sR$table_headers$pooled) {
   rows <- gt_tbl$`_data`[[paste0("resistant_in_few_departments", suffix)]]
+  if (!any(rows %in% TRUE)) {
+    return(gt_tbl)
+  }
   widths <- column_widths(gt_tbl)
   least <- 3 + 0.72 * nchar(sR$resistant_in_few_departments)
-  if (!any(rows %in% TRUE) || widths[[column]] >= least) {
+  if (is.null(widths) || widths[[column]] >= least) {
     return(gt_tbl)
   }
   set_column_widths(

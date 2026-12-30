@@ -1,7 +1,7 @@
-# The stored-dataset rename the reports and the Partner Report's data
-# generator share: the three production readers of stored datasets call it
-# on the object they deserialize, and test-legacy-dataset-call-sites.R
-# keeps each of those call sites calling it.
+# What the readers of stored datasets share. First, the rename: both reports
+# and the Partner Report's data generator call it on the object they
+# deserialize, and test-legacy-dataset-call-sites.R keeps each of those call
+# sites calling it. Then, what a join does to the columns of an older dataset.
 
 # NEOIPC-PERMANENT(dataset-format): never remove this. A dataset serialized
 # before neoipcr renamed its antibiotic table to the -ize spelling carries
@@ -28,4 +28,45 @@ rename_legacy_antibiotic_table <- function(ds) {
   logInfo("Dataset predates the antibiotic-table rename; reading it as ",
           "'antibiotic_utilization_table'.", namespace = "report-common")
   ds
+}
+
+# NEOIPC-PERMANENT(dataset-format): never remove this. A dataset of neoipcr
+# 0.0.0.9008 or earlier describes the rows of its tables of infectious agents by
+# `taxon` and `.ontology_path`, where a later one has `rank` and `node_id`. The
+# tables take the type of a row's name from `taxon` and its source from the
+# path. `get_benchmark_data()` joins the tables by the later columns, so it
+# takes the two for measures and gives them the suffix of their dataset, also
+# where a department's dataset stands alone. The tables do not know a column
+# `taxon_own`: they would set no name in bold or italics by it, and print it. An
+# older dataset outlives every release.
+#
+# In a table of the older shape, the two get their own names back, each row
+# with the value of the first dataset that has the row. A table that has
+# `node_id` describes its rows by that, so an older dataset beside it, which
+# neoipcr joins with none, leaves nothing to keep.
+#
+# The versions of these tables down to the species came with the later shape.
+# Beside an older department's dataset, the reference alone holds them, and a
+# report that took one would say that the department found nothing. Without
+# them, it takes the table that holds the department's infections.
+restore_legacy_agent_tables <- function(benchmark) {
+  for (slot in grep("_ontology_table$", names(benchmark), value = TRUE)) {
+    if (!"n_own" %in% names(benchmark[[slot]])) benchmark[[slot]] <- NULL
+  }
+  for (slot in c("infectious_agent_detection_rate_per_agent_table",
+                 "abr_infection_rate_table",
+                 "infectious_agent_resistance_rate_table",
+                 "organism_resistance_rate_table")) {
+    for (column in c("taxon", ".ontology_path")) {
+      suffixed <- intersect(paste0(column, c("_own", "_ref")),
+                            names(benchmark[[slot]]))
+      if (length(suffixed) == 0L) next
+      if (!"node_id" %in% names(benchmark[[slot]])) {
+        benchmark[[slot]][[column]] <- dplyr::coalesce(
+          !!!lapply(suffixed, \(name) as.character(benchmark[[slot]][[name]])))
+      }
+      benchmark[[slot]][suffixed] <- NULL
+    }
+  }
+  benchmark
 }

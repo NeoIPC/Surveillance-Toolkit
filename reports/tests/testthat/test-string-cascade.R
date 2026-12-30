@@ -48,12 +48,18 @@ test_that("a language prints its own dates before the rest of the shared strings
   with_localized(
     list("reports/common-basics.de.yaml" = german_basics), "de", "DE",
     function(env) {
+      # A no-break space follows the day's full stop: with an ordinary one, a
+      # title page that gives the date alone would print a numbered list.
       expect_identical(env$format_date_named(as.Date("2027-03-04"), env$sR),
-                       "4. März 2027")
+                       "4.\u00a0März 2027")
       expect_identical(
         env$format_timestamp_named(as.POSIXct("2027-01-05 09:30", tz = "UTC"),
                                    env$sR),
-        "5. Januar 2027 09:30 UTC")
+        "5.\u00a0Januar 2027 09:30 UTC")
+      expect_identical(
+        env$format_reporting_period(as.Date("2026-01-01"),
+                                    as.Date("2026-10-31"), env$sR),
+        "1.\u00a0Januar 2026\u201331.\u00a0Oktober 2026")
       expect_identical(env$term_label(env$sR$headerList$created, env$sR),
                        "Erstellt:")
       expect_identical(env$term_label(env$sR$header$department, env$sR),

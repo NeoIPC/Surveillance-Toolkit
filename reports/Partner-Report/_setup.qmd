@@ -24,6 +24,7 @@ source("../common/withheld.R")
 source("metric-states.R")
 source("../common/antibiotic-table-shape.R")
 source("../common/legacy-dataset.R")
+source("../common/list-names.R")
 configure_logging(report = "partner-report")
 # Under Quarto/knitr, configure_logging() installs an output hook that routes R
 # warnings and messages into the unified log channel and keeps them out of the
@@ -1433,6 +1434,8 @@ sR <- get_string_resources(localeObj)
 # the locale serves this one read, and no table and no option hands it to gt.
 sR$decimal_mark <- table_decimal_mark(locale_gt)
 
+list_names <- read_list_names(localeObj)
+
 # The reconciliation table labels each reconciliation neoipcr applies; a
 # reconciliation without a label is shown by its number, and the log says so.
 check_reconciliation_labels(sR)
@@ -1805,7 +1808,9 @@ if (!is.null(params$partnerDataFile)) {
         patient_columns = c("birth_weight", "gestational_age"),
         include_enrollment = "pseudo",
         include_event = "pseudo",
-        include_test_data = isTRUE(params$includeTestData)
+        include_test_data = isTRUE(params$includeTestData),
+        # As `get_dataset_options()` in common/helpers.R, which says why.
+        locale = "en"
         )) |>
     calculate_partner_department_data(
       reference_data = reference_data,
@@ -1817,6 +1822,8 @@ if (!is.null(params$partnerDataFile)) {
     neoipcr::get_benchmark_data(own = unit_data, ref = reference_data)
   }
 }
+benchmark_data <- restore_legacy_agent_tables(benchmark_data) |>
+  name_antibiotics(list_names)
 
 effects_caution <- network_effects_caution(benchmark_data)
 if (!is.null(effects_caution)) logWarn(effects_caution)
@@ -2017,6 +2024,13 @@ source_places <- places_of_sources(
        names_an_income_group(benchmark_data$metadata$ref$countries)))
 infectious_agents_release <- stored_infectious_agents_release(
   list(benchmark_data$metadata$own, benchmark_data$metadata$ref))
+# Which names the section says to be translated: those of which a table prints
+# one. A language can have names and a dataset no row that takes any.
+names_translated <- c(
+  antibiotic_groups = antibiotic_groups_translated(
+    benchmark_data$antibiotic_utilization_table, list_names),
+  infectious_agents = ia_any_translated(
+    printed_agent_tables, list_names$infectious_agents))
 
 # The antibiotic utilization table's methods text states the use rate's scale, so
 # it follows the department's own shape: the days-of-therapy shape counts days of
@@ -2088,8 +2102,8 @@ metric_classify_args <- list(
 # the row by the very label the table prints (`ia_metric_labels()`), held per
 # table in `metric_labels` and passed to `group_outliers()` by the tables that
 # have them. A table without `node_id` predates the classification engine and
-# is keyed by its row label, as it always was.
-# NEOIPC-PERMANENT(dataset-format): never drop the label-keyed branch,
+# is keyed by its rows' English names, as it always was.
+# NEOIPC-PERMANENT(dataset-format): never drop the name-keyed branch,
 # whatever the compatibility list says: a stored dataset outlives every
 # release, and without this branch the outlier texts would misname or drop
 # the rows of a dataset saved before the engine arrived. Reasoned at
@@ -2103,11 +2117,13 @@ ia_identity_tables <- c("infectious_agent_detection_rate_per_agent_table",
 metric_labels <- list()
 for (ia_table in ia_identity_tables) {
   ia_data <- benchmark_data[[ia_table]]
-  if (is.data.frame(ia_data) && "node_id" %in% names(ia_data)) {
+  if (!is.data.frame(ia_data)) next
+  if ("node_id" %in% names(ia_data)) {
     metric_classify_args[[ia_table]] <-
       list(identifiers = ia_row_identities(ia_data))
-    metric_labels[[ia_table]] <- ia_metric_labels(ia_data, sR$total)
   }
+  metric_labels[[ia_table]] <- ia_metric_labels(
+    ia_data, sR$total, list_names$infectious_agents)
 }
 
 # The slots of the tables `get_benchmark_data()` did not join with the
@@ -2710,19 +2726,19 @@ week_labels <- function(x) {
 # Both formatters take the value and whether it is the reference's because
 # the description hands every value over the same way. A gestational age
 # stored at its week's middle, 7 × week + 3.5, says the completed week
-# and no day: the engine keeps that middle for a reference quartile or mean
-# whose records do not span three departments, and it reads as completed
-# weeks alone; the value itself tells that placeholder from a real age, of
-# either side, so the gestational age needs no reference side. Every other
+# and no day: the engine keeps that middle for some reference quartiles and
+# means, so that single departments' numbers stay protected, and it reads as
+# completed weeks alone; the value itself tells that placeholder from a real
+# age, of either side, so the gestational age needs no reference side. Every other
 # gestational age goes to whole days first, then into whole weeks and the
 # days left, as a mark reaching the description can come fractional while a
 # screen reader saying "28.6" conveys no more than "28 weeks 4 days"; a
 # birth weight spelled out where the axis abbreviates, and a reference's at
 # a multiple of 50 grams read "about": such a value stands as well at the
-# centre of the 50-gram bin the engine stores when a quartile's or the
-# mean's bin cannot be published as at an exact weight, and the number
-# cannot tell the two. A department's own weight is its records' value and
-# reads exact wherever it stands.
+# centre of the 50-gram bin that the engine can store in place of a quartile
+# or the mean as at an exact weight, and the number cannot tell the two. A
+# department's own weight is its records' value and reads exact wherever it
+# stands.
 gestational_age_words <- function(x, reference = FALSE) {
   # The week-middle test stands on the stored value before any rounding:
   # rounded, the middle lands 3 or 4 days past the week it marks by which

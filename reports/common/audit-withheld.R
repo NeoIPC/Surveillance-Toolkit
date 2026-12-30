@@ -13,25 +13,12 @@
 #
 # The twin gives what an edition of a birth-weight class or a
 # gestational-age range withholds (API-DESIGN.md §13.11.2). It withholds as
-# well what the calculation itself does, whatever the edition:
-#   1. the minimum cell of the surgical site infection rate, and all that
-#      goes beside it (§13.10.4);
-#   2. the Totals and the completeness of testing of a resistance category of
-#      whose infectious agents fewer than 3 departments found one (§13.8.2);
-#   3. the operations, with the 3 surgical totals, where only 1 or 2
-#      departments operate (§13.9.3).
-# For these figures the audit has no true value to compare with. It reports
-# each as `not-checked`, never as one that the printed figures do not give
-# back, and names the arithmetic that yields a value for it where an identity
-# reaches it, since a reader can compute that value whether or not the audit
-# can weigh it.
-#
-# Of three further kinds the engine leaves a figure out without withholding
-# it: an infectious agent that fewer than 3 departments found, whose
-# infections stand in a row for all of those not shown; the number of a
-# resistance that 1 or 2 departments found (both §13.8.2); and the groups of
-# operations that one row gives together (§13.9.3). No mark names them, and
-# neither dataset holds them, so no finding does either.
+# well what the calculation itself does, whatever the edition. For these
+# figures the audit has no true value to compare with. It reports each as
+# `not-checked`, never as one that the printed figures do not give back, and
+# names the declared arithmetic that yields a value for it. A figure that the
+# engine leaves out without withholding it has no mark, and neither dataset
+# holds it, so no finding names it.
 #
 # The engine's index does not name every figure an edition withholds: beside
 # a withheld row, it blanks the row's numbers of departments and patients in
@@ -41,32 +28,24 @@
 # under the cell identifier 0 where no mark names it.
 #
 # A published dataset that still holds a figure its own index withholds is
-# refused, since no arithmetic is needed to read it.
+# refused.
 #
-# The audit checks the arithmetic it is given and proves nothing beyond it. Of
-# the thousands of figures that an edition withholds, the example identities
-# reach a few dozen; the others come out with the status `no-identity`, and the
-# entry script's output gives their number.
+# The audit checks the arithmetic it is given and proves nothing beyond it. A
+# figure that no identity stands for has the status `no-identity`, and the
+# entry script's output gives the number of these.
 #
-# A withheld figure is given back exactly when arithmetic a reader can perform
-# on printed figures yields its true value. The reader's arithmetic is
-# declared, never guessed: each identity names a total coordinate, the
-# component coordinates that must stand printed, and the single target figure
-# the sum recovers. A component no edition prints leaves the identity inert
-# for that check — the reader cannot subtract a blank either. Exactness is
-# exact: the identities recover integer counts, compared with `==` on the
-# values as the datasets hold them; a logical measure reads as 1 and 0; and an
-# identity whose target holds a non-integer, names no figure, or names several
-# in a twin that holds the coordinate is refused, since no subtraction of
-# printed figures reproduces a quotient exactly. An identity that matched no
-# withheld coordinate of the run is warned, so a silent inert identity is
-# never mistaken for none. Separately, the scan lists a withheld figure
-# equal to another edition's figure at the same coordinate under its own
-# status, since that coincidence is what a rest of zero silently turns into an
-# exact recovery; the scan matches piece by piece and bin by bin, so a figure
+# The arithmetic is declared, never guessed: each identity names a total, the
+# component coordinates that must stand printed, and the single target figure.
+# A component no edition prints leaves the identity inert for that check.
+# Values are compared with `==` as the datasets hold them; a logical measure
+# reads as 1 and 0; and an identity whose target holds a non-integer, names no
+# figure, or names several in a twin that holds the coordinate is refused. An
+# identity that matched no withheld coordinate of the run is warned, so a
+# silent inert identity is never mistaken for none. Separately, the scan lists
+# a withheld figure equal to another edition's figure at the same coordinate
+# under its own status; it matches piece by piece and bin by bin, so a figure
 # of another piece never answers for the withheld one. It passes over the
-# marks beside a figure, the logical columns: one of two values says nothing
-# where it is the same in two editions, and the marks would hide the figures.
+# marks beside a figure, the logical columns, which would hide the figures.
 #
 # The index, the coverage rule and the blankable columns follow neoipcr's
 # withholding at the commit `reports/tests/fixtures/neoipcr-commit` names:
@@ -85,10 +64,9 @@
 # while every other column goes blank whatever its type, a part naming only a
 # numeric measure or a flag. A case-mix figure is compared bin by bin: a mark
 # names its piece (or every piece when it names none) and its bins. The engine
-# takes the rows of a withheld curve and of withheld bars out, since their x
-# values would tell between which values the records lie; the audit reads them
-# in the twin and names each by its x value, the piece's first column. A bin
-# the twin does not hold is reported under its own status rather than skipped.
+# takes the rows of a withheld curve and of withheld bars out; the audit reads
+# them in the twin and names each by its x value, the piece's first column. A
+# bin the twin does not hold is reported under its own status rather than skipped.
 # The findings name each withheld figure by the index's
 # own cell identifier and, for a figure piece, its piece. The key, layout and
 # axis-piece declarations are passed in, never copied: the entry resolves them
@@ -475,14 +453,11 @@ audit_bin_on_ladder <- function(key_value, axis_column,
   width > 0 && key %% width == 0
 }
 
-# Whether a reader takes the bin `key_value` of the case-mix figure `slot`, a
-# number of its ladder without a bar, as 0. A department's bars hold every
-# record that its marks count, so no bin without a bar holds one. A reference's
-# leave out its ends, whose records the marks count: there a bin has no bar
-# whatever it holds, and only between the two points at which the curve begins
-# and ends is it 0. A figure of bars alone, without marks to compare them with,
-# is read as holding every record; one whose number of records is missing says
-# nothing of the kind.
+# Whether the bin `key_value` of the case-mix figure `slot`, a number of its
+# ladder without a bar, reads as 0: every such bin where the bars hold all
+# records that the marks count, as a department's do, or where there are no
+# marks, and otherwise one between the two ends of the curve. A figure whose
+# number of records is missing counts as one whose bars leave records out.
 audit_absent_bar_is_zero <- function(slot, key_value) {
   counted <- slot$location_parameters$n
   if (is.null(counted) ||
@@ -834,15 +809,12 @@ audit_usage_figure <- c("pooled", "ci_lower", "ci_upper", "no_interval",
                         "few_departments", "sparse_data", "df_low")
 
 # Which rows of the exposure table the published dataset gives at 1 decimal
-# where the twin gives them in full. The engine does so where stays with a
-# blank day count come from few departments, since the figure in full would
-# tell their patient-days (API-DESIGN.md §13.1.6), and withholds the row's
-# contributors with it, which the twin does not. Both signs are asked for: a
-# figure that differs without them belongs to another calculation. The figure
-# at 1 decimal divides the row's days by the patient-days of the whole table,
-# the twin's by those of the stays with a day count, so that it can lie below
-# the twin's by more than the rounding. A row without a day is none of these:
-# its 0 is the same in full.
+# where the twin gives them in full (API-DESIGN.md §13.1.6). The engine
+# withholds the row's contributors with it, which the twin does not. Both signs
+# are asked for: a figure that differs without them belongs to another
+# calculation. The two figures have different denominators, so the one at 1
+# decimal can lie below the twin's by more than the rounding. A row without a
+# day is none of these: its 0 is the same in full.
 audit_rounded_usage_rows <- function(published, twin) {
   printed <- published[[audit_usage_table]]
   truth <- twin[[audit_usage_table]]
@@ -1537,8 +1509,7 @@ audit_unmarked_blanks <- function(edition, slot_keys, layout_columns) {
 # The numbers of departments and patients that `table_contributors` leaves
 # blank without a mark, beside a figure of the same table that the published
 # dataset withholds, and that no twin gives: either there is none, or it
-# leaves them blank as well, as it does beside the minimum cell of the
-# surgical site infection rate. The cells have the shape of
+# leaves them blank as well. The cells have the shape of
 # `audit_unmarked_blanks()`; `in_both` says that a twin leaves the number
 # blank too, which no mark of its own index says.
 audit_blank_contributors <- function(edition, slot_keys) {
@@ -1598,8 +1569,7 @@ audit_blank_contributors <- function(edition, slot_keys) {
 #'   identity stands for and does not recover; one with `no-identity` was
 #'   weighed against no arithmetic, so its status says nothing about its
 #'   safety. A figure `rounded` stands in the published dataset at 1 decimal,
-#'   its `candidate`, taken over the patient-days of the whole table, where the
-#'   twin gives it in full over those of the row. A figure
+#'   its `candidate`, where the twin gives it in full. A figure
 #'   `not-checked` is one that the twin
 #'   withholds as well, so that its true value is not known here; where an
 #'   identity's printed terms yield a value for it, `identity`, `candidate`

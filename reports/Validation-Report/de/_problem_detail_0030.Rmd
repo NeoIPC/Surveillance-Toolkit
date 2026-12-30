@@ -1,0 +1,42 @@
+### Die Antibiotika-Einträge sind widersprüchlich {#sec-problem-details-30}
+
+Im Surveillance-Ende-Formular wird jedes systemische Antibiotikum erfasst, mit dem das Kind behandelt wurde, zusammen mit der Anzahl der Tage, an denen es gegeben wurde. Dafür gibt es bis zu neun Antibiotika-Einträge.
+Ein Eintrag enthält ein Antibiotikum zusammen mit seinen Tagen.
+Ein Substanz-Tag ist ein Antibiotika-Tag, und ein Antibiotika-Tag ist ein Patiententag. Deshalb können die Tage eines Antibiotikums weder die Gesamtzahl der Antibiotika-Tage noch die Anzahl der Patiententage überschreiten.
+Nach dem Protokoll werden die Tage eines Antibiotikums kumulativ gezählt: Ein Eintrag enthält die Tage aller Behandlungen, in denen das Kind das Antibiotikum erhalten hat.
+
+Fünf Meldungen weisen auf einen Verstoß gegen diese Regeln hin:
+
+1. ein Antibiotikum, das ohne seine Tage erfasst ist, oder Tage, die ohne ein Antibiotikum erfasst sind;
+
+2. ein Antibiotikum, dessen Tage die Gesamtzahl der Antibiotika-Tage oder die Anzahl der Patiententage überschreiten; dazu gehört auch ein Antibiotikum in einem Formular, in dem die Gesamtzahl der Antibiotika-Tage null ist;
+
+3. dasselbe Antibiotikum, das in zwei Einträgen erfasst ist;
+
+4. ein Antibiotikum, dessen Einträge zusammen mehr Tage enthalten als die Gesamtzahl der Antibiotika-Tage; und
+
+5. ein Antibiotikum, dessen Einträge zusammen mehr Tage enthalten als die Anzahl der Patiententage.
+
+
+Das Formular zeigt den ersten Eintrag an, sobald Antibiotika-Tage eingegeben sind, und jeden weiteren, sobald der vorherige ein Antibiotikum enthält.
+Es verlangt das Antibiotikum des ersten Eintrags und die Tage jedes Eintrags, für den ein Antibiotikum ausgewählt ist. Zwingend sind diese Angaben aber erst beim Abschließen des Formulars.
+Bei den Einträgen 2 bis 9 verlangt es das Antibiotikum nicht, wenn deren Tage eingegeben sind. Tage ohne Antibiotikum können deshalb in jedem Formular vorkommen, ein Antibiotikum ohne seine Tage dagegen nur in einem Formular, das noch nicht abgeschlossen ist oder das von einem Programm geschrieben wurde, das diese Prüfungen nicht anwendet.
+Was die Meldungen 2 bis 5 beanstanden, wird bei der Dateneingabe nicht geprüft.
+
+Ist ein Antibiotikum in zwei Einträgen erfasst, steht meist jeder Eintrag für eine eigene Behandlung.
+Die Auswertungen addieren die Einträge eines Antibiotikums. Solche Einträge verfälschen die Ergebnisse also nicht, und die Meldung ist nur eine Warnung, obwohl das Protokoll einen einzigen Eintrag verlangt.
+Wurde jedoch dieselbe Behandlung zweimal eingegeben, werden ihre Tage doppelt gezählt.
+Die Meldung sagt deshalb, worauf die Tage der Einträge hindeuten: Einträge mit unterschiedlich vielen Tagen stehen höchstwahrscheinlich für je eine Behandlung, bei Einträgen mit gleich vielen Tagen kann eine Behandlung zweimal eingegeben worden sein.
+Einträge, die zusammen mehr Tage enthalten als die Gesamtzahl der Antibiotika-Tage oder die Anzahl der Patiententage, können nicht alle für eigene Behandlungen stehen. Ihre Meldung ist deshalb keine Warnung: Entweder wurde eine Behandlung zweimal eingegeben, ein Eintrag enthält zu viele Tage oder die Zahl, mit der verglichen wird, ist zu niedrig. Wird mit den Patiententagen verglichen, kann deren gespeicherte Anzahl zu niedrig sein, obwohl jedes Datum im Formular stimmt; auf eine solche Anzahl weist eine andere Meldung hin.
+
+Bitte öffnen Sie das Surveillance-Ende-Formular (siehe @sec-solution-15), öffnen Sie es wieder zur Bearbeitung, falls es abgeschlossen ist (siehe @sec-solution-9), und ergänzen, korrigieren oder leeren Sie die betreffenden Einträge.
+Wenn ein Antibiotikum wegen getrennter Behandlungen in zwei Einträgen steht, geben Sie die Tage aller Behandlungen mit diesem Antibiotikum im Eintrag mit der niedrigeren Nummer ein und entfernen Sie den anderen Eintrag.
+Wenn dieselbe Behandlung zweimal eingegeben wurde, entfernen Sie den Eintrag mit der höheren Nummer.
+Wenn die Gesamtzahl der Antibiotika-Tage zu niedrig ist, korrigieren Sie sie. Wenn für die Patientenakte auch die Meldung zu den gespeicherten Patiententagen erscheint, korrigieren Sie zuerst die Patiententage (siehe @sec-problem-details-10).
+
+Gehen Sie beim Entfernen eines Eintrags vorsichtig vor.
+Das Formular blendet einen Eintrag aus, solange der Eintrag davor kein Antibiotikum enthält, und Tracker Capture löscht die Werte eines Eintrags, den es ausblendet.
+Für jedes der beiden Felder des Eintrags erscheint dann eine Meldung, unabhängig von der Sprache der Benutzeroberfläche auf Englisch. Sie nennt das Feld und besagt, dass es durch Ihre letzte Aktion geleert und ausgeblendet wurde.
+Wenn Sie einen Eintrag leeren, auf den weitere folgen, wird deshalb auch der Eintrag danach geleert und bei einer späteren Änderung auch der nächste.
+Um einen Eintrag zu entfernen, auf den weitere folgen, wählen Sie darin das Antibiotikum des letzten Eintrags aus, der eines enthält, ohne das Feld vorher zu leeren, und geben Sie die Tage dieses letzten Eintrags ein. Leeren Sie danach im letzten Eintrag das Feld für das Antibiotikum und das Feld für die Tage.
+Um den letzten Eintrag zu entfernen, der ein Antibiotikum enthält, leeren Sie darin das Feld für das Antibiotikum und das Feld für die Tage.

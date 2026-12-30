@@ -1,0 +1,8 @@
+### Die Patientenakte enthält weder ein Geburtsgewicht noch ein Gestationsalter {#sec-problem-details-33}
+
+Ob ein Kind in das Kernmodul eingeschlossen werden kann, hängt davon ab, ob sein Geburtsgewicht unter 1500 Gramm oder sein Gestationsalter unter 32 Wochen liegt, und die Auswertungen gruppieren die Patienten nach beiden Angaben.
+Deshalb verlangt das Registrierungsformular in jeder Abteilung eine der beiden Angaben, wenn die andere fehlt, und weist eine Patientenakte zurück, in der beide fehlen. Eine solche Patientenakte kann nur am Formular vorbei auf die Plattform gelangt sein, etwa durch einen Import oder zu einer Zeit, als es diese Vorgabe noch nicht gab.
+Diese Meldung erscheint im Validierungsbericht, wenn eine Patientenakte weder ein Geburtsgewicht noch ein Gestationsalter enthält.
+
+Bitte öffnen Sie das Dashboard der Patientenakte (siehe @sec-solution-1) und bearbeiten Sie das Profil (siehe @sec-solution-17): Geben Sie das Geburtsgewicht, das Gestationsalter oder beides ein.
+Wenn Ihre Abteilung nur Kinder einschließt, die diese Kriterien erfüllen, und keiner der beiden Werte bekannt ist, lässt sich nicht belegen, dass das Kind die Einschlusskriterien erfüllt, und die Patientenakte gehört nicht in das Kernmodul. Bitte löschen Sie sie in diesem Fall (siehe @sec-solution-2).
