@@ -47,6 +47,15 @@ test_that("the fixture-commit guard reads the pointer file as exactly one commit
     class = "reports_fixture_commit")
   # The guard lets git's own words through to the error stream, which only a
   # process of its own keeps out of the test's output.
+  # The pinned notice is git's own answer, so the case needs a git that
+  # answers; the other cases of this file that run git declare the same
+  # prerequisite skippable, and so does this one.
+  guard <- tempfile(pattern = "git-ok-")
+  dir.create(guard)
+  on.exit(.remove_tree(guard), add = TRUE)
+  probe <- suppressWarnings(system2(
+    "git", c("init", "-q", shQuote(guard)), stdout = TRUE, stderr = ""))
+  skip_if_not(.git_ok(probe), "git cannot initialize a test repository here")
   said <- file.path(temp, "said.txt")
   refused <- callr::r(function(tool, checkout, pointer_file, fix_dir) {
     source(tool)

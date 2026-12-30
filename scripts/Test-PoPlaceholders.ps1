@@ -21,6 +21,18 @@
     A fuzzy entry is counted but not checked: po4a renders only translated entries, and a draft that
     still carries an old placeholder is Weblate's to flag while it waits for review.
 
+    Active entries whose msgid the family template no longer carries — the catalogue lagging the
+    English source — never affect the exit code, -ReportOnly or not: they say a catalogue
+    regeneration is owed, not that a translation is wrong. A catalogue family listed in
+    po/weblate-owned.txt is Weblate's, awaiting the next drain pull request, and gets one line
+    counting its entries and languages ("documentation: 3 stale active entries in 2 languages
+    await the Weblate drain"), its entries behind -Verbose alone; the summary counts these apart
+    from the repository-owned warnings in a line of their own. The other families are reported
+    as warnings naming catalogue and msgid line, under a per-catalogue line ("antibiotics, de:
+    1,204 stale active entries") listing at most ten of them with the rest behind -Verbose. The
+    comparison keys the msgid together with its msgctxt where one is present; see Get-PoEntries
+    for what the parser reads.
+
     The script reports violations with file paths, line numbers, and context. It returns the
     count of violations as the exit code (capped at 255).
 
@@ -51,6 +63,15 @@
     A run that could not inspect anything still exits non-zero, so this waives the verdict on the
     translations without also waiving the check that this script ran at all.
 
+.PARAMETER WeblateOwnedFile
+    A text file naming one Weblate-owned catalogue family per line, by the first part of its file
+    name (reports, documentation, and so on); blank lines and lines starting with # are ignored.
+    Defaults to po/weblate-owned.txt, which the catalogue-ownership gate of the build workflow
+    reads too, so the two cannot name different owners. The list is read whatever -ReportOnly says:
+    a file that is missing, holds no name, or holds a line that is not small letters, digits and _
+    alone ends the run with exit code 1, since a run that could not read the owners vouches for
+    nothing.
+
 .EXAMPLE
     .\Test-PoPlaceholders.ps1
     Validates all PO files in the po\ directory.
@@ -71,7 +92,8 @@
     Author: NeoIPC Surveillance Toolkit
     Date: January 26, 2026
     Exit Code: Number of violations found (capped at 255), or 0 under -ReportOnly. A run that matched
-    no files exits 1 either way — "inspected nothing" is not a pass.
+    no files exits 1 either way — "inspected nothing" is not a pass, and neither is a run that could
+    not read its ownership list; see -WeblateOwnedFile.
 #>
 
 [CmdletBinding()]
@@ -98,8 +120,42 @@ param(
     [string]$OutputFile,
 
     [Parameter()]
-    [switch]$ReportOnly
+    [switch]$ReportOnly,
+
+    [Parameter()]
+    [string]$WeblateOwnedFile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'po/weblate-owned.txt')
 )
+
+# The catalogue families Weblate owns, one name per line, from the one file the catalogue-ownership
+# job of the build workflow also reads — the gate and this report cannot name different owners
+# then. The list is read before any catalogue is opened, because the stale-entry display below
+# classifies by it: a run that could not read who owns what shows counts it cannot attribute, so it
+# vouches for nothing and says so, -ReportOnly included, which waives the verdict on the
+# translations alone. Both readers refuse the same three states — the file missing, a list without
+# any name, and a line that is no name.
+if (-not (Test-Path -LiteralPath $WeblateOwnedFile -PathType Leaf)) {
+    Write-Host "$WeblateOwnedFile is missing — without the list of Weblate-owned catalogues, this run vouches for nothing." -ForegroundColor Red
+    exit 1
+}
+$weblateOwned = [System.Collections.Generic.HashSet[string]]::new()
+foreach ($ownedLine in @(Get-Content -LiteralPath $WeblateOwnedFile)) {
+    # A blank or a comment line carries no name; every other line must be one name alone, so the
+    # two readers of this file cannot read different lists from it. The comparison is -cnotmatch
+    # because the workflow gate's grep is case-sensitive: case-folded here, a capitalised line
+    # would pass this reader, own nothing in the case-sensitive set, and be refused there.
+    if ($ownedLine -eq '' -or $ownedLine.StartsWith('#')) {
+        continue
+    }
+    if ($ownedLine -cnotmatch '^[a-z0-9_]+$') {
+        Write-Host "$WeblateOwnedFile holds a line that is no name (small letters, digits and _ only): $ownedLine — this run vouches for nothing." -ForegroundColor Red
+        exit 1
+    }
+    $null = $weblateOwned.Add($ownedLine)
+}
+if ($weblateOwned.Count -eq 0) {
+    Write-Host "$WeblateOwnedFile lists no catalogue — this run vouches for nothing." -ForegroundColor Red
+    exit 1
+}
 
 #region Helper Functions
 
@@ -107,6 +163,17 @@ function Get-PoEntries {
     <#
     .SYNOPSIS
         Parses a PO file and extracts msgid/msgstr pairs with metadata.
+
+    .DESCRIPTION
+        Every entry it reads is returned, untranslated ones with an empty MsgStr. Obsolete (#~)
+        entries never appear: the expression reads only
+        uncommented entries. msgid_plural entries never appear either, as msgstr must follow msgid
+        directly; the repository's catalogues carry no msgid_plural. A msgctxt is read only in its
+        one-line form: the msgid is keyed with the msgctxt line directly above it, so one wrapped
+        across lines leaves the entry with an empty context. Against its own template pair that empty
+        context reads as a false stale. It reads as fresh only where the template also carries a
+        context-free entry of the same msgid, whose key the empty context then matches and so masks
+        the genuinely stale one. No committed catalogue or template wraps one across lines.
     #>
     param(
         [Parameter(Mandatory)]
@@ -116,7 +183,14 @@ function Get-PoEntries {
     $content = Get-Content -Path $FilePath -Raw -Encoding UTF8
     # Normalize line endings to Unix style for consistent parsing
     $content = $content -replace "`r`n", "`n"
-    $entries = @()
+    $physicalLines = $content -split "`n"
+    $entries = [System.Collections.Generic.List[object]]::new()
+    # Line numbers come from counting newlines from the last entry counted to this one. Re-splitting all
+    # the text before every match is quadratic in the file's size and turns a large catalogue into a
+    # minutes-long run. $countedTo is the character already accounted for and $lineAtCounted the 1-based
+    # line that character begins; both advance to each kept entry below.
+    $countedTo = 0
+    $lineAtCounted = 1
     
     # Regex to match PO entries with comments, msgid, and msgstr
     $pattern = '(?ms)^(#.*?\n)?(msgid\s+"(?:[^"\\]|\\.)*"(?:\n"(?:[^"\\]|\\.)*")*)\s+(msgstr\s+"(?:[^"\\]|\\.)*"(?:\n"(?:[^"\\]|\\.)*")*)'
@@ -136,14 +210,29 @@ function Get-PoEntries {
         $msgid = Get-PoString -Block $msgidBlock
         $msgstr = Get-PoString -Block $msgstrBlock
         
-        # Skip if msgstr is empty (untranslated)
-        if ([string]::IsNullOrWhiteSpace($msgstr)) {
-            continue
+        # Line numbers. The interval from $countedTo to this match spans every earlier match, because
+        # the counters advance only here; the line of each entry is therefore right whatever stands
+        # between two entries.
+        $between = $content.Substring($countedTo, $match.Index - $countedTo)
+        $lineAtCounted += $between.Length - $between.Replace("`n", '').Length
+        $countedTo = $match.Index
+        $entryStartLine = $lineAtCounted
+
+        # The msgid's own line, which a caller pointing at the entry needs: an entry may begin with
+        # comment lines, and an obsolete entry consists of nothing but comment lines ('#~'), which
+        # the expression above folds into the next live entry's comment block — so the entry start
+        # is not always the msgid's line.
+        $msgidLine = $entryStartLine + ($comments -split "`n").Count - 1
+
+        # A msgctxt line sits directly above the msgid and the expression does not capture it; the
+        # stale-entry check needs it to tell two keys' equal English text apart.
+        $msgCtxt = ''
+        if ($msgidLine -ge 2) {
+            $lineAbove = $physicalLines[$msgidLine - 2]
+            if ($lineAbove -match '^msgctxt ("(?:[^"\\]|\\.)*")\s*$') {
+                $msgCtxt = $matches[1]
+            }
         }
-        
-        # Calculate line numbers
-        $textBeforeMatch = $content.Substring(0, $match.Index)
-        $entryStartLine = ($textBeforeMatch -split "`n").Count
         
         # Calculate where msgstr starts within the match
         $textBeforeMsgstr = $match.Groups[1].Value + $match.Groups[2].Value
@@ -166,8 +255,10 @@ function Get-PoEntries {
             $sourceRef = $matches[1].Trim()
         }
         
-        $entries += [PSCustomObject]@{
+        $entries.Add([PSCustomObject]@{
             LineNumber = $msgstrLine
+            MsgIdLine = $msgidLine
+            MsgCtxt = $msgCtxt
             Column = $msgstrColumn
             SourceRef = $sourceRef
             IsFuzzy = $isFuzzy
@@ -175,7 +266,7 @@ function Get-PoEntries {
             MsgStr = $msgstr
             MsgStrBlock = $msgstrBlock
             Comments = $comments
-        }
+        })
     }
     
     return $entries
@@ -307,8 +398,12 @@ function Get-PrintfPlaceholders {
         [string]$Text
     )
     
-    # printf's space flag is left out: with it, the per cent sign of "70% of" would be a placeholder.
-    $pattern = '%[-+0#]*[0-9]*\.?[0-9]*[sdifuxoegcp]'
+    # The space flag is left out: with it, the per cent sign of "70% of" would be a placeholder. A
+    # conversion a letter follows is no placeholder but the tail of a word — German "100%ige", Dutch
+    # "%-grootte" and "%-intervallen" — and the lookahead below is what separates those from real
+    # ones; a template that holds a conversion written directly against a letter would be misread,
+    # and the suite's test over the repository's own templates refuses such a template.
+    $pattern = '%[-+0#]*[0-9]*\.?[0-9]*[sdifuxoegcp](?![A-Za-z])'
     # Not $matches - that name belongs to PowerShell's automatic variable.
     $tokenMatches = [regex]::Matches($Text, $pattern)
 
@@ -746,6 +841,18 @@ function Get-StringPreview {
     return $preview
 }
 
+function Format-EntryCount {
+    param(
+        [Parameter(Mandatory)]
+        [int]$Count
+    )
+    
+    # Invariant culture, not the machine's: these counts appear on consoles and CI logs around the
+    # world, and a thousands separator that follows the locale makes the same run print two different
+    # reports.
+    [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, '{0:#,0}', $Count)
+}
+
 #endregion
 
 #region Main Logic
@@ -801,12 +908,16 @@ $fileStats = @{}
 # A catalogue this script could not parse. Kept apart from the violations because it is a statement
 # about the run rather than about a translation, and so must fail even under -ReportOnly.
 $unparseable = [System.Collections.Generic.List[string]]::new()
+# Each catalogue's parsed entries, untranslated included, kept for the stale-entry check below so no
+# catalogue is parsed twice — these files run to tens of thousands of lines.
+$parsedByFile = @{}
 
 foreach ($file in $filesToValidate) {
     $fileName = Split-Path -Leaf $file
     Write-Verbose "Processing $fileName..."
 
-    $entries = Get-PoEntries -FilePath $file
+    $entries = @(Get-PoEntries -FilePath $file)
+    $parsedByFile[$file] = $entries
     # Every well-formed catalogue yields at least its own header entry, whose msgstr holds the header
     # fields — measured across all 49 committed catalogues, the smallest of which still parses to one.
     # So zero entries means the file could not be read or parsed, and without this the two states are
@@ -816,12 +927,18 @@ foreach ($file in $filesToValidate) {
         $unparseable.Add($file)
         continue
     }
-    $totalEntries += $entries.Count
 
     $fileViolations = 0
     $fileFuzzyEntries = 0
+    $fileEmptyEntries = 0
 
     foreach ($entry in $entries) {
+        # Untranslated entries stay out of every count below; only the stale-entry check after
+        # the loop reads them.
+        if ([string]::IsNullOrWhiteSpace($entry.MsgStr)) {
+            $fileEmptyEntries++
+            continue
+        }
         if ($entry.IsFuzzy) {
             $fuzzyEntries++
             $fileFuzzyEntries++
@@ -836,8 +953,9 @@ foreach ($file in $filesToValidate) {
         }
     }
     
+    $totalEntries += $entries.Count - $fileEmptyEntries
     $fileStats[$file] = @{
-        Entries = $entries.Count - $fileFuzzyEntries
+        Entries = $entries.Count - $fileFuzzyEntries - $fileEmptyEntries
         Violations = $fileViolations
     }
     
@@ -846,8 +964,147 @@ foreach ($file in $filesToValidate) {
     }
 }
 
+# Entries still active in a catalogue whose msgid the family template no longer carries. They are a
+# warning, not a violation: the translation may be impeccable and the catalogue merely lag the
+# English source, and the placeholder verdict stays a statement about the translation. A warning
+# never reaches the violation count or the exit code, -ReportOnly or not.
+# Stale entries are kept per catalogue, in the order the catalogues were validated: the display
+# gives each one its own summary line, and a flat list would lose which catalogue the thousands of
+# warnings are coming from.
+$staleByCatalogue = [ordered]@{}
+$templateKeys = @{}
+foreach ($file in $filesToValidate) {
+    $fileName = Split-Path -Leaf $file
+    # The family template sits beside the catalogue and shares its name up to the language segment:
+    # po/reports.de.po is checked against po/reports.pot. Catalogues named by language alone
+    # (scripts/po/<lang>.po) have no such sibling and go to the placeholder checks alone.
+    if ($fileName -notmatch '^(.+)\.[^.]+\.po$') {
+        continue
+    }
+    $templateFile = Join-Path (Split-Path -Parent $file) ($Matches[1] + '.pot')
+    if (-not (Test-Path -LiteralPath $templateFile -PathType Leaf)) {
+        continue
+    }
+    if (-not $templateKeys.ContainsKey($templateFile)) {
+        $templateEntries = @(Get-PoEntries -FilePath $templateFile)
+        # A template that parses to no entries is unreadable. Built on its empty key set, every
+        # entry of the family would be called stale, so this is the run's own failure, not the
+        # translations'.
+        if ($templateEntries.Count -eq 0) {
+            # Remembered as unparseable, not left uncached: the family's next catalogue would
+            # otherwise re-parse the template and report the same unreadable file once per member.
+            $templateKeys[$templateFile] = $null
+            $null = $unparseable.Add($templateFile)
+            continue
+        }
+        $keys = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($templateEntry in $templateEntries) {
+            # The header entry's msgid is empty; [char]0 separates context from msgid because the
+            # glossary and the metadata family carry a msgctxt and English text alone could tell
+            # two keys' identical strings apart as one.
+            if ($templateEntry.MsgId -ne '') {
+                $null = $keys.Add($templateEntry.MsgCtxt + [char]0 + $templateEntry.MsgId)
+            }
+        }
+        $templateKeys[$templateFile] = $keys
+    }
+    $keys = $templateKeys[$templateFile]
+    if ($null -eq $keys) {
+        # The family's template is the unparseable one; the catalogue's entries cannot be judged.
+        continue
+    }
+    foreach ($entry in $parsedByFile[$file]) {
+        # Active means not fuzzy (po4a renders no fuzzy entry) and not the header; obsolete entries
+        # never reach the parser at all.
+        if ($entry.IsFuzzy -or $entry.MsgId -eq '') {
+            continue
+        }
+        if ($keys.Contains($entry.MsgCtxt + [char]0 + $entry.MsgId)) {
+            continue
+        }
+        $suffix = if ([string]::IsNullOrWhiteSpace($entry.MsgStr)) { ' (untranslated)' } else { '' }
+        $preview = Get-StringPreview -Text $entry.MsgId
+        $templateName = Split-Path -Leaf $templateFile
+        if (-not $staleByCatalogue.Contains($file)) {
+            # The family and the language from the catalogue's own name -- the same split that found
+            # its template beside it -- so the summary says "metadata, de" and not a path.
+            $catalogueLeaf = Split-Path -Leaf $file
+            $null = ($catalogueLeaf -match '^(.+)\.([^.]+)\.po$')
+            $staleByCatalogue[$file] = @{
+                Label = "$($Matches[1]), $($Matches[2])"
+                Family = $Matches[1]
+                Lines = [System.Collections.ArrayList]::new()
+            }
+        }
+        $null = $staleByCatalogue[$file].Lines.Add(
+            "${file}:$($entry.MsgIdLine):1: warning: msgid `"$preview`" stands active but $templateName no longer carries it$suffix.")
+    }
+}
+
 # Display violations
 $output = [System.Text.StringBuilder]::new()
+
+# One summary line per catalogue with stale entries, then at most ten of its entries; a catalogue
+# regenerating hundreds of strings would otherwise bury the violations under a wall of warnings.
+# The rest goes to the verbose stream, which -Verbose turns on. Entries stand beneath their own
+# catalogue's line, so that line carries no note. $notListedCount counts the stale entries of every
+# repository-owned catalogue that overflowed the ten and so stand behind -Verbose: the end total's
+# note names that count, and appears only where at least one catalogue overflowed -- never where
+# every stale entry is listed. A Weblate-owned family's entries are not counted there: the family
+# awaits the next drain pull request and Weblate is the only writer of its catalogues, so its
+# individual entries name nothing this run could act on; one line per family counts its entries and
+# languages, and the entries themselves go to the verbose stream.
+$staleTotal = 0
+$notListedCount = 0
+$ownedStaleTotal = 0
+$ownedStaleByFamily = [ordered]@{}
+foreach ($staleCatalogue in $staleByCatalogue.Keys) {
+    $catalogue = $staleByCatalogue[$staleCatalogue]
+    $entryCount = $catalogue.Lines.Count
+    if ($weblateOwned.Contains($catalogue.Family)) {
+        $ownedStaleTotal += $entryCount
+        if (-not $ownedStaleByFamily.Contains($catalogue.Family)) {
+            $ownedStaleByFamily[$catalogue.Family] = @{ Entries = 0; Languages = 0 }
+        }
+        $ownedStaleByFamily[$catalogue.Family].Entries += $entryCount
+        $ownedStaleByFamily[$catalogue.Family].Languages += 1
+        Write-Verbose "$($catalogue.Label): $(Format-EntryCount $entryCount) stale active entries awaiting the Weblate drain"
+        foreach ($staleLine in $catalogue.Lines) {
+            Write-Verbose $staleLine
+        }
+        continue
+    }
+    $staleTotal += $entryCount
+    $header = "$($catalogue.Label): $(Format-EntryCount $entryCount) stale active entries (warning only)"
+    Write-Host $header -ForegroundColor Yellow
+    $null = $output.AppendLine($header)
+    $shown = [Math]::Min(10, $entryCount)
+    for ($i = 0; $i -lt $shown; $i++) {
+        Write-Host $catalogue.Lines[$i] -ForegroundColor Yellow
+        $null = $output.AppendLine($catalogue.Lines[$i])
+    }
+    if ($entryCount -gt $shown) {
+        $notListedCount += $entryCount - $shown
+        if ($VerbosePreference -eq 'SilentlyContinue') {
+            $moreLine = "… and $(Format-EntryCount ($entryCount - $shown)) more; -Verbose lists all"
+            Write-Host $moreLine -ForegroundColor Yellow
+            $null = $output.AppendLine($moreLine)
+        }
+        for ($i = $shown; $i -lt $entryCount; $i++) {
+            Write-Verbose $catalogue.Lines[$i]
+        }
+    }
+}
+foreach ($ownedFamily in $ownedStaleByFamily.Keys) {
+    $familyStale = $ownedStaleByFamily[$ownedFamily]
+    $entryWord = if ($familyStale.Entries -eq 1) { 'entry' } else { 'entries' }
+    $languageWord = if ($familyStale.Languages -eq 1) { 'language' } else { 'languages' }
+    # The -OutputFile report names the waiting family too: its reader sees the summary count only,
+    # which cannot say which catalogue is owed the drain — the base wrote the family per catalogue.
+    $drainLine = "$($ownedFamily): $(Format-EntryCount $familyStale.Entries) stale active $entryWord in $($familyStale.Languages) $languageWord await the Weblate drain"
+    Write-Host $drainLine -ForegroundColor DarkGray
+    $null = $output.AppendLine($drainLine)
+}
 
 foreach ($violation in $allViolations) {
     $formattedViolation = Format-Violation -Violation $violation
@@ -858,6 +1115,13 @@ foreach ($violation in $allViolations) {
     $null = $output.AppendLine()
 }
 
+# The repository-owned total counts every stale entry, but the listing above shows at most ten per
+# catalogue. The note names how many stand behind -Verbose, and only when at least one catalogue
+# overflowed ten -- never where every stale entry is listed. It is off at zero stale and under
+# -Verbose, which lists every entry. The Weblate-owned entries counted apart from this total have a
+# note of their own: the drain line of their family says behind which switch they stand.
+$notListed = if ($notListedCount -gt 0 -and $VerbosePreference -eq 'SilentlyContinue') { ", of which $(Format-EntryCount $notListedCount) not listed" } else { '' }
+
 # Summary
 if (-not $Quiet) {
     Write-Host ("=" * 80) -ForegroundColor Cyan
@@ -866,6 +1130,10 @@ if (-not $Quiet) {
     Write-Host
     Write-Host "Total entries validated: $($totalEntries - $fuzzyEntries)"
     Write-Host "Fuzzy entries not checked: $fuzzyEntries"
+    Write-Host "Stale active entries (warning only): $(Format-EntryCount $staleTotal)$notListed" -ForegroundColor $(if ($staleTotal -eq 0) { 'Green' } else { 'Yellow' })
+    if ($ownedStaleTotal -gt 0) {
+        Write-Host "Stale active entries awaiting the Weblate drain: $(Format-EntryCount $ownedStaleTotal)" -ForegroundColor DarkGray
+    }
     Write-Host "Total violations found: $($allViolations.Count)" -ForegroundColor $(if ($allViolations.Count -eq 0) { 'Green' } else { 'Red' })
     Write-Host
     
@@ -898,6 +1166,10 @@ if (-not $Quiet) {
     $null = $output.AppendLine()
     $null = $output.AppendLine("Total entries validated: $($totalEntries - $fuzzyEntries)")
     $null = $output.AppendLine("Fuzzy entries not checked: $fuzzyEntries")
+    $null = $output.AppendLine("Stale active entries (warning only): $(Format-EntryCount $staleTotal)$notListed")
+    if ($ownedStaleTotal -gt 0) {
+        $null = $output.AppendLine("Stale active entries awaiting the Weblate drain: $(Format-EntryCount $ownedStaleTotal)")
+    }
     $null = $output.AppendLine("Total violations found: $($allViolations.Count)")
     $null = $output.AppendLine()
     

@@ -151,12 +151,16 @@ function Import-NeoIPCPlayData {
     try { $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname }
     catch { $PSCmdlet.ThrowTerminatingError($_) }
     if ($PSCmdlet.ParameterSetName -eq 'Path') {
-        # A terminating error, not a throw: a caller that runs this under -ErrorAction SilentlyContinue with no try above
-        # drops a plain throw and reads on into an empty OK import. Resolve-Path over Test-Path because the read needs an
-        # absolute path, since .NET resolves a relative path against the process working directory, not PowerShell's
-        # location; a path naming no item resolves to nothing and fails at the guard below, before the read.
-        $payloadPath = (Resolve-Path -LiteralPath $Path -ErrorAction SilentlyContinue).ProviderPath
-        if (-not $payloadPath) {
+        # A terminating error, not a throw: a plain throw stops only its own statement, so this command reads on
+        # past it (observed on PowerShell 7.7), and a ThrowTerminatingError instead ends this command at the
+        # guard — a -ErrorAction SilentlyContinue caller drops even the terminating error for itself, but by then
+        # no read has started. The resolver anchors a relative path at PowerShell's current location, which the
+        # .NET read below needs as an absolute path, and refuses a path on a drive of another provider. A
+        # caller's SilentlyContinue can drop that refusal, so the guard below rechecks the name: the resolver
+        # never hands on a refused path, and an unset $payloadPath fails the guard before the read.
+        $payloadPath = $null
+        $payloadPath = Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'play-data payload'
+        if (-not $payloadPath -or -not (Test-Path -LiteralPath $payloadPath)) {
             $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
                 [System.IO.FileNotFoundException]::new("Play-data payload not found: '$Path'."),
                 'NeoIPCPlayDataPayloadNotFound', 'ObjectNotFound', $Path))
@@ -400,16 +404,23 @@ function Export-NeoIPCPlayDataCsv {
         [string]$Hostname,
         [Nullable[int]]$Port = $null
     )
+
+    # The CSV writes at the end of this command must not let a caller run on past one: the caller re-freezes
+    # the play-data CSV set and would take a partially written set as the whole of it.
+    $ErrorActionPreference = 'Stop'
     $payloads = if ($PSCmdlet.ParameterSetName -eq 'Path') {
         # A terminating error per file, not a plain throw inside ForEach-Object: a missing file's throw and a ReadAllText
-        # failure (a directory or an unreadable file) surface as errors a -ErrorAction SilentlyContinue caller with no try
-        # above drops, writing CSVs from the payloads that did read. Resolve-Path gives the read an absolute path, since
-        # .NET resolves a relative one against the process working directory, not PowerShell's location; a path naming no
-        # item fails at the guard below before the read, and the catch turns an unreadable one into the same kind.
+        # failure (a directory or an unreadable file) ended this command: the internal Stop turns the resolver's
+        # refusal into a terminating error (observed on PowerShell 7.7), and the catch below turns a failed read
+        # into the same kind, so no run reaches the CSV writes with only the payloads that did read. The resolver
+        # gives the read an absolute path anchored at PowerShell's location, since .NET resolves a relative one
+        # against the process working directory, and refuses a path on a drive of another provider; a path that
+        # resolves but names no item fails at the guard below before the read.
         $collected = [System.Collections.Generic.List[object]]::new()
         foreach ($item in $InputPath) {
-            $resolved = (Resolve-Path -LiteralPath $item -ErrorAction SilentlyContinue).ProviderPath
-            if (-not $resolved) {
+            $resolved = $null
+            $resolved = Resolve-NeoIPCFileSystemPath -Path $item -Noun 'generator payload'
+            if (-not $resolved -or -not (Test-Path -LiteralPath $resolved)) {
                 $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
                     [System.IO.FileNotFoundException]::new("Generator payload not found: '$item'."),
                     'NeoIPCGeneratorPayloadNotFound', 'ObjectNotFound', $item))

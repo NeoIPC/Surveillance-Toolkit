@@ -256,4 +256,27 @@ close_solutions <- function(ids) {
     ids <- c(ids, new_ids)
   }
 }
+
+# The detail sections a report over `report_problems` includes: every detail a
+# fired rule draws on, in the order the sections take, as its English path, its
+# id, and the solutions it draws on. The path is written English because the
+# ids are the same in every language: the render swaps the prefix for the
+# report's language and falls back to this file where a translation is
+# withheld. `_content.qmd` prints it, and the report's tests hold these
+# sections to the cross-references the texts carry.
+selected_details <- function(report_problems) {
+  problem_detail_info |>
+    dplyr::semi_join(
+      problem_info |>
+        dplyr::filter(id %in% report_problems) |>
+        dplyr::select(usedDetails) |>
+        tidyr::unnest_longer(usedDetails),
+      dplyr::join_by(id == usedDetails)) |>
+    dplyr::arrange(sortOrder) |>
+    dplyr::mutate(
+      filePath = paste0("en/_problem_detail_", sprintf("%04d", id), ".Rmd"),
+      id = as.integer(sub("^en/_problem_detail_(\\d+)\\.Rmd$", "\\1", filePath))) |>
+    dplyr::select(id, filePath, usedSolutions) |>
+    dplyr::distinct()
+}
 ```

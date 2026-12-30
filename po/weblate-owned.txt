@@ -1,0 +1,21 @@
+# Catalogues Weblate owns, one per line by the first part of the catalogue's file name:
+# po/<name>.<lang>.po is Weblate's when <name> stands here. A name is small letters, digits and _
+# alone; blank lines and lines starting with # are comments. The job catalogue-ownership in
+# .github/workflows/build.yml builds its rejection of hand-written changes from this file, and
+# scripts/Test-PoPlaceholders.ps1 reads the same file and quiets stale entries of these families to
+# one line: Weblate is their only writer because two writers on one .po conflict every language of
+# the catalogue at once — po4a rewrites POT-Creation-Date on every run while Weblate writes
+# PO-Revision-Date, Last-Translator, Language-Team and X-Generator, adjacent lines in a single hunk
+# git cannot auto-merge; the gate enforces at check time what a prose rule cannot hold.
+#
+# scripts/po/*.po and po/antibiotics.*.po are deliberately absent — they are not on Weblate and
+# remain repository-owned, so a hand edit or a generator run there is legitimate. The antibiotic
+# catalogue cannot be hosted: its content is CC BY-NC-SA 3.0 IGO, and a NonCommercial term is not a
+# free licence, which Hosted Weblate's free plan requires.
+#
+# Add a name when its catalogue is registered on Weblate, and remove it when it is not.
+reports
+documentation
+infectious_agents
+metadata
+glossary

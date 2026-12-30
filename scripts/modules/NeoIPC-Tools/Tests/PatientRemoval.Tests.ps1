@@ -1361,18 +1361,19 @@ InModuleScope 'NeoIPC-Tools' {
                 @(Get-FakeRequest 'POST').Count | Should -Be 0
             }
             It 'ends the run at a failure after a deletion under -ErrorAction SilentlyContinue, with no try around the call' {
-                # Only a process with no try anywhere above the call shows what the function-wide Stop preference does:
-                # Pester's own try makes every throw end the run, whatever the preference. The child process replaces
-                # only the HTTP helpers in the module, as every other test does. They delete what a commit names, as
-                # DHIS2 does, but answer the first commit with a status code the real helper never returns, which makes
-                # reading that answer throw after the deletion. Without the preference the run would drop that throw,
-                # take the answer for none, find the patient deleted, and go on to the second patient.
+                # Only a runspace with no try anywhere above the call shows what the function-wide Stop preference does:
+                # Pester's own try makes every throw end the run, whatever the preference. The runspace replaces only
+                # the HTTP helpers in its own copy of the module, as every other test does. They delete what a commit
+                # names, as DHIS2 does, but answer the first commit with a status code the real helper never returns,
+                # which makes reading that answer throw after the deletion. Without the preference the run would drop
+                # that throw, take the answer for none, find the patient deleted, and go on to the second patient.
                 $manifest = Join-Path (Get-Module NeoIPC-Tools).ModuleBase 'NeoIPC-Tools.psd1'
-                $child = @"
+                $removal = @"
 Import-Module '$($manifest.Replace("'", "''"))' -Force
 `$m = Get-Module NeoIPC-Tools
 & `$m {
     `$script:Committed = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    `$script:Commits = 0
     function script:Invoke-WebRequest { throw 'A test made an HTTP call.' }
     function script:Invoke-RestMethod { throw 'A test made an HTTP call.' }
     function script:Invoke-NeoIPCDhis2Get {
@@ -1395,7 +1396,7 @@ Import-Module '$($manifest.Replace("'", "''"))' -Force
         param(`$Auth, `$Scheme, `$Hostname, `$Port, `$Path, `$Body, `$QueryParameters)
         if (`$QueryParameters['importMode'] -eq 'COMMIT') {
             foreach (`$te in @((ConvertFrom-Json `$Body).trackedEntities)) { [void]`$script:Committed.Add(`$te.trackedEntity) }
-            [Console]::Out.WriteLine('##COMMIT##')
+            `$script:Commits++
             return [pscustomobject]@{ StatusCode = 'unreadable'; Body = `$null }
         }
         [pscustomobject]@{ StatusCode = 200; Body = [pscustomobject]@{ status = 'OK'; validationReport = [pscustomobject]@{ errorReports = @() }; bundleReport = [pscustomobject]@{ typeReportMap = [pscustomobject]@{} } } }
@@ -1405,10 +1406,16 @@ Import-Module '$($manifest.Replace("'", "''"))' -Force
 Remove-NeoIPCPatient -OrgUnitCode 'DEPT_A' -TrackedEntityId 'TePat000001', 'TePat000002' -Auth @{ AuthType = 'Basic' } -Hostname 'dhis2.example.org' ``
     -Confirm:`$false -ErrorAction SilentlyContinue 6>`$null | Out-Null
 "@
-                $encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($child))
-                $output = & (Get-Process -Id $PID).Path -NoProfile -NonInteractive -EncodedCommand $encoded 2>&1
-                @($output | Where-Object { "$_" -ceq '##COMMIT##' }).Count | Should -Be 1 -Because ($output -join "`n")
-                ($output -join "`n") | Should -Match 'unreadable' -Because 'the run ends at the failure itself, not at a stop rule after it'
+                $ps = [powershell]::Create()
+                try {
+                    $null = $ps.AddScript($removal)
+                    $thrown = try { $null = $ps.Invoke() } catch { "$_" }
+                    $ps.Commands.Clear()
+                    $commits = $ps.AddScript('& (Get-Module NeoIPC-Tools) { $script:Commits }').Invoke()
+                }
+                finally { $ps.Dispose() }
+                $commits | Should -Be 1 -Because "the run ends after the first patient (it threw: $thrown)"
+                $thrown | Should -Match 'unreadable' -Because 'the run ends at the failure itself, not at a stop rule after it'
             }
         }
 

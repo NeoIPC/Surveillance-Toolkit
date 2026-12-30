@@ -964,6 +964,11 @@ copyright_holder <- "© The NeoIPC Surveillance Network at Charité – Universi
 citation_author <- "NeoIPC Surveillance Network"
 citation_publisher <- "Charité – Universitätsmedizin Berlin"
 
+# A review copy goes to a circle of readers before the report is published. Its title
+# page prints neither the licence of the report's text, which would allow everybody
+# to pass it on, nor the citation.
+review_copy <- isTRUE(params$reviewCopy)
+
 # The citation is set in the form of the AMA Manual of Style, which puts no period
 # after the DOI. The title is the report's, which the build hands in (no documented
 # route reaches a Quarto profile's merged metadata from here), with the edition's
@@ -1057,6 +1062,46 @@ if (length(range_terms) > 0L) {
   }
   knitr::knit_hooks$set(
     document = function(text) with_document_title(text, document_title))
+}
+```
+
+```{r Review copy}
+#| include: false
+
+# A review copy says what it is in the head of every page of the PDF and at the top
+# of the text, and in its title, which replaces the one that the chunk above has set.
+# Its day is one in UTC, as that of the time of creation and that in the file's name are:
+# the build's, so that all its reports carry the same, or else that of this render.
+review_copy_mark <- if (review_copy) {
+  interpolate_translation(
+    sR$review_copy_mark,
+    date = format_date_named(
+      as.Date(params$reviewCopyDate %||% lubridate::now("UTC")), sR))
+}
+# The note is set like the report's own sentences, with their quotation marks and
+# dashes. The font of the PDF would turn a backtick, two commas, and two angle
+# brackets of one direction into quotation marks; a kern of no width between the
+# two keeps them apart, which an empty group does not.
+review_copy_note <- if (review_copy) {
+  citation_scalar("reviewCopyNote", params$reviewCopyNote)
+}
+if (!is.null(review_copy_note)) {
+  review_copy_note <- escape_markdown_translation(review_copy_note)
+  if (knitr::is_latex_output()) {
+    review_copy_note <- gsub("\\`", "`\\textasciigrave{}`{=latex}",
+                             review_copy_note, fixed = TRUE)
+    review_copy_note <- gsub("(\\\\[,<>])(?=\\1)", "\\1`\\\\kern0pt`{=latex}",
+                             review_copy_note, perl = TRUE)
+  }
+}
+if (review_copy) {
+  review_copy_title <- interpolate_translation(
+    sR$review_copy_title,
+    title = if (!is.null(citation_title)) cite_title
+    else if (length(range_terms) > 0L) document_title
+    else profile_title(localeObj$language))
+  knitr::knit_hooks$set(
+    document = function(text) with_document_title(text, review_copy_title))
 }
 ```
 

@@ -595,7 +595,7 @@ def test_the_totals_marker_centres_on_the_day_numbers(english: Path) -> None:
     module = generator_module()
     svg = chart(english)
     placed = {text: int(y) for y, text in
-              re.findall(r'<text class="day" x="-?\d+" y="(\d+)">([^<]*)</text>', svg)}
+              re.findall(r'<text class="day(?: [\w-]+)?" x="-?\d+" y="(\d+)">([^<]*)</text>', svg)}
     marker = next(t for t in placed if not t.isdigit())
     # REPO-relative like every other test here. A bare "common/fonts" resolves against the working
     # directory, so this one test errored when pytest was run from scripts/ — and errored rather than
@@ -611,6 +611,46 @@ def test_the_totals_marker_centres_on_the_day_numbers(english: Path) -> None:
 
     assert abs(centre(marker) - centre("31")) <= 1, (
         f"{marker!r} sits {centre(marker) - centre('31'):.1f} units off the day numbers' optical centre")
+
+
+def test_the_first_font_named_for_a_text_draws_all_of_it(english: Path) -> None:
+    """prawn-svg, which draws the figures in the protocol's PDF, takes the first family and no other.
+
+    A character that this family lacks is an empty box there, whatever the rest of the list holds, and
+    nothing reports it: the browser and Typst fall back per character, so the HTML and the printed form
+    of the same figure are right. The summation sign on the progress chart is the case in the source.
+    """
+    module = generator_module()
+    fonts = REPO / "common" / "fonts"
+    regular = {face.family: face for face in
+               (module.Face(fonts / f"{stem}-Regular.ttf") for stem in ("NotoSans", module.MATH_FONT))}
+    texts = 0
+    for path in sheet_files(english):
+        root = ET.fromstring(path.read_text(encoding="utf-8"))
+        rules = dict(re.findall(r"^\s*(text|\.[\w-]+) \{ font-family: '([^']+)'",
+                                root.find(f"{{{SVG_NS}}}style").text, re.M))
+        for element in root.iter(f"{{{SVG_NS}}}text"):
+            family = next((rules[f".{name}"] for name in element.get("class", "").split()
+                           if f".{name}" in rules), rules["text"])
+            lacking = {ch for ch in element.text or "" if not ch.isspace() and not regular[family].has(ch)}
+            assert not lacking, f"{path.name}: {element.text!r} is drawn from {family}, which lacks {lacking}"
+            texts += 1
+    assert texts > 300, f"only {texts} texts were looked at, so the figures were not read"
+
+
+def test_only_a_text_that_one_later_face_draws_whole_names_it_first() -> None:
+    """No order of the families serves a text that mixes faces, and the first one needs no word."""
+    module = generator_module()
+    fonts = REPO / "common" / "fonts"
+    latin, devanagari = (module.Face(fonts / f"{stem}-Regular.ttf") for stem in ("NotoSans", "NotoSansDevanagari"))
+    typeface = module.Typeface([latin, devanagari], "ne")
+    assert typeface.sole_face("जन्म तौल") is devanagari
+    assert typeface.sole_face("जन्म तौल (g)") is None, "a text that mixes both faces was given to one of them"
+    assert typeface.sole_face("MRSA") is None
+    assert typeface.sole_face("12") is None, "digits are in both faces and belong to the first"
+    assert typeface.sole_face(" ") is None
+    assert module._css_families(typeface, first=devanagari.family) == "'Noto Sans Devanagari', 'Noto Sans'"
+    assert module._css_families(typeface) == "'Noto Sans', 'Noto Sans Devanagari'"
 
 
 # ── The AWaRe badges ────────────────────────────────────────────────────────────────────────────────

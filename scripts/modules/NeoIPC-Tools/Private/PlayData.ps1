@@ -492,5 +492,6 @@ function Write-NeoIPCPlayDataCsv {
         $cells = foreach ($c in $Column) { & $quote ($(if ($r.Contains($c)) { [string]$r[$c] } else { '' })) }
         [void]$sb.Append(($cells -join ',')).Append("`n")
     }
-    [System.IO.File]::WriteAllText($Path, $sb.ToString(), [System.Text.UTF8Encoding]::new($false))
+    $resolved = Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'play-data CSV path'
+    [System.IO.File]::WriteAllText($resolved, $sb.ToString(), [System.Text.UTF8Encoding]::new($false))
 }

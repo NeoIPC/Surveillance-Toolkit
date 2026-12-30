@@ -60,6 +60,22 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   definitions read "at least 12 hours": at exactly 12 hours of each a day counted as both, so the two
   counts could together exceed the patient days. A CVC day and a PVC day keep "at least 12 hours",
   since both lines can be in place on one day.
+- The List of Infectious Agents is built from the infectious-agent list that the DHIS2 forms and the
+  reports follow, where it printed frozen tables that had fallen behind it:
+  - it has 184 more entries and gives the current names, with 148 names it gave as current now entered
+    as synonyms;
+  - the common-commensal status follows the NHSN Organism List (2024), but for NeoIPC's departures from
+    it. Now recognized pathogens are the departures (the Streptococcus bovis group with its species and
+    subspecies, Paenibacillus thiaminolyticus, Rhodococcus equi with Rhodococcus hoagii, and
+    Corynebacterium ulcerans, C. pseudotuberculosis, C. belfantii, and C. rouxii) and Streptococcus
+    gallinaceus, S. minor, and S. thoraltensis; now common commensals are Staphylococcus schleiferi,
+    Streptococcus massiliensis, and Parageobacillus thermoglucosidasius;
+  - 3GCR and carbapenem resistance are now recorded for Vibrio, Photobacterium, Grimontia, and
+    Listonella, colistin resistance for Raoultella and no longer for Vibrio, all three for Chryseomonas
+    and no longer for Pseudomonas beteli, VRE for Enterococcus casseliflavus and E. gallinarum, and MRSA
+    for Staphylococcus argenteus, a member of the S. aureus complex;
+  - a new column gives each infectious agent's reporting group, the Type column gives the rank alone, and
+    a synonym's says what it is a synonym for.
 - The symptom-based definition of NEC asks for clinical signs with no other recognized cause, as the
   data collection form has asked since 2023. An intestinal perforation that was diagnosed without
   surgery is no NEC if it has another recognized cause, such as a spontaneous perforation or an
@@ -77,22 +93,17 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - An absence of up to two days does not end a stay, whether it is for surgery or, for example, for an
   examination elsewhere, where "i.e." made surgery the only reason. A discharge home always ends the
   stay.
-- The list of infectious agents still prints the common-commensal status recorded in the frozen CSVs it
-  is built from, while the infectious-agent list it incorporates, which the DHIS2 forms follow, now
-  takes that status from the NHSN Organism List (2024), but for NeoIPC's departures from it. Where the
-  two disagree, the infectious-agent list holds:
-  - the forms count as recognized pathogens, where the printed list gives common commensals, the
-    departures (the Streptococcus bovis group with its species and subspecies, Paenibacillus
-    thiaminolyticus, Rhodococcus equi with Rhodococcus hoagii, and Corynebacterium ulcerans,
-    C. pseudotuberculosis, C. belfantii, and C. rouxii) and Streptococcus gallinaceus, S. minor, and
-    S. thoraltensis;
-  - they count as common commensals, where the printed list gives recognized pathogens, Staphylococcus
-    schleiferi, Streptococcus massiliensis, and Parageobacillus thermoglucosidasius.
 - The printed antibiotics list follows WHO's AWaRe classification of 2025 — ticarcillin/clavulanic
   acid prints under Watch — and the colophon cites that edition with WHO's suggested citation.
 - The NeoIPC logo on the title page is vector artwork in the brand's exact colours, and the one on the
   collection sheets is the original horizontal logo, where it was a reconstruction from the vertical
   one.
+
+### Removed
+
+- The protocol is no longer published as a Word document. Word printed the text of every figure, every
+  collection sheet, and the badges of the AWaRe categories as wrong letters. The PDF and the HTML version
+  hold the whole protocol.
 
 ### Fixed
 
@@ -138,6 +149,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   metadata's form label now carries.
 - The example in the definition of the procedure description puts a comma after "e.g.", where it had a
   semicolon.
+- The PDF prints the characters that its text font lacks, where it printed empty boxes: the "⋮" that
+  ends the example of a pseudonymization list, the "∑" over the totals of the Patient Progress Chart,
+  and in German the raised nine of the platelet and leukocyte counts. The build of the PDF stops at a
+  character of the text that no font has.
 
 ## [1.3.0-preview2] - 2026-09-07
 

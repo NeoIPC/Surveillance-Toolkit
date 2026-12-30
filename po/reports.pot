@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-30 07:25+0100\n"
+"POT-Creation-Date: 2026-12-30 09:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -1895,6 +1895,18 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "In 1 or 2 departments"
+msgstr ""
+
+#. type: Hash Value: review_copy_mark
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Review copy of {date}. Preliminary figures. Not for distribution or citation."
+msgstr ""
+
+#. type: Hash Value: review_copy_title
+#: reports/common.yaml:1
+#, no-wrap
+msgid "{title} (Review Copy)"
 msgstr ""
 
 #. type: Hash Value: severe_infection_counts_omitted

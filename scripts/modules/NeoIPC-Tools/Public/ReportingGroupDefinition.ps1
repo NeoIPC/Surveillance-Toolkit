@@ -17,9 +17,10 @@ table for each of the parts of the classification, each in a tagged region the p
 
 The members of a group take a row each, since asciidoctor-pdf cuts off a row that is longer than a page. Members come
 in the order of their groups, and within a group, as the assignments within an attribute, by their printed name in the
-culture's order, in the English one for the invariant culture. The type links to the node's record at the source of its name, by the address the list gives for that
-source, a MycoBank record by its MycoBank number; NeoIPC's own nodes have no record to link to. A DOI links to
-doi.org, a PubMed identifier (PMID) to PubMed. The reasons of members and assignments are not printed.
+culture's order, in the English one for the invariant culture. The type links to the node's record at the source of
+its name, by the address the list gives for that source, a MycoBank record by its MycoBank number; NeoIPC's own nodes
+have no record to link to. A DOI links to doi.org, a PubMed identifier (PMID) to PubMed. The reasons of members and
+assignments are not printed.
 
 The groups' names and definitions, the attributes' and values' names, and the members' names and types are printed in
 the translation the catalogues give, the first catalogue that translates a label deciding, and in English where none
@@ -85,165 +86,89 @@ function Build-NeoIPCReportingGroupDefinition {
     # Under Stop, so that a refusal or a failure ends the call whatever the caller's preference: under SilentlyContinue
     # or Ignore, PowerShell drops a throw that no try encloses and runs on past it, here into the write.
     $ErrorActionPreference = 'Stop'
-    Import-Module powershell-yaml -ErrorAction Stop
+    $source = Read-NeoIPCInfectiousAgentPrintSource -OutputPath $OutputPath -TargetCulture $TargetCulture -Path $Path -ClassificationPath $ClassificationPath -CataloguePath $CataloguePath -Product 'the definitions are'
 
-    $list = Read-NeoIPCTextFile -Path $Path -Noun 'list'
-    $classificationFile = Read-NeoIPCTextFile -Path (Resolve-NeoIPCReportingClassificationPath -ListPath $list.Path -ClassificationPath $ClassificationPath) -Noun 'classification'
-    $catalogues = @(
-        if ($TargetCulture.Name) {
-            if (-not $CataloguePath) {
-                $CataloguePath = @(for ($culture = $TargetCulture; $culture.Name; $culture = $culture.Parent) {
-                        $candidate = Join-Path $script:NeoIPCRepoRoot 'po' "infectious_agents.$($culture.Name).po"
-                        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $candidate }
-                    })
-                if (-not $CataloguePath) { throw "The repository has no translation catalogue for the culture '$($TargetCulture.Name)' or a parent of it, po/infectious_agents.$($TargetCulture.Name).po." }
-            }
-            foreach ($catalogue in $CataloguePath) { Read-NeoIPCTextFile -Path $catalogue -Noun 'catalogue' }
-        }
-    )
-    $target = Resolve-NeoIPCFileSystemPath -Path $OutputPath -Noun 'output path'
-    $source = {
-        param([string]$Noun, $File)
-        @{ File = $File.Path; Noun = $Noun; Sha256 = [System.Convert]::ToHexStringLower([System.Security.Cryptography.SHA256]::HashData($File.Bytes)) }
-    }
-    Confirm-NeoIPCOutputPath -OutputPath $OutputPath -Product 'the definitions are' -Source @(
-        & $source 'list' $list
-        & $source 'classification' $classificationFile
-        foreach ($catalogue in $catalogues) { & $source 'catalogue' $catalogue }
-    )
-
-    try { $tree = $list.Text | ConvertFrom-Yaml }
-    catch { throw (Get-NeoIPCYamlRefusalMessage -Noun 'list' -Path $list.Path -Text $list.Text -Exception $_.Exception) }
-    try { $classification = $classificationFile.Text | ConvertFrom-Yaml }
-    catch {
-        throw (Get-NeoIPCYamlRefusalMessage -Noun 'classification' -Path $classificationFile.Path -Text $classificationFile.Text -Exception $_.Exception)
-    }
-
-    $refuse = {
-        param([object[]]$Finding)
-        if ($Finding.Count -eq 0) { return }
-        $shown = @($Finding | Select-Object -First 5 | ForEach-Object { if ($_.Location) { "$($_.Location): $($_.Message)" } else { $_.Message } }) -join ' '
-        throw "The classification '$($classificationFile.Path)' fails its checks, with $($Finding.Count) finding(s): $shown"
-    }
-    & $refuse @(Get-NeoIPCReportingGroupStructureFinding -Classification $classification)
-    $index = Get-NeoIPCInfectiousAgentIndex -Tree $tree
-    & $refuse @(
-        (Resolve-NeoIPCReportingGroupMember -Classification $classification -Index $index).Findings
-        Resolve-NeoIPCReportingGroupAttribute -Classification $classification -Index $index | ForEach-Object { $_.Findings }
-    )
-
-    # What the catalogues give each label, the most specific first, and which labels they leave in English.
-    $maps = @(foreach ($catalogue in $catalogues) { Get-NeoIPCPoTranslationMap -Path $catalogue.Path -IncludeIdentical })
-    $untranslated = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    $identical = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    $label = {
-        param([string]$Text)
-        if (-not $TargetCulture.Name) { return $Text }
-        foreach ($map in $maps) {
-            if (-not $map.Contains($Text)) { continue }
-            if ($map[$Text] -ceq $Text) { [void]$identical.Add($Text) }
-            return $map[$Text]
-        }
-        [void]$untranslated.Add($Text)
-        $Text
-    }
-
-    $none = '—'
-    $urlTemplates = $tree['Metadata']?['UrlTemplates'] ?? @{}
+    $labelCell = { param([string]$Text) ConvertTo-NeoIPCAsciiDocText -Text (Get-NeoIPCPrintLabel -Source $source -Text $Text) }
     $evidenceCell = {
         # A DOI is printed without doi: before it, so that most fit on one line of their column in the PDF.
         param($Evidence)
         @(foreach ($item in $Evidence) { ConvertTo-NeoIPCAsciiDocLink -Url (Get-NeoIPCEvidenceUrl -Evidence $item) -Text ($item -creplace '\Adoi:', '') }) -join ', '
     }
     $typeCell = {
-        # The node's type, linked to its record at the source of its name; a node without a type, such as the top-level
-        # Viruses, is NeoIPC's own, which has no record.
+        # The type of the node an entry names; a node without one, such as the top-level Viruses, is NeoIPC's own.
         param([System.Collections.IDictionary]$Entry)
-        $source = [string]$Entry['ConceptSource']
-        $node = $index.Concepts["$source|$($Entry['ConceptId'])"][0].Node
-        $type = if ($node['ConceptType']) { & $label ([string]$node['ConceptType']) } else { $none }
-        if ($source -ceq 'NeoIPC') { return ConvertTo-NeoIPCAsciiDocText -Text $type }
-        $template = $urlTemplates[$source]
-        if (-not $template) { throw "The list '$($list.Path)' has no address for the source '$source', the source of '$($Entry['Name'])', in Metadata.UrlTemplates." }
-        # A MycoBank node's ConceptId is its record's ID in MycoBank's database, while its address takes the MycoBank
-        # number.
-        $record = if ($source -ceq 'MycoBank') { $node['MycoBankNr'] } else { $node['ConceptId'] }
-        if (-not $record) { throw "The node '$($Entry['Name'])' of the list '$($list.Path)' has no number for the address of its record at $source." }
-        ConvertTo-NeoIPCAsciiDocLink -Url ($template -f $record) -Text $type
+        $node = $source.Index.Concepts["$($Entry['ConceptSource'])|$($Entry['ConceptId'])"][0].Node
+        $type = $node['ConceptType'] ? (Get-NeoIPCPrintLabel -Source $source -Text $node['ConceptType']) : $script:NeoIPCPrintNone
+        ConvertTo-NeoIPCAsciiDocRecordLink -Source $source -Node $node -Text $type
     }
     $sorted = {
-        # Members or assignments with their printed names, in the culture's order of those names. Sort-Object takes the
-        # invariant culture's empty name for no culture and sorts by the session's, so English stands in for it.
+        # Members or assignments with their printed names, in the culture's order of those names.
         param($Entry)
-        $order = $TargetCulture.Name ? $TargetCulture.Name : 'en-GB'
-        @(foreach ($item in $Entry) { [pscustomobject]@{ Entry = $item; Name = & $label ([string]$item['Name']) } }) | Sort-Object -Property Name -Culture $order
+        @(foreach ($item in $Entry) { [pscustomobject]@{ Entry = $item; Name = Get-NeoIPCPrintLabel -Source $source -Text $item['Name'] } }) |
+            Sort-Object -Property Name -Culture (Get-NeoIPCPrintSortCulture -Source $source)
     }
-    $table = {
-        param([string]$Tag, [string]$Columns, [string[]]$Header, [string[]]$Row)
+    $region = {
+        param([string]$Tag, [string]$Columns, [string[]]$Header, [object[]]$Row)
         "// tag::$Tag[]"
-        "[.small%header,cols=`"$Columns`"]"
-        '|==='
-        @(@($Header | ForEach-Object { "|$_" }) -join "`n"; $Row) -join "`n`n"
-        '|==='
+        Get-NeoIPCPrintTable -Columns $Columns -Header $Header -Row $Row
         "// end::$Tag[]"
         ''
     }
 
-    $groups = @(Get-NeoIPCReportingGroupNode -Groups $classification['Groups'])
-    $groupRows = foreach ($group in $groups) {
-        $evidence = & $evidenceCell $group.Group['Evidence']
-        @(
-            ('&#160;' * 4 * $group.Depth) + (ConvertTo-NeoIPCAsciiDocText -Text (& $label $group.Group['Name']))
-            $group.Parent ? (ConvertTo-NeoIPCAsciiDocText -Text (& $label $group.Parent['Name'])) : $none
-            $group.Category ? (ConvertTo-NeoIPCAsciiDocText -Text $group.Category) : $none
-            $group.Group['Definition'] ? "$(ConvertTo-NeoIPCAsciiDocText -Text (& $label $group.Group['Definition'])) ($evidence)" : $evidence
-        ).ForEach({ "|$_" }) -join "`n"
-    }
-    $memberRows = foreach ($leaf in @($groups | Where-Object { $_.Group.Contains('Members') })) {
-        $groupCell = ConvertTo-NeoIPCAsciiDocText -Text (& $label $leaf.Group['Name'])
-        foreach ($member in @(& $sorted $leaf.Group['Members'])) {
-            @(
-                $groupCell
-                ConvertTo-NeoIPCAsciiDocText -Text $member.Name
-                & $typeCell $member.Entry
-                & $evidenceCell $member.Entry['Evidence']
-            ).ForEach({ "|$_" }) -join "`n"
-        }
-    }
+    $groups = @(Get-NeoIPCReportingGroupNode -Groups $source.Classification['Groups'])
+    $groupRows = @(foreach ($group in $groups) {
+            $evidence = & $evidenceCell $group.Group['Evidence']
+            , @(
+                ('&#160;' * 4 * $group.Depth) + (& $labelCell $group.Group['Name'])
+                $group.Parent ? (& $labelCell $group.Parent['Name']) : $script:NeoIPCPrintNone
+                $group.Category ? (ConvertTo-NeoIPCAsciiDocText -Text $group.Category) : $script:NeoIPCPrintNone
+                $group.Group['Definition'] ? "$(& $labelCell $group.Group['Definition']) ($evidence)" : $evidence
+            )
+        })
+    $memberRows = @(foreach ($leaf in @($groups | Where-Object { $_.Group.Contains('Members') })) {
+            $groupCell = & $labelCell $leaf.Group['Name']
+            foreach ($member in @(& $sorted $leaf.Group['Members'])) {
+                , @(
+                    $groupCell
+                    ConvertTo-NeoIPCAsciiDocText -Text $member.Name
+                    & $typeCell $member.Entry
+                    & $evidenceCell $member.Entry['Evidence']
+                )
+            }
+        })
     $assignments = 0
     # The columns' widths, in percent, leave room on an A4 page for the longest word of each column and for a DOI of up to
     # 30 characters, since asciidoctor-pdf breaks a longer word in the middle, as it does the few longer DOIs.
     $lines = @(
-        & $table 'groups' '23,20,20,37' @('{agents-group-label}', '{agents-group-above-label}', '{agents-ecdc-category-label}', '{agents-definition-label}') $groupRows
-        & $table 'members' '20,27,15,38' @('{agents-group-label}', '{agents-name-label}', '{agents-type-label}', '{agents-evidence-label}') $memberRows
-        foreach ($attribute in $classification['Attributes']) {
+        & $region 'groups' '23,20,20,37' @('{agents-group-label}', '{agents-group-above-label}', '{agents-ecdc-category-label}', '{agents-definition-label}') $groupRows
+        & $region 'members' '20,27,15,38' @('{agents-group-label}', '{agents-name-label}', '{agents-type-label}', '{agents-evidence-label}') $memberRows
+        foreach ($attribute in $source.Classification['Attributes']) {
             $valueNames = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
             foreach ($value in $attribute['Values']) { $valueNames[$value['Key']] = $value['Name'] }
-            $rows = foreach ($assignment in @(& $sorted $attribute['Assignments'])) {
-                $assignments++
-                @(
-                    ConvertTo-NeoIPCAsciiDocText -Text $assignment.Name
-                    & $typeCell $assignment.Entry
-                    ConvertTo-NeoIPCAsciiDocText -Text (& $label $valueNames[$assignment.Entry['Value']])
-                    & $evidenceCell $assignment.Entry['Evidence']
-                ).ForEach({ "|$_" }) -join "`n"
-            }
-            $header = ConvertTo-NeoIPCAsciiDocText -Text (& $label $attribute['Name'])
-            & $table "attribute-$($attribute['Key'])" '25,10,27,38' @('{agents-name-label}', '{agents-type-label}', $header, '{agents-evidence-label}') $rows
+            $rows = @(foreach ($assignment in @(& $sorted $attribute['Assignments'])) {
+                    $assignments++
+                    , @(
+                        ConvertTo-NeoIPCAsciiDocText -Text $assignment.Name
+                        & $typeCell $assignment.Entry
+                        & $labelCell $valueNames[$assignment.Entry['Value']]
+                        & $evidenceCell $assignment.Entry['Evidence']
+                    )
+                })
+            & $region "attribute-$($attribute['Key'])" '25,10,27,38' @('{agents-name-label}', '{agents-type-label}', (& $labelCell $attribute['Name']), '{agents-evidence-label}') $rows
         }
     )
 
     if ($PSCmdlet.ShouldProcess($OutputPath, 'Write the definitions of the reporting groups')) {
-        Write-NeoIPCTextFile -Path $target -Text ($lines -join "`n")
+        Write-NeoIPCTextFile -Path $source.Target -Text ($lines -join "`n")
         [pscustomobject]@{
-            Path               = $target
+            Path               = $source.Target
             Culture            = $TargetCulture.Name
-            CataloguePath      = [string[]]@($catalogues | ForEach-Object { $_.Path })
+            CataloguePath      = $source.Catalogues
             Groups             = $groups.Count
-            Members            = @($memberRows).Count
+            Members            = $memberRows.Count
             Assignments        = $assignments
-            UntranslatedLabels = [string[]]@($untranslated)
-            IdenticalLabels    = [string[]]@($identical)
+            UntranslatedLabels = [string[]]@($source.Untranslated)
+            IdenticalLabels    = [string[]]@($source.Identical)
         }
     }
 }

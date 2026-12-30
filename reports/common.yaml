@@ -392,6 +392,16 @@ headerList:
   # the note names the section by its translated title. Keep {section} as written.
   thirdPartyTermsNote: >-
     Third-party content is reproduced under its own terms, listed under {section}.
+# A review copy goes to a circle of readers before the report is published. The
+# mark stands in the head of every page of its PDF, beside the logo, and once at
+# the top of the report's text in every format.
+# Translators: `{date}` is the day on which the copy was made, a date written
+# out in your language, as in "4 January 2027". The three sentences share one or
+# two short lines in the page head, so keep them brief.
+review_copy_mark: "Review copy of {date}. Preliminary figures. Not for distribution or citation."
+# Translators: the title of a review copy, on its first page and in the file's
+# own properties; {title} is the title of the report.
+review_copy_title: "{title} (Review Copy)"
 contributors:
   # Translators:
   # The statement beneath each table naming how many departments and patients

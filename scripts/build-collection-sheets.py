@@ -886,6 +886,17 @@ class Typeface:
         """
         return next((face for face in self.faces if face.has(ch)), self.primary)
 
+    def sole_face(self, text: str) -> Face | None:
+        """The face that draws the whole of this text, where that is not the first one; None otherwise.
+
+        prawn-svg takes the first family a list names and draws every character of the run from it, with
+        no fallback per character. A run that belongs to one later face, such as a lone summation sign,
+        is therefore an empty box in the protocol's PDF unless that face is named first for it. A run
+        that mixes faces has no order that would serve it.
+        """
+        drawing = self._drawing(text)
+        return drawing[0] if len(drawing) == 1 and drawing[0] is not self.primary else None
+
     def missing(self, text: str) -> set[str]:
         """Characters no face in the stack can draw. A space is nobody's glyph and never missing."""
         return {ch for ch in text
@@ -2589,6 +2600,9 @@ def _quoted(text: str) -> str:
 
 def svg_document(form: Sheet | Chart, shapes: list[Shape], composer: Composer) -> str:
     """The screen figure, inlined into the protocol so its text stays real text."""
+    # The later faces that draw a whole run by themselves, each with a class that names it first.
+    sole = {face.family for shape in shapes
+            if isinstance(shape, Text) and (face := composer.face_of(shape.style).sole_face(shape.text))}
     head = [
         '<svg version="1.1" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" '
         'xmlns:xlink="http://www.w3.org/1999/xlink" role="img" xml:lang="%s">'
@@ -2609,6 +2623,8 @@ def svg_document(form: Sheet | Chart, shapes: list[Shape], composer: Composer) -
             _css_families(composer.face),
             " direction: rtl; text-anchor: end;" if composer.rtl else "",
         ),
+        *(f"    .{_face_class(family)} {{ font-family: {_css_families(composer.face, first=family)}; }}"
+          for family in composer.face.families if family in sole),
         *(f"    .{name} {{ {_css_text(style)} }}" for name, style in STYLES.items()),
         *(f"    .{kind} {{ {_css_shape(kind, ink)} }}" for kind, ink in INKS.items()),
         # The inlined logo's paths carry these classes, and the same two fills as attributes. The rule
@@ -2619,11 +2635,17 @@ def svg_document(form: Sheet | Chart, shapes: list[Shape], composer: Composer) -
         "    .brand-orange { fill: %s; }" % BRAND_ORANGE,
         "  </style>",
     ] + composer.logo.definition(form.slug)
-    return "\n".join(head + [_svg_shape(shape, form.slug) for shape in shapes] + ["</svg>", ""])
+    return "\n".join(head + [_svg_shape(shape, form.slug, composer) for shape in shapes] + ["</svg>", ""])
 
 
-def _css_families(face: Typeface) -> str:
-    return ", ".join(f"'{family}'" for family in face.families)
+def _css_families(face: Typeface, first: str | None = None) -> str:
+    """The families in the order they are preferred, with `first` moved to the front where it is given."""
+    return ", ".join(f"'{family}'" for family in sorted(face.families, key=lambda name: name != first))
+
+
+def _face_class(family: str) -> str:
+    """The class of a run that this family draws alone: `Noto Sans Math` is `noto-sans-math`."""
+    return family.lower().replace(" ", "-")
 
 
 def _css_text(style: Style) -> str:
@@ -2651,14 +2673,16 @@ def _css_shape(kind: str, ink: Ink) -> str:
     return "; ".join(parts) + ";"
 
 
-def _svg_shape(shape: Shape, prefix: str) -> str:
+def _svg_shape(shape: Shape, prefix: str, composer: Composer) -> str:
     match shape:
         case Text():
+            sole = composer.face_of(shape.style).sole_face(shape.text)
+            classes = f"{shape.style} {_face_class(sole.family)}" if sole else shape.style
             # A rotation about the run's own anchor, which is the one transform on a sheet. `matrix` is
             # what the house style bars -- it is unreadable and stands in for coordinates somebody could
             # have written down; a named rotate about a stated point is neither.
             turn = f' transform="rotate({shape.angle} {shape.x} {shape.y})"' if shape.angle else ""
-            return (f'  <text{_svg_id(shape.ident, prefix)} class="{shape.style}" x="{shape.x}" '
+            return (f'  <text{_svg_id(shape.ident, prefix)} class="{classes}" x="{shape.x}" '
                     f'y="{shape.y}"{turn}>{_esc(shape.text)}</text>')
         case Line():
             return (f'  <line class="{shape.kind}" x1="{shape.x1}" y1="{shape.y1}" '

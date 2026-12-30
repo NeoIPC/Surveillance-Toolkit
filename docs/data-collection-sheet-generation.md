@@ -654,9 +654,14 @@ call for the whole run. The list is a preference about **availability**, which i
 browser. `fallback_font_name` is a single document-level last resort appended to that list rather than a
 chain, and Prawn's own per-character `fallback_fonts` is never reached.
 
+**So a run that one later face draws whole names that face first**, through a class of its own in the SVG's
+stylesheet (`Typeface.sole_face`). That is what draws the summation sign on the progress chart, the one
+character of the English figures that Noto Sans lacks. A run that mixes faces has no order that would
+serve it.
+
 The consequence is not small, because **every non-Latin sheet is bilingual by construction** — the
 resistance abbreviations and the project's own name are never translated. So a Nepali or Hebrew figure
-cannot render correctly through this path at all, whichever order it names. What is affected is exactly
+cannot render correctly through this path as a whole, whichever order it names. What is affected is exactly
 the protocol's **inlined SVG figures**: the browser applies per-character fallback and so does Typst, so
 the published HTML and the printed forms are unaffected.
 

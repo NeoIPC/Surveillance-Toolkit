@@ -40,6 +40,10 @@ function ConvertFrom-NeoIPCMetadataJson {
         [Parameter(Mandatory)][string]$Path,
         [Parameter(Mandatory)][string]$OutputDirectory
     )
+    # A failure here has to end the caller too: its refusals are throws, and a bare throw under a caller's
+    # SilentlyContinue stops only the statement, leaving the caller to treat a half-written directory as a
+    # materialized package.
+    $ErrorActionPreference = 'Stop'
     if (-not (Test-Path -LiteralPath $Path)) { throw "Metadata file not found: '$Path'." }
     $package = ConvertFrom-NeoIPCMetadataJsonText -Json (Get-Content -LiteralPath $Path -Raw)
     $ugMap = Get-NeoIPCUserGroupKeyMap -UserGroups @($package['userGroups'])
@@ -847,12 +851,16 @@ function Import-NeoIPCMetadata {
     try { $Hostname = Resolve-NeoIPCDhis2Hostname -Hostname $Hostname }
     catch { $PSCmdlet.ThrowTerminatingError($_) }
     if ($PSCmdlet.ParameterSetName -eq 'Path') {
-        # A terminating error, not a throw: a caller that runs this under -ErrorAction SilentlyContinue with no try above
-        # drops a plain throw and reads on. Resolve-Path over Test-Path because the read needs an absolute path, since .NET
-        # resolves a relative path against the process working directory, not PowerShell's location; a path naming no item
-        # resolves to nothing and fails at the guard below, before the read.
-        $packagePath = (Resolve-Path -LiteralPath $Path -ErrorAction SilentlyContinue).ProviderPath
-        if (-not $packagePath) {
+        # A terminating error, not a throw: a plain throw stops only its own statement, so this command reads on
+        # past it (observed on PowerShell 7.7), and a ThrowTerminatingError instead ends this command at the
+        # guard — a -ErrorAction SilentlyContinue caller drops even the terminating error for itself, but by then
+        # no read has started. The resolver anchors a relative path at PowerShell's current location, which the
+        # .NET read below needs as an absolute path, and refuses a path on a drive of another provider. A
+        # caller's SilentlyContinue can drop that refusal, so the guard below rechecks the name: the resolver
+        # never hands on a refused path, and an unset $packagePath fails the guard before the read.
+        $packagePath = $null
+        $packagePath = Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'metadata package'
+        if (-not $packagePath -or -not (Test-Path -LiteralPath $packagePath)) {
             $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
                 [System.IO.FileNotFoundException]::new("Metadata package not found: '$Path'."),
                 'NeoIPCMetadataPackageNotFound', 'ObjectNotFound', $Path))
@@ -1000,6 +1008,9 @@ function Export-NeoIPCMetadataTranslation {
         [Parameter(Mandatory)][string]$PoDirectory,
         [switch]$Validate
     )
+    # The generator's refusals have to end the caller too: a caller running on after one would commit a
+    # catalogue it believes was regenerated, which an unreadable package and a stale date make look alike.
+    $ErrorActionPreference = 'Stop'
     if ($PSCmdlet.ParameterSetName -eq 'Path') {
         if (-not (Test-Path -LiteralPath $Path)) { throw "Metadata file not found: '$Path'." }
         $pkg = ConvertFrom-NeoIPCMetadataJsonText -Json (Get-Content -LiteralPath $Path -Raw)
@@ -1011,6 +1022,9 @@ function Export-NeoIPCMetadataTranslation {
     if (-not (Test-Path -LiteralPath $PoDirectory)) {
         if ($PSCmdlet.ShouldProcess($PoDirectory, 'Create directory')) { New-Item -ItemType Directory -Path $PoDirectory -Force | Out-Null }
     }
+    # Resolved after the creation, which runs on the location as PowerShell sees it: the .NET reads and
+    # writes below anchor a relative path at the process's working directory instead.
+    $PoDirectory = Resolve-NeoIPCFileSystemPath -Path $PoDirectory -Noun 'catalogue directory'
 
     $units = Get-NeoIPCMetadataTranslationUnit -Package $pkg
     $potEntries = ConvertTo-NeoIPCMetadataPoEntry -Unit $units

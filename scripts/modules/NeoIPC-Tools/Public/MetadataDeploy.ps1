@@ -348,7 +348,7 @@ function Deploy-NeoIPCMetadata {
     # ---- the package ---------------------------------------------------------------------------------------------
     $text = if ($PSCmdlet.ParameterSetName -eq 'Path') {
         if (-not (Test-Path -LiteralPath $Path)) { throw "Metadata package not found: '$Path'." }
-        [System.IO.File]::ReadAllText($Path)
+        [System.IO.File]::ReadAllText((Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'metadata package'))
     }
     else { $Json }
     $pkg = ConvertFrom-NeoIPCMetadataJsonText -Json $text

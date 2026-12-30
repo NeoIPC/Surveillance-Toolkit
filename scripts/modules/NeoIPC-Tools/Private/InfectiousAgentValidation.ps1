@@ -763,7 +763,8 @@ function Get-NeoIPCChangelogSection {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param([Parameter(Mandatory)][string]$Path)
-    $markdown = [System.IO.File]::ReadAllText($PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path))
+    $resolved = Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'changelog' -Existing
+    $markdown = [System.IO.File]::ReadAllText($resolved)
     $section = $null
     foreach ($block in (ConvertFrom-Markdown -InputObject $markdown).Tokens) {
         if ($block -is [Markdig.Syntax.HeadingBlock] -and $block.Level -le 2) {
