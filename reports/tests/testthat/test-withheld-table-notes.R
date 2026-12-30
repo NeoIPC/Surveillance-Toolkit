@@ -1153,9 +1153,11 @@ test_that("the Partner secondary-BSI table notes the follow-up column, and a
       withheld = list(ref = ds$withheld)),
       label = "tbl-secondary-bsi-rates"),
     type = "output")
-  expect_gte(sum(grepl("No data.", printed, fixed = TRUE)), 2L)
-  expect_true(any(grepl('unless-format="pdf"', printed, fixed = TRUE)))
-  expect_true(any(grepl('when-format="pdf"', printed, fixed = TRUE)))
+  expect_identical(sum(grepl("No data.", printed, fixed = TRUE)), 2L)
+  expect_identical(sum(grepl('unless-format="pdf"', printed,
+                             fixed = TRUE)), 1L)
+  expect_identical(sum(grepl('when-format="pdf"', printed,
+                             fixed = TRUE)), 1L)
   fn <- column_footnotes(tbl)
   expect_equal(length(grep("withholds this column", fn, fixed = TRUE)), 0L)
 })

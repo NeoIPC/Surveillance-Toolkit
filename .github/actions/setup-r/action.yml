@@ -64,7 +64,8 @@ runs:
           r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
           r-cran-testthat r-cran-rlang r-cran-ggplot2 r-cran-patchwork r-cran-sass \
           locales
-        # test-infectious-agent-rows.R skips its case under Turkish casing without this locale.
+        # test-infectious-agent-rows.R needs this locale: without Turkish casing in
+        # effect, the case fails on GitHub Actions and skips on every other platform.
         sudo locale-gen tr_TR.UTF-8
         mkdir -p "$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
         # The library changes with Ubuntu's release and R's version, and the week

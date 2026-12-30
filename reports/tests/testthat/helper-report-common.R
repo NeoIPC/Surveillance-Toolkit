@@ -29,10 +29,15 @@ logDebug <- function(...) invisible(NULL)
 
 # The suite runs at WARN. The INFO lines the sourced files log narrate a
 # render to whoever watches it; a test run watches its expectations. A test
-# that wants to see an INFO line sets the level itself. This root level
-# governs them because the suite's process never calls logging.R's
-# configure_logging(), so an unregistered namespace answers to it at every
-# log call.
+# that wants to see an INFO line sets the level itself. Where this line sits
+# is part of the mechanism: a package registers a logger namespace of its
+# own when it loads, and neoipcr pins it then to NEOIPC_LOG_LEVEL where that
+# variable speaks and otherwise to the level the root has at that moment;
+# the suite lets the variable stand silent, so this line silences the
+# engine's lines only because the helpers run before any test loads neoipcr
+# — set after that load, the engine's INFO lines would stand. The reports'
+# own namespaces register nowhere in the suite, so they answer this root
+# level at every log call.
 logger::log_threshold(logger::WARN)
 
 source(file.path(report_common, "parse-args.R"), local = TRUE)

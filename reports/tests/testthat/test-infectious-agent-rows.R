@@ -196,15 +196,16 @@ test_that("folding keeps an identity ASCII where Turkish casing is in effect", {
   # A platform without the locale answers the request with a warning of its
   # own ("cannot be honored") and an empty string; the skip below is this
   # case's own decision on that answer, so the duplicate warning stays
-  # unheard. GitHub Actions runs the suite where its reports-test step has
-  # installed the locale, so there its absence is a fault, not the platform
-  # difference the skip is for.
+  # unheard. GitHub Actions runs the suite on runners whose R setup,
+  # .github/actions/setup-r, generates this locale, so there its absence is
+  # a fault, not the platform difference the skip is for.
   ok <- nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", "tr_TR.UTF-8")))
   in_effect <- ok && identical(tolower("I"), "\u0131")
   if (!in_effect) {
     if (identical(Sys.getenv("GITHUB_ACTIONS"), "true")) {
       fail(paste("the Turkish locale is not in effect although GitHub Actions",
-                 "runs this suite with its reports-test step's installed locale"))
+                 "runs this suite on runners where .github/actions/setup-r",
+                 "generates the locale"))
     } else {
       skip("Turkish casing is not in effect on this platform")
     }

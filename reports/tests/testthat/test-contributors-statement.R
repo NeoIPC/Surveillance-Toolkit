@@ -543,12 +543,12 @@ test_that("a stored dataset hands its density tables' contributors to the report
         gt_tbl <- render_case("Reference-Report", "all", "reference_data", rd,
                               label = label),
         type = "output")
-      expect_gte(sum(grepl("This report does not show this table.", printed,
-                           fixed = TRUE)), 2L, label = label)
-      expect_true(any(grepl('unless-format="pdf"', printed, fixed = TRUE)),
-                  label = label)
-      expect_true(any(grepl('when-format="pdf"', printed, fixed = TRUE)),
-                  label = label)
+      expect_identical(sum(grepl("This report does not show this table.",
+                                 printed, fixed = TRUE)), 2L, label = label)
+      expect_identical(sum(grepl('unless-format="pdf"', printed,
+                                 fixed = TRUE)), 1L, label = label)
+      expect_identical(sum(grepl('when-format="pdf"', printed,
+                                 fixed = TRUE)), 1L, label = label)
       expect_identical(notes_of(gt_tbl), "", label = label)
     }
     gt_tbl <- render_case("Reference-Report", "all", "reference_data", rd,
