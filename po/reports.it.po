@@ -6,8 +6,8 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-29 17:04+0100\n"
-"PO-Revision-Date: 2026-12-29 17:45+0000\n"
+"POT-Creation-Date: 2026-12-30 07:25+0100\n"
+"PO-Revision-Date: 2026-12-30 08:55+0000\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/neoipc/neoipc-reports/it/>\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
@@ -1928,6 +1928,12 @@ msgstr "Elenco NeoIPC degli agenti infettivi"
 #, no-wrap
 msgid "NeoIPC list of infectious agents, release {release}"
 msgstr "Elenco NeoIPC degli agenti infettivi, versione {release}"
+
+#. type: Hash Value: sourcesAttributions antibioticGroupsTranslated
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The names of the groups are translated here; the translation is not the WHO Collaborating Centre's."
+msgstr "I nomi dei gruppi sono qui tradotti; la traduzione non è del Centro di collaborazione dell’OMS."
 
 #. type: Hash Value: sourcesAttributions antibioticSources
 #: reports/common.yaml:1
