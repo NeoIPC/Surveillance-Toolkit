@@ -1079,7 +1079,9 @@ review_copy_mark <- if (review_copy) {
       as.Date(params$reviewCopyDate %||% lubridate::now("UTC")), sR))
 }
 # The note is set like the report's own sentences, with their quotation marks and
-# dashes. The font of the PDF would turn a backtick into a quotation mark.
+# dashes. The font of the PDF would turn a backtick, two commas, and two angle
+# brackets of one direction into quotation marks; a kern of no width between the
+# two keeps them apart, which an empty group does not.
 review_copy_note <- if (review_copy) {
   citation_scalar("reviewCopyNote", params$reviewCopyNote)
 }
@@ -1088,6 +1090,8 @@ if (!is.null(review_copy_note)) {
   if (knitr::is_latex_output()) {
     review_copy_note <- gsub("\\`", "`\\textasciigrave{}`{=latex}",
                              review_copy_note, fixed = TRUE)
+    review_copy_note <- gsub("(\\\\[,<>])(?=\\1)", "\\1`\\\\kern0pt`{=latex}",
+                             review_copy_note, perl = TRUE)
   }
 }
 if (review_copy) {

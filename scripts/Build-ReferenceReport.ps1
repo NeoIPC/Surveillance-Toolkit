@@ -212,7 +212,8 @@
     Mark every report of the build as a review copy, for readers who see it before it is published. The head
     of every page of the PDF says so with the day of the build in UTC, that the figures are preliminary, and that
     the copy is neither to be passed on nor cited; the top of the text says it once in every format, and the
-    title of the report names it as well. The licence of the report's text and its citation are left out, so
+    title of the report names it as well. In a language that has no translation of these words yet, they print
+    in English. The licence of the report's text and its citation are left out, so
     -CitationDoi, -EditionCitationDoi, -CitationEdition, and -CitationYear are refused beside it. The name of
     every file that the build writes contains REVIEW-COPY, that of a dataset too, which says nothing of a
     review copy within itself. Send the report alone, not the dataset beside it.

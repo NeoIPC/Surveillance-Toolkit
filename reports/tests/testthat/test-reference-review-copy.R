@@ -64,6 +64,16 @@ test_that("the PDF of a review copy keeps a backtick of the note, which its font
                       "`\\textasciigrave{}`{=latex}."), fixed = TRUE)
 })
 
+test_that("the PDF of a review copy keeps apart the signs of the note that its font would join", {
+  note <- "One, two,,, <three> <<four>>."
+  expect_match(knit_review_copy(params = list(reviewCopyNote = note)),
+               "One\\, two\\,\\,\\, \\<three\\> \\<\\<four\\>\\>.", fixed = TRUE)
+  apart <- "`\\kern0pt`{=latex}"
+  expect_match(knit_review_copy(to = "latex", params = list(reviewCopyNote = note)),
+               paste0("One\\, two\\,", apart, "\\,", apart, "\\, \\<three\\> \\<",
+                      apart, "\\<four\\>", apart, "\\>."), fixed = TRUE)
+})
+
 test_that("the PDF of a review copy repeats the mark in the page head and states no licence", {
   text <- knit_review_copy(to = "latex")
   expect_length(regmatches(text, gregexpr(mark_pattern, text))[[1L]], 2L)
@@ -107,6 +117,19 @@ test_that("a review copy without a citation's title takes that of the report", {
                            preset = "class-range-edition", params = untitled)
   expect_match(text, paste0("\ntitle: '", own_title,
                             ": [^\n]*[0-9][^\n]* \\(Review Copy\\)'\n"))
+})
+
+test_that("a review copy in another language without a citation's title takes that of its language", {
+  # The localization pipeline writes the profile, so the checkout may have none.
+  reports <- localized_reports(list(antibiotics = character(0)))
+  write_lf("title: Referenzbericht der Probe",
+           file.path(reports, "Reference-Report", "_quarto-de.yml"))
+  knitted <- knit_reference_report(
+    fixture_reference_dataset(), params = list(reviewCopy = TRUE),
+    language = "de", reports = reports)
+  expect_null(knitted$message)
+  expect_match(knitted$text, "\ntitle: Referenzbericht der Probe (Review Copy)\n",
+               fixed = TRUE)
 })
 
 test_that("a report that is no review copy has no trace of one", {

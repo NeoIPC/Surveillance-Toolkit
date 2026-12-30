@@ -43,7 +43,7 @@ Describe 'A review copy of the Reference Report beside a plain one' {
         $script:Built = @{}
         foreach ($kind in 'review', 'plain') {
             $out = Join-Path $TestDrive $kind
-            $switches = if ($kind -eq 'review') { "-ReviewCopy -ReviewCopyNote 'The final report follows, see ""Methods"" & ``d``: 100% *sure*.'" }
+            $switches = if ($kind -eq 'review') { "-ReviewCopy -ReviewCopyNote 'The final report follows, see ""Methods"" & ``d``: 100% *sure* ,, << >>.'" }
             $command = "& '$builder' -DataFile '$dataset' -OutputDir '$out' -OutputFormats pdf, html -JsonReport $switches; exit `$LASTEXITCODE"
             $log = & pwsh -NoProfile -NonInteractive -Command $command 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0) { throw "The $kind build ended with exit code $LASTEXITCODE`:`n$log" }
@@ -66,7 +66,7 @@ Describe 'A review copy of the Reference Report beside a plain one' {
 
     It 'names no licence, no citation, and no DOI on the title page or in the metadata' {
         $title = $Built.review.Pdf.pages[0].lines.text -join "`n"
-        $title | Should -Match ([regex]::Escape('The final report follows, see “Methods” & `d`: 100% *sure*.'))
+        $title | Should -Match ([regex]::Escape('The final report follows, see “Methods” & `d`: 100% *sure* ,, << >>.'))
         foreach ($text in $title, $Built.review.Pdf.metadata) {
             # The metadata name the field of a DOI in any PDF, so a DOI is looked for by its form.
             $text | Should -Not -Match 'CC BY|Creative Commons|licen[cs]ed|Licen[cs]e:|Cite as|doi:|10\.\d{4,}/'
