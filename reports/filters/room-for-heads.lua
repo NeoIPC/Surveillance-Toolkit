@@ -6,7 +6,8 @@
 -- column gains or gives into the widths; room-for-heads.tex, beside this file,
 -- says how it shares the room. A table whose heads all fit stays as it is. A head
 -- in a box of its own, as gt sets one over several columns, goes through a macro
--- of that piece, which keeps its words whole.
+-- of that piece, which keeps its words whole, and so does an interval that ends in
+-- a word.
 if not FORMAT:match("latex") then
   return {}
 end
@@ -96,6 +97,22 @@ local function divide_at_slashes(cell, column)
   return (cell:gsub("([^%s\\])/([^%s\\])", "%1\\neoipcslash{" .. column .. "}%2"))
 end
 
+-- An interval without an upper limit up to its dash, and the word that it ends in.
+local OPEN = "(%([^()&\\]-\u{2013})([^%d%s\\{}&()][^\\{}&()]*%))"
+
+--- The open intervals of a table in parts: up to the dash, at which LaTeX may end a
+--- line, from there on, and the mark behind, if there is one.
+--- @param text string what follows the head of the table
+--- @return string
+local function divide_at_dashes(text)
+  local rows, notes = text:match("^(.-)(\\end{longtable.*)$")
+  if not rows then
+    return text
+  end
+  rows = rows:gsub(OPEN .. "(\\textsuperscript%b{})", "\\neoipcopen{%1}{%2}{%3}")
+  return rows:gsub(OPEN, "\\neoipcopen{%1}{%2}{}") .. notes
+end
+
 --- Hand LaTeX the cells of a table all of whose columns have a width in per
 --- cent, and let each width take what LaTeX finds for the column.
 --- @param el pandoc.RawBlock
@@ -157,6 +174,8 @@ function RawBlock(el)
     lines[#lines + 1] = line
   end
   head = table.concat(lines, "\n"):gsub("\n$", "")
+
+  body = divide_at_dashes(body)
 
   -- What the columns print beneath their heads says how much room each can give.
   measured[#measured + 1] = "\\neoipcroomcells{%"

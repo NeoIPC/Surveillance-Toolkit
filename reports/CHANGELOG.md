@@ -33,6 +33,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   line.
 - In the same PDFs, a head over several columns keeps its words whole, too, as "Operations per patient operated
   on" in the English Reference Report, which divided as "op-erated".
+- In the same PDFs, an interval without an upper limit that is wider than its column ends a line at its dash,
+  and not inside its last word, as "(50,0–of-fen)" did.
 - In the same PDFs, no landscape page holds the last one or two lines of a table's notes alone any more, as in
   the Greek and the Italian Reference Report. The page before takes them, and its foot stays in place.
 - In the same PDFs, the table of the records that the validation rules flagged divides between two rules where

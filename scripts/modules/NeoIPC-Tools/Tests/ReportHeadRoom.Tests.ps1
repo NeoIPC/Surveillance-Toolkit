@@ -96,6 +96,12 @@ BeforeAll {
             Over = 'Rate nach Art der Resistenz im Jahr', 2, 3; Row = , @('Bakterien', '1', '2') }
         @{ Name = 'undivided'; Share = 0.68, 0.15, 0.17; Head = '', 'N', 'Rate'
             Over = 'Anteil der Patienten mit der Therapie', 2, 3; Row = , @('Bakterien', '1', '2') }
+        # An interval without an upper limit behind a space, where LaTeX divides its word, and on a line of its own,
+        # where it does not. In the first column, the interval has no room, in the second one all but its mark has,
+        # and in the third one everything.
+        @{ Name = 'open'; Share = 0.45, 0.12, 0.14, 0.29; Head = '', 'Rate', 'Rate', 'Rate'
+            Row = @('Bakterien', '4 (50,0–offen)', '98,5 (50,0–offen)\textsuperscript{\textit{**}}', '98,5 (50,0–offen)'),
+            @('Pilze', '98,5 \newline(50,0–offen)', '98,5 \newline(50,0–offen)\textsuperscript{\textit{**}}', '98,5 \newline(50,0–offen)') }
         # A name that never divides, in a column beneath the heads as well, which nothing widens.
         @{ Name = 'aware'; Share = 0.80, 0.06, 0.14; Head = '', 'AWaRe', 'Rate'; Row = , @('Bakterien', 'A', '2') }
         @{ Name = 'cell'; Share = 0.80, 0.06, 0.14; Head = '', 'N', 'Rate'; Row = , @('Bakterien', 'AWaRe', '2') }
@@ -270,6 +276,21 @@ Describe 'The head of a column' {
         foreach ($run in $script:Without, $script:With) {
             & $lines $run 'undivided' 'Patienten|Therapie' | Should -Be 'Anteil der Patienten mit der', 'Therapie'
         }
+    }
+}
+
+Describe 'An interval without an upper limit' {
+    BeforeEach {
+        if (-not $script:CanRender) { Set-ItResult -Skipped -Because 'Quarto or LuaLaTeX is not installed' }
+    }
+
+    It 'ends a line at its dash where the column is too narrow for it, and not inside its word' {
+        # The font has one letter for two f's.
+        $lines = { param($Run) $Run.Lines.open.Text.Replace('ﬀ', 'ff').Where({ $_ -match '–|fen' }) }
+        (& $lines $script:Without) -match '-$' | Should -Not -BeNullOrEmpty
+        & $lines $script:With | Should -Be @(
+            '(50,0–', 'offen)', '(50,0–offen)**', '98,5 (50,0–offen)'
+            '(50,0–', 'offen)', '(50,0–offen)**', '(50,0–offen)')
     }
 }
 

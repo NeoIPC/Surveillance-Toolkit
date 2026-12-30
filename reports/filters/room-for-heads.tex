@@ -23,6 +23,11 @@
 % to both margins, for which LaTeX divides a word at the end of a line rather than
 % leave a gap. Such a head is set to the left margin alone, and any other one stays
 % as it is.
+%
+% An interval without an upper limit ends in a word, as "(50.0–open)", and LaTeX
+% has no place to end a line in it but inside the word. Where a language's word
+% makes the interval wider than its column, the line ends at the dash. A mark behind
+% the interval may reach into the gap, as it does behind any other one.
 \makeatletter
 % The columns of the table at hand, all measures in scaled points:
 %
@@ -260,6 +265,13 @@
   \ifnum\directlua{tex.sprint(neoipc_room.splits(\number\neoipc@room@box)
     and "1" or "0")}=\@ne\raggedright\fi
   #1}
+% An open interval: #1 up to its dash, #2 from there on, and #3 its mark, if any.
+% One that divides begins a line of its own beneath its value, as every other one.
+\newcommand\neoipcopen[3]{%
+  \setbox\neoipc@room@box\hbox{#1#2}%
+  \ifdim\wd\neoipc@room@box>\hsize
+    \ifdim\lastskip>\z@\unskip\break\fi#1\penalty\z@\mbox{#2#3}%
+  \else\mbox{#1#2#3}\fi}
 % Two words on how LaTeX divides a word, in a head as in the text: "AWaRe" is a
 % name, which never divides, and a Greek word leaves 3 letters at the least on
 % each line, where babel would let a single one stand alone.
