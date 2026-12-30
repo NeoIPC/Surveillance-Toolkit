@@ -385,10 +385,11 @@ since the forms opened.
    3. Delete the data store namespaces of the uninstalled apps (`referenzdata`, `referenzdataset`, `exportdata`):
       uninstalling an app lifts the protection of its namespace and leaves the entries behind.
    4. Delete the personal access tokens the legacy apps created for their users.
-   5. Stop the legacy reporting service, which only the uninstalled apps called (at `/reporting`): its three containers,
-      `neoreporting`, `jasperapp`, and `jasper_db`, with `docker compose stop`, keeping their volumes until the
-      service's end of life in January 2027. A later `docker compose up` starts them again until the stack's compose
-      file drops them, so check after every restart of the stack that they stay stopped.
+   5. Stop the legacy reporting service, which only the uninstalled apps called (at `/reporting`): the three services
+      `reporting`, `jasperapp`, and `jasper_db`, with `docker compose stop`, keeping their volumes until its end of
+      life in January 2027. The service `neoipc-reporting` renders today's reports and keeps running. A later
+      `docker compose up` starts the three again until the stack's compose file drops them, so check after every
+      restart of the stack that they stay stopped.
 5. **Delete the five options no set lists** — `Doxycilin`, `Metacylin`, `Piperacillin`, `AEN` and `ACI` — outside
    any deployment, since the deployment refuses single options in `-Delete`. The clean re-run of step 3 is the
    precondition: this runs only after step 3 has corrected or removed the last value that carried one of them. Run
