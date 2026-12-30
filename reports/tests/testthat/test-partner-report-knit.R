@@ -90,6 +90,27 @@ test_that("each table prints for its own parameter, and each section opens with 
   }
 })
 
+test_that("each column has a width of its own, with quartiles in every table and beside no reference", {
+  every_table <- as.list(stats::setNames(
+    rep(TRUE, length(unique(report_tables))), unique(report_tables)))
+  base <- withheld_base()
+  with_quartiles <- showing_quartiles(base$benchmark)
+  # A table has a set of widths for each of these cases.
+  cases <- list(
+    "quartiles with intervals" = list(with_quartiles, "all"),
+    "quartiles without intervals" = list(with_quartiles, "none"),
+    "no reference" = list(neoipcr::get_benchmark_data(own = base$own), "all"))
+  for (case in names(cases)) {
+    report <- knit_partner_report(
+      cases[[case]][[1]],
+      c(every_table, includeConfidenceIntervals = cases[[case]][[2]]))
+    expect_null(report$message, label = case)
+    expect_setequal(intersect(knitted_tables(report), names(report_tables)),
+                    names(report_tables))
+    expect_identical(column_faults(report), "", info = case)
+  }
+})
+
 # NEOIPC-PERMANENT(dataset-format): a stored dataset outlives every release, and
 # a report can join one with a present dataset, on either side.
 test_that("a report renders whole where neoipcr 0.0.0.9008 stored one of its two datasets", {
