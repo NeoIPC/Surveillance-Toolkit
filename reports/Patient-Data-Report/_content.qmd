@@ -514,3 +514,9 @@ if (nrow(events) > 0 && "createdAt" %in% names(events)) {
   cat(sR$no_audit_data, "\n")
 }
 ```
+
+```{r}
+#| label: Notice on the translation
+#| output: asis
+print_translation_notice(report_translation)
+```

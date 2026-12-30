@@ -96,7 +96,7 @@ validation_rules_page_string_resources <- function(root = ".") {
   # which is what the page carries: the base files of the cascade the report
   # builds its own resources from, in that order. Its get_string_resources
   # cannot be called here because its paths stand relative to the report's own
-  # directory; English adds no language override file, so these four layers
+  # directory; English adds no language override file, so these five layers
   # are all of its stored resources. get_string_resources also derives a
   # sentence-case `_sc` variant of each glossary term after the cascade; the
   # page leaves those out because no English section file reads one, and inline
@@ -106,6 +106,7 @@ validation_rules_page_string_resources <- function(root = ".") {
   sR <- yaml::read_yaml(file.path(root, "glossary.yaml"), handlers = handlers)
   for (path in c(file.path(root, "reports", "common.yaml"),
                  file.path(root, "reports", "common-basics.yaml"),
+                 file.path(root, "reports", "translation-notice.yaml"),
                  file.path(root, "reports", "Validation-Report", "content",
                           "_sR.yaml"))) {
     sR <- modifyList(sR, yaml::read_yaml(path, handlers = handlers))

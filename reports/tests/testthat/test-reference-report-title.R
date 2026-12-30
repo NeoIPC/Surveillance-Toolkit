@@ -56,6 +56,8 @@ test_that("the report of a class or range has the title of its citation, and
   expect_null(class_report$message)
   title <- front_matter(class_report$text)[["title"]]
   expect_match(title, "^Reference Report: .*[0-9]")
+  # Once, and not in front of each text that the report includes as well.
+  expect_length(grep("^title: ", strsplit(class_report$text, "\n")[[1L]]), 1L)
   expect_match(class_report$text, paste0("*", title, "*"), fixed = TRUE)
   expect_no_match(title, "January 2027", fixed = TRUE)
   overall <- knit_reference_report(fixture_reference_dataset(),

@@ -5,6 +5,7 @@ suppressMessages(load_neoipcr())
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/list-names.R")
+source("../common/translation-notice.R")
 suppressMessages(library(tidyverse, warn.conflicts = FALSE, quietly = TRUE))
 configure_logging(report = "patient-data-report")
 
@@ -19,6 +20,9 @@ invisible(Sys.setlocale(category = "LC_ALL", locale = locale))
 localeObj <- parse_locales(locale)[[1]]
 sR <- get_string_resources(localeObj)
 list_names <- read_list_names(localeObj)
+report_translation <- translation_notice(sR, localeObj$language,
+                                         "Patient-Data-Report")
+declare_translation_notice(report_translation)
 
 # A value that the record does not hold says so in every table.
 options(knitr.kable.NA = sR$not_available)

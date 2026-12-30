@@ -13,7 +13,7 @@ localized_reports <- function(names, language = "de", envir = parent.frame()) {
     "^((Partner|Reference|Patient-Data|Validation)-Report|common|filters|logos)/|^[^/]+[.]yaml$",
     files)]
   files <- files[!grepl(paste0(
-    "(^|/)(common|common-basics|list-names)[.][^./]+[.]yaml$|",
+    "(^|/)(common|common-basics|translation-notice|list-names)[.][^./]+[.]yaml$|",
     "(^|/)content[.][^/]+/|(^|/)_output/"), files)]
   for (folder in unique(dirname(file.path(reports, files))))
     dir.create(folder, recursive = TRUE, showWarnings = FALSE)

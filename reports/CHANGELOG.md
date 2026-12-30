@@ -31,6 +31,12 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   `-ReviewCopyNote` gives one. The report's title and the names of all files of
   the build name the review copy as well, and the title page and the PDF's own
   rights statement leave out the licence and the citation.
+- Every report in another language than English says that its translation is unofficial, whether people or
+  artificial intelligence made it, that no expert has reviewed it yet, that the English edition is
+  authoritative, and where corrections are welcome. The Reference Report says it in its imprint, and the Partner
+  Report, the Validation Report, and the Patient Data Report at their end. A short form stands in the
+  description of every PDF, where the Partner Certificate alone has it. A report that prints WHO's AWaRe
+  classification in a translation has WHO's statement on translations beside its source.
 
 ### Changed
 

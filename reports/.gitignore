@@ -5,6 +5,7 @@ _quarto-*.yml
 !_quarto-audit.yml
 common.*.yaml
 common-basics.*.yaml
+translation-notice.*.yaml
 list-names.*.yaml
 _language-*.yml
 content.*/

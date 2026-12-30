@@ -127,9 +127,11 @@ get_string_resources <- function(x) {
   glossary_terms <- names(sR)
 
   # Layer 1: common (overrides glossary), with the strings of dates and the
-  # header in a file of their own, which a language can complete by itself
+  # header, and those of the notice on the translation, in files of their own,
+  # which a language can complete by themselves
   sR <- modifyList(sR, yaml::read_yaml("../common.yaml", handlers = handlers))
   sR <- modifyList(sR, yaml::read_yaml("../common-basics.yaml", handlers = handlers))
+  sR <- modifyList(sR, yaml::read_yaml("../translation-notice.yaml", handlers = handlers))
 
   # Layer 2: report-specific (overrides common)
   sR <- modifyList(sR, yaml::read_yaml("content/_sR.yaml", handlers = handlers))
@@ -140,7 +142,8 @@ get_string_resources <- function(x) {
             if (!is.null(localeObj$territory))
               paste0(localeObj$language, "_", localeObj$territory))
   for (layer in c("../../glossary.%s.yaml", "../common.%s.yaml",
-                  "../common-basics.%s.yaml", "content.%s/_sR.yaml")) {
+                  "../common-basics.%s.yaml", "../translation-notice.%s.yaml",
+                  "content.%s/_sR.yaml")) {
     for (yaml_path in sprintf(layer, tags)) {
       if (file.exists(yaml_path)) sR <- modifyList(
         sR,
@@ -1415,15 +1418,15 @@ title_with_range <- function(title, terms, sR) {
   paste0(title, ": ", paste(terms, collapse = sR$headerList$and))
 }
 
-#' The title that a report has in a language
+#' The Quarto profile that a report has in a language
 #'
-#' A report's title stands in its Quarto profile of the language alone. A
-#' language whose translation is not begun has no profile, and its report
-#' prints in English, the title included.
+#' A report's title, and the subject that some have, stand in its profile of
+#' the language alone. A language whose translation is not begun has no profile,
+#' and its report prints in English, these texts included.
 #' @param language The language's code, as in the name of the profile's file
 #' @param dir The report's folder
-#' @return The title as one string
-profile_title <- function(language, dir = ".") {
+#' @return The profile's entries as a list
+language_profile <- function(language, dir = ".") {
   profiles <- file.path(dir, sprintf("_quarto-%s.yml", c(language, "en")))
   profiles <- profiles[file.exists(profiles)]
   if (length(profiles) == 0L) {
@@ -1431,7 +1434,52 @@ profile_title <- function(language, dir = ".") {
       "the report has no Quarto profile of its language and none in English",
       class = "neoipc_report_profile_missing")
   }
-  yaml::read_yaml(profiles[[1L]])$title
+  yaml::read_yaml(profiles[[1L]])
+}
+
+#' The title that a report has in a language
+#'
+#' @inheritParams language_profile
+#' @return The title as one string
+profile_title <- function(language, dir = ".") {
+  language_profile(language, dir)$title
+}
+
+#' Add entries to a knitted document's front matter
+#'
+#' @param text The knitted text, whose front matter, where it has one, has none
+#'   of the entries
+#' @param entries The entries, a named list
+#' @return The text, as one string, with the entries in its front matter
+with_front_matter <- function(text, entries) {
+  text <- paste(text, collapse = "\n")
+  entries <- trimws(yaml::as.yaml(entries), "right")
+  if (!startsWith(text, "---\n")) {
+    return(paste0("---\n", entries, "\n---\n\n", text))
+  }
+  paste0("---\n", entries, substring(text, 4L))
+}
+
+#' A hook of knitr that changes the knitted document as a whole
+#'
+#' knitr applies its hook `document` to every text that a chunk knits by itself,
+#' such as the report's localized texts, as well. Those stay as they are.
+#' @param change A function that takes the document's text and returns it changed
+#' @return The hook
+whole_document_hook <- function(change) {
+  function(text) {
+    if (isTRUE(knitr::opts_knit$get("child"))) text else change(text)
+  }
+}
+
+#' A text for the properties of a PDF
+#'
+#' Pandoc writes a dash there as hyphens, which only a page's text turns into a
+#' dash again.
+#' @param text The text, in Markdown
+#' @return The text with each dash as it stands
+pdf_property_text <- function(text) {
+  gsub("([\u2013\u2014])", "`\\1`{=latex}", text)
 }
 
 #' Give a knitted document its title
@@ -1442,23 +1490,15 @@ profile_title <- function(language, dir = ".") {
 #' @param latex Whether the text becomes a PDF by way of LaTeX
 #' @return The text, as one string, with the title in its front matter
 with_document_title <- function(text, title, latex = knitr::is_latex_output()) {
-  text <- paste(text, collapse = "\n")
   titles <- list(title = title)
   if (latex) {
     # The cover's title stands in Noto Sans, which has no sign for a range that
     # is open on one side; the text's own font has both.
     titles$title <- gsub("([\u2264\u2265])", "`{\\\\rmfamily \\1}`{=latex}",
                          title)
-    # The PDF's own title. Pandoc writes a dash there as two hyphens, which
-    # only a page's text turns into a dash again.
-    titles[["title-meta"]] <- gsub("\u2013", "`\u2013`{=latex}", title,
-                                   fixed = TRUE)
+    titles[["title-meta"]] <- pdf_property_text(title)
   }
-  titles <- trimws(yaml::as.yaml(titles), "right")
-  if (!startsWith(text, "---\n")) {
-    return(paste0("---\n", titles, "\n---\n\n", text))
-  }
-  paste0("---\n", titles, substring(text, 4L))
+  with_front_matter(text, titles)
 }
 
 #' The date as day, month name and four-digit year

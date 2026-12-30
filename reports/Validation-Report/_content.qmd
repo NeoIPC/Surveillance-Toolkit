@@ -178,3 +178,8 @@ if (isTRUE(params$includeUnusedValidationExceptions)) {
   cat(unused_validation_exceptions_markdown(exception_state, exception_usage, sR), "", sep = "\n")
 }
 ```
+
+```{r Notice on the translation}
+#| output: asis
+print_translation_notice(report_translation)
+```

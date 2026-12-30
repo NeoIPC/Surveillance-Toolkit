@@ -327,6 +327,8 @@ Two consequences that are not obvious from the switches:
   takes its order from one of them and its month from another, so a file that lacks a month prints dates in
   two languages. They stand apart from `reports/common.yaml`, whose shared threshold would keep a report's
   dates in English until most of its hundreds of strings are translated, however complete the report's own are.
+- **The strings of the notice on the translation carry `--keep 100`** (`reports/translation-notice.yaml`), so that
+  the notice prints whole in the report's language or whole in English.
 
 ### The captions are translated outside this pipeline
 
