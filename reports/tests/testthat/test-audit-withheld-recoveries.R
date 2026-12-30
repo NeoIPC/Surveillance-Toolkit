@@ -7,8 +7,7 @@
 # with its count column `total`, case-mix figures with their axis pieces, and
 # scalar counts — provided by `helper-audit-fixtures.R`; the pins against the
 # installed engine stand in `test-audit-engine-pins.R`, which requires the
-# engine rather than skipping without it. One fixture plants a leak: a
-# withheld count the declared division sum hands back to the reader, which the
+# engine rather than skipping without it. One fixture plants a leak, which the
 # audit must catch.
 
 audit_common <- "../../common"
@@ -54,11 +53,10 @@ audit_run_entry <- function(args) {
 
 # --- Fixture builders -------------------------------------------------------
 
-# The four birth-weight parts and one gestational-age edition of the fixture
-# division sum: the overall row of infections by type splits over the two
-# published classes and the rest, every figure standing at the edition's own
-# count, except where a mark withholds. The overall edition prints its row;
-# bw500's row is withheld by a whole-row mark; bw1000 and bwrest print.
+# The five editions of the fixture, four by birth weight and one by gestational
+# age, every figure standing at the edition's own count, except where a mark
+# withholds. The overall edition prints its row; bw500's row is withheld by a
+# whole-row mark; bw1000 and bwrest print.
 audit_fx_division <- function(overall_n, rest_prints = TRUE,
                               bw1000_withheld = FALSE, ga24_n = 21,
                               bw500_part = "", ga24_withheld = FALSE) {
@@ -91,9 +89,7 @@ audit_fx_division <- function(overall_n, rest_prints = TRUE,
   built
 }
 
-# The division sum of the infections count: the overall row equals the two
-# published classes and the rest, so the withheld class figure follows from
-# what prints, once every component prints.
+# The identity that most tests give the audit over these editions.
 audit_fx_identities <- list(
   list(
     name = "bw-division-n-infections-bsi",
@@ -561,10 +557,10 @@ test_that("the empty index reads as the engine's empty typed index, at both read
 
 # A pair as neoipcr calculates it, from the reference of the withheld bases:
 # `calculate_unwithheld_reference_data()` leaves out what an edition of a
-# birth-weight class or gestational-age range withholds, and keeps the
-# minimum cell of the surgical site infection rate with all that the engine
-# withholds beside it (API-DESIGN.md §13.10.4). So the twin withholds the
-# overall rate here, and the published dataset one incidence row more.
+# birth-weight class or gestational-age range withholds, and keeps what the
+# calculation withholds whatever the edition (API-DESIGN.md §13.10.4). So the
+# twin withholds the overall rate of surgical site infections here, and the
+# published dataset one incidence row more.
 audit_fx_control_pair <- function() {
   twin <- neoipcr::withhold_cells(
     withheld_base()$ref, "ssi_rate_table",
@@ -602,9 +598,8 @@ test_that("a figure the twin withholds too is reported as not checked, never as 
 })
 
 test_that("what the calculation withholds of few departments is reported as not checked", {
-  # In this reference, fewer than 3 departments found an infectious agent to
-  # which vancomycin resistance applies. The operations are withheld with their
-  # totals, as the calculation does where only 1 or 2 departments operate.
+  # This reference withholds the category of vancomycin resistance by itself.
+  # The operations are withheld with their totals, as the calculation does.
   dataset <- withheld_base("rare")$ref
   expect_identical(unique(dataset$withheld$key_value), "vre")
   dataset <- neoipcr::withhold_cells(dataset, "surgery_rate_table",
@@ -679,9 +674,8 @@ test_that("each removal that the engine records is reported, and an identity may
       audit_engine_declarations())))
   findings <- audit_fx_run_engine(list(overall = edition))
   removed <- findings[findings$part == "row_removed", ]
-  # The first five go whole. The two detection tables lose the rows that only
-  # the withheld infections explain, and the engine records a removal for each
-  # whether or not a row went.
+  # The first five go whole. For the two detection tables, the engine records a
+  # removal whether or not a row went.
   expect_setequal(
     removed$table,
     c("abr_infection_rate_table", "abr_infection_rate_ontology_table",
@@ -694,8 +688,7 @@ test_that("each removal that the engine records is reported, and an identity may
 })
 
 test_that("arithmetic that reaches a figure the twin withholds too is named beside it", {
-  # The audit cannot weigh the value, but a reader can compute it, which is
-  # what the principal investigator has to know.
+  # The audit cannot weigh the value, and says that there is one.
   edition <- audit_fx_control_pair()
   reference <- withheld_base()$ref$incidence_density_rate_table
   identity <- list(
@@ -719,8 +712,8 @@ test_that("arithmetic that reaches a figure the twin withholds too is named besi
 
 test_that("a removal without a key leaves the rows that stand printed and audited", {
   # neoipcr records under no key that rows left a table which keeps others.
-  # The counts of the rows that stay are printed, so a reader subtracts them,
-  # and one of them that stands blank without a mark is as withheld as any.
+  # The counts of the rows that stay are printed, and one of them that stands
+  # blank without a mark is as withheld as any.
   slot <- "infectious_agent_detection_rate_per_agent_table"
   twin <- withheld_base()$ref[c(slot, "incidence_density_rate_table")]
   published <- twin
@@ -813,7 +806,6 @@ test_that("the contributors blank beside the minimum cell are reported as not ch
 })
 
 test_that("a flag blanked without a mark is audited like a figure", {
-  # Whether an interval rests on few degrees of freedom tells of the row too.
   edition <- audit_fx_control_pair()
   usage <- edition$twin$usage_density_rate_table
   expect_type(usage$df_low, "logical")
@@ -900,10 +892,8 @@ test_that("a published dataset in which a row stands that its index records as t
 })
 
 test_that("a usage figure published at 1 decimal is reported, and its edition audited", {
-  # The engine rounds the figure of a row that few departments left blank, and
-  # withholds the row's contributors with it. It then divides the row's days by
-  # the patient-days of the whole table, while the twin leaves out those of the
-  # stays without a day count, here every fourth.
+  # The engine withholds the contributors of a row whose figure it rounds. The
+  # two sides have different denominators, here by a fourth.
   edition <- audit_fx_control_pair()
   row <- which(edition$twin$usage_density_rate_table$factor == "cvc")
   over_all <- edition$twin$usage_density_rate_table$n[row] /
@@ -1123,13 +1113,11 @@ test_that("a key that spells its bin other than canonically names no bar", {
 })
 
 test_that("a component bin absent from its piece on the real ladder reads as a printed zero", {
-  # An absent bar on the engine's ladder is a bar a reader
-  # takes as 0. The declared width must be consulted over the piece's own
-  # shared divisor, not the other way round: a piece of bins like 1000 and
-  # 1200 shares 200, but the engine's 50 g ladder still prints 1050, and a
-  # width inferred from the piece would refuse that real bar, leave the
-  # identity inert, and read the withheld figure a reader recovers as
-  # `not-given-back` with candidate NA.
+  # The declared width must be consulted over the piece's own shared divisor,
+  # not the other way round: a piece of bins like 1000 and 1200 shares 200, but
+  # the engine's 50 g ladder still prints 1050, and a width inferred from the
+  # piece would refuse that real bar and leave the identity inert, with the
+  # status `not-given-back` and candidate NA.
   twin500 <- list(birth_weight_figure = audit_fx_figure("1050" = 3, "1000" = 10))
   mark500 <- audit_fx_mark("birth_weight_figure", "frequency",
                            c(birth_weight_cat = "1050"))
@@ -1861,10 +1849,8 @@ test_that("a withheld figure bin is recovered by a per-bin division sum", {
 
 test_that("a withheld bin is recovered although the component editions hold no row for it", {
   # The engine's frequency piece holds no row for a bin without infants, and
-  # a reader of the figure takes the absent bar as 0; a division sum over
-  # editions that never printed the bin therefore gives the withheld count
-  # back exactly, and neither the target check nor the component reading may
-  # treat the row's absence as an unknown.
+  # neither the target check nor the component reading may treat the row's
+  # absence as an unknown.
   fx <- audit_fx_figure_division()
   bin_1500 <- audit_fx_figure_identity(
     "bw-division-frequency-bin-1500", "overall", c("bw1000", "bwrest"),
@@ -1880,8 +1866,8 @@ test_that("a withheld bin is recovered although the component editions hold no r
 
 test_that("a bar that another edition withholds is no bar of 0 in a division sum", {
   # The engine leaves no row of withheld bars, which looks like a bin without
-  # infants. The reader sees that the figure is withheld and has nothing to
-  # subtract, whether the identity names the piece or the whole figure.
+  # infants. The audit has to tell the two apart, whether the identity names
+  # the piece or the whole figure.
   fx <- audit_fx_figure_division()
   twin <- fx$editions$bwrest$twin
   fx$editions$bwrest <- audit_fx_pair(
@@ -1959,9 +1945,8 @@ test_that("a stored frequency mark on a bin the edition holds no row for reads a
 })
 
 test_that("a bin beyond the points at which a reference's bars end is reported, not read as a zero", {
-  # A reference's bars leave out its ends, whose records its marks count, so a
-  # bin there has no bar whatever it holds. Between the two points at which its
-  # curve begins and ends, a bin without a bar has no infants.
+  # A reference's bars can leave out its ends, so that a bin there has no bar
+  # whatever it holds (`audit_absent_bar_is_zero()`).
   reading_of <- function(bin, n, curve = c(925, 1125)) {
     twin <- list(birth_weight_figure = c(
       list(density = data.frame(birth_weight = curve,
@@ -2271,9 +2256,9 @@ test_that("two figure pieces sharing a measure name are matched piece by piece",
 
 test_that("a withheld figure standing equal to another edition's printed figure is named at its full coordinate", {
   # Without an identity to recover it, bw500's withheld bsi row still stands
-  # equal to the gestational edition's printed row at 17 — the coincidence a
-  # rest of zero turns into an exact recovery, reported under its own status
-  # and named at the mark's own coordinate, not a composed measure path.
+  # equal to the gestational edition's printed row at 17, which is reported
+  # under its own status and named at the mark's own coordinate, not a composed
+  # measure path.
   findings <- audit_fx_run(
     audit_fx_division(overall_n = 25L, ga24_n = 17L), list())
   rows <- findings[findings$edition == "bw500" & findings$table == "n_infections", ]
@@ -2285,10 +2270,9 @@ test_that("a withheld figure standing equal to another edition's printed figure 
 # --- The identity belongs to one edition and one row ------------------------
 
 test_that("an identity is never credited with another edition's withheld cell", {
-  # The gestational edition's withheld bsi row happens to stand at exactly
-  # the figure the birth-weight division sum computes (25 − 8 − 0). The
-  # identity names bw500, so only bw500's row may be given back under it;
-  # the gestational row keeps its own status.
+  # The gestational edition's withheld bsi row happens to stand at exactly the
+  # value that the identity gives. The identity names bw500, so only bw500's
+  # row may be given back under it; the gestational row keeps its own status.
   editions <- audit_fx_division(overall_n = 25L, ga24_n = 17L,
                                 ga24_withheld = TRUE)
   findings <- audit_fx_run(editions, audit_fx_identities)
@@ -2303,9 +2287,8 @@ test_that("an identity is never credited with another edition's withheld cell", 
 
 test_that("a keyless figure mark yields an identity to the bin its target names alone", {
   # A whole-piece mark covers both bins of the withheld figure, and both
-  # happen to stand at 4 while the overall bin 1000 gives the division sum
-  # 9 − 2 − 3; the identity names bin 1000 and must not be credited with the
-  # bin 1500 row it happens to equal.
+  # happen to stand at 4, the value that the identity gives; it names bin 1000
+  # and must not be credited with the bin 1500 row it happens to equal.
   overall <- list(birth_weight_figure = audit_fx_figure("1000" = 9,
                                                        "1500" = 2))
   bw1000 <- list(birth_weight_figure = audit_fx_figure("1000" = 2))
@@ -2563,8 +2546,7 @@ test_that("a part mark naming a text withholds nothing and enumerates nothing", 
   # non-layout column, so no published dataset can carry such a mark; where
   # the audit is handed one anyway, it must find no blank and enumerate no
   # figure — never read a text column as a withheld measure. A flag is a
-  # measure that a part names, since one beside a withheld figure can state
-  # what the figure was.
+  # measure that a part names.
   keys <- c(audit_fx_slot_keys, list(n_flags = "inf_type"))
   twin <- list(n_flags = audit_fx_flags(17L, TRUE))
   expect_identical(
@@ -2704,16 +2686,7 @@ test_that("the findings CSV carries a decimal value back at full precision", {
 # --- The example identity file over the example's editions ----------------------
 
 test_that("the example file declares the identities that close on the five published editions", {
-  # The published editions store the overall count and each class's own, so
-  # the two rest-empty identities are what a reader can run. The engine's
-  # case-mix figures for the reference hold a density curve and no counts per
-  # bin, so the example carries no instance of the bin
-  # identities its header describes.
-  # An identity naming a rest edition could not be run on the published
-  # datasets at all.
-  # Beside them, each class edition states its number of patients again in the
-  # contributors' statements of its tables, which need no subtraction, and in
-  # every edition some figures of one report give one another back.
+  # The example's entries by name, each naming editions that are published.
   env <- new.env(parent = baseenv())
   source(audit_example, local = env)
   identities <- get("audit_identities", envir = env)
@@ -2770,8 +2743,8 @@ test_that("the example file declares the identities that close on the five publi
 })
 
 test_that("the example's identities within one report recover each figure withheld alone", {
-  # The engine withholds the figures that give one another back together. Where
-  # it withheld one of them alone, the audit has to say so.
+  # Each figure is withheld by itself here, and the audit has to say that it is
+  # given back.
   env <- new.env(parent = baseenv())
   source(audit_example, local = env)
   identities <- get("audit_identities", envir = env)
@@ -2780,13 +2753,12 @@ test_that("the example's identities within one report recover each figure withhe
   }, logical(1))]
   expect_length(within, 32L)
   twin <- withheld_base()$ref
-  # An import adds the days of any support up from the two kinds, while the
-  # invented one gives each column days of its own.
+  # The invented import gives each column days of its own, where a real one is
+  # consistent.
   usage <- twin$usage_density_rate_table
   twin$usage_density_rate_table$n[usage$factor == "vs"] <-
     sum(usage$n[usage$factor %in% c("inv", "niv")])
-  # Nor does an import hold days of therapy of a patient without a day of
-  # treatment, as the invented one does.
+  # So are its numbers of patients.
   statement <- twin$table_contributors
   exposed <- twin$patients_exposed_table
   twin$patients_exposed_table$n[
@@ -2829,17 +2801,9 @@ test_that("the example's identities give the withheld figures back from the five
     }
     audit_fx_pair(name, twin, marks)
   }
-  # The rest stands empty, so the overall count is the two classes' exactly:
-  # 25 = 17 + 8 for the birth weights and for the gestational ages, and the
-  # withheld class count follows as the overall count less the other class.
-  # The overall edition's gestational-age figure holds its 25 infants: the
-  # bars at 171.5, 178.5, and 185.5 days — the middles of weeks 24 to 26,
-  # with week 27's bar at 192.5 holding no infant — fall within weeks 24 to
-  # 27 and sum to its 8; the bars at 164.5, 199.5, and 206.5 fall outside
-  # them and sum to 17. The 500 to 999 g edition's own figure withholds its
-  # bar at 178.5, which holds 3; the overall bar there holds 4 and the 1000
-  # to 1499 g bar 1, so the bin's rest stands empty — no identity in the
-  # example covers that bar, and it answers as not given back.
+  # Two editions withhold their number of patients, which the example has
+  # identities for. The 500 to 999 g edition's figure withholds its bar at
+  # 178.5 as well, which no identity in the example covers.
   bw_twin <- list(n_patients = audit_fx_patients(17),
                   gestational_age_figure =
                     ga_fx("171.5" = 1, "178.5" = 3, "185.5" = 1))
@@ -2898,10 +2862,8 @@ test_that("the example's identities give the withheld figures back from the five
     ga$given_by,
     paste("overall: n_patients$total", "28-31-weeks: n_patients$total",
           sep = " - "))
-  # The withheld bar at 178.5 days of the birth-weight edition's own
-  # gestational-age figure stands outside every declared identity: its value
-  # 3 equals no other edition's printed bar there (the overall prints 4, the
-  # 1000 to 1499 g edition 1), so it answers `no-identity`.
+  # The withheld bar at 178.5 days stands outside every declared identity and
+  # equals no other edition's printed bar there, so it answers `no-identity`.
   bin_row <- findings[findings$table == "gestational_age_figure", ]
   expect_identical(bin_row$status, "no-identity")
   # Each withheld slot prints its four measures other than `total` unchanged
@@ -2952,16 +2914,11 @@ test_that("a class's withheld number of patients is recovered from any contribut
 })
 
 test_that("the class count from the overall bars answers on its own, and only on its conditions", {
-  # The identity the example's header describes as kind 3, declared as a
-  # caller declares it: the audit core still reads the bars, so its own
-  # arithmetic — every outside bar of the overall piece read, the held ones
-  # as printed and the absent ones as the zero of a bar their ladder admits
-  # — must show in a run of that identity alone.
-  # And the equation closes on the example's conditions, not on the five
-  # editions alone: where a class edition's printed count disagrees with
-  # the overall count less the outside bars, the identity's equation is
-  # refuted in the datasets, and the run must then report the withheld
-  # count as not given back rather than name a wrong one.
+  # An identity over the bins of a figure, declared as a caller declares it:
+  # the audit reads the held bars as printed and the absent ones as the zero of
+  # a bar that their ladder admits. Where the value that it gives is not the
+  # withheld one, the run must report the count as not given back rather than
+  # name a wrong one.
   bars <- list(
     name = "24-27-weeks-n-patients-from-bars",
     target = list(edition = "24-27-weeks", table = "n_patients",

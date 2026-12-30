@@ -33,3 +33,23 @@ test_that("the Reference Report prints every table of a reference stored by neoi
                "Infections in Which an Infectious Agent Has Been Identified",
                fixed = TRUE)
 })
+
+test_that("such a reference prints none of its columns by their own name, whichever intervals are asked for", {
+  dataset <- antibiotic_shape_reference_stored()
+  dataset$n_departments <- 6L
+  log <- withr::local_tempfile()
+  withr::local_envvar(NEOIPC_LOG_FILE = log)
+  # The intervals decide which columns a table merges, hides, and leaves out.
+  for (intervals in c("none", "pooled", "quartiles", "all")) {
+    report <- knit_reference_report(
+      dataset, preset = "full",
+      params = list(includeConfidenceIntervals = intervals))
+    expect_null(report$message, label = intervals)
+    if (is.null(report$text)) next
+    expect_in("tbl-secondary-bsi-rates", knitted_tables(report))
+    expect_identical(column_faults(report), "", info = intervals)
+  }
+  # The report's log exists only where it has a line.
+  said <- if (file.exists(log)) readLines(log) else character(0)
+  expect_length(grep("without a width", said), 0L)
+})

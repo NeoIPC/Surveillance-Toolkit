@@ -5,9 +5,9 @@ Die Nachbeobachtungszeit ist dabei wie folgt definiert (der Tag des Eingriffs is
 
 * Oberflächliche postoperative Wundinfektion: 30 Tage
 
-* Tiefe postoperative Wundinfektion: 30 Tage bzw. 90 Tage wenn ein Implantat eingesetzt wurde
+* Tiefe postoperative Wundinfektion: 30 Tage bzw. 90 Tage, wenn ein Implantat eingesetzt wurde
 
-* Postoperative Wundinfektion an Organen oder in Körperhöhlen: 30 Tage bzw. 90 Tage wenn ein Implantat eingesetzt wurde
+* Postoperative Wundinfektion an Organen oder in Körperhöhlen: 30 Tage bzw. 90 Tage, wenn ein Implantat eingesetzt wurde
 
 
 Wenn diese Meldung im Validierungsbericht erscheint, enthält die angegebene Patientenakte ein Formular für eine postoperative Wundinfektion, aber keines für einen operativen Eingriff in den 30 bzw. 90 Tagen davor, wie oben definiert.
@@ -17,15 +17,15 @@ Dafür kann es verschiedene Gründe geben:
 1. Es wurde ein Formular für den operativen Eingriff angelegt, aber der Abstand zur Infektion ist zu groß.
 
 
-    It is very unlikely that the infection is still related to the procedure after such a long time.
-    Please check the documented findings again carefully and, if necessary, consult with the treating neonatologist and/or surgeon.
-    If you still believe that this is a surgical site infection, please contact us (e.g. via our [support email address](mailto:`r support_email_address`)).
-    If you have verified that it is not a surgical site infection, please delete the event form (see @sec-solution-12).
+    Es ist sehr unwahrscheinlich, dass die Infektion nach so langer Zeit noch in Zusammenhang mit dem Eingriff steht.
+    Bitte prüfen Sie die dokumentierten Befunde nochmals genau und halten Sie ggf. mit dem behandelnden Neonatologen und/oder Chirurgen Rücksprache.
+    Wenn Sie danach immer noch der Meinung sind, dass es sich um eine postoperative Wundinfektion handelt, setzen Sie sich bitte mit uns in Verbindung (z. B. über unsere [Support-E-Mail-Adresse](mailto:`r support_email_address`)).
+    Sind Sie nach Prüfung zu dem Schluss gekommen, dass es sich nicht um eine postoperative Wundinfektion handelt, löschen Sie bitte das Ereignis-Formular (siehe @sec-solution-12).
 
-2. No form has been created for the surgical procedure.
+2. Es wurde kein Formular für den operativen Eingriff angelegt.
 
 
-    Bitte legen sie ein Ereignis-Formular für den operativen Eingriff in der NeoIPC Surveillance-Plattform an (siehe @sec-solution-14), füllen Sie es aus und schließen Sie es ab (siehe @sec-solution-8).
+    Bitte legen Sie ein Ereignis-Formular für den operativen Eingriff in der NeoIPC-Surveillance-Plattform an (siehe @sec-solution-14), füllen Sie es aus und schließen Sie es ab (siehe @sec-solution-8).
 
 3. Das Datum für den operativen Eingriff oder die postoperative Wundinfektion wurde falsch eingegeben.
 

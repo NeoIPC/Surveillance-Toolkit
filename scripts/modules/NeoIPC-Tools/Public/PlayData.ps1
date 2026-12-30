@@ -384,8 +384,8 @@ function Export-NeoIPCPlayDataCsv {
     .PARAMETER Port
         DHIS2 port. Default none (the scheme's).
     .PARAMETER WhatIf
-        Reaches the code-map reads, which -WhatIf then shows instead of performing, so the call ends with a
-        metadata error before any CSV is shown or written.
+        Shows the CSV write it would perform, naming the tracked-entity count, and writes nothing; the code-map
+        reads still happen, as they decide the write and change nothing themselves.
     .PARAMETER Confirm
         Asks before writing: -Confirm asks every time, -Confirm:$false answers for the writes. Without either the
         command does not ask, as its confirm impact is Medium.

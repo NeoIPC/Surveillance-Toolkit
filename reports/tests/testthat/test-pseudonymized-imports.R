@@ -84,6 +84,7 @@ import_helpers <- local((function() {
   on.exit(setwd(old))
   env <- new.env(parent = parent.env(globalenv()))
   env$logDebug <- function(...) invisible(NULL)
+  env$logInfo <- function(...) invisible(NULL)
   env$logWarn <- function(...) invisible(NULL)
   source("../common/parse-args.R", local = env)
   source("../common/helpers.R", local = env)
@@ -123,6 +124,26 @@ partner_options <- function(exceptions = NULL, full = FALSE) {
       validationExceptionFile = exceptions))
 }
 
+# The same where each of the two reports imports in its render.
+reference_render_options <- function(exceptions = NULL) {
+  source_options(report_path("common", "helpers.R"), list(
+    surveillance_end_from = period$from, surveillance_end_to = period$to,
+    reportingCountries = NULL, departmentFilter = NULL,
+    testUnitFilter = TRUE, defaultPatientFilter = TRUE,
+    validationExceptionFile = exceptions))
+}
+
+partner_render_options <- function(exceptions = NULL) {
+  source_options(report_path("Partner-Report", "_setup.qmd"), list(
+    params = list(includeTestData = FALSE),
+    typedParams = list(
+      unitCodes = "DEPT_01",
+      reportingPeriodFrom = period$from, reportingPeriodTo = period$to,
+      includeNonCorePatients = FALSE,
+      includeInvalidPatients = if (is.null(exceptions)) FALSE else
+        neoipcr::read_validation_exceptions(exceptions))))
+}
+
 # A list of exceptions with one entry, by default one that keeps `PAT_2` despite
 # rule 57, in one department.
 exception_file <- function(department, entry = "PAT_2,,,", rule = 57L) {
@@ -136,22 +157,8 @@ exception_file <- function(department, entry = "PAT_2,,,", rule = 57L) {
 test_that("a report that imports in its render asks for what its data step asks for", {
   file <- exception_file("DEPT_01")
   on.exit(unlink(file))
-  expect_equal(
-    source_options(report_path("common", "helpers.R"), list(
-      surveillance_end_from = period$from, surveillance_end_to = period$to,
-      reportingCountries = NULL, departmentFilter = NULL,
-      testUnitFilter = TRUE, defaultPatientFilter = TRUE,
-      validationExceptionFile = file)),
-    reference_options(file))
-  expect_equal(
-    source_options(report_path("Partner-Report", "_setup.qmd"), list(
-      params = list(includeTestData = FALSE),
-      typedParams = list(
-        unitCodes = "DEPT_01",
-        reportingPeriodFrom = period$from, reportingPeriodTo = period$to,
-        includeNonCorePatients = FALSE,
-        includeInvalidPatients = neoipcr::read_validation_exceptions(file)))),
-    partner_options(file))
+  expect_equal(reference_render_options(file), reference_options(file))
+  expect_equal(partner_render_options(file), partner_options(file))
 })
 
 test_that("a neoipcr that refuses the pseudonymized import is named with the version needed", {
@@ -189,6 +196,28 @@ imported <- function(options, instance = new_report_import_mock()) {
   over_instance(instance, import_helpers$import_pseudonymized(
     neoipcr::dhis2_connection_options(hostname = "dhis2.example.org"), options))
 }
+
+test_that("the Partner and the Reference Report ask DHIS2 for the names in English, whatever the account's language", {
+  # A request that names no language is answered in that of the account, and from
+  # DHIS2 2.42 on, one with `translate=false` is so too.
+  asked <- list(
+    "Reference Report's data step" = reference_options,
+    "Reference Report's render" = reference_render_options,
+    "Partner Report's data step" = partner_options,
+    "Partner Report's render" = partner_render_options)
+  for (import in names(asked)) {
+    instance <- new_report_import_mock()
+    imported(asked[[import]](), instance)
+    queries <- lapply(instance$urls(), function(url) httr2::url_parse(url)$query)
+    named <- Filter(function(query) "translate" %in% names(query), queries)
+    # The metadata and the organisation units.
+    expect_length(named, 2L)
+    for (query in named) {
+      expect_identical(query[["translate"]], "true", info = import)
+      expect_identical(query[["locale"]], "en", info = import)
+    }
+  }
+})
 
 # An instance whose answers are changed on the way: `change` names collections of
 # the tracker, each with a function of its records and of the request's query.

@@ -3,15 +3,15 @@
 \newpage
 :::
 
-### Das Aufnahmedatum im Aufnahme-Formular unterscheidet sich vom Aufnahmedatum in der Patientenregistrierung {#sec-problem-details-3}
+### Das Aufnahmedatum im Aufnahmeformular unterscheidet sich vom Aufnahmedatum in der Patientenregistrierung {#sec-problem-details-3}
 
-The NeoIPC Surveillance Platform requires a patient's admission date for internal calculations. The date must be present twice, once in the patient enrolment and once in the admission form (see @fig-the-two-admission-dates).
-Normally, the admission form automatically takes the admission date from the patient registration.
-There is also an input validation that prevents you from completing an admission form if the admission date does not match the admission date in the patient registration.
-But you can change the admission date in the patient registration and confirm the change in the warning dialogue that appears (see @fig-warning-enrolment-admission-date).
-The system can make erroneous calculations if it has two different admission dates for the same patient registration. Therefore, this must be prevented.
+Die NeoIPC-Surveillance-Plattform braucht das Aufnahmedatum eines Patienten für interne Berechnungen. Das Datum muss zweimal vorhanden sein, einmal in der Patientenregistrierung und einmal im Aufnahmeformular (siehe @fig-the-two-admission-dates).
+Normalerweise übernimmt das Aufnahmeformular automatisch das Aufnahmedatum aus der Patientenregistrierung.
+Es gibt auch eine Eingabevalidierung, die verhindert, dass man ein Aufnahmeformular abschließt, wenn das Aufnahmedatum nicht mit dem Aufnahmedatum in der Patientenregistrierung übereinstimmt.
+Man kann aber das Aufnahmedatum in der Patientenregistrierung ändern und die Änderung im erscheinenden Warnungs-Dialog (siehe @fig-warning-enrolment-admission-date) bestätigen.
+Das System kann fehlerhafte Berechnungen durchführen, wenn es zwei unterschiedliche Aufnahmedaten für die gleiche Patientenregistrierung hat. Deshalb muss das verhindert werden.
 
-Bitte stellen Sie sicher, dass das korrekte Aufnahmedatum des betreffenden Patienten sowohl im Feld "Aufnahmedatum" der Patientenregistrierung als auch im Feld "Aufnahmedatum" des Aufnahmeformulars angegeben ist (siehe @sec-solution-6).
+Bitte stellen Sie sicher, dass das korrekte Aufnahmedatum des betreffenden Patienten sowohl im Feld „Aufnahmedatum“ der Patientenregistrierung als auch im Feld „Aufnahmedatum“ des Aufnahmeformulars angegeben ist (siehe @sec-solution-6).
 
 ![Die zwei Eingabefelder für das Aufnahmedatum müssen übereinstimmen](img/fig-the-two-admission-dates.png){#fig-the-two-admission-dates fig-alt="Ein Screenshot, in dem zwei Eingabefelder für das Aufnahmedatum durch Umrahmung hervorgehoben und mit Pfeilen gekennzeichnet sind"}
 

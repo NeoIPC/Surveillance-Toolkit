@@ -17,19 +17,22 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Added
 
-- German, complete: the texts of the forms, with their help texts and messages, the antimicrobial substances, and the
-  infectious agents, under the DHIS2 locale `de`. A user sees it after choosing German as the database language in the
-  DHIS2 user settings. Most of it is a machine translation; the English text is the authoritative one.
+- Eleven languages beside English, each complete: Dutch, Estonian, French, German, Greek, Italian, Lithuanian, Nepali,
+  Spanish, Swedish, and Ukrainian, with the texts of the forms, their help texts and messages, the antimicrobial
+  substances, and the infectious agents. A user sees one after choosing it as the database language in the DHIS2 user
+  settings. Most of it is machine translation, for the most part not reviewed by an expert yet; the English text is the
+  authoritative one. Corrections are welcome on [Weblate](https://hosted.weblate.org/projects/neoipc/), those of the
+  antimicrobial substances in this repository.
 
 ### Changed
 
 - The packages carry the translations of the languages that `package-languages.yml` lists, and of no other. A listed
   language brings the texts of the forms too, which no earlier package translated, beside the names of the antimicrobial
-  substances and the infectious agents, and in a release all of these are translated. German is listed. The names of a
-  part of the options, which `0.4.0-alpha` carried in Spanish as well, go in once Spanish is.
+  substances and the infectious agents, and in a release all of these are translated.
 - The list gives each language the DHIS2 locale under which its translations are written, since DHIS2 up to 2.41 can
-  offer a language that it does not bring along only with a country. Ukrainian is `uk_UA`; an administrator adds that
-  locale once on an instance, in the Maintenance app.
+  offer a language that it does not bring along only with a country. An administrator adds these five once on an
+  instance, in the Maintenance app: Estonian (`et_EE`), Greek (`el_GR`), Lithuanian (`lt_LT`), Swedish (`sv_SE`), and
+  Ukrainian (`uk_UA`). The other six DHIS2 offers from the start.
 - The package incorporates the antibiotics list at `0.3.0-alpha`. The option group `J01CA` has the short name
   "Extended-spectrum penicillins", without the space at its end, and the description of the option group set
   `WHO_AWARE` gives the target of 70% of human antibiotic use from the Access group as the aim of the United Nations

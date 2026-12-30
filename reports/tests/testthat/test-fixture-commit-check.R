@@ -45,15 +45,8 @@ test_that("the fixture-commit guard reads the pointer file as exactly one commit
     require_fixture_commit(not_a_checkout,
                            pin(c("# comment", "")), fix_dir),
     class = "reports_fixture_commit")
-  # A pointer naming one commit of a plausible shape passes the reader, and
-  # the guard then asks git — which, over this directory that is no checkout,
-  # answers with a fatal notice that rides the wrapper's `stderr = ""` to the
-  # error stream. That stream is the process's own descriptor: in the suite's
-  # process the notice cannot be caught, so the case runs in a fresh R
-  # session whose streams the test holds. The case then pins all three of
-  # the guard's answers: the classed abort, the message naming the commit it
-  # cannot resolve, and — what `stderr = ""` promises — git's notice reaching
-  # the log rather than the wrapper's return value.
+  # The guard lets git's own words through to the error stream, which only a
+  # process of its own keeps out of the test's output.
   # The pinned notice is git's own answer, so the case needs a git that
   # answers; the other cases of this file that run git declare the same
   # prerequisite skippable, and so does this one.
@@ -63,39 +56,21 @@ test_that("the fixture-commit guard reads the pointer file as exactly one commit
   probe <- suppressWarnings(system2(
     "git", c("init", "-q", shQuote(guard)), stdout = TRUE, stderr = ""))
   skip_if_not(.git_ok(probe), "git cannot initialize a test repository here")
-  child <- c(
-    'tool <- commandArgs(TRUE)[1]',
-    'pointer <- commandArgs(TRUE)[2]',
-    'source_dir <- commandArgs(TRUE)[3]',
-    'source(tool)',
-    'abort <- tryCatch({',
-    '  require_fixture_commit(source_dir, pointer, "reports/tests/fixtures")',
-    '  stop("require_fixture_commit returned where it must abort")',
-    '}, reports_fixture_commit = function(e) e,',
-    '   error = function(e) {',
-    '     cat("wrong abort: ", conditionMessage(e), "\\n", sep = "")',
-    '     quit(status = 1)',
-    '   })',
-    'cat("abort classes: ", paste(class(abort), collapse = " "), "\\n", sep = "")',
-    'cat("abort message: ", conditionMessage(abort), "\\n", sep = "")'
-  )
-  child_file <- tempfile(fileext = ".R")
-  write_lf(child, child_file)
-  on.exit(unlink(child_file), add = TRUE)
-  out <- withCallingHandlers(
-    system2(file.path(R.home("bin"), "Rscript"),
-            c("--vanilla", shQuote(child_file),
-              shQuote(normalizePath(file.path("..", "tools",
-                                              "fixture-commit-check.R"))),
-              shQuote(pin("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")),
-              shQuote(not_a_checkout)),
-            stdout = TRUE, stderr = TRUE),
-    warning = function(w) invokeRestart("muffleWarning"))
-  transcript <- paste(out, collapse = "\n")
-  expect_true(.git_ok(out), label = "the child session ended cleanly")
-  expect_match(transcript, "abort classes: reports_fixture_commit", fixed = TRUE)
-  expect_match(transcript, "cannot resolve commit", fixed = TRUE)
-  expect_match(transcript, "fatal: not a git repository", fixed = TRUE)
+  said <- file.path(temp, "said.txt")
+  refused <- callr::r(function(tool, checkout, pointer_file, fix_dir) {
+    source(tool)
+    tryCatch(require_fixture_commit(checkout, pointer_file, fix_dir),
+             error = identity)
+  }, args = list(
+    tool = normalizePath(file.path("..", "tools", "fixture-commit-check.R")),
+    checkout = not_a_checkout,
+    pointer_file = pin("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"),
+    fix_dir = fix_dir), stderr = said,
+    env = c(callr::rcmd_safe_env(), LC_ALL = "C"))
+  expect_s3_class(refused, "reports_fixture_commit")
+  expect_match(conditionMessage(refused), "cannot resolve commit deadbeef",
+               fixed = TRUE)
+  expect_match(readLines(said), "not a git repository", fixed = TRUE, all = FALSE)
 })
 
 test_that("the fixture-commit guard passes a clean checkout whose path has a space", {

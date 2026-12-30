@@ -146,7 +146,8 @@ if ("ci_lower" %in% colnames(gt_tbl$`_data`)) {
         pattern = ci_pattern_text,
         rows = !is.na(tbl_data$pooled) & !is.na(tbl$pooled_ci_text))
   }
-  gt_tbl <- gt_tbl |> gt::cols_hide(columns = c("ci_lower", "ci_upper"))
+  gt_tbl <- gt_tbl |> gt::cols_hide(
+    columns = c("ci_lower", "ci_upper", "pooled_ci_text"))
 }
 
 # Order-statistic quartile interval merge, each quartile on its own rows so
@@ -171,7 +172,7 @@ if ("q1_ci_lower" %in% colnames(gt_tbl$`_data`)) {
     "q1_ci_lower", "q1_ci_upper",
     "q2_ci_lower", "q2_ci_upper",
     "q3_ci_lower", "q3_ci_upper",
-    "pooled_ci_text", "q1_ci_text", "q2_ci_text", "q3_ci_text")))
+    "q1_ci_text", "q2_ci_text", "q3_ci_text")))
 }
 
 gt_tbl <- gt_tbl |>

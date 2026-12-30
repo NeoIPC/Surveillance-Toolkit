@@ -123,10 +123,10 @@ InModuleScope 'NeoIPC-Tools' {
             $p = ConvertTo-NeoIPCPlayDataPayload -Rows (New-FixtureRows) -Maps $script:Map -OrgUnitCode 'DE_TEST_TEST'
             @($p.trackedEntities).Count | Should -Be 0
         }
-        It 'fails loud on an org-unit code the map does not resolve' {
+        It 'fails loud on an org-unit code the map does not resolve, and points to the account''s data-capture org units' {
             $rows = New-FixtureRows
             $rows.TrackedEntities[0]['orgUnit'] = 'XX_TEST_TEST'
-            { ConvertTo-NeoIPCPlayDataPayload -Rows $rows -Maps $script:Map } | Should -Throw '*did not resolve*'
+            { ConvertTo-NeoIPCPlayDataPayload -Rows $rows -Maps $script:Map } | Should -Throw "*'XX_TEST_TEST'*did not resolve*the account's data-capture org units*"
         }
         It 'fails loud on a data-element code the map does not resolve' {
             $rows = New-FixtureRows
@@ -257,9 +257,9 @@ InModuleScope 'NeoIPC-Tools' {
             $rows.Events[0]['programStage'] | Should -Be 'adm'
             $rows.EventDataValues[0]['dataElement'] | Should -Be 'NEOIPC_ADMISSION_TYPE'
         }
-        It 'fails loud on an org-unit UID absent from the reverse map' {
+        It 'fails loud on an org-unit UID absent from the reverse map, and points to the account''s data-capture org units' {
             $bad = [pscustomobject]@{ trackedEntities = @([pscustomobject]@{ orgUnit = 'ouXXAAAAAA1'; attributes = @([pscustomobject]@{ attribute = 'teaPIDAAAA1'; value = 'DEMO-9' }); enrollments = @() }) }
-            { ConvertTo-NeoIPCPlayDataRow -Payload @($bad) -Maps $script:Map } | Should -Throw '*did not reverse-resolve*'
+            { ConvertTo-NeoIPCPlayDataRow -Payload @($bad) -Maps $script:Map } | Should -Throw "*'ouXXAAAAAA1'*did not reverse-resolve*the account's data-capture org units*"
         }
     }
 
@@ -279,8 +279,14 @@ InModuleScope 'NeoIPC-Tools' {
                         )
                         programStages = @() }) }
             }
+            Mock Invoke-NeoIPCDhis2Get -ParameterFilter { $Path -eq 'api/me' } {
+                [ordered]@{ organisationUnits = @([ordered]@{ id = 'ouHospP0001'; path = '/ouHospP0001' }) }
+            }
             Mock Invoke-NeoIPCDhis2Get -ParameterFilter { $Path -eq 'api/organisationUnits' } {
-                [pscustomobject]@{ organisationUnits = @([pscustomobject]@{ id = 'ouATAAAAAA1'; code = 'AT_TEST_TEST' }) }
+                # Ordered dictionaries with paths under the capture root: the org-unit lookup now runs through
+                # Get-NeoIPCHierarchyOrgUnit, which reads the response as dictionaries and keeps only units whose
+                # path holds the capture.
+                [ordered]@{ organisationUnits = @([ordered]@{ id = 'ouATAAAAAA1'; code = 'AT_TEST_TEST'; path = '/ouHospP0001/ouATAAAAAA1' }) }
             }
             $json = '{"trackedEntities":[{"orgUnit":"ouATAAAAAA1","attributes":[{"attribute":"teaPIDAAAA1","value":"T-1"},{"attribute":"teaSEXAAAA1","value":"m"},{"attribute":"teaSexTwin01","value":"f"}],"enrollments":[]}]}'
             $out = Join-Path $TestDrive 'teacsv'
@@ -607,8 +613,11 @@ function global:Invoke-WebRequest {
     if (`$u -match 'api/metadata') {
         return [pscustomobject]@{ StatusCode = 200; Content = '{"programs":[{"id":"progAAAAAA1","trackedEntityType":{"id":"tetAAAAAAA1"},"programTrackedEntityAttributes":[{"trackedEntityAttribute":{"id":"teaPIDAAAA1","code":"NEOIPC_PATIENT_ID"}}],"programStages":[]}]}' }
     }
+    if (`$u -match 'api/me') {
+        return [pscustomobject]@{ StatusCode = 200; Content = '{"organisationUnits":[{"id":"ouHospP0001","path":"/ouHospP0001"}]}' }
+    }
     if (`$u -match 'api/organisationUnits') {
-        return [pscustomobject]@{ StatusCode = 200; Content = '{"organisationUnits":[{"id":"ouATAAAAAA1","code":"AT_TEST_TEST"}]}' }
+        return [pscustomobject]@{ StatusCode = 200; Content = '{"organisationUnits":[{"id":"ouATAAAAAA1","code":"AT_TEST_TEST","path":"/ouHospP0001/ouATAAAAAA1"}]}' }
     }
     throw "A test reached the network: `$u"
 }
@@ -735,6 +744,109 @@ Export-NeoIPCPlayDataCsv @params
             $thrown | Should -Not -BeNullOrEmpty
             $thrown.FullyQualifiedErrorId | Should -BeLike 'NeoIPCGeneratorPayloadUnreadable*'
             Test-Path $out | Should -BeFalse
+        }
+    }
+
+    Describe 'Get-NeoIPCPlayDataCodeMap org-unit lookups (fake instance, DHIS2 2.42)' {
+        # The org-unit lookups go through the caller's data-capture hierarchy (Resolve-NeoIPCOrgUnit), where a code
+        # holding ',' or ']' is looked up by like filter: `in` lists split on ',' in every release, which loses a ','
+        # in the value, and DHIS2 2.42 and later receive an object list's filters joined with ',' and split them
+        # again, ending a bracketed value at its first ']' (GetObjectListParams.splitFilters). The fake instance
+        # below reads the filters as the fake of OrgUnitHierarchy.Tests.ps1 reads them, at 2.42.
+        BeforeAll {
+            $script:PDAuth = @{ AuthType = 'Token'; Token = 'not-a-real-token' }
+            $script:PDCapture = 'OuHospP0001'
+            $script:PDVersion = '2.42.7'
+            $script:PDUnits = @(
+                @{ id = 'OuRootP0001'; code = 'ROOT_P'; path = '/OuRootP0001' }
+                @{ id = 'OuHospP0001'; code = 'HOSP_P'; path = '/OuRootP0001/OuHospP0001' }
+                @{ id = 'OuDeptP0002'; code = 'DEPT,A2'; path = '/OuRootP0001/OuHospP0001/OuDeptP0002' }
+                @{ id = 'OuDeptP0005'; code = 'DEPT]A5'; path = '/OuRootP0001/OuHospP0001/OuDeptP0005' }
+                @{ id = 'OuHospQ0001'; code = 'HOSP_Q'; path = '/OuRootP0001/OuHospQ0001' }
+                @{ id = 'OuDeptQ0001'; code = 'DEPT_B1'; path = '/OuRootP0001/OuHospQ0001/OuDeptQ0001' }
+            )
+
+            # What this fake instance needs of the filter reading OrgUnitHierarchy.Tests.ps1 describes in full:
+            # the 2.42 split pattern, the like semantics, and the property/operator/value reading.
+            function Split-PDFakeFilter([string[]]$Filter, [string]$Version) {
+                $sent = @($Filter | Where-Object { $_ })
+                $joined = $sent -join ','
+                if ((ConvertTo-NeoIPCDhis2Version -Text $Version) -lt [version]'2.42.0' -or -not $joined.Contains(',')) { return $sent }
+                @([regex]::Matches($joined, '(?<property>[a-zA-Z0-9.]+):(?<op>[!$a-zA-Z]{2,10})(?::(?<value>\[[^]]*]|[^,\n\r]+))?') | ForEach-Object { $_.Value })
+            }
+            function Get-PDFakeLikeText([string]$Value) { [regex]::Replace($Value.Replace('%', ''), '\\(.)', '$1') }
+            function ConvertFrom-PDFakeFilter([string]$Filter, [string]$Version) {
+                $parts = [System.Collections.Generic.List[string]]::new([string[]]$Filter.Split(':'))
+                while ($parts.Count -gt 0 -and $parts[$parts.Count - 1] -eq '') { $parts.RemoveAt($parts.Count - 1) }
+                if ($parts.Count -lt 3) { throw "The fake does not read the filter '$Filter', which DHIS2 reads without a value." }
+                $value = if ((ConvertTo-NeoIPCDhis2Version -Text $Version) -ge [version]'2.42.0') { $parts.GetRange(2, $parts.Count - 2) -join ':' }
+                else { $Filter.Substring($parts[0].Length + $parts[1].Length + 2) }
+                $parts[0], $parts[1], $value
+            }
+            function Select-PDFakeUnit($Rows, [string]$Filter) {
+                $property, $operator, $value = ConvertFrom-PDFakeFilter $Filter $script:PDVersion
+                $list = if ($operator -eq 'in') {
+                    if (-not ($value.StartsWith('[') -and $value.EndsWith(']'))) { throw "The fake does not read the filter '$Filter', whose value is no list." }
+                    @($value.Substring(1, $value.Length - 2) -split ',')
+                }
+                @($Rows | Where-Object {
+                        $row = $_
+                        switch ("${property}:$operator") {
+                            'path:like' { $row.path.Contains($value, [System.StringComparison]::Ordinal) }
+                            'code:in' { @($list | Where-Object { [string]::Equals($_, $row.code, [System.StringComparison]::OrdinalIgnoreCase) }).Count -gt 0 }
+                            'code:like' { ([string]$row.code).IndexOf((Get-PDFakeLikeText $value), [System.StringComparison]::OrdinalIgnoreCase) -ge 0 }
+                            'id:in' { $list -ccontains $row.id }
+                            default { throw "The fake does not read the filter '$Filter'." }
+                        }
+                    })
+            }
+        }
+        BeforeEach {
+            $script:PDRequests = [System.Collections.Generic.List[string]]::new()
+            Mock Invoke-NeoIPCDhis2Get {
+                $script:PDRequests.Add($Path)
+                switch ($Path) {
+                    'api/metadata' {
+                        return [pscustomobject]@{ programs = @([pscustomobject]@{
+                                id = 'progAAAAAA1'; trackedEntityType = [pscustomobject]@{ id = 'tetAAAAAAA1' }
+                                programTrackedEntityAttributes = @(); programStages = @() }) }
+                    }
+                    'api/me' {
+                        return [ordered]@{ organisationUnits = @($script:PDUnits | Where-Object { $_.id -ceq $script:PDCapture } | ForEach-Object { [ordered]@{ id = $_.id; path = $_.path } }) }
+                    }
+                    'api/organisationUnits' {
+                        $rows = $script:PDUnits
+                        foreach ($f in @(Split-PDFakeFilter $Filter $script:PDVersion)) { $rows = Select-PDFakeUnit $rows $f }
+                        return [ordered]@{ organisationUnits = @($rows | ForEach-Object { [ordered]@{ id = $_.id; code = $_.code; path = $_.path } }) }
+                    }
+                }
+                throw "Unexpected GET $Path"
+            }
+        }
+
+        It 'finds codes holding a comma and a bracket within the caller''s hierarchy' {
+            $map = Get-NeoIPCPlayDataCodeMap -Auth $script:PDAuth -Hostname 'given.example.org' -OrgUnitCode 'DEPT,A2', 'DEPT]A5'
+            $map.OrgUnitCodeToId['DEPT,A2'] | Should -BeExactly 'OuDeptP0002'
+            $map.OrgUnitCodeToId['DEPT]A5'] | Should -BeExactly 'OuDeptP0005'
+            $map.OrgUnitIdToCode['OuDeptP0002'] | Should -BeExactly 'DEPT,A2' -Because 'the resolved unit enters both directions of the map'
+        }
+        It 'resolves no org unit outside the caller''s hierarchy, although its code exists on the instance' {
+            # The lookup stays within the hierarchy, as every org-unit lookup in the module does; the converter
+            # must fail loud on the code the map does not hold, not silently take a unit from elsewhere.
+            $map = Get-NeoIPCPlayDataCodeMap -Auth $script:PDAuth -Hostname 'given.example.org' -OrgUnitCode 'DEPT_B1'
+            $map.OrgUnitCodeToId.ContainsKey('DEPT_B1') | Should -BeFalse
+            $map.OrgUnitIdToCode.ContainsKey('OuDeptQ0001') | Should -BeFalse
+        }
+        It 'resolves org units by UID within the caller''s hierarchy too' {
+            $map = Get-NeoIPCPlayDataCodeMap -Auth $script:PDAuth -Hostname 'given.example.org' -OrgUnitId 'OuDeptP0002', 'OuDeptQ0001'
+            $map.OrgUnitIdToCode['OuDeptP0002'] | Should -BeExactly 'DEPT,A2'
+            $map.OrgUnitIdToCode.ContainsKey('OuDeptQ0001') | Should -BeFalse
+        }
+        It 'reads no org unit when the map is built without org units' {
+            # No list asked for, no read: not even the capture-root read a hierarchy lookup starts from.
+            # Counted rather than piped to Should -BeEmpty: an empty pipeline never binds an assertion.
+            $null = Get-NeoIPCPlayDataCodeMap -Auth $script:PDAuth -Hostname 'given.example.org'
+            @($script:PDRequests | Where-Object { $_ -cne 'api/metadata' }).Count | Should -Be 0
         }
     }
 }

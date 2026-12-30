@@ -50,8 +50,10 @@ pdr_setup <- function() {
   on.exit(setwd(old))
   logDebug <<- function(...) invisible(NULL)
   source("../common/helpers.R")
+  source("../common/list-names.R")
   localeObj <<- list(language = "en")
   sR <<- get_string_resources(localeObj)
+  list_names <<- read_list_names(localeObj)
   patient_found <<- TRUE
   empty <- tibble::tibble(event_key = character())
   bsi <<- empty

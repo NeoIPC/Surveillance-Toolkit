@@ -1,0 +1,11 @@
+### Eine spätere Patientenregistrierung ist als Aufnahme aus dem Kreißsaal oder am Tag der Geburt erfasst {#sec-problem-details-25}
+
+Jeder Krankenhausaufenthalt eines Patienten wird als eigene Patientenregistrierung erfasst, und das Aufnahmeformular jeder Patientenregistrierung hält fest, wie das Kind in die Abteilung kam: aus dem Kreißsaal nach einer Geburt im Krankenhaus, durch Verlegung oder Wiederaufnahme in das Krankenhaus am Tag der Geburt oder durch Verlegung oder Wiederaufnahme ab dem Tag nach der Geburt.
+Eine Patientenregistrierung, die auf eine frühere desselben Patienten folgt, ist definitionsgemäß eine Wiederaufnahme, und für eine Wiederaufnahme nach dem Tag der Geburt ist die dritte dieser Aufnahmearten anzugeben.
+Diese Meldung erscheint im Validierungsbericht, wenn in einer späteren Patientenregistrierung eines Patienten eine der ersten beiden Aufnahmearten angegeben ist.
+
+Entweder ist die Aufnahmeart der späteren Patientenregistrierung falsch oder die beiden Patientenregistrierungen beschreiben denselben Krankenhausaufenthalt.
+
+Bitte öffnen Sie das Aufnahmeformular der späteren Patientenregistrierung (siehe @sec-solution-15), öffnen Sie es wieder zur Bearbeitung, falls es abgeschlossen ist (siehe @sec-solution-9), und korrigieren Sie die Aufnahmeart zusammen mit dem Lebenstag bei der Aufnahme.
+Prüfen Sie danach, ob der Lebenstag in den anderen Formularen der Patientenregistrierung aktualisiert werden muss (siehe @sec-solution-11).
+Wenn die beiden Patientenregistrierungen denselben Aufenthalt beschreiben, löschen Sie stattdessen bitte die überflüssige (siehe @sec-solution-13).

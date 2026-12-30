@@ -1259,7 +1259,12 @@ get_dataset_options <- function(
     include_test_data = !dplyr::coalesce(testUnitFilter, TRUE),
     include_ineligible_patients = !dplyr::coalesce(defaultPatientFilter, TRUE),
     include_invalid_patients = get_validation_exceptions(
-      validationExceptionFile))
+      validationExceptionFile),
+    # The tables print DHIS2's names of the antibiotics as they come, and the
+    # list of countries looks each up by its English name. A request that names
+    # no language is answered in that of the account that imports, and one with
+    # `translate = FALSE` as well from DHIS2 2.42 on.
+    locale = "en")
 }
 
 #' Import records at neoipcr's pseudonymized tier
@@ -1964,11 +1969,32 @@ format_validation_summary_table <- function(summaries, sR, font_size = NULL) {
   }
   # The rules' names wrap in a stub of a fixed width, and every other column
   # keeps its natural one, so that none is set narrower than its text. The
-  # stub leaves 22 % of the line to the record kinds and 9 % to each count.
+  # stub leaves 22 % of the line to the record kinds and 9 % to each count, and
+  # 1 % more for each letter that a count's head has beyond 8, as many as the
+  # longest English one. It keeps 18 %, which the longest word in it needs.
   # cols_width() evaluates its formula without its environment, so the width
   # is injected into it.
-  stub_width <- gt::pct(78 - 9 * length(count_cols))
+  head_letters <- unlist(lapply(has_warned, function(warned)
+    nchar(c(strings$removed, strings$exempted, if (warned) strings$warned))))
+  stub_width <- gt::pct(max(18, 78 - sum(9 + pmax(0, head_letters - 8))))
   rlang::inject(gt::cols_width(tbl, gt::stub() ~ !!stub_width))
+}
+
+#' Set the columns of a table closer together in the PDF
+#'
+#' LaTeX puts 6 pt on each side of a column. Half of that gives a table of many
+#' narrow columns the room that heads need which are longer in another language.
+#' Where the columns do not fill the line, gt spreads them over it, so a table
+#' with room to spare looks the same.
+#' @param tbl A gt table
+#' @return In a PDF, the table's LaTeX with gaps of half the width, as gt hands
+#'   it to knitr; `tbl` as it is in every other format
+narrow_column_gaps <- function(tbl) {
+  if (!knitr::is_latex_output()) return(tbl)
+  latex <- gt::as_latex(tbl)
+  latex[] <- sub("\\begin{longtable", "\\setlength{\\tabcolsep}{3pt}\n\\begin{longtable",
+                 latex, fixed = TRUE)
+  latex
 }
 
 #' Whether a dataset's reconciliation summary holds anything to show: absent

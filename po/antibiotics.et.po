@@ -14,904 +14,904 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 msgid "Demeclocycline"
-msgstr ""
+msgstr "Demeklotsükliin"
 
 msgid "Doxycycline"
-msgstr ""
+msgstr "Doksütsükliin"
 
 msgid "Chlortetracycline"
-msgstr ""
+msgstr "Kloortetratsükliin"
 
 msgid "Lymecycline"
-msgstr ""
+msgstr "Lümetsükliin"
 
 msgid "Metacycline"
-msgstr ""
+msgstr "Metatsükliin"
 
 msgid "Oxytetracycline"
-msgstr ""
+msgstr "Oksütetratsükliin"
 
 msgid "Tetracycline"
-msgstr ""
+msgstr "Tetratsükliin"
 
 msgid "Minocycline (oral)"
-msgstr ""
+msgstr "Minotsükliin (suukaudne)"
 
 msgid "Minocycline (i. v.)"
-msgstr ""
+msgstr "Minotsükliin (i.v.)"
 
 msgid "Rolitetracycline"
-msgstr ""
+msgstr "Rolitetratsükliin"
 
 msgid "Penimepicycline"
-msgstr ""
+msgstr "Penimepitsükliin"
 
 msgid "Clomocycline"
-msgstr ""
+msgstr "Klomotsükliin"
 
 msgid "Tigecycline"
-msgstr ""
+msgstr "Tigetsükliin"
 
 msgid "Eravacycline"
-msgstr ""
+msgstr "Eravatsükliin"
 
 msgid "Sarecycline"
-msgstr ""
+msgstr "Saretsükliin"
 
 msgid "Omadacycline"
-msgstr ""
+msgstr "Omadatsükliin"
 
 msgid "Chloramphenicol"
-msgstr ""
+msgstr "Klooramfenikool"
 
 msgid "Thiamphenicol"
-msgstr ""
+msgstr "Tiamfenikool"
 
 msgid "Ampicillin"
-msgstr ""
+msgstr "Ampitsilliin"
 
 msgid "Pivampicillin"
-msgstr ""
+msgstr "Pivampitsilliin"
 
 msgid "Carbenicillin"
-msgstr ""
+msgstr "Karbenitsilliin"
 
 msgid "Amoxicillin"
-msgstr ""
+msgstr "Amoksitsilliin"
 
 msgid "Carindacillin"
-msgstr ""
+msgstr "Karindatsilliin"
 
 msgid "Bacampicillin"
-msgstr ""
+msgstr "Bakampitsilliin"
 
 msgid "Epicillin"
-msgstr ""
+msgstr "Epitsilliin"
 
 msgid "Pivmecillinam"
-msgstr ""
+msgstr "Pivmetsillinaam"
 
 msgid "Azlocillin"
-msgstr ""
+msgstr "Aslotsilliin"
 
 msgid "Mezlocillin"
-msgstr ""
+msgstr "Meslotsilliin"
 
 msgid "Mecillinam"
-msgstr ""
+msgstr "Metsillinaam"
 
 msgid "Piperacillin"
-msgstr ""
+msgstr "Piperatsilliin"
 
 msgid "Ticarcillin"
-msgstr ""
+msgstr "Tikartsilliin"
 
 msgid "Metampicillin"
-msgstr ""
+msgstr "Metampitsilliin"
 
 msgid "Talampicillin"
-msgstr ""
+msgstr "Talampitsilliin"
 
 msgid "Sulbenicillin"
-msgstr ""
+msgstr "Sulbenitsilliin"
 
 msgid "Temocillin"
-msgstr ""
+msgstr "Temotsilliin"
 
 msgid "Hetacillin"
-msgstr ""
+msgstr "Hetatsilliin"
 
 msgid "Aspoxicillin"
-msgstr ""
+msgstr "Aspoksitsilliin"
 
 msgid "Benzylpenicillin"
-msgstr ""
+msgstr "Bensüülpenitsilliin"
 
 msgid "Phenoxymethylpenicillin"
-msgstr ""
+msgstr "Fenoksümetüülpenitsilliin"
 
 msgid "Propicillin"
-msgstr ""
+msgstr "Propitsilliin"
 
 msgid "Azidocillin"
-msgstr ""
+msgstr "Asidotsilliin"
 
 msgid "Pheneticillin"
-msgstr ""
+msgstr "Fenetitsilliin"
 
 msgid "Penamecillin"
-msgstr ""
+msgstr "Penametsilliin"
 
 msgid "Clometocillin"
-msgstr ""
+msgstr "Klometotsilliin"
 
 msgid "Benzathine-benzylpenicillin"
-msgstr ""
+msgstr "Bensatiinbensüülpenitsilliin"
 
 msgid "Procaine-benzylpenicillin"
-msgstr ""
+msgstr "Prokaiinbensüülpenitsilliin"
 
 msgid "Dicloxacillin"
-msgstr ""
+msgstr "Dikloksatsilliin"
 
 msgid "Cloxacillin"
-msgstr ""
+msgstr "Kloksatsilliin"
 
 msgid "Meticillin"
-msgstr ""
+msgstr "Metitsilliin"
 
 msgid "Oxacillin"
-msgstr ""
+msgstr "Oksatsilliin"
 
 msgid "Flucloxacillin"
-msgstr ""
+msgstr "Flukloksatsilliin"
 
 msgid "Nafcillin"
-msgstr ""
+msgstr "Naftsilliin"
 
 msgid "Sulbactam"
-msgstr ""
+msgstr "Sulbaktaam"
 
 msgid "Tazobactam"
-msgstr ""
+msgstr "Tasobaktaam"
 
 msgid "Ampicillin/Sulbactam"
-msgstr ""
+msgstr "Ampitsilliin/sulbaktaam"
 
 msgid "Amoxicillin/Clavulanic-acid"
-msgstr ""
+msgstr "Amoksitsilliin/klavulaanhape"
 
 msgid "Ticarcillin/clavulanic acid"
-msgstr ""
+msgstr "Tikartsilliin/klavulaanhape"
 
 msgid "Sultamicillin"
-msgstr ""
+msgstr "Sultamitsilliin"
 
 msgid "Piperacillin/Tazobactam"
-msgstr ""
+msgstr "Piperatsilliin/tasobaktaam"
 
 msgid "Cefalexin"
-msgstr ""
+msgstr "Tsefaleksiin"
 
 msgid "Cefaloridine"
-msgstr ""
+msgstr "Tsefaloridiin"
 
 msgid "Cefalotin"
-msgstr ""
+msgstr "Tsefalotiin"
 
 msgid "Cefazolin"
-msgstr ""
+msgstr "Tsefasoliin"
 
 msgid "Cefadroxil"
-msgstr ""
+msgstr "Tsefadroksiil"
 
 msgid "Cefazedone"
-msgstr ""
+msgstr "Tsefasedoon"
 
 msgid "Cefatrizine"
-msgstr ""
+msgstr "Tsefatrisiin"
 
 msgid "Cefapirin"
-msgstr ""
+msgstr "Tsefapiriin"
 
 msgid "Cefradine"
-msgstr ""
+msgstr "Tsefradiin"
 
 msgid "Cefacetrile"
-msgstr ""
+msgstr "Tsefatsetriil"
 
 msgid "Cefroxadine"
-msgstr ""
+msgstr "Tsefroksadiin"
 
 msgid "Ceftezole"
-msgstr ""
+msgstr "Tseftesool"
 
 msgid "Cefoxitin"
-msgstr ""
+msgstr "Tsefoksitiin"
 
 msgid "Cefuroxime"
-msgstr ""
+msgstr "Tsefuroksiim"
 
 msgid "Cefamandole"
-msgstr ""
+msgstr "Tsefamandool"
 
 msgid "Cefaclor"
-msgstr ""
+msgstr "Tsefakloor"
 
 msgid "Cefotetan"
-msgstr ""
+msgstr "Tsefotetaan"
 
 msgid "Cefonicid"
-msgstr ""
+msgstr "Tsefonitsiid"
 
 msgid "Cefotiam"
-msgstr ""
+msgstr "Tsefotiaam"
 
 msgid "Loracarbef"
-msgstr ""
+msgstr "Lorakarbef"
 
 msgid "Cefmetazole"
-msgstr ""
+msgstr "Tsefmetasool"
 
 msgid "Cefprozil"
-msgstr ""
+msgstr "Tsefprosiil"
 
 msgid "Ceforanide"
-msgstr ""
+msgstr "Tseforaniid"
 
 msgid "Cefminox"
-msgstr ""
+msgstr "Tsefminoks"
 
 msgid "Cefbuperazone"
-msgstr ""
+msgstr "Tsefbuperasoon"
 
 msgid "Flomoxef"
-msgstr ""
+msgstr "Flomoksef"
 
 msgid "Cefotaxime"
-msgstr ""
+msgstr "Tsefotaksiim"
 
 msgid "Ceftazidime"
-msgstr ""
+msgstr "Tseftasidiim"
 
 msgid "Cefsulodin"
-msgstr ""
+msgstr "Tsefsulodiin"
 
 msgid "Ceftriaxone"
-msgstr ""
+msgstr "Tseftriaksoon"
 
 msgid "Cefmenoxime"
-msgstr ""
+msgstr "Tsefmenoksiim"
 
 msgid "Latamoxef"
-msgstr ""
+msgstr "Latamoksef"
 
 msgid "Ceftizoxime"
-msgstr ""
+msgstr "Tseftisoksiim"
 
 msgid "Cefixime"
-msgstr ""
+msgstr "Tsefiksiim"
 
 msgid "Cefodizime"
-msgstr ""
+msgstr "Tsefodisiim"
 
 msgid "Cefetamet-pivoxil"
-msgstr ""
+msgstr "Tsefetameetpivoksiil"
 
 msgid "Cefpiramide"
-msgstr ""
+msgstr "Tsefpiramiid"
 
 msgid "Cefoperazone"
-msgstr ""
+msgstr "Tsefoperasoon"
 
 msgid "Cefpodoxime-proxetil"
-msgstr ""
+msgstr "Tsefpodoksiimproksetiil"
 
 msgid "Ceftibuten"
-msgstr ""
+msgstr "Tseftibuteen"
 
 msgid "Cefdinir"
-msgstr ""
+msgstr "Tsefdiniir"
 
 msgid "Cefditoren-pivoxil"
-msgstr ""
+msgstr "Tsefditoreenpivoksiil"
 
 msgid "Cefcapene-pivoxil"
-msgstr ""
+msgstr "Tsefkapeenpivoksiil"
 
 msgid "Cefteram-pivoxil"
-msgstr ""
+msgstr "Tsefteraampivoksiil"
 
 msgid "Ceftazidime/Avibactam"
-msgstr ""
+msgstr "Tseftasidiim/avibaktaam"
 
 msgid "Cefepime"
-msgstr ""
+msgstr "Tsefepiim"
 
 msgid "Cefpirome"
-msgstr ""
+msgstr "Tsefpiroom"
 
 msgid "Cefozopran"
-msgstr ""
+msgstr "Tsefosopraan"
 
 msgid "Aztreonam"
-msgstr ""
+msgstr "Astreonaam"
 
 msgid "Carumonam"
-msgstr ""
+msgstr "Karumonaam"
 
 msgid "Meropenem"
-msgstr ""
+msgstr "Meropeneem"
 
 msgid "Ertapenem"
-msgstr ""
+msgstr "Ertapeneem"
 
 msgid "Doripenem"
-msgstr ""
+msgstr "Doripeneem"
 
 msgid "Biapenem"
-msgstr ""
+msgstr "Biapeneem"
 
 msgid "Tebipenem"
-msgstr ""
+msgstr "Tebipeneem"
 
 msgid "Imipenem/Cilastatin"
-msgstr ""
+msgstr "Imipeneem/tsilastatiin"
 
 msgid "Meropenem/Vaborbactam"
-msgstr ""
+msgstr "Meropeneem/vaborbaktaam"
 
 msgid "Panipenem"
-msgstr ""
+msgstr "Panipeneem"
 
 msgid "Imipenem/Cilastatin/Relebactam"
-msgstr ""
+msgstr "Imipeneem/tsilastatiin/relebaktaam"
 
 msgid "Ceftobiprole-medocaril"
-msgstr ""
+msgstr "Tseftobiproolmedokariil"
 
 msgid "Ceftaroline-fosamil"
-msgstr ""
+msgstr "Tseftaroliinfosamiil"
 
 msgid "Faropenem"
-msgstr ""
+msgstr "Faropeneem"
 
 msgid "Cefiderocol"
-msgstr ""
+msgstr "Tsefiderokool"
 
 msgid "Ceftolozane/Tazobactam"
-msgstr ""
+msgstr "Tseftolosaan/tasobaktaam"
 
 msgid "Trimethoprim"
-msgstr ""
+msgstr "Trimetoprim"
 
 msgid "Brodimoprim"
-msgstr ""
+msgstr "Brodimoprim"
 
 msgid "Iclaprim"
-msgstr ""
+msgstr "Iklaprim"
 
 msgid "Sulfaisodimidine"
-msgstr ""
+msgstr "Sulfaisodimidiin"
 
 msgid "Sulfamethizole"
-msgstr ""
+msgstr "Sulfametisool"
 
 msgid "Sulfadimidine"
-msgstr ""
+msgstr "Sulfadimidiin"
 
 msgid "Sulfapyridine"
-msgstr ""
+msgstr "Sulfapüridiin"
 
 msgid "Sulfafurazole"
-msgstr ""
+msgstr "Sulfafurasool"
 
 msgid "Sulfanilamide"
-msgstr ""
+msgstr "Sulfaniilamiid"
 
 msgid "Sulfathiazole"
-msgstr ""
+msgstr "Sulfatiasool"
 
 msgid "Sulfathiourea"
-msgstr ""
+msgstr "Sulfatiouurea"
 
 msgid "Sulfamethoxazole"
-msgstr ""
+msgstr "Sulfametoksasool"
 
 msgid "Sulfadiazine"
-msgstr ""
+msgstr "Sulfadiasiin"
 
 msgid "Sulfamoxole"
-msgstr ""
+msgstr "Sulfamoksool"
 
 msgid "Sulfadimethoxine"
-msgstr ""
+msgstr "Sulfadimetoksiin"
 
 msgid "Sulfalene"
-msgstr ""
+msgstr "Sulfaleen"
 
 msgid "Sulfametomidine"
-msgstr ""
+msgstr "Sulfametomidiin"
 
 msgid "Sulfametoxydiazine"
-msgstr ""
+msgstr "Sulfametoksüdiasiin"
 
 msgid "Sulfamethoxypyridazine"
-msgstr ""
+msgstr "Sulfametoksüpüridasiin"
 
 msgid "Sulfaperin"
-msgstr ""
+msgstr "Sulfaperiin"
 
 msgid "Sulfamerazine"
-msgstr ""
+msgstr "Sulfamerasiin"
 
 msgid "Sulfaphenazole"
-msgstr ""
+msgstr "Sulfafenasool"
 
 msgid "Sulfamazone"
-msgstr ""
+msgstr "Sulfamasoon"
 
 msgid "Sulfamethoxazole/Trimethoprim"
-msgstr ""
+msgstr "Sulfametoksasool/trimetoprim"
 
 msgid "Sulfadiazine/Trimethoprim"
-msgstr ""
+msgstr "Sulfadiasiin/trimetoprim"
 
 msgid "Sulfametrole/Trimethoprim"
-msgstr ""
+msgstr "Sulfametrool/trimetoprim"
 
 msgid "Sulfamoxole/Trimethoprim"
-msgstr ""
+msgstr "Sulfamoksool/trimetoprim"
 
 msgid "Sulfadimidine/Trimethoprim"
-msgstr ""
+msgstr "Sulfadimidiin/trimetoprim"
 
 msgid "Sulfadiazine/Tetroxoprim"
-msgstr ""
+msgstr "Sulfadiasiin/tetroksoprim"
 
 msgid "Sulfamerazine/Trimethoprim"
-msgstr ""
+msgstr "Sulfamerasiin/trimetoprim"
 
 msgid "Erythromycin"
-msgstr ""
+msgstr "Erütromütsiin"
 
 msgid "Spiramycin"
-msgstr ""
+msgstr "Spiramütsiin"
 
 msgid "Midecamycin"
-msgstr ""
+msgstr "Midekamütsiin"
 
 msgid "Oleandomycin"
-msgstr ""
+msgstr "Oleandomütsiin"
 
 msgid "Roxithromycin"
-msgstr ""
+msgstr "Roksitromütsiin"
 
 msgid "Josamycin"
-msgstr ""
+msgstr "Josamütsiin"
 
 msgid "Troleandomycin"
-msgstr ""
+msgstr "Troleandomütsiin"
 
 msgid "Clarithromycin"
-msgstr ""
+msgstr "Klaritromütsiin"
 
 msgid "Azithromycin"
-msgstr ""
+msgstr "Asitromütsiin"
 
 msgid "Miocamycin"
-msgstr ""
+msgstr "Miokamütsiin"
 
 msgid "Rokitamycin"
-msgstr ""
+msgstr "Rokitamütsiin"
 
 msgid "Dirithromycin"
-msgstr ""
+msgstr "Diritromütsiin"
 
 msgid "Flurithromycin"
-msgstr ""
+msgstr "Fluritromütsiin"
 
 msgid "Telithromycin"
-msgstr ""
+msgstr "Telitromütsiin"
 
 msgid "Solithromycin"
-msgstr ""
+msgstr "Solitromütsiin"
 
 msgid "Clindamycin"
-msgstr ""
+msgstr "Klindamütsiin"
 
 msgid "Lincomycin"
-msgstr ""
+msgstr "Linkomütsiin"
 
 msgid "Pristinamycin"
-msgstr ""
+msgstr "Pristinamütsiin"
 
 msgid "Dalfopristin/Quinupristin"
-msgstr ""
+msgstr "Dalfopristiin/kvinupristiin"
 
 msgid "Streptomycin (i. v.)"
-msgstr ""
+msgstr "Streptomütsiin (i.v.)"
 
 msgid "Streptoduocin"
-msgstr ""
+msgstr "Streptoduotsiin"
 
 msgid "Tobramycin"
-msgstr ""
+msgstr "Tobramütsiin"
 
 msgid "Gentamicin"
-msgstr ""
+msgstr "Gentamitsiin"
 
 msgid "Kanamycin (i. v.)"
-msgstr ""
+msgstr "Kanamütsiin (i.v.)"
 
 msgid "Neomycin (i. v.)"
-msgstr ""
+msgstr "Neomütsiin (i.v.)"
 
 msgid "Amikacin"
-msgstr ""
+msgstr "Amikatsiin"
 
 msgid "Netilmicin"
-msgstr ""
+msgstr "Netilmitsiin"
 
 msgid "Sisomicin"
-msgstr ""
+msgstr "Sisomitsiin"
 
 msgid "Dibekacin"
-msgstr ""
+msgstr "Dibekatsiin"
 
 msgid "Ribostamycin"
-msgstr ""
+msgstr "Ribostamütsiin"
 
 msgid "Isepamicin"
-msgstr ""
+msgstr "Isepamitsiin"
 
 msgid "Arbekacin"
-msgstr ""
+msgstr "Arbekatsiin"
 
 msgid "Bekanamycin"
-msgstr ""
+msgstr "Bekanamütsiin"
 
 msgid "Plazomicin"
-msgstr ""
+msgstr "Plasomitsiin"
 
 msgid "Ofloxacin"
-msgstr ""
+msgstr "Ofloksatsiin"
 
 msgid "Ciprofloxacin"
-msgstr ""
+msgstr "Tsiprofloksatsiin"
 
 msgid "Pefloxacin"
-msgstr ""
+msgstr "Pefloksatsiin"
 
 msgid "Enoxacin"
-msgstr ""
+msgstr "Enoksatsiin"
 
 msgid "Temafloxacin"
-msgstr ""
+msgstr "Temafloksatsiin"
 
 msgid "Norfloxacin"
-msgstr ""
+msgstr "Norfloksatsiin"
 
 msgid "Lomefloxacin"
-msgstr ""
+msgstr "Lomefloksatsiin"
 
 msgid "Fleroxacin"
-msgstr ""
+msgstr "Fleroksatsiin"
 
 msgid "Sparfloxacin"
-msgstr ""
+msgstr "Sparfloksatsiin"
 
 msgid "Rufloxacin"
-msgstr ""
+msgstr "Rufloksatsiin"
 
 msgid "Grepafloxacin"
-msgstr ""
+msgstr "Grepafloksatsiin"
 
 msgid "Levofloxacin"
-msgstr ""
+msgstr "Levofloksatsiin"
 
 msgid "Trovafloxacin"
-msgstr ""
+msgstr "Trovafloksatsiin"
 
 msgid "Moxifloxacin"
-msgstr ""
+msgstr "Moksifloksatsiin"
 
 msgid "Gemifloxacin"
-msgstr ""
+msgstr "Gemifloksatsiin"
 
 msgid "Gatifloxacin"
-msgstr ""
+msgstr "Gatifloksatsiin"
 
 msgid "Prulifloxacin"
-msgstr ""
+msgstr "Prulifloksatsiin"
 
 msgid "Pazufloxacin"
-msgstr ""
+msgstr "Pasufloksatsiin"
 
 msgid "Garenoxacin"
-msgstr ""
+msgstr "Garenoksatsiin"
 
 msgid "Sitafloxacin"
-msgstr ""
+msgstr "Sitafloksatsiin"
 
 msgid "Tosufloxacin"
-msgstr ""
+msgstr "Tosufloksatsiin"
 
 msgid "Delafloxacin"
-msgstr ""
+msgstr "Delafloksatsiin"
 
 msgid "Levonadifloxacin"
-msgstr ""
+msgstr "Levonadifloksatsiin"
 
 msgid "Lascufloxacin"
-msgstr ""
+msgstr "Laskufloksatsiin"
 
 msgid "Rosoxacin"
-msgstr ""
+msgstr "Rosoksatsiin"
 
 msgid "Piromidic-acid"
-msgstr ""
+msgstr "Piromiidhape"
 
 msgid "Pipemidic-acid"
-msgstr ""
+msgstr "Pipemiidhape"
 
 msgid "Oxolinic-acid"
-msgstr ""
+msgstr "Oksoliinhape"
 
 msgid "Cinoxacin"
-msgstr ""
+msgstr "Tsinoksatsiin"
 
 msgid "Flumequine"
-msgstr ""
+msgstr "Flumekviin"
 
 msgid "Nemonoxacin"
-msgstr ""
+msgstr "Nemonoksatsiin"
 
 msgid "Vancomycin (i. v.)"
-msgstr ""
+msgstr "Vankomütsiin (i.v.)"
 
 msgid "Teicoplanin"
-msgstr ""
+msgstr "Teikoplaniin"
 
 msgid "Telavancin"
-msgstr ""
+msgstr "Telavantsiin"
 
 msgid "Dalbavancin"
-msgstr ""
+msgstr "Dalbavantsiin"
 
 msgid "Oritavancin"
-msgstr ""
+msgstr "Oritavantsiin"
 
 msgid "Colistin (i. v.)"
-msgstr ""
+msgstr "Kolistiin (i.v.)"
 
 msgid "Polymyxin-B (i. v.)"
-msgstr ""
+msgstr "Polümüksiin B (i.v.)"
 
 msgid "Fusidic-acid"
-msgstr ""
+msgstr "Fusidiinhape"
 
 msgid "Metronidazole"
-msgstr ""
+msgstr "Metronidasool"
 
 msgid "Tinidazole"
-msgstr ""
+msgstr "Tinidasool"
 
 msgid "Ornidazole"
-msgstr ""
+msgstr "Ornidasool"
 
 msgid "Nitrofurantoin"
-msgstr ""
+msgstr "Nitrofurantoiin"
 
 msgid "Nifurtoinol"
-msgstr ""
+msgstr "Nifurtoinool"
 
 msgid "Furazidin"
-msgstr ""
+msgstr "Furasidiin"
 
 msgid "Fosfomycin (oral)"
-msgstr ""
+msgstr "Fosfomütsiin (suukaudne)"
 
 msgid "Fosfomycin (i. v.)"
-msgstr ""
+msgstr "Fosfomütsiin (i.v.)"
 
 msgid "Clofoctol"
-msgstr ""
+msgstr "Klofoktool"
 
 msgid "Spectinomycin"
-msgstr ""
+msgstr "Spektinomütsiin"
 
 msgid "Linezolid"
-msgstr ""
+msgstr "Linesoliid"
 
 msgid "Daptomycin"
-msgstr ""
+msgstr "Daptomütsiin"
 
 msgid "Tedizolid"
-msgstr ""
+msgstr "Tedisoliid"
 
 msgid "Lefamulin"
-msgstr ""
+msgstr "Lefamuliin"
 
 msgid "Rifampicin"
-msgstr ""
+msgstr "Rifampitsiin"
 
 msgid "Secnidazole"
-msgstr ""
+msgstr "Seknidasool"
 
 msgid "Micronomicin"
-msgstr ""
+msgstr "Mikronomitsiin"
 
 msgid "Cefoselis"
-msgstr ""
+msgstr "Tsefoselis"
 
 msgid "Tetracyclines"
-msgstr ""
+msgstr "Tetratsükliinid"
 
 msgid "Amphenicols"
-msgstr ""
+msgstr "Amfenikoolid"
 
 msgid "Penicillins with extended spectrum"
-msgstr ""
+msgstr "Laia toimespektriga penitsilliinid"
 
 msgid "Extended-spectrum penicillins"
-msgstr ""
+msgstr "Laia toimespektriga penitsilliinid"
 
 msgid "Beta-lactamase sensitive penicillins"
-msgstr ""
+msgstr "Beetalaktamaastundlikud penitsilliinid"
 
 msgid "Beta-lactamase resistant penicillins"
-msgstr ""
+msgstr "Beetalaktamaasresistentsed penitsilliinid"
 
 msgid "Beta-lactamase inhibitors"
-msgstr ""
+msgstr "Beetalaktamaasi inhibiitorid"
 
 msgid "Combinations of penicillins, incl. beta-lactamase inhibitors"
-msgstr ""
+msgstr "Penitsilliinide kombinatsioonid, k.a beetalaktamaasi inhibiitorid"
 
 msgid "Penicillins + beta-lactamase inhibitors"
-msgstr ""
+msgstr "Penitsilliinid + beetalaktamaasi inhibiitorid"
 
 msgid "First-generation cephalosporins"
-msgstr ""
+msgstr "Esimese põlvkonna tsefalosporiinid"
 
 msgid "1st gen. cephalosporins"
-msgstr ""
+msgstr "1. põlvkonna tsefalosporiinid"
 
 msgid "Second-generation cephalosporins"
-msgstr ""
+msgstr "Teise põlvkonna tsefalosporiinid"
 
 msgid "2nd gen. cephalosporins"
-msgstr ""
+msgstr "2. põlvkonna tsefalosporiinid"
 
 msgid "Third-generation cephalosporins"
-msgstr ""
+msgstr "Kolmanda põlvkonna tsefalosporiinid"
 
 msgid "3rd gen. cephalosporins"
-msgstr ""
+msgstr "3. põlvkonna tsefalosporiinid"
 
 msgid "Fourth-generation cephalosporins"
-msgstr ""
+msgstr "Neljanda põlvkonna tsefalosporiinid"
 
 msgid "4th gen. cephalosporins"
-msgstr ""
+msgstr "4. põlvkonna tsefalosporiinid"
 
 msgid "Monobactams"
-msgstr ""
+msgstr "Monobaktaamid"
 
 msgid "Carbapenems"
-msgstr ""
+msgstr "Karbapeneemid"
 
 msgid "Other cephalosporins and penems"
-msgstr ""
+msgstr "Teised tsefalosporiinid ja peneemid"
 
 msgid "Trimethoprim and derivatives"
-msgstr ""
+msgstr "Trimetoprim ja selle derivaadid"
 
 msgid "Short-acting sulfonamides"
-msgstr ""
+msgstr "Lühikese toimeajaga sulfoonamiidid"
 
 msgid "Intermediate-acting sulfonamides"
-msgstr ""
+msgstr "Keskmise toimeajaga sulfoonamiidid"
 
 msgid "Long-acting sulfonamides"
-msgstr ""
+msgstr "Pika toimeajaga sulfoonamiidid"
 
 msgid "Combinations of sulfonamides and trimethoprim, incl. derivatives"
-msgstr ""
+msgstr "Sulfoonamiidide ja trimetoprimi kombinatsioonid, k.a derivaadid"
 
 msgid "Combinations of sulfonamides and trimethoprim"
-msgstr ""
+msgstr "Sulfoonamiidide ja trimetoprimi kombinatsioonid"
 
 msgid "Macrolides"
-msgstr ""
+msgstr "Makroliidid"
 
 msgid "Lincosamides"
-msgstr ""
+msgstr "Linkoosamiidid"
 
 msgid "Streptogramins"
-msgstr ""
+msgstr "Streptogramiinid"
 
 msgid "Streptomycins"
-msgstr ""
+msgstr "Streptomütsiinid"
 
 msgid "Other aminoglycosides"
-msgstr ""
+msgstr "Teised aminoglükosiidid"
 
 msgid "Aminoglycosides"
-msgstr ""
+msgstr "Aminoglükosiidid"
 
 msgid "Fluoroquinolones"
-msgstr ""
+msgstr "Fluorokinoloonid"
 
 msgid "Other quinolones"
-msgstr ""
+msgstr "Teised kinoloonid"
 
 msgid "Glycopeptide antibacterials"
-msgstr ""
+msgstr "Antibakteriaalsed glükopeptiidid"
 
 msgid "Glycopeptides"
-msgstr ""
+msgstr "Glükopeptiidid"
 
 msgid "Polymyxins"
-msgstr ""
+msgstr "Polümüksiinid"
 
 msgid "Steroid antibacterials"
-msgstr ""
+msgstr "Steroidsed antibakteriaalsed ained"
 
 msgid "Imidazole derivatives"
-msgstr ""
+msgstr "Imidasooli derivaadid"
 
 msgid "Imidazoles"
-msgstr ""
+msgstr "Imidasoolid"
 
 msgid "Nitrofuran derivatives"
-msgstr ""
+msgstr "Nitrofuraani derivaadid"
 
 msgid "Other antibacterials"
-msgstr ""
+msgstr "Teised antibakteriaalsed ained"
 
 msgid "Other"
-msgstr ""
+msgstr "Teised"
 
 msgid "Antibiotics"
-msgstr ""
+msgstr "Antibiootikumid"
 
 msgid "Nitroimidazole derivatives"
-msgstr ""
+msgstr "Nitroimidasooli derivaadid"
 
 msgid "AWaRe Access"
-msgstr ""
+msgstr "AWaRe Access"
 
 msgid "AWaRe A"
-msgstr ""
+msgstr "AWaRe A"
 
 msgid "Access antibiotics that have activity against a wide range of commonly encountered susceptible infectious agents and a lower resistance potential than antibiotics in the other groups; selected Access antibiotics are essential first or second choice empiric treatment options for common infectious syndromes."
-msgstr ""
+msgstr "Access-grupi antibiootikumid, mis toimivad paljudele sagedasti esinevatele tundlikele haigustekitajatele ja mille resistentsuse tekke potentsiaal on väiksem kui teiste gruppide antibiootikumidel; valitud Access-grupi antibiootikumid on sagedaste infektsioonisündroomide empiirilises ravis asendamatud esimese või teise valiku ravimid."
 
 msgid "AWaRe Watch"
-msgstr ""
+msgstr "AWaRe Watch"
 
 msgid "AWaRe W"
-msgstr ""
+msgstr "AWaRe W"
 
 msgid "Watch antibiotics that have higher resistance potential, including most of the highest priority agents among the Critically Important Antimicrobials for Human Medicine, and are key targets of stewardship programmes and monitoring."
-msgstr ""
+msgstr "Watch-grupi antibiootikumid, mille resistentsuse tekke potentsiaal on suurem, sealhulgas enamik kõige prioriteetsemaid aineid inimmeditsiinis kriitilise tähtsusega antimikroobikumide (Critically Important Antimicrobials for Human Medicine) seas; need on antibiootikumide mõistliku kasutamise edendamise programmide ja kasutamise jälgimise peamine sihtrühm."
 
 msgid "AWaRe Reserve"
-msgstr ""
+msgstr "AWaRe Reserve"
 
 msgid "AWaRe R"
-msgstr ""
+msgstr "AWaRe R"
 
 msgid "Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options."
-msgstr ""
+msgstr "Reserve-grupi antibiootikumid, mida hoitakse varuks multiresistentsete haigustekitajate põhjustatud kinnitatud või kahtlustatavate infektsioonide raviks ja mida tuleks käsitada viimase valiku ravimitena."
 
 msgid "ATC-5 Groups"
-msgstr ""
+msgstr "ATC-5 rühmad"
 
 msgid "AWaRe Groups"
-msgstr ""
+msgstr "AWaRe grupid"
 
 msgid ""
 "AWaRe is the WHO classification of antibiotics introduced by WHO as part of the 2017 Model List of Essential Medicines.\n"
@@ -921,12 +921,18 @@ msgid ""
 "• Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options.\n"
 "This classification can be used to give an indirect indication of the appropriateness of antibiotic use. The United Nations General Assembly's political declaration on antimicrobial resistance of 2024 aims for at least 70% of human antibiotic use worldwide to come from the Access group by 2030."
 msgstr ""
+"AWaRe on WHO antibiootikumide klassifikatsioon, mille WHO võttis kasutusele asendamatute ravimite 2017. aasta näidisnimekirja osana.\n"
+"AWaRe klassifikatsioonis on kolm antibiootikumide kategooriat:\n"
+"• Access-grupi antibiootikumid, mis toimivad paljudele sagedasti esinevatele tundlikele haigustekitajatele ja mille resistentsuse tekke potentsiaal on väiksem kui teiste gruppide antibiootikumidel; valitud Access-grupi antibiootikumid on sagedaste infektsioonisündroomide empiirilises ravis asendamatud esimese või teise valiku ravimid.\n"
+"• Watch-grupi antibiootikumid, mille resistentsuse tekke potentsiaal on suurem, sealhulgas enamik kõige prioriteetsemaid aineid inimmeditsiinis kriitilise tähtsusega antimikroobikumide (Critically Important Antimicrobials for Human Medicine) seas; need on antibiootikumide mõistliku kasutamise edendamise programmide ja kasutamise jälgimise peamine sihtrühm.\n"
+"• Reserve-grupi antibiootikumid, mida hoitakse varuks multiresistentsete haigustekitajate põhjustatud kinnitatud või kahtlustatavate infektsioonide raviks ja mida tuleks käsitada viimase valiku ravimitena.\n"
+"Selle klassifikatsiooni abil saab kaudselt hinnata antibiootikumide kasutamise asjakohasust. ÜRO Peaassamblee 2024. aasta poliitilises deklaratsioonis antimikroobse resistentsuse kohta on seatud eesmärk, et 2030. aastaks moodustaksid Access-grupi antibiootikumid vähemalt 70% inimestel kasutatavatest antibiootikumidest kogu maailmas."
 
 msgid "ATC-Code"
-msgstr ""
+msgstr "ATC-kood"
 
 msgid "AWaRe Category"
-msgstr ""
+msgstr "AWaRe kategooria"
 
 msgid "Substance"
-msgstr ""
+msgstr "Toimeaine"

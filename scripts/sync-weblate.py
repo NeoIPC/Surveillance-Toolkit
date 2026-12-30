@@ -61,13 +61,14 @@ Every other subcommand writes, and none of them is safe to run beside another.
 Two limitations it does not pretend to solve. Serialization holds within one invocation, not across
 two: nothing stops a second drain being started from another shell, and the two would race exactly as
 two people would. And a process killed outright leaves the components it locked locked, because there
-is no exit path left to run -- `unlock` is the recovery, and `status` will not tell you, so a drain that
-died is worth following with one.
+is no exit path left to run -- `unlock <component>` is the recovery, and `status` will not tell you, so
+a drain that died is worth following with one.
 
     sync-weblate.py status
     sync-weblate.py status neoipc-reports
     sync-weblate.py drain neoipc-glossary
-    sync-weblate.py lock / unlock
+    sync-weblate.py lock
+    sync-weblate.py unlock neoipc-glossary        (or: unlock --all)
     sync-weblate.py repair neoipc-reports
 """
 
@@ -110,9 +111,11 @@ IDENTITIES_REPO = "NeoIPC/Surveillance-Toolkit"
 _GITHUB_REPO = re.compile(r"github\.com[:/](?P<owner>[^/]+?)/(?P<name>[^/]+?)(?:\.git)?/?$")
 
 # How long to wait for the forge to finish running checks on a freshly pushed branch, and how often to
-# ask. The slowest of 80 builds took 44 minutes, half of them more than 18, so an hour leaves a margin. A
-# drain is interactive and rare, so a slow poll costs nothing and a rate limit costs a retry.
-CHECK_TIMEOUT_SECONDS = 3600
+# ask. The median of recent green builds is about 57 minutes, a third now exceed an hour, and the slowest
+# reached 84, so two hours leaves a margin and an hour no longer does -- a limit at an hour ended healthy
+# drains with a false failure. A drain is interactive and rare, so a slow poll and a high give-up limit
+# cost nothing.
+CHECK_TIMEOUT_SECONDS = 7200
 # How long to wait for the forge to report the first check. It takes seconds unless no workflow has started,
 # and then no wait helps, so the component is not kept locked for as long as builds may take.
 CHECK_APPEARANCE_SECONDS = 900
@@ -902,8 +905,13 @@ def wait_for_approval(state: ComponentState) -> None:
         time.sleep(CHECK_POLL_SECONDS)
 
 
-def wait_until_settled(component, merged_tip: str) -> None:
-    """Wait for Weblate to pull the merged main, so the next component starts from a settled instance."""
+def wait_until_settled(component, merged_tip: str, slug: str) -> None:
+    """Wait for Weblate to pull the merged main, so the next component starts from a settled instance.
+
+    Pulling within the timeout is what the next drain's first read quietly assumes, so a timeout is a
+    refusal rather than a note: exiting 0 here sends the next drain out over the state before this
+    merge, which is the same failure mode as draining a superseded component.
+    """
     deadline = time.monotonic() + SETTLE_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         repo = component.repository()
@@ -911,8 +919,9 @@ def wait_until_settled(component, merged_tip: str) -> None:
             print("  Weblate has pulled the merged main")
             return
         time.sleep(CHECK_POLL_SECONDS)
-    print("  WARNING: Weblate has not yet pulled the merged main; re-check before draining the next "
-          "component", file=sys.stderr)
+    raise DrainError(f"Weblate did not pull {slug}'s merged main ({merged_tip[:7]}) within "
+                     f"{SETTLE_TIMEOUT_SECONDS}s. The merge landed, but re-check that it has settled "
+                     f"before draining the next component")
 
 
 def recreate_push_branch(state: ComponentState, component) -> None:
@@ -931,7 +940,12 @@ def recreate_push_branch(state: ComponentState, component) -> None:
 
 
 def command_status(client: Weblate, args: argparse.Namespace) -> int:
-    """Report each component's state, or one component's. Read-only: it repairs nothing, by design."""
+    """Report each component's state, or one component's. Read-only: it repairs nothing, by design.
+
+    A component whose state cannot be read gets its own row and a non-zero exit; the run does not
+    stop at it, because the rows that answer are why anyone typed the command, and one component's
+    unreachable forge or export says nothing about the others.
+    """
     records = repository_components(client)
     if args.component:
         records = [find_component(records, args.component)]
@@ -944,7 +958,21 @@ def command_status(client: Weblate, args: argparse.Namespace) -> int:
     priority_heading = "prio" if STYLED else "priority"
     print(f"{'component':<38}{priority_heading:<{priority_width}}{'branch':<26}{'needs'}")
     for record in records:
-        state = read_state(client, record)
+        try:
+            state = read_state(client, record)
+        except Exception as error:  # noqa: BLE001 - broad on purpose, as the unlock in components_locked
+            # is. status is a read-only survey: a component it cannot read costs a row, never a change it
+            # would have made, so a broad catch can only misdiagnose in the report and never do harm --
+            # which is why this survey reads wide while the state reads on the write paths keep their
+            # three narrow classes. Naming the classes
+            # would be incomplete the moment an answer changes shape, and a read that dies on an unnamed
+            # one would take the rows after it and the exit code's meaning with it. The row names the kind
+            # of error, which tells a fault of our own reading apart from an outage of the component.
+            problems += 1
+            priority = record.get("priority") or DEFAULT_PRIORITY
+            print(f"{record['slug']:<38}{render_priority(priority, priority_width)}"
+                  f"{'—':<26}could not read: {type(error).__name__}: {error}")
+            continue
         verdict, is_problem = state.verdict
         problems += is_problem
         branch = state.push_branch if state.branch_exists else "—"
@@ -969,6 +997,58 @@ def command_drain(client: Weblate, args: argparse.Namespace) -> int:
     # Which repository, not only which account: components are backed by more than one, and the account's
     # rights are granted per repository -- so a drain that cannot push says which door it was refused at.
     print(f"  acting on {forge_repo(record)} as {forge_identity()}")
+
+    # Merging this moves the main of the repository behind it, and a moved main invalidates the push
+    # branch of every other component in THAT repository -- those are the branches this merge would
+    # supersede. A component another repository backs is moved by that repository's own merges, not by
+    # this one, so its state is not this drain's to wait on, and reading it is a read that answers
+    # nothing here. The scan runs before the lock and before any read of this component's own writable
+    # state: an unrelated failure has no business even briefly freezing this component's translators. A
+    # same-repository component whose state cannot be read stops the drain too; not knowing whether it
+    # is exposed to this merge is not knowing that it is not. Two components share a repository when
+    # their owner/name match up to letter case: GitHub reads a repository path case-insensitively, while
+    # a Weblate record keeps whatever casing its URL carries, so the comparison below folds case.
+    own_repo = forge_repo(record)
+    # --despite lets the operator wave one named component's open pull request through -- typically one
+    # that has already waited an hour for its approval and this new drain takes it up later. A name is
+    # good only for a component that really holds an open pull request; a stale or mistyped one is
+    # refused after the scan. A merge failure and an unreadable state have no way past: those are the
+    # states that stop a drain precisely so somebody looks.
+    pending = set(args.despite)
+    for other in records:
+        if other["slug"] == record["slug"] or forge_repo(other).casefold() != own_repo.casefold():
+            continue
+        try:
+            other_state = read_state(client, other)
+        except (DrainError, WeblateException, requests.RequestException) as error:
+            raise DrainError(f"cannot drain {record['slug']} while {other['slug']}'s state could not be "
+                             f"read ({type(error).__name__}: {error}); settle that before starting this one") from None
+        except Exception as error:  # noqa: BLE001 - everything outside the three classes, on purpose.
+            # The three classes are the states to settle (an outage, a refusal); anything else here is a
+            # defect in our own reading of the sibling's answer, and must keep its traceback: main() turns
+            # a DrainError into its message printed alone, which hides where and of what kind the fault is.
+            # So the error is re-raised unchanged, with only a note naming the sibling this read broke on
+            # and the drain it happened in. add_note is Python 3.11; the toolchain runs 3.13.
+            error.add_note(f"while reading the state of {other['slug']}, before draining {record['slug']}")
+            raise
+        if other_state.merge_failure:
+            raise DrainError(f"cannot drain {record['slug']} while {other['slug']} is in merge failure; "
+                             f"run 'repair {other['slug']}' first")
+        if other_state.open_pull_request is not None:
+            if other["slug"] in pending:
+                pending.discard(other["slug"])
+                continue
+            raise DrainError(f"cannot drain {record['slug']} while {other['slug']} holds "
+                             f"{pull_request_reference(other_state.open_pull_request, other_state.forge_repo, on_stderr=True)}: "
+                             f"merging this would supersede that branch. Finish draining "
+                             f"{other['slug']} first, or pass --despite {other['slug']} to drain anyway")
+    if pending:
+        # A name survives the scan only if it matched no same-repository sibling's open pull request;
+        # the scan read every one, so a leftover names another repository, this component, one with no
+        # open pull request, or none at all -- and no --despite can waive any of those.
+        raise DrainError(f"--despite named {', '.join(sorted(pending))}, which is no same-repository "
+                         f"component other than {record['slug']} that this scan saw holding an open "
+                         f"pull request")
 
     # Only the component being drained, because only its own translations can supersede its branch.
     # The components are standalone, so each holds its own checkout and nothing committed in one
@@ -997,6 +1077,15 @@ def command_drain(client: Weblate, args: argparse.Namespace) -> int:
             if state.needs_commit:
                 raise DrainError(f"{state.slug} still reports uncommitted translations after a commit "
                                  f"it accepted; refusing to drain a partial state")
+            if not state.has_pending_work and not state.branch_exists:
+                # Reached only because the commit was accepted yet left nothing to push and nothing
+                # queued behind it: Weblate counting an approval among a commit's changes is the usual
+                # way, so an approvals-only commit creates no branch. Pushing now could only create no
+                # branch and then read as a refusal of a push that was never needed. Whether hosted
+                # Weblate accepts such a commit at all, rather than refusing it at the commit above,
+                # is not verified against the server here.
+                print(f"{state.slug}: nothing to drain — the commit carried no translations")
+                return 0
 
         if state.is_superseded:
             if approval_would_be_discarded(state):
@@ -1042,7 +1131,7 @@ def command_drain(client: Weblate, args: argparse.Namespace) -> int:
 
         merge_drain_pull_request(state, admin=args.admin)
         merged = run(["gh", "api", f"repos/{state.forge_repo}/commits/main", "--jq", ".sha"])
-        wait_until_settled(component, merged)
+        wait_until_settled(component, merged, state.slug)
         print(f"{state.slug}: drained and merged as {merged[:7]}")
     return 0
 
@@ -1122,8 +1211,19 @@ def command_lock(client: Weblate, _args: argparse.Namespace) -> int:
     return 0
 
 
-def command_unlock(client: Weblate, _args: argparse.Namespace) -> int:
-    for record in repository_components(client):
+def command_unlock(client: Weblate, args: argparse.Namespace) -> int:
+    """Release one component's deliberate lock, or every one with --all; an omitted slug is refused.
+
+    An omitted slug would release every component, silently aborting any drain running beside this one,
+    and --all beside a slug would say two things, so both directions of sloppiness are refused.
+    """
+    if args.component is None and not args.all:
+        args.subcommand_parser.error("name the component to release, or pass --all to release every one")
+    if args.component is not None and args.all:
+        args.subcommand_parser.error("name one component or pass --all, not both")
+    records = repository_components(client)
+    selected = records if args.all else [find_component(records, args.component)]
+    for record in selected:
         operable(client, record).unlock()
         print(f"unlocked {record['slug']}")
     return 0
@@ -1186,12 +1286,28 @@ def build_parser() -> argparse.ArgumentParser:
     drain.add_argument("--no-lock", action="store_true",
                        help="do not lock the component; a translation saved mid-drain will then "
                             "supersede the branch and the drain will have to be repeated")
+    # A second same-repository component with its own open pull request stops this drain, because
+    # merging this supersedes that branch too. Sometimes that open request is one the operator means to
+    # replace: it has waited for its approval and a new drain takes it up later. --despite names such a
+    # component so the drain goes on, one name at a time (a batch switch would undo the point of naming
+    # what is being superseded); a name with no open pull request is a mistake and is refused. A merge
+    # failure and an unreadable state have no way past -- those are what the refusal is for.
+    drain.add_argument("--despite", action="append", metavar="COMPONENT", default=[],
+                       help="name a same-repository component whose open pull request (and only that) "
+                            "should not stop this drain; repeat per component")
 
-    # Every component in the project, not this repository's: these two are the widest thing the tool
-    # does, and an operator freezing one catalogue's translators has to know they are freezing all of
-    # them -- including the ones another repository backs.
+    # Every component in the project, not this repository's: locking everything is the widest thing the
+    # tool does, and an operator freezing one catalogue's translators has to know they are freezing all
+    # of them -- including the ones another repository backs.
     subcommand("lock", "lock every component this tool drives, across all backing repositories")
-    subcommand("unlock", "unlock every component this tool drives, across all backing repositories")
+
+    # Unlocking is the recovery from a killed drain, and the recovery names what it frees: releasing a
+    # component another drain is running lets a translator save into it and supersedes that drain's
+    # branch, so the wide form has to be said with --all rather than implied by an omitted slug.
+    unlock = subcommand("unlock", "release a locked component; --all releases every one")
+    unlock.add_argument("component", nargs="?", help="release this component alone")
+    unlock.add_argument("--all", action="store_true",
+                        help="release every component this tool drives, across all backing repositories")
 
     repair = subcommand("repair", "reset and reapply a diverged component")
     repair.add_argument("component", help="component slug, e.g. neoipc-glossary")

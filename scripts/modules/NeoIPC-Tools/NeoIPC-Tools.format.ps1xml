@@ -3,6 +3,31 @@
 <Configuration>
   <ViewDefinitions>
     <View>
+      <Name>NeoIPC.ReportListName</Name>
+      <ViewSelectedBy>
+        <TypeName>NeoIPC.ReportListName</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Language</Label><Width>8</Width></TableColumnHeader>
+          <TableColumnHeader><Label>List</Label><Width>18</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Names</Label><Width>6</Width><Alignment>Right</Alignment></TableColumnHeader>
+          <TableColumnHeader><Label>Untranslated</Label><Width>84</Width></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Language</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>List</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Names</PropertyName></TableColumnItem>
+              <TableColumnItem><ScriptBlock>$_.Untranslated -join '; '</ScriptBlock></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
       <Name>NeoIPC.UserRoleMigrationStep</Name>
       <ViewSelectedBy>
         <TypeName>NeoIPC.UserRoleMigrationStep</TypeName>

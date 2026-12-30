@@ -30,9 +30,9 @@ source(file.path(audit_common, "audit-withheld.R"), local = TRUE)
 # run must fail rather than read green on a skip.
 audit_require_pinned_version <- function() {
   if (!identical(utils::packageVersion("neoipcr"),
-                 package_version("0.0.0.9008"))) {
+                 package_version("0.0.0.9009"))) {
     rlang::abort(paste0("the audit's pins restate the withheld machinery at ",
-                        "neoipcr 0.0.0.9008; the installed engine is ",
+                        "neoipcr 0.0.0.9009; the installed engine is ",
                         utils::packageVersion("neoipcr")),
                  class = "audit_pin_engine_version")
   }
@@ -132,7 +132,7 @@ test_that("the engine carries the declarations the audit's pins restate", {
   audit_require_pinned_version()
   declarations <- audit_engine_declarations()
   # The complete slot-key list, the kept layout columns, and the figure pieces
-  # with a row per point as the pinned engine (neoipcr Version 0.0.0.9008)
+  # with a row per point as the pinned engine (neoipcr Version 0.0.0.9009)
   # declares them:
   # any added, removed or renamed entry turns this file red instead of leaving
   # the audit reading a stale map.
@@ -307,8 +307,7 @@ test_that("the audit reads the pieces of a withheld figure as the engine leaves 
     audit_fx_figure("1000" = 9, "1500" = 2)$frequency
   published <- audit_fx_publish(twin, list(audit_fx_mark("birth_weight_figure")))
   figure <- published$birth_weight_figure
-  # The engine leaves no row of the pieces it declares, whose x values and
-  # whose number would tell where the records lie, and blanks the others.
+  # The engine leaves no row of the pieces it declares, and blanks the others.
   point_pieces <- audit_engine_declarations()$figure_axis_pieces
   for (piece in names(figure)) {
     expect_gt(nrow(twin$birth_weight_figure[[piece]]), 0L)

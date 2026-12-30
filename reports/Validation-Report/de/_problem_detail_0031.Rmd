@@ -1,0 +1,10 @@
+### Die Angabe im Feld „Sekundäre Blutstrominfektion“ passt nicht zu den erfassten Erregern {#sec-problem-details-31}
+
+In den Formularen für die Pneumonie, die nekrotisierende Enterokolitis und die postoperative Wundinfektion gibt das Feld „Sekundäre Blutstrominfektion“ an, ob der Patient als Folge dieser Infektion eine Blutstrominfektion entwickelt hat: „Ja“, „Nein“ oder „Keine Nachverfolgung“, wenn die Abteilung ihre Patienten nicht auf sekundäre Blutstrominfektionen nachverfolgt.
+Bei „Ja“ wird in den Feldern „Erreger 1“ bis „Erreger 3“ des Formularabschnitts „Sekundäre Blutstrominfektion (BSI)“ mindestens ein im Blut nachgewiesener Erreger erfasst; bei jeder anderen Antwort wird dort kein Erreger erfasst.
+Diese Meldung erscheint im Validierungsbericht, wenn „Ja“ angegeben, aber kein Erreger erfasst ist, oder wenn in einem Formular für die Pneumonie oder die nekrotisierende Enterokolitis „Nein“, „Keine Nachverfolgung“ oder gar nichts angegeben ist und trotzdem Erreger erfasst sind.
+
+Der zweite Fall entsteht, wenn die Daten von einem Programm oder einer älteren Anwendung ohne die heutigen Prüfungen geschrieben wurden: Das Formular löscht die Erreger der sekundären Blutstrominfektion, sobald die Angabe nicht mehr „Ja“ lautet. In einem abgeschlossenen Formular bleiben sie aber sichtbar, bis es wieder zur Bearbeitung geöffnet wird.
+
+Bitte öffnen Sie das Formular (siehe @sec-solution-15) und notieren Sie die Erreger, die es anzeigt, mit ihren Namen und Resistenzen, denn die Plattform kann sie löschen, sobald das Formular zur Bearbeitung geöffnet ist.
+Öffnen Sie das Formular dann wieder zur Bearbeitung, falls es abgeschlossen ist (siehe @sec-solution-9), und legen Sie zuerst die Angabe im Feld „Sekundäre Blutstrominfektion“ fest, bevor Sie etwas anderes ändern, das Formular verlassen oder die Seite neu laden: Wählen Sie entweder „Ja“ und erfassen Sie die Erreger der sekundären Blutstrominfektion, oder wählen Sie die zutreffende Antwort. Bei jeder anderen Antwort als „Ja“ blendet das Formular die Felder für diese Erreger von selbst aus und leert sie.

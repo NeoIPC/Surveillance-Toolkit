@@ -11,12 +11,11 @@
 # hand-drawn row.
 #
 # Unlike generate-antibiotic-shape-fixtures.R, which reads the days-of-therapy
-# shape, this reads the neoipcr release that writes the earlier shape: tag
-# v0.0.0.9008 (the `tested` pin in reports/compatibility.yml). It uses the
-# release's own route — the tag's test helper make_calc_test_ds() builds a
-# neoipcr_ds that the tag's own tests pass straight to
-# calculate_reference_data(ds, use_cache = FALSE) — so nothing is written from
-# scratch and no class is stamped; unserializeJSON() gives a classed
+# shape, this reads the last neoipcr release that writes the earlier shape, tag
+# v0.0.0.9008. It uses the release's own route — the tag's test helper
+# make_calc_test_ds() builds a neoipcr_ds that the tag's own tests pass straight
+# to calculate_reference_data(ds, use_cache = FALSE) — so nothing is written
+# from scratch and no class is stamped; unserializeJSON() gives a classed
 # neoipcr_ref_ds back, exactly as a stored dataset reaches the reports.
 # NEOIPC-PERMANENT(dataset-format): a stored dataset holds the earlier shape
 # forever, however new the getter that reads it.

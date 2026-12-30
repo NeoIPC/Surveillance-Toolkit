@@ -36,15 +36,13 @@ withheld_dataset_index <- function(dataset, dataset_name = NULL) {
 }
 
 # The part a mark names where the engine took rows out of a table rather than
-# blanking them, since a row that stands blanked still says that something was
-# counted on it (`.withheld_removed_row_part` in neoipcr's R/calc-api.R at the
+# blanking them (`.withheld_removed_row_part` in neoipcr's R/calc-api.R at the
 # pinned commit; API-DESIGN.md §13.10.4). It is no column of any table. A
 # removal is recorded without a key, or under the keys of the one row that
 # left, and the reports read both alike:
-#   1. Of a table that keeps rows, they say nothing of it. A note on the row of
-#      a department whose counterpart the reference took out would tell the very
-#      thing the removal hides: that the infections whose figures are withheld
-#      grew this infectious agent, and no other infection did.
+#   1. Of a table that keeps rows, they say nothing of it, also not beside a
+#      department's row whose counterpart the reference took out: a note would
+#      give the removal away.
 #   2. Of a table that no row is left of, they say that it is withheld.
 # NEOIPC-PERMANENT(dataset-format): never drop reading 2, since a stored
 # dataset outlives every release: without it, a table taken out whole reads as
