@@ -19,7 +19,7 @@ if (!requireNamespace("gt", quietly = TRUE)) {
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
   rlang::abort(
     paste0("neoipcr is required to join the datasets these tests read; the ",
-           "CI reports-test step installs the commit named in ",
+           "setup action .github/actions/setup-r installs the commit named in ",
            "reports/tests/fixtures/neoipcr-commit"),
     class = "neoipc_test_package_missing")
 }

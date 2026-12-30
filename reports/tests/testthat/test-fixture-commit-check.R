@@ -1,6 +1,6 @@
 # The generators' guard reads the pointer file
 # reports/tests/fixtures/neoipcr-commit and refuses a checkout that is not
-# the commit it names, so a regeneration and the CI test step build from one
+# the commit it names, so a regeneration and the setup action build from one
 # tree. The file names exactly one commit: two named commits would let the
 # guard check out one tree while a reader took the other, so the guard
 # refuses the file itself before touching git.
@@ -139,7 +139,7 @@ test_that("the fixture-commit guard requires a commit a generator names directly
                class = "reports_fixture_commit")
 })
 
-# The CI reports-test step reads the pointer file through the guard's own
+# The setup action .github/actions/setup-r reads the pointer file through the guard's own
 # reader, so the rule below is the rule CI enforces; a file CI must refuse
 # would otherwise reach `git checkout` as folded comment or commit text.
 

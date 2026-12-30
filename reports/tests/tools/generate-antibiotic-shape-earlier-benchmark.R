@@ -30,7 +30,7 @@
 #     Rscript --vanilla reports/tests/tools/generate-antibiotic-shape-earlier-benchmark.R --phase=benchmark --dep-dir=<dir>
 # The days-of-therapy checkout must be checked out exactly at the commit named in
 # reports/tests/fixtures/neoipcr-commit, with a clean tree — the one the fixtures
-# and the CI reports-test step stand at, which the benchmark phase requires. Both
+# and the reports' R test suite stand at, which the benchmark phase requires. Both
 # source paths are by environment, with no default: the workspace's own pin is
 # the tag, not the days-of-therapy shape. It reads neoipcr only to run its
 # calculations,

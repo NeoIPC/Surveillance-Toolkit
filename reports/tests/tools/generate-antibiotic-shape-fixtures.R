@@ -16,12 +16,13 @@
 # It needs a neoipcr that writes the days-of-therapy shape and carries the test-fixture
 # builder it reads: a checkout of the neoipcr branch that carries the commit
 # named in reports/tests/fixtures/neoipcr-commit, checked out exactly at that
-# commit, with a clean tree, which the generator requires. CI installs that
-# same commit, so the fixtures and the test
-# step build against one tree. There is no default for NEOIPC_SRC: it would name a
-# path that does not exist outside this workspace, and the workspace's own pin of
-# repos/neoipcr can trail this commit and then cannot build these fixtures. It reads
-# neoipcr only to run its calculations, never to change it.
+# commit, with a clean tree, which the generator requires. The setup action
+# .github/actions/setup-r installs that same commit, so the fixtures and the
+# reports' R tests build against one tree. There is no default for NEOIPC_SRC:
+# it would name a path that does not exist outside this workspace, and the
+# workspace's own pin of repos/neoipcr can trail this commit and then cannot
+# build these fixtures. It reads neoipcr only to run its calculations, never
+# to change it.
 #
 # Author: NeoIPC
 
@@ -39,8 +40,8 @@ if (!nzchar(neoipcr_src) || !dir.exists(file.path(neoipcr_src, "R"))) {
        " commit named in reports/tests/fixtures/neoipcr-commit.")
 }
 
-# The pointer file is the one name of the commit the fixtures stand at: the CI
-# reports-test step installs neoipcr at it, so a regeneration that moves it
+# The pointer file is the one name of the commit the fixtures stand at: the
+# setup action .github/actions/setup-r installs neoipcr at it, so a regeneration that moves it
 # moves the checkout this generator must read along with the fixtures it writes.
 source(file.path(tool_dir, "fixture-commit-check.R"))
 require_fixture_commit(neoipcr_src,

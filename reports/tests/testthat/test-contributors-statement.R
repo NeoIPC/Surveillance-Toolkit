@@ -20,7 +20,7 @@
 # rather than each skipping quietly, which would leave the file green with
 # its render unchecked.
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
-  stop("neoipcr is required to render the pooled tables these tests read; the CI step installs the commit named in reports/tests/fixtures/neoipcr-commit")
+  stop("neoipcr is required to render the pooled tables these tests read; the setup action .github/actions/setup-r installs the commit named in reports/tests/fixtures/neoipcr-commit")
 }
 
 # The stored pools here are too small for quartiles, and a table that shows none

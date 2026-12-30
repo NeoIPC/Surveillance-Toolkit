@@ -24,7 +24,8 @@ if (!requireNamespace("gt", quietly = TRUE)) {
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
   rlang::abort(
     paste0("neoipcr is required to mark the withheld fixtures these tests ",
-           "drive; the CI reports-test step installs the commit named in ",
+           "drive; the setup action .github/actions/setup-r installs the ",
+           "commit named in ",
            "reports/tests/fixtures/neoipcr-commit"),
     class = "neoipc_test_package_missing")
 }

@@ -4,16 +4,16 @@
 # blankable rule, and the refusal of a malformed index. neoipcr is required,
 # not skipped: without it no run answers these pins against the engine, the
 # restatements go unvouched, and a skipped file reads green — exactly while the
-# drift these pins exist to catch would stand unchecked. The CI reports-test
-# step installs the neoipcr the fixtures' pointer names, and a local run puts
-# a library carrying that install on the path (R_LIBS, or .libPaths() in the
-# runner script), so the guard below holds the whole file and stands answered
-# wherever the suite runs.
+# drift these pins exist to catch would stand unchecked. The setup action
+# .github/actions/setup-r installs the neoipcr the fixtures' pointer names, and
+# a local run puts a library carrying that install on the path (R_LIBS, or
+# .libPaths() in the runner script), so the guard below holds the whole file and
+# stands answered wherever the suite runs.
 
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
   rlang::abort(paste0("neoipcr is required to answer the audit's ",
-                      "withheld-machinery pins; the CI reports-test step ",
-                      "installs the pinned engine"),
+                      "withheld-machinery pins; the setup action ",
+                      ".github/actions/setup-r installs the pinned engine"),
                class = "audit_pin_engine_missing")
 }
 
@@ -25,7 +25,7 @@ source(file.path(audit_common, "audit-withheld.R"), local = TRUE)
 
 # The version the pinned engine carries. The number cannot name the commit —
 # another tree could stamp the same one — and what vouches the commit is the
-# CI reports-test step installing it. An engine of a different number answers
+# setup action .github/actions/setup-r installing it. An engine of a different number answers
 # from its own rule, not the one these pins restate, and vouches nothing; the
 # run must fail rather than read green on a skip.
 audit_require_pinned_version <- function() {

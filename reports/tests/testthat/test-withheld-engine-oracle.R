@@ -4,15 +4,15 @@
 # table against the engine, the restatement goes unvouched, and a skipped file
 # reads green — exactly while the drift this file exists to catch would stand
 # unchecked. The suite needs neoipcr at the commit
-# reports/tests/fixtures/neoipcr-commit names: the CI reports-test step
-# installs that commit, and a local run installs it into any library R sees,
+# reports/tests/fixtures/neoipcr-commit names: the setup action
+# .github/actions/setup-r installs that commit, and a local run installs it into any library R sees,
 # pointing R_LIBS at one of its own if need be, so the guard below holds the
 # whole file and stands answered wherever the suite runs.
 
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
   rlang::abort(
-    paste0("neoipcr is required to answer the withheld rule table; the CI ",
-           "reports-test step installs the commit named in ",
+    paste0("neoipcr is required to answer the withheld rule table; the setup ",
+           "action .github/actions/setup-r installs the commit named in ",
            "reports/tests/fixtures/neoipcr-commit"),
     class = "neoipc_test_package_missing")
 }
@@ -21,7 +21,7 @@ test_that("the engine answers the shared rule's cases as the table gives them", 
   # The version the pinned commit's DESCRIPTION stamps is the version a
   # correct install carries. The number cannot name the commit — another
   # tree could stamp the same one — and what vouches the commit here is the
-  # CI reports-test step installing the pointer's commit by SHA. An engine
+  # setup action .github/actions/setup-r installing the pointer's commit by SHA. An engine
   # of a different number answers from its own rule, not the one this table
   # restates, and vouches nothing; the run must fail rather than read green
   # on a skip.

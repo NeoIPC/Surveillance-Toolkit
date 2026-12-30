@@ -308,6 +308,13 @@ Describe 'Pull requests that touch nothing the reports'' R tests read skip them'
         @($workflow['jobs']['report-r-tests']['needs']) | Should -Contain 'reports-r-test-decision' -Because 'the job needs the decision to have spoken, and its condition reads the answer the need brings'
     }
 
+    It 'holds no if on a step of the reports'' R test job' {
+        # A step condition decides beside the job condition: the job can run
+        # while one step silently skips what the job was run to see.
+        $skipping = @($workflow['jobs']['report-r-tests']['steps'] | Where-Object { $_.ContainsKey('if') })
+        $skipping.Count | Should -Be 0 -Because 'an if on a step of this job decides beside the job''s own condition, and can drop the checkout or the R step in silence over exactly the red the release gates above were guarded against'
+    }
+
     It 'decides <Name>' -ForEach @(
         @{ Name = 'a pull request that changes only paths outside the list skips them'; Event = 'pull_request'
            ListText = @('reports/', ('docs/Pr{0}fung.md' -f [char]0xFC), 'glossary.yaml', '.github/reports-r-test-paths.txt')
