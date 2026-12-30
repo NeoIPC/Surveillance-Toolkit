@@ -25,19 +25,31 @@
 .PARAMETER DryRun
     Print the resulting config instead of writing it.
 
+.PARAMETER Check
+    Report whether every key list already matches its master and exit non-zero if any does not,
+    writing nothing — the verdict a continuous-integration step needs, where refreshing the config
+    is this script's plain run. -Check and -DryRun are exclusive.
+
 .EXAMPLE
     ./scripts/Update-Po4aYamlKeys.ps1 -ConfigFile po/reports.po4a.cfg
 
 .EXAMPLE
     ./scripts/Update-Po4aYamlKeys.ps1 -ConfigFile po/reports.po4a.cfg -DryRun
+
+.EXAMPLE
+    ./scripts/Update-Po4aYamlKeys.ps1 -ConfigFile po/reports.po4a.cfg -Check
 #>
 
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Update')]
 param(
     [Parameter(Mandatory=$true)]
     [string]$ConfigFile,
 
-    [switch]$DryRun
+    [Parameter(ParameterSetName='DryRun')]
+    [switch]$DryRun,
+
+    [Parameter(ParameterSetName='Check')]
+    [switch]$Check
 )
 
 $ErrorActionPreference = 'Stop'
@@ -162,6 +174,24 @@ foreach ($line in $lines) {
     else {
         $newLines += $line
     }
+}
+
+if ($Check) {
+    $staleMasters = @()
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($newLines[$i] -cne $lines[$i] -and $lines[$i] -match '^\[type:\s*yaml\]\s+([^\s]+)') {
+            $staleMasters += $Matches[1]
+        }
+    }
+    if ($staleMasters.Count -gt 0) {
+        foreach ($master in $staleMasters) {
+            Write-Host "$master : key list out of date against the file." -ForegroundColor Red
+        }
+        Write-Host "$($staleMasters.Count) master(s) need their key list refreshed; run: ./scripts/Update-Po4aYamlKeys.ps1 -ConfigFile $ConfigFile" -ForegroundColor Red
+        exit 1
+    }
+    Write-Host "Key lists current."
+    exit 0
 }
 
 if ($DryRun) {

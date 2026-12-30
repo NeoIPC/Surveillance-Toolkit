@@ -9,6 +9,34 @@ footer_tex <- sprintf("\\renewcommand{\\FooterText}{%s}", sR$h2020_funding_state
 `r footer_tex`
 :::
 
+```{r Mark of a review copy}
+#| output: asis
+#| echo: false
+
+# In the PDF, the page head repeats the mark, and the file's own rights statement
+# loses the licence that the preamble gives it. Both take effect on the first page as
+# well, which is not finished yet here. The mark stands in the text once, for a reader
+# who does not see the page head, such as one of a web page or with a screen reader.
+# The first page has no logo in its head; the empty space of one gives the mark the
+# height that it has on every other page.
+if (review_copy) {
+  if (knitr::is_latex_output()) {
+    logo <- "\\includegraphics[width=4cm]{../logos/NeoIPC-Logo-Horizontal.pdf}"
+    cat("```{=latex}\n",
+        "\\ihead[\\phantom{", logo, "}]{", logo, "}\n",
+        "\\ohead*{\\parbox[b]{0.7\\textwidth}{\\raggedleft\\normalfont\\sffamily\\footnotesize ",
+        escape_latex(review_copy_mark), "}}\n",
+        "\\hypersetup{pdfcopyright={{[en]", copyright_holder,
+        ". Review copy, not for distribution or citation.}}}\n",
+        "```\n\n", sep = "")
+  }
+  cat("::: {.callout-important appearance=\"simple\"}\n",
+      "**", escape_markdown_translation(review_copy_mark), "**\n",
+      if (!is.null(review_copy_note)) c("\n", review_copy_note, "\n"),
+      ":::\n\n", sep = "")
+}
+```
+
 ```{r}
 #| output: asis
 .show(params$includeHeader %||% TRUE)

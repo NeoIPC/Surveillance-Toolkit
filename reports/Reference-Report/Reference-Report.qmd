@@ -28,6 +28,21 @@ params:
   # @range 1000..9999
   citationYear: NULL
 
+  # Mark the report as a review copy, which is preliminary and neither to be
+  # passed on nor cited, and leave out its licence and its citation.
+  # @type logical
+  reviewCopy: false
+
+  # The day that the mark of a review copy names; NULL names that of the render,
+  # in UTC.
+  # @type Date
+  reviewCopyDate: NULL
+
+  # A sentence printed under the mark at the top of a review copy; NULL leaves
+  # it out.
+  # @type character
+  reviewCopyNote: NULL
+
   # Start of the reporting period (inclusive).
   # @type Date
   reportingPeriodFrom: NULL

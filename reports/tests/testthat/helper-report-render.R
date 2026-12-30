@@ -113,12 +113,13 @@ install_render_setup <- function(report, ci) {
   setup_def("ci_pattern_wrap")
   setup_def("ci_pattern_default")
   setup_def("summary_table_font_size")
-  # The Reference header's licence imprint reads the copyright holder and the
-  # citation its _setup.qmd defines; the Partner setup defines neither, so
-  # these two reads install where the report's file has them and pass over
-  # where it has none.
+  # The Reference header's licence imprint reads the copyright holder, the
+  # citation, and whether the report is a review copy, as its _setup.qmd
+  # defines them; the Partner setup defines none, so these three reads install
+  # where the report's file has them and pass over where it has none.
   setup_def("copyright_holder", optional = TRUE)
   setup_def("citation_text", optional = TRUE)
+  setup_def("review_copy", optional = TRUE)
   # The Reference Report's three infectious-agent table chunks read the slots
   # they try from the slot lists its `_setup.qmd` assigns; the Partner setup
   # names none of these, so these reads install where the report's file

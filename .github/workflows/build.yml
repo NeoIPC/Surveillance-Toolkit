@@ -140,13 +140,51 @@ jobs:
                 # That commit touches a .po whenever both sides changed one, so a committer check against HEAD
                 # rejects pull requests whose every real commit is Weblate's.
                 head="${{ github.event.pull_request.head.sha }}"
-                # Weblate-owned: every catalogue registered as a Weblate component. scripts/po/*.po and
-                # po/antibiotics.*.po are deliberately absent — they are not on Weblate and remain
-                # repository-owned, so a hand edit or a generator run there is legitimate. The antibiotic
-                # catalogue cannot be hosted: its content is CC BY-NC-SA 3.0 IGO, and a NonCommercial term is not
-                # a free licence, which Hosted Weblate's free plan requires. Add a catalogue here when it is
-                # registered on Weblate, and remove it here when it is not.
-                owned='po/reports\..*\.po|po/documentation\..*\.po|po/infectious_agents\..*\.po|po/metadata\..*\.po|po/glossary\..*\.po'
+                # The owned families stand in po/weblate-owned.txt, one name per line, with the
+                # reasoning for the list and its exclusions beside the names. Test-PoPlaceholders.ps1
+                # reads the same file, so the gate and the stale-entry report cannot name different
+                # owners. Both readers refuse the same three states — the file missing, a list
+                # without any name, and a line that is no name (small letters, digits and _ alone)
+                # — so nothing read from the file can carry a pattern of its own into the regular
+                # expression assembled below.
+                ownedFile='po/weblate-owned.txt'
+                if [ ! -f "$ownedFile" ]; then
+                  echo "::error::$ownedFile is missing — the gate cannot vouch for this pull request."
+                  exit 1
+                fi
+                # grep's exit 1 means "no matching lines" — every name collected, or nothing left
+                # once comments and blank lines are dropped — so above 1 can only be grep itself
+                # failing. The filter below greps the same file a second way and can fail there only
+                # where this first grep could not have, which is why only its rc is trusted alone.
+                rc=0
+                names=$(grep -E '^[a-z0-9_]+$' "$ownedFile") || rc=$?
+                if [ "$rc" -gt 1 ]; then
+                  echo "::error::$ownedFile could not be read (grep exit $rc) — the gate cannot vouch for this pull request."
+                  exit 1
+                fi
+                rc=0
+                bad=$(grep -Ev '^[a-z0-9_]+$' "$ownedFile" | grep -Ev '^$|^#') || rc=$?
+                if [ "$rc" -gt 1 ]; then
+                  echo "::error::$ownedFile could not be checked (grep exit $rc) — the gate cannot vouch for this pull request."
+                  exit 1
+                fi
+                if [ -n "$bad" ]; then
+                  printf '%s\n' "$bad"
+                  echo "::error::A line of $ownedFile is no name (small letters, digits and _ only) — the gate cannot vouch for this pull request."
+                  exit 1
+                fi
+                owned=""
+                # A here-string rather than a pipe, and the `[ -n ]` guard, both for the reasons the
+                # committer loop below spells out: a piped while loses its assignments at done, and a
+                # here-string feeds one empty line when `$names` is empty.
+                while IFS= read -r name; do
+                  [ -n "$name" ] || continue
+                  owned="${owned:+$owned|}po/${name}\\..*\\.po"
+                done <<< "$names"
+                if [ -z "$owned" ]; then
+                  echo "::error::$ownedFile lists no catalogue — the gate cannot vouch for this pull request."
+                  exit 1
+                fi
                 # Weblate commits everything it pushes under this one identity, whoever wrote the translation,
                 # so a per-commit committer check recognizes Weblate's own output no matter who opened the pull
                 # request. Exempting by pull-request author instead would reject the drain pull requests we open
@@ -170,10 +208,11 @@ jobs:
                 # input is clean, and anything ABOVE 1 is grep itself failing. Collapsing the two lets a
                 # filter that could not run read as "nothing owned was changed": measured under Actions'
                 # `bash -eo pipefail`, an unrunnable pattern took the old form to "PASSED, exit 0" on a
-                # changed catalogue it should have rejected. Not reachable while `$owned` is a literal that
-                # compiles — but "correct because today's pattern happens to compile" is a property of the
-                # input rather than of this gate, which is the same reasoning that closed the rename and
-                # word-splitting escapes above.
+                # changed catalogue it should have rejected. Not reachable while `$owned` is assembled only
+                # from the list's lines the name check above accepted as names — but "correct because
+                # today's pattern happens to compile" is a property of the input rather than of this
+                # gate, which is the same reasoning that closed the rename and word-splitting escapes
+                # above, and the name check is what keeps it closed whatever the list later holds.
                 #
                 # `|| rc=$?` rather than a bare assignment: under `set -e` a failing command substitution
                 # ends the step before the status can be inspected at all.
@@ -889,6 +928,82 @@ jobs:
               shell: bash
               # PERL_UNICODE=SDA and --no-update: see the infectious-agents po4a step above (keep the two sites in sync).
               run: PERL_UNICODE=SDA PERLLIB=tools/po4a/lib tools/po4a/po4a --verbose --no-update po/documentation.po4a.cfg
+
+            - name: Run po4a (reports, one YAML document at a time)
+              # po4a's YAML module dies on any raw line containing ': {' or ': [', comments
+              # included, and its message names only the offending line, never the file — in one
+              # run over the whole config the file cannot be recovered from the line alone. One
+              # document per run, so the run that dies names its master.
+              # --translate-only narrows the config to that one document and updates neither the
+              # .pot nor the .po. --force regenerates the localized file even where po4a would
+              # otherwise skip it as up to date on equal timestamps — the state a reused runner or
+              # a developer's tree leaves, and the case po4a's own --force note flags for masters
+              # that include files; a fresh checkout has no localized file yet, so there po4a reads
+              # the master regardless. Re-parsing the master is what surfaces a line po4a's YAML
+              # module cannot read (see above), so the run must not skip it.
+              # A --translate-only name that matches no document leaves po4a processing nothing at
+              # exit code 0, so the run's own "Document <master> kept for update" message is
+              # required as evidence po4a selected the document; the render that reads the master
+              # follows, over the committed first-language catalogue. One document per run, so the
+              # message's "kept for update" fragment is matched without the path, which po4a's own
+              # line wrapping could break apart for a long master.
+              if: github.ref_type != 'tag'
+              shell: bash
+              # PERL_UNICODE=SDA and PERLLIB: see the infectious-agents po4a step above. The run's
+              # verbose output is kept and printed only when it fails or names nothing: po4a prints
+              # one skip line per remaining document otherwise.
+              run: |
+                first_lang=$(awk '/^\[po4a_langs\]/{print $2; exit}' po/reports.po4a.cfg)
+                failed=0
+                documents=0
+                while read -r master spec _; do
+                  documents=$((documents + 1))
+                  translated=${spec//\$lang/$first_lang}
+                  translated=${translated#*:}
+                  if out=$(PERL_UNICODE=SDA PERLLIB=tools/po4a/lib tools/po4a/po4a --verbose --force --no-update \
+                             --translate-only "$translated" po/reports.po4a.cfg 2>&1); then
+                    if printf '%s' "$out" | tr '\n' ' ' | grep -Fq 'kept for update'; then
+                      echo "po4a: $master"
+                    else
+                      echo "$out"
+                      echo "::error::po4a selected no document for $master; this guard inspected nothing."
+                      failed=1
+                    fi
+                  else
+                    echo "$out"
+                    echo "::error::po4a failed for $master; the line it died on is printed above."
+                    failed=1
+                  fi
+                done < <(awk '/^\[type:[[:space:]]*yaml[[:space:]]*\]/{ rest=$0; sub(/^[^]]*\][[:space:]]*/, "", rest); print rest }' po/reports.po4a.cfg)
+                if [ "$documents" -eq 0 ]; then
+                  echo "::error::no [type: yaml] line found in po/reports.po4a.cfg; this guard inspected nothing."
+                  failed=1
+                fi
+                exit $failed
+
+            - name: Check the reports config's key lists against the masters
+              # po4a's YAML module extracts only the keys the config's keys option names: a key added
+              # to a master whose list was not refreshed goes untranslated in silence.
+              if: github.ref_type != 'tag'
+              shell: pwsh
+              run: ./scripts/Update-Po4aYamlKeys.ps1 -ConfigFile po/reports.po4a.cfg -Check
+
+            - name: Check the reports template against the masters
+              # The committed po/reports.pot must carry every English string the reports masters
+              # hold and nothing they have dropped. An update run must leave the template and the
+              # config as committed: Invoke-Localization -Update restores every Weblate-owned .po
+              # from HEAD and reverts a date-only template change, so whatever a diff still shows
+              # is real drift.
+              if: github.ref_type != 'tag'
+              shell: bash
+              run: |
+                pwsh -NoProfile -File ./scripts/Invoke-Localization.ps1 -Update -Config reports
+                if ! git diff --stat --exit-code -- po/reports.pot po/reports.po4a.cfg; then
+                  echo "::error::po/reports.pot or po/reports.po4a.cfg is out of date against the reports masters. Refresh them with:"
+                  echo "  ./scripts/Update-Po4aYamlKeys.ps1 -ConfigFile po/reports.po4a.cfg"
+                  echo "  ./scripts/Invoke-Localization.ps1 -Update -Config reports"
+                  exit 1
+                fi
 
             - name: Build
               if: github.ref_type != 'tag' || steps.rel.outputs.product == 'protocol'

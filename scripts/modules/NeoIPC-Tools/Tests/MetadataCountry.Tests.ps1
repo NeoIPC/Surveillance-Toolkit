@@ -497,7 +497,7 @@ Describe 'Add-NeoIPCMetadataCountry' -Skip:(-not $script:XlsxAvailable) {
     }
 
     It 'refuses <Name>, and writes nothing' -ForEach @(
-        @{ Name = 'a code neither the World Bank''s API nor its workbook knows'; Code = 'AQ'; Message = '*has no economy with the code ''ATA''*' }
+        @{ Name = 'a code neither the World Bank''s API nor its workbook knows'; Code = 'AQ'; Warnings = @("The World Bank's API does not serve 'AQ', so the classes its workbook gives 'ATA' are taken without the API's check of the newest year."); Message = '*has no economy with the code ''ATA''*' }
         @{ Name = 'a code that names an aggregate of economies'; Code = 'BV'; Message = '*''BV'' names an aggregate of economies*' }
         @{ Name = 'an API that fails'; Code = 'TO'; Message = '*answered HTTP 503*' }
         @{ Name = 'an economy the history lacks'; Code = 'FJ'; Message = '*has no economy with the code ''FJI''*' }
@@ -522,7 +522,15 @@ Describe 'Add-NeoIPCMetadataCountry' -Skip:(-not $script:XlsxAvailable) {
     ) {
         if ($Setup) { & $Setup }
 
-        { Add-NeoIPCMetadataCountry -Code $Code @script:params } | Should -Throw $Message
+        # The warning stream merges into the pipeline so the check below takes every warning of the
+        # run; one left unasserted prints to the log of the whole suite, where it reads as an alarm
+        # no failure caused. The list collects across the block's scope, where an array of one's own
+        # += would not.
+        $seen = [System.Collections.Generic.List[object]]::new()
+        { Add-NeoIPCMetadataCountry -Code $Code @script:params 3>&1 |
+            ForEach-Object { if ($_ -is [System.Management.Automation.WarningRecord]) { [void]$seen.Add($_) } } } | Should -Throw $Message
+
+        @($seen | ForEach-Object Message) | Should -BeExactly @($Warnings ?? @())
 
         & $script:unchanged
     }
