@@ -27,6 +27,14 @@ write_lf <- function(x, path) {
 
 logDebug <- function(...) invisible(NULL)
 
+# The suite runs at WARN. The INFO lines the sourced files log narrate a
+# render to whoever watches it; a test run watches its expectations. A test
+# that wants to see an INFO line sets the level itself. This root level
+# governs them because the suite's process never calls logging.R's
+# configure_logging(), so an unregistered namespace answers to it at every
+# log call.
+logger::log_threshold(logger::WARN)
+
 source(file.path(report_common, "parse-args.R"), local = TRUE)
 source(file.path(report_common, "infectious-agent-rows.R"), local = TRUE)
 source(file.path(report_common, "interval-flags.R"), local = TRUE)

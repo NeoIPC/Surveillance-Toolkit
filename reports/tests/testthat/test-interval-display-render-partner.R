@@ -303,7 +303,13 @@ test_that("the Partner Report renders a stored department dataset whose
   }
   setup_definition("Partner-Report", "read_reference_file")
   setup_definition("Partner-Report", "reference_data")
-  run_branch("params$partnerDataFile")
+  # The branch warns about the refusal; the test waits for that line and
+  # pins it, so the warning stands asserted here rather than printed where a
+  # whole-suite log reads it as a fault.
+  logged <- capture.output(
+    run_branch("params$partnerDataFile"), type = "output")
+  expect_match(paste(logged, collapse = "\n"),
+               "different sparse-data thresholds (16 and 20)", fixed = TRUE)
   bm <- get("benchmark_data", envir = globalenv())
   expect_s3_class(bm, "neoipcr_bnch_ds")
   expect_false("ref" %in% bm$dataset_names)
@@ -357,7 +363,13 @@ test_that("the Partner Report reads a stored department dataset without a
   }
   setup_definition("Partner-Report", "read_reference_file")
   setup_definition("Partner-Report", "reference_data")
-  run_branch("params$partnerDataFile")
+  # The reader's default carries the same refusal notice as the mismatching
+  # stored threshold; the test waits for it and pins the default beside the
+  # reference's own number.
+  logged <- capture.output(
+    run_branch("params$partnerDataFile"), type = "output")
+  expect_match(paste(logged, collapse = "\n"),
+               "different sparse-data thresholds (16 and 20)", fixed = TRUE)
   mismatch <- get("benchmark_threshold_mismatch", envir = globalenv())
   expect_equal(mismatch, list(own = 16, reference = 20))
   bm <- get("benchmark_data", envir = globalenv())

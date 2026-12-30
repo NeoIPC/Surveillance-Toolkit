@@ -1137,14 +1137,25 @@ test_that("the Partner secondary-BSI table notes the follow-up column, and a
                            fixed = TRUE)), 0L)
   # A stored shape that predates the follow-up share: the same mark stands,
   # its measure is no column of this table, and the table renders unnoted
-  # there.
+  # there. Without the follow-up share the chunk's guard falls to the
+  # secondary BSI count, this stored benchmark's own rows leave it zero, and
+  # the chunk cats the standing sentence in place of the table as visible
+  # output, one copy in each format branch, the PDF one and the shared
+  # non-PDF one; the test waits for those lines and pins them, so the
+  # sentence stands asserted here rather than printed where a whole-suite
+  # log reads it as stray table markup.
   without_followup <- base$benchmark$secondary_bsi_rate_table |>
     dplyr::select(-dplyr::starts_with("followup_"))
-  tbl <- render_case("Partner-Report", "none", "benchmark_data", list(
-    secondary_bsi_rate_table = without_followup,
-    dataset_names = c("own", "ref"),
-    withheld = list(ref = ds$withheld)),
-    label = "tbl-secondary-bsi-rates")
+  printed <- capture.output(
+    tbl <- render_case("Partner-Report", "none", "benchmark_data", list(
+      secondary_bsi_rate_table = without_followup,
+      dataset_names = c("own", "ref"),
+      withheld = list(ref = ds$withheld)),
+      label = "tbl-secondary-bsi-rates"),
+    type = "output")
+  expect_gte(sum(grepl("No data.", printed, fixed = TRUE)), 2L)
+  expect_true(any(grepl('unless-format="pdf"', printed, fixed = TRUE)))
+  expect_true(any(grepl('when-format="pdf"', printed, fixed = TRUE)))
   fn <- column_footnotes(tbl)
   expect_equal(length(grep("withholds this column", fn, fixed = TRUE)), 0L)
 })

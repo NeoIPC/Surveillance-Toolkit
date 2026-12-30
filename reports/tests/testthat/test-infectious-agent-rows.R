@@ -193,9 +193,24 @@ test_that("folding keeps an identity ASCII where Turkish casing is in effect", {
   # ASCII mapping is pinned by the tests above.
   old <- Sys.getlocale("LC_CTYPE")
   on.exit(Sys.setlocale("LC_CTYPE", old), add = TRUE)
-  ok <- nzchar(Sys.setlocale("LC_CTYPE", "tr_TR.UTF-8"))
-  if (!ok || !identical(tolower("I"), "\u0131")) {
-    skip("Turkish casing is not in effect on this platform")
+  # A platform without the locale answers the request with a warning of its
+  # own ("cannot be honored") and an empty string; the skip below is this
+  # case's own decision on that answer, so the duplicate warning stays
+  # unheard. GitHub Actions runs the suite where its reports-test step has
+  # installed the locale, so there its absence is a fault, not the platform
+  # difference the skip is for.
+  ok <- nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", "tr_TR.UTF-8")))
+  in_effect <- ok && identical(tolower("I"), "\u0131")
+  if (!in_effect) {
+    if (identical(Sys.getenv("GITHUB_ACTIONS"), "true")) {
+      fail(paste("the Turkish locale is not in effect although GitHub Actions",
+                 "runs this suite with its reports-test step's installed locale"))
+    } else {
+      skip("Turkish casing is not in effect on this platform")
+    }
+    # testthat's fail() records and continues; the case must not assert past
+    # the premise its own branch just denied.
+    return()
   }
   expect_identical(ia_fold_identifier("NeoIPC|63"), "neoipc|63")
   state_map <- list("above_q3")

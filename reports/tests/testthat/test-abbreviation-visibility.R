@@ -36,10 +36,29 @@ explaining_calls <- function(report, table) {
     rep(TRUE, length(table_switches)), table_switches)), envir = globalenv())
   on.exit(if (is.null(before)) rm("params", envir = globalenv())
           else assign("params", before, envir = globalenv()))
+  # The species table's chunks gate their `eval` on agent_species_shown,
+  # which only _setup.qmd defines; without it the purl below fails their
+  # evaluation, prints the error, and leaves their code out — so an
+  # expectation about that file's chunks would read the pieces knitr dropped.
+  before_species <- get0("agent_species_shown", envir = globalenv(),
+                         inherits = FALSE)
+  assign("agent_species_shown", TRUE, envir = globalenv())
+  on.exit(if (is.null(before_species))
+            remove("agent_species_shown", envir = globalenv())
+          else assign("agent_species_shown", before_species,
+                      envir = globalenv()),
+          add = TRUE)
   code <- knitr::purl(
     report_path(report, "tables", paste0("_", table, ".qmd")), quiet = TRUE,
     documentation = 0L, output = tempfile(fileext = ".R"))
   on.exit(unlink(code), add = TRUE)
+  # The species file repeats the group table's chunks through knitr's
+  # `<<label>>` references, which knit replaces but a purl of the single
+  # file leaves as they stand, where no reader parses them. The walk below
+  # wants the file's own statements, so a bare reference line becomes a
+  # no-op before parsing; no other table file carries such a line.
+  src <- gsub("^\\s*<<[A-Za-z0-9._-]+>>\\s*$", "NULL",
+              readLines(code, encoding = "UTF-8", warn = FALSE))
   found <- list()
   walk <- function(node) {
     if (!is.call(node)) return(invisible())
@@ -47,7 +66,7 @@ explaining_calls <- function(report, table) {
       found[[length(found) + 1L]] <<- node
     for (part in as.list(node)[-1L]) if (!missing(part)) walk(part)
   }
-  for (statement in as.list(parse(code, encoding = "UTF-8", keep.source = FALSE)))
+  for (statement in as.list(parse(text = src, keep.source = FALSE)))
     walk(statement)
   found
 }
