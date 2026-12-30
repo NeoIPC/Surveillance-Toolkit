@@ -19,6 +19,10 @@ local MARK = "\\noalign{\\neoipcgroup}"
 -- tells nothing without the one above it. The piece defines it as empty.
 local WITH_ABOVE = "\\neoipcwithabove"
 
+-- What the reports' `let_divide_above()` puts into a row that stands for itself,
+-- in a table without groups. The piece defines it as empty.
+local APART = "\\neoipcapart"
+
 -- The rule above the heading of a group of rows, and the start of the heading,
 -- a cell across all columns, as gt writes them.
 local RULE = "(\\midrule\\addlinespace%[2%.5pt%])"
@@ -44,7 +48,8 @@ end
 
 --- Mark the place above every row that stands less deep than the one before it:
 --- a branch of the tree ends there, and no row stands apart from the first one
---- beneath it. A row that the reports hold to the one above it gets no mark.
+--- beneath it. A row that the reports hold to the one above it gets no mark, and
+--- one that they say stands for itself gets it at any depth.
 --- @param text string the LaTeX of a table, in which gt writes a row on a line
 --- @return string
 --- @return integer how many places it marks
@@ -61,7 +66,8 @@ local function mark_branches(text)
       in_body = false
     elseif in_body and line:find("&", 1, true) and line:find("\\\\%s*$") then
       local level = level_of(line)
-      if above and level < above and not line:find(WITH_ABOVE, 1, true) then
+      if above and (level < above or line:find(APART, 1, true))
+        and not line:find(WITH_ABOVE, 1, true) then
         line = MARK .. line
         count = count + 1
       end

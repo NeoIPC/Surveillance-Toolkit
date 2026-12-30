@@ -11,8 +11,9 @@
 %
 % Where the new page would leave more than half of the present one empty, a table
 % whose rows stand in groups is divided between two of them instead, after as
-% many as the page has room for, and one whose rows stand as a tree, such as the
-% infectious agents down to the species, between two branches.
+% many as the page has room for, one whose rows stand as a tree, such as the
+% infectious agents down to the species, between two branches, and one whose rows
+% stand each for itself, such as the validation rules, between two rows.
 %
 % A table directly beneath a heading, which would stay behind alone, begins no
 % new page. It divides at such a place, too, or else as longtable does it.
@@ -38,6 +39,9 @@
 \newcommand*\neoipcgroup{\penalty 37\relax}
 % Stands in a row that the filter marks no place above, and prints nothing.
 \newcommand*\neoipcwithabove{}
+% Stands in a row that the filter always marks the place above, and prints
+% nothing.
+\newcommand*\neoipcapart{}
 % The heights of a table's head and foot, on its first page and on its last.
 \newcommand*\neoipc@height@of@head{%
   \ifvoid\LT@firsthead\ht\LT@head+\dp\LT@head\else\ht\LT@firsthead+\dp\LT@firsthead\fi}

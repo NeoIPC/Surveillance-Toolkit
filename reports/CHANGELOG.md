@@ -35,6 +35,9 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   on" in the English Reference Report, which divided as "op-erated".
 - In the same PDFs, no landscape page holds the last one or two lines of a table's notes alone any more, as in
   the Greek and the Italian Reference Report. The page before takes them, and its foot stays in place.
+- In the same PDFs, the table of the records that the validation rules flagged divides between two rules where
+  it would leave more than half a page empty otherwise, as in the German Partner Report. Its head stands above
+  both parts.
 
 ## [0.4.0-alpha] - 2026-12-30
 

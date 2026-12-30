@@ -472,6 +472,8 @@ Describe 'The filter that keeps tables whole' {
             # A row that is held to the one above it.
             '\hspace*{7.5pt} Not shown\neoipcwithabove{} & x \\ '
             'Last & x \\ '
+            # A row that stands for itself, as deep as the one above it.
+            'Own & x\neoipcapart{} \\ '
             '\bottomrule'
             '\end{longtable}'
         ) -join "`n"
@@ -484,14 +486,14 @@ Describe 'The filter that keeps tables whole' {
         $body = $tex.IndexOf('\begin{document}')
         $preamble = $tex.Substring(0, $body)
         $preamble | Should -Match ([regex]::Escape('\def\LT@start{\neoipc@keep@table@whole'))
-        [regex]::Matches($tex.Substring($body), 'neoipcgroup') | Should -HaveCount 5
+        [regex]::Matches($tex.Substring($body), 'neoipcgroup') | Should -HaveCount 6
         # Beneath the rule, which closes the table on the page before.
         $tex | Should -Match ([regex]::Escape("r1 & x \\`n$rule\noalign{\neoipcgroup}`n\multicolumn"))
         # Where a branch of the tree ends, by its points as by its en spaces.
         @([regex]::Matches($tex, '\\noalign\{\\neoipcgroup\}[^\n]*?([\w ]+)\}? &').ForEach({ $_.Groups[1].Value.Trim() })) |
-            Should -Be 'Second family', 'Fungi', 'Unknown', 'Last'
-        # The word that holds a row to the one above it is one that LaTeX knows.
-        $preamble | Should -Match ([regex]::Escape('\newcommand*\neoipcwithabove{}'))
+            Should -Be 'Second family', 'Fungi', 'Unknown', 'Last', 'Own'
+        # The words that hold a row to the one above it, or part it from that, are such that LaTeX knows.
+        foreach ($word in 'withabove', 'apart') { $preamble | Should -Match ([regex]::Escape("\newcommand*\neoipc$word{}")) }
         # The page break of the shortcode is the piece's own.
         $tex.Substring($body) | Should -Match '(?m)^\\neoipcnewpage\{\}$'
         $tex.Substring($body) | Should -Not -Match '\\newpage'

@@ -115,6 +115,40 @@ test_that("the reports set the columns of the table closer together in the PDF a
   }
 })
 
+test_that("the table may divide above each rule but the first two, and above no total, in the PDF alone", {
+  summary <- function(rules) tibble::tibble(
+    rule_id = c(rules, NA, NA),
+    record_kind = factor(c(rep("events", length(rules)), "patients", "events")),
+    n_removed = 1L, n_exempted = 0L, n_warned = 0L)
+  old_to <- knitr::opts_knit$get("rmarkdown.pandoc.to")
+  on.exit(knitr::opts_knit$set(rmarkdown.pandoc.to = old_to))
+  latex_rows <- function(rules) {
+    text <- NULL
+    local((function() {
+      install_render_setup("Reference-Report", "none")
+      knitr::opts_knit$set(rmarkdown.pandoc.to = "latex")
+      text <<- as.character(gt::as_latex(
+        format_validation_summary_table(list(summary(rules)), sR)))
+    })())
+    lines <- strsplit(sub("^.*\\\\endhead", "", text), "\n", fixed = TRUE)[[1L]]
+    grep("&.*\\\\\\\\ *$", lines, value = TRUE)
+  }
+  # The word that keep-tables-whole.lua looks for.
+  apart <- function(rules) grepl("\\neoipcapart{}", latex_rows(rules), fixed = TRUE)
+  expect_identical(apart(c(3L, 20L, 49L, 52L)),
+                   c(FALSE, FALSE, TRUE, TRUE, FALSE, FALSE))
+  expect_identical(apart(c(3L, 20L)), rep(FALSE, 4L))
+  filter <- readLines(report_path("filters", "keep-tables-whole.lua"))
+  expect_true(any(grepl('APART = "\\\\neoipcapart"', filter, fixed = TRUE)))
+  # No other output of the report has the word.
+  local((function() {
+    install_render_setup("Reference-Report", "none")
+    knitr::opts_knit$set(rmarkdown.pandoc.to = "html")
+    table <- format_validation_summary_table(list(summary(c(3L, 20L, 49L))), sR)
+    expect_length(table$`_transforms`, 0L)
+  })())
+})
+
 test_that("a rule's address is its section on the page, in the state of the sources", {
   unknown <- max(neoipcr::validation_rule_ids()) + 1L
   urls <- NULL

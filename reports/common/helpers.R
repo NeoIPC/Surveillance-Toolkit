@@ -1700,6 +1700,26 @@ validation_rule_urls <- function(rule_ids, sR, ref = report_sources_ref()) {
          NA_character_)
 }
 
+#' Let a table divide above rows of its own in the PDF
+#'
+#' A table that fits on a page stands on one. Where that would leave more than
+#' half of the page before it empty, it divides between two of its groups of
+#' rows, and a table without groups moves as a whole. This is for one whose rows
+#' stand each for itself: reports/filters/keep-tables-whole.lua finds the word
+#' that it puts into a cell of a row, and the table may divide above that row by
+#' the same rule. LaTeX prints nothing for the word.
+#' @param gt_tbl The table
+#' @param column The name of a column whose cells take the word
+#' @param rows The numbers of the rows
+#' @return The table, as it is in every format but the PDF
+let_divide_above <- function(gt_tbl, column, rows) {
+  if (!knitr::is_latex_output() || length(rows) == 0L) return(gt_tbl)
+  gt::text_transform(
+    gt_tbl,
+    locations = gt::cells_body(columns = tidyselect::all_of(column), rows = rows),
+    fn = function(text) paste0(text, "\\neoipcapart{}"))
+}
+
 #' Link cells of a table without giving them the colour of a link
 #'
 #' For a column in which every entry is a link, where the colour would only
@@ -1916,6 +1936,8 @@ format_validation_summary_table <- function(summaries, sR, font_size = NULL) {
       locations = list(
         gt::cells_body(rows = which(tbl_data$total)[1]),
         gt::cells_stub(rows = which(tbl_data$total)[1]))) |>
+    # Two rules stay together at the least, and the totals with the last one.
+    let_divide_above("records", seq_len(nrow(rules))[-(1:2)]) |>
     gt::tab_source_note(strings$rule_footnote)
 
   # What a dataset's counts say follows the release that built it, so each
