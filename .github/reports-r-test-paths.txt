@@ -1,0 +1,17 @@
+# The paths the reports' R tests read from the build workflow's checkout, one
+# per line from the repository root; a trailing slash names a whole folder. The
+# deciding job of .github/workflows/build.yml reads this file and hands the test
+# job's checkout its entries, the repository root in front of each; the test job
+# itself never opens this file. MetadataReleaseBuild.Tests.ps1 reads it too, and
+# refuses a line no path of the repository answers — a dead line would match no
+# change and shrink that checkout without one. Tend it when paths move.
+reports/
+glossary.yaml
+docs/validation-rules.md
+metadata/common/infectious-agents/README.md
+scripts/Audit-WithheldRecoveries.R
+scripts/audit-identities-example.R
+scripts/report-r-code.R
+.github/workflows/build.yml
+.github/actions/setup-r/
+.github/reports-r-test-paths.txt

@@ -1101,6 +1101,80 @@ jobs:
                 name: NeoIPC-Surveillance-Toolkit-metadata
                 path: ./artifacts/
 
+    reports-r-test-decision:
+        # Decides whether the reports' R tests have anything to read in this run.
+        # A pull request answers against the one list of what the suite reads,
+        # .github/reports-r-test-paths.txt: no changed path standing in it, and
+        # the tests skip. Every other trigger answers true, and so does every
+        # doubt — a list that holds nothing, a git that cannot find the merge
+        # base, and an event this step does not know: tests run when no one needed
+        # them cost the suite's measured half hour to hour, and tests skipped when
+        # they were needed let exactly the unlooked-at change through. The shell is pwsh so
+        # MetadataReleaseBuild.Tests.ps1 can run this step as GitHub runs a pwsh
+        # step; the merge-base diff needs the history, and blob:none fetches the
+        # commit graph and the trees it walks without the blobs.
+        runs-on: ubuntu-26.04
+        timeout-minutes: 10
+        outputs:
+            run: ${{ steps.decide.outputs.run }}
+            paths: ${{ steps.decide.outputs.paths }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                submodules: false
+                fetch-depth: 0
+                filter: blob:none
+
+            - name: Decide the reports' R tests
+              id: decide
+              shell: pwsh
+              env:
+                BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+              run: |
+                [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+                $run = 'true'
+                $paths = @()
+                try {
+                    $entries = @()
+                    if (Test-Path -LiteralPath '.github/reports-r-test-paths.txt') {
+                        $entries = @(Get-Content -LiteralPath '.github/reports-r-test-paths.txt' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+                    }
+                    if ($entries.Count -eq 0) {
+                        Write-Host 'The list at .github/reports-r-test-paths.txt holds no entry, so this run reads the whole repository and runs every test.'
+                    } else {
+                        # The root-anchored patterns go to the test job's checkout on every
+                        # trigger; the same list stands at the base and the head of a pull
+                        # request, so the files the suite reads are always among them.
+                        $paths = @(foreach ($entry in $entries) { "/$entry" })
+                        if ($env:GITHUB_EVENT_NAME -ceq 'pull_request') {
+                            $mergeBase = & git merge-base $env:BASE_SHA $env:HEAD_SHA
+                            if ($LASTEXITCODE -ne 0) { throw "git merge-base $env:BASE_SHA $env:HEAD_SHA failed." }
+                            # --no-renames because a plain rename lists only the new path, which
+                            # could leave a moved listed file unnoticed; -z because git quotes and
+                            # escapes non-ASCII path names, which would hide a name with an umlaut.
+                            $changedRaw = & git diff --name-only --no-renames -z $mergeBase $env:HEAD_SHA
+                            if ($LASTEXITCODE -ne 0) { throw "git diff --name-only $mergeBase $env:HEAD_SHA failed." }
+                            $changed = @($changedRaw -split "`0" | Where-Object { $_ })
+                            $touches = @(foreach ($file in $changed) { foreach ($entry in $entries) { if ($entry.EndsWith('/')) { if ($file.StartsWith($entry, [StringComparison]::Ordinal)) { $file; break } } elseif ($file -ceq $entry) { $file; break } } })
+                            Write-Host ("{0} of the {1} paths this pull request changes stand in the list." -f $touches.Count, $changed.Count)
+                            if ($touches.Count -eq 0) { $run = 'false' }
+                        }
+                    }
+                } catch {
+                    Write-Host "The decision could not be made: $($_.Exception.Message) This run runs every test and reads the whole repository."
+                    $run = 'true'
+                    $paths = @()
+                    # A pwsh step ends with the exit code the last native command left
+                    # behind; the git that failed here must not outlive this answer.
+                    $LASTEXITCODE = 0
+                }
+                $answer = "run=$run`n"
+                if ($paths.Count -gt 0) {
+                    $answer += "paths<<reportsTestPathsEof`n" + ($paths -join "`n") + "`nreportsTestPathsEof`n"
+                }
+                Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value $answer -NoNewline
+
     report-r-tests:
         # The suite in reports/tests/ exercises the outlier framework and the
         # row-identity helpers the infectious-agent tables render with, against
@@ -1129,8 +1203,21 @@ jobs:
         # that stay there have their own tests, and take the same R and neoipcr setup
         # through the shared action. On a release tag it runs for the reports, whose
         # code it tests, and for the metadata, whose names the reports read; the
-        # other products' releases go out without it.
-        if: github.ref_type != 'tag' || startsWith(github.ref_name, 'metadata-v') || startsWith(github.ref_name, 'reports-v')
+        # other products' releases go out without it. A pull request that changes no
+        # path the list at .github/reports-r-test-paths.txt names is the one thing
+        # that skips it, on the decision of the job of that name; every other trigger
+        # runs it.
+        # The condition begins with !cancelled() because GitHub runs an implicit
+        # success() before every condition that holds no status function of its own:
+        # with the need on the deciding job, that implicit check alone would skip the
+        # R tests whenever the decision itself fails, the opposite of the rule that
+        # every doubt runs the tests. Only an explicit false skips: a decision that
+        # failed or never spoke runs them.
+        needs: reports-r-test-decision
+        if: >-
+          !cancelled() &&
+          (github.ref_type != 'tag' || startsWith(github.ref_name, 'metadata-v') || startsWith(github.ref_name, 'reports-v')) &&
+          (needs.reports-r-test-decision.result != 'success' || needs.reports-r-test-decision.outputs.run != 'false')
         runs-on: ubuntu-26.04
         # The R test step took 58 minutes serially on a pull-request run of 2026-12-29 and 32,
         # 43, and 52 minutes on three others; a part with the R and neoipcr setup leaves room
@@ -1144,11 +1231,16 @@ jobs:
         steps:
             - uses: actions/checkout@v7
               with:
-                # The suite reads reports/, docs/, and scripts/ from this checkout and the neoipcr
-                # clone the action makes; tools/po4a, the repository's one submodule, plays no
-                # part, and no test consults this checkout's git history, so the shallow default
-                # stands.
+                # What the suite reads from this checkout is what
+                # .github/reports-r-test-paths.txt names, and the deciding job hands
+                # this checkout that very list, each line anchored to the repository
+                # root by its leading slash; a list of nothing leaves the checkout
+                # whole. tools/po4a, the repository's one submodule, plays no
+                # part, and no test consults this checkout's git history, so the
+                # shallow default stands.
                 submodules: false
+                sparse-checkout: ${{ needs.reports-r-test-decision.outputs.paths }}
+                sparse-checkout-cone-mode: false
 
             - name: Set up R and neoipcr at the commit the fixtures' pointer names
               uses: ./.github/actions/setup-r
