@@ -72,13 +72,34 @@ local function mark_branches(text)
   return table.concat(lines, "\n"), count
 end
 
+-- The start of the group in which split-gt-footnote-block.lua sets a table's
+-- notes, up to the settings by which it is told from any other.
+local NOTES = "{\\setlength{\\parskip}{0pt}\\widowpenalty=10000 \\clubpenalty=10000 "
+
+--- Set the notes of a table on a landscape page once more before themselves, for
+--- the piece to measure. A page is landscape there where its text is wider than
+--- high.
+--- @param text string
+--- @return string|nil the text with the notes twice, or nil where it holds none
+local function measure_notes(text)
+  local start = text:find(NOTES, 1, true)
+  local notes = start and text:match("^%b{}", start)
+  if not notes then
+    return nil
+  end
+  return text:sub(1, start - 1)
+    .. "\\ifdim\\textwidth>\\textheight\\neoipcmeasurenotes\n"
+    .. notes .. "\n\\neoipcnotesmeasured\\fi\n" .. text:sub(start)
+end
+
 --- Mark the place above the heading of every group of rows but the first, whose
 --- rule belongs to the table's head. It lies beneath the rule, which so closes
 --- the part of a divided table on the one page, while the rule of the repeated
 --- head opens the part on the next. It lies beneath the rule's space as well,
 --- since booktabs would set more of it before anything else than that space. A
 --- table without such headings has its marks between the branches of its rows.
---- A page break of Quarto's `pagebreak` shortcode becomes the piece's own.
+--- A page break of Quarto's `pagebreak` shortcode becomes the piece's own, and
+--- the notes of a table are measured before they are set.
 ---
 --- @param el pandoc.RawBlock
 --- @return pandoc.RawBlock|nil the rewritten block, or nil where nothing is
@@ -95,8 +116,9 @@ function RawBlock(el)
   if count == 0 then
     text, count = mark_branches(el.text)
   end
-  if count == 0 then
+  local measured = measure_notes(text)
+  if count == 0 and not measured then
     return nil
   end
-  return pandoc.RawBlock(el.format, text)
+  return pandoc.RawBlock(el.format, measured or text)
 end

@@ -31,6 +31,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   column now takes the room for the longest word of its head from the others, in any language, and a table
   whose heads fit stays as it was. "AWaRe" never divides, and a Greek word leaves at least 3 letters on each
   line.
+- In the same PDFs, no landscape page holds the last one or two lines of a table's notes alone any more, as in
+  the Greek and the Italian Reference Report. The page before takes them, and its foot stays in place.
 
 ## [0.4.0-alpha] - 2026-12-30
 

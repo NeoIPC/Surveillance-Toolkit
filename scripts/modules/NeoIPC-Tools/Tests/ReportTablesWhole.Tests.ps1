@@ -88,6 +88,11 @@ BeforeAll {
     $script:Shrunk = 0..65 | ForEach-Object { [pscustomobject]@{ Name = "shrunk$_"; Height = 590 + $_; Shrink = 30 } }
     # Tables of nearly a page's height with a heading above them, the lower the less of the page is left.
     $script:Headed = 60, 110, 120, 130, 140 | ForEach-Object { [pscustomobject]@{ Name = "headed$_"; Above = $_ } }
+    # Six notes of a line each beneath the text of a landscape page and of a portrait one, for each height of the
+    # space above them, from where the page holds them all to where more than two go on to the next.
+    $script:Noted = foreach ($page in @{ Name = 'wide'; From = 350 }, @{ Name = 'high'; From = 575 }) {
+        0..69 | ForEach-Object { [pscustomobject]@{ Name = "$($page.Name)$_"; Page = $page.Name; Height = $page.From + $_ } }
+    }
 
     # The page of every row, by table, in the order in which the pages went out, and what the log complains of.
     function script:Get-RowPage {
@@ -102,6 +107,8 @@ BeforeAll {
             # The height of a table's rows, which stand in the box \z@ when it begins to print them.
             '\makeatletter\let\test@LT@start\LT@start'
             '\def\LT@start{\immediate\write-1{ROWS \measured\space \the\ht\z@.}\test@LT@start}\makeatother'
+            # The height at which the foot of each page stands.
+            '\usepackage{scrlayer-scrpage}\cfoot*{\pagemark\savepos\write-1{FOOT \thepage\space\the\lastypos.}}'
             '\begin{document}'
             foreach ($table in $script:Tables) {
                 "\clearpage\vspace*{160mm}\noindent\marked{$($table.Name)}{0}Text.\par"
@@ -149,6 +156,23 @@ BeforeAll {
                     else { "\neoipcnewpage\section{Heading\marked{section$($step.Name)}{1}}Text.\par" }
                 }
             }
+            foreach ($step in $script:Noted) {
+                if ($step.Name -eq 'wide0') {
+                    '\clearpage\pagewidth=297mm\pageheight=210mm\paperwidth=297mm\paperheight=210mm'
+                    '\newgeometry{layoutwidth=297mm,layoutheight=210mm,margin=25mm,footskip=20mm,heightrounded}'
+                } elseif ($step.Name -eq 'high0') {
+                    '\clearpage\pagewidth=210mm\pageheight=297mm\paperwidth=210mm\paperheight=297mm\restoregeometry'
+                }
+                $notes = @(
+                    '{\setlength{\parskip}{0pt}\widowpenalty=10000 \clubpenalty=10000 '
+                    # A mark in front of a line would stay behind on the page that the line leaves.
+                    foreach ($note in 1..6) { "Note\marked{$($step.Name)}{$note}, by a page.\par" }
+                    '}'
+                )
+                "\clearpage\noindent\marked{$($step.Name)}{0}Text.\par\vspace*{$($step.Height)pt}"
+                if ($WithPiece) { '\ifdim\textwidth>\textheight\neoipcmeasurenotes'; $notes; '\neoipcnotesmeasured\fi' }
+                $notes
+            }
             '\end{document}'
         ) -join "`n"
         $name = $WithPiece ? 'with' : 'without'
@@ -170,8 +194,10 @@ BeforeAll {
         }
         $heights = @{}
         foreach ($mark in [regex]::Matches($log, 'ROWS (\w+) ([\d.]+)pt\.')) { $heights[$mark.Groups[1].Value] = $mark.Groups[2].Value }
+        $feet = @{}
+        foreach ($mark in [regex]::Matches($log, 'FOOT (\d+) (\d+)\.')) { $feet[[int]$mark.Groups[1].Value] = [long]$mark.Groups[2].Value }
         [pscustomobject]@{
-            Pages = $pages; Heights = $heights
+            Pages = $pages; Heights = $heights; Feet = $feet
             Complaints = @([regex]::Matches($log, '(?m)^Overfull \\vbox.*$').Value)
         }
     }
@@ -364,6 +390,33 @@ Describe 'A table in LaTeX' {
         $carried | Select-Object -Unique | Should -Be $false, $true -Because 'the steps go over the edge'
     }
 
+    It 'leaves no one or two lines of its notes over from a landscape page, whose foot stays in place' {
+        # How many of the six notes go on to the next page, for each height of the space above them.
+        $over = foreach ($run in $script:Without, $script:With) {
+            , @(foreach ($step in $script:Noted | Where-Object Page -EQ 'wide') {
+                    $text, $notes = $run.Pages[$step.Name].Where({ $_.Row -eq 0 }, 'Split')
+                    $notes.Row | Should -Be (1..6) -Because 'the notes that are measured are not printed'
+                    $notes.Where({ $_.Page -gt $text[0].Page }).Count
+                })
+        }
+        $over[0] | Select-Object -Unique | Should -Be (0..4) -Because 'the steps go over the edge'
+        # The page takes them where they are one or two, and is as it was otherwise.
+        $over[1] | Should -Be $over[0].ForEach({ $_ -in 1, 2 ? 0 : $_ })
+        $feet = foreach ($step in $script:Noted | Where-Object Page -EQ 'wide') { $script:With.Feet[$script:With.Pages[$step.Name][0].Page] }
+        $feet | Select-Object -Unique | Should -HaveCount 1
+    }
+
+    It 'lets its notes go on from a portrait page as before, since other text follows them' {
+        $before, $after = foreach ($run in $script:Without, $script:With) {
+            , @(foreach ($step in $script:Noted | Where-Object Page -EQ 'high') {
+                    $text, $notes = $run.Pages[$step.Name].Where({ $_.Row -eq 0 }, 'Split')
+                    $notes.Where({ $_.Page -gt $text[0].Page }).Count
+                })
+        }
+        $before | Should -Contain 1
+        $after | Should -Be $before
+    }
+
     It 'runs over no page' {
         $script:With.Complaints | Should -BeNullOrEmpty
     }
@@ -442,6 +495,33 @@ Describe 'The filter that keeps tables whole' {
         # The page break of the shortcode is the piece's own.
         $tex.Substring($body) | Should -Match '(?m)^\\neoipcnewpage\{\}$'
         $tex.Substring($body) | Should -Not -Match '\\newpage'
+    }
+
+    It 'sets the notes of a table twice, for the piece to measure them, and no other group of LaTeX' {
+        if (-not (Get-Command quarto -ErrorAction SilentlyContinue)) {
+            Set-ItResult -Skipped -Because 'Quarto is not installed; only a render runs the filter'
+            return
+        }
+        $filters = foreach ($name in 'split-gt-footnote-block.lua', 'keep-tables-whole.lua') {
+            (Join-Path $script:ReportsRoot 'filters' $name) -replace '\\', '/'
+        }
+        $path = Join-Path $TestDrive 'notes.md'
+        # As gt 1.4.0 writes a table's notes, which the first filter takes out of their box.
+        $table = "\begin{longtable}{ll}`n\toprule`nA & B \\ `n\midrule\endhead`na & b \\ `n\bottomrule`n\end{longtable}"
+        $notes = "\begin{minipage}{\linewidth}`n\textsuperscript{*}First {note}.\\`nSecond note.\\`n\end{minipage}"
+        [System.IO.File]::WriteAllText($path,
+            ("---`ntitle: Notes`nfilters:`n  - `"$($filters[0])`"`n  - path: `"$($filters[1])`"`n    at: post-quarto`n---`n`n" +
+             "``````{=latex}`n$table`n$notes`n```````n`n``````{=latex}`n{\itshape Other text.}`n```````n"))
+        $said = & quarto render $path --to latex 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0 -Because $said
+        $tex = [System.IO.File]::ReadAllText((Join-Path $TestDrive 'notes.tex'))
+        $tex = $tex.Substring($tex.IndexOf('\begin{document}'))
+        $found = [regex]::Match($tex,
+            '(?s)\\ifdim\\textwidth>\\textheight\\neoipcmeasurenotes\n(?<first>\{.*?\\par\})\n\\neoipcnotesmeasured\\fi\n(?<second>\{.*?\\par\})')
+        $found.Success | Should -BeTrue
+        $found.Groups['first'].Value | Should -Match 'First \{note\}\.\\par\nSecond note\.'
+        $found.Groups['second'].Value | Should -BeExactly $found.Groups['first'].Value
+        [regex]::Matches($tex, 'Other text') | Should -HaveCount 1
     }
 
     It 'is named by every report that repairs gt''s footnotes' {

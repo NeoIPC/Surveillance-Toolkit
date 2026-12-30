@@ -25,6 +25,11 @@
 %
 % By the same measure, a section that the reports begin on a new page begins on
 % the present one where that would stay more than half empty.
+%
+% The notes beneath a table go on to the next page where the present one has no
+% more room. A landscape page holds nothing but the table's section, so where no
+% more than two lines are left over, they would stand on the next one alone. The
+% page takes them instead, from the space above its foot, which stays in place.
 \usepackage{longtable}
 \makeatletter
 % The place between the rule above a group and the group's heading, or between
@@ -154,4 +159,17 @@
 % the last notes of a table.
 \newcommand*\neoipcnewpage{\endgraf\neoipc@settle@page
   \ifdim\neoipc@rest@of@page>.5\@colht\else\newpage\fi}
+% The filter sets the notes of a table on a landscape page twice, the first time
+% between these two, in a box that says how high they are and is thrown away. An
+% empty line above them stands for the table, from which TeX keeps the distance
+% of a line. The depth of the last line does not count, as on any page. A point
+% more than two lines covers what the spaces of a page can shrink by.
+\newbox\neoipc@notes@box
+\newcommand*\neoipcmeasurenotes{\endgraf\neoipc@settle@page
+  \setbox\neoipc@notes@box\vbox\bgroup\hsize\linewidth\hbox{}}
+\newcommand*\neoipcnotesmeasured{\endgraf\egroup
+  \dimen@\dimexpr\ht\neoipc@notes@box-\neoipc@rest@of@page\relax
+  \setbox\neoipc@notes@box\box\voidb@x
+  \dimen@ii\dimexpr2\baselineskip+\p@\relax
+  \ifdim\dimen@>\z@\ifdim\dimen@>\dimen@ii\else\enlargethispage{\dimen@ii}\fi\fi}
 \makeatother
