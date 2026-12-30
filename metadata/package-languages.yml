@@ -12,8 +12,9 @@
 # A language that is not listed here stays out of the packages, however much of it is translated.
 #
 # The locale is what a user chooses in DHIS2, which shows the translations of exactly that locale and of no other. DHIS2
-# offers German as de from the start. Ukrainian it does not, and up to DHIS2 2.41 a language is added only with a country,
-# so it is uk_UA. An administrator adds such a locale once on every instance.
+# offers German, Spanish, French, Italian, Nepali, and Dutch from the start, each without a country. The others it does
+# not, and up to DHIS2 2.41 a language is added only with a country, so that Ukrainian is uk_UA. An administrator adds
+# such a locale once on every instance.
 #
 # List a language once every text that the packages take from its catalogues is translated and needs no editing, so that no
 # user meets a form in two languages. Where a listed language is not finished, or gives two options of one option set the
@@ -22,3 +23,13 @@
 # unfinished until it is translated.
 languages:
   de: de
+  el: el_GR
+  es: es
+  et: et_EE
+  fr: fr
+  it: it
+  lt: lt_LT
+  ne: ne
+  nl: nl
+  sv: sv_SE
+  uk: uk_UA

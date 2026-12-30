@@ -65,6 +65,8 @@ ia_bold <- if (ia_engine) {
 ia_italic <- if (ia_engine)
   tbl_data$rank %in% ia_italic_ranks else
   tbl_data$taxon %in% c("species")
+ia_italic <- ia_italic &
+  !ia_translated_rows(tbl_data, list_names$infectious_agents)
 
 tbl <- tbl_data |>
   dplyr::select(-tidyselect::any_of(c(
@@ -76,6 +78,8 @@ tbl <- tbl_data |>
     if (ia_engine) character(0) else
       c("tested_pooled", "tested_ci_lower", "tested_ci_upper"))) ) |>
   dplyr::mutate(
+    group = ia_printed_names(
+      tbl_data, sR$total, translated = list_names$infectious_agents),
     # `gt::tab_stub_indent()` caps its per-level indent at five levels, so
     # the engine's deeper tree rows take their indent beyond the cap from
     # the label itself; see `ia_indent_labels()`.

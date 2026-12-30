@@ -72,6 +72,15 @@ fall_back_context <- function(rule_id, context) {
   context
 }
 
+# A finding's context with the name of its antibiotic substance, where it has
+# one, in the report's language, looked up by the code that the form stores.
+name_context_substance <- function(context, list_names) {
+  if (all(c("substance", "substance_code") %in% names(context)))
+    context$substance <- names_in_language(
+      context$substance, context$substance_code, list_names$antibiotics)
+  context
+}
+
 # The template one finding is rendered with: the rule's `description`, or
 # another complete sentence rather than one sentence with an optional
 # fragment — for rule 20 an infectious agent recorded as causing a secondary
@@ -122,7 +131,8 @@ problem_primary_detail <- function(rule_id)
 # with a full stop after it would open an ordered list, so a leading marker
 # is escaped.
 problem_text <- function(rule_id, context, sR, warning_rule_ids = integer()) {
-  context <- fall_back_context(rule_id, context)
+  context <- fall_back_context(
+    rule_id, name_context_substance(context, list_names))
   values <- decorate_context(rule_id, format_context(context, sR), context, sR)
   sentence <- do.call(
     interpolate_translation,

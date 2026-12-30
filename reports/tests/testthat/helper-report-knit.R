@@ -6,9 +6,10 @@
 #
 # It needs no Quarto. The include shortcodes and the parameters of the front
 # matter are resolved here, and a table prints a line with its caption, one
-# naming its number of rows, and one per footnote it carries, since the
-# package gt needs for a formula in HTML is not a requirement of the reports'
-# tests. The knit runs in a process of its own: the report's
+# naming its number of rows, one per footnote it carries, and one each that
+# names the columns that its code does not know and those that it gives no width,
+# since the package gt needs for a formula in HTML is not a requirement of the
+# reports' tests. The knit runs in a process of its own: the report's
 # setup attaches packages and assigns into the global environment, where gt
 # reads the variables of a table's column widths.
 
@@ -35,9 +36,14 @@ report_tables <- c(
 # `presets.json` and is laid under them. `to` is the format of Pandoc that the
 # report is knitted for, as "latex" for the PDF. The answer holds the knitted
 # `text`, or, where the report stopped, `text` as NULL and the `message` and
-# `class` of the error that stopped it.
+# `class` of the error that stopped it. `emit_notes` adds the footnotes of the
+# tables to the text, and `emit_rows` the names of their rows. `language` and
+# `reports` knit the report's file in a language, from the folder of the reports
+# that has it, such as the copy that `localized_reports()` makes.
 knit_reference_report <- function(dataset, preset = NULL, params = list(),
-                                  to = "html", emit_notes = FALSE) {
+                                  to = "html", emit_notes = FALSE,
+                                  emit_rows = FALSE, language = "en",
+                                  reports = report_path()) {
   data_file <- tempfile(fileext = ".json")
   on.exit(unlink(data_file))
   write_lf(as.character(jsonlite::serializeJSON(dataset)), data_file)
@@ -52,10 +58,15 @@ knit_reference_report <- function(dataset, preset = NULL, params = list(),
   }
   params$referenceDataFile <- normalizePath(data_file, winslash = "/")
   callr::r(knit_report_here, args = list(
-    dir = normalizePath(report_path("Reference-Report"), winslash = "/"),
-    file = "Reference-Report.qmd", changed = params, to = to,
-    emit_notes = emit_notes),
+    dir = normalizePath(file.path(reports, "Reference-Report"), winslash = "/"),
+    file = report_file("Reference-Report", language), changed = params, to = to,
+    emit_notes = emit_notes, emit_rows = emit_rows),
     env = c(callr::rcmd_safe_env(), NEOIPCR_DEV_PATH = "", LANGUAGE = "en"))
+}
+
+# The file of a report in a language, which the English one has without a tag.
+report_file <- function(report, language) {
+  paste0(report, if (language != "en") paste0(".", language), ".qmd")
 }
 
 # The same for the Partner Report over a department's data joined with its
@@ -63,22 +74,23 @@ knit_reference_report <- function(dataset, preset = NULL, params = list(),
 # `to` is the format of Pandoc that the report is knitted for, as "latex" for
 # the PDF.
 knit_partner_report <- function(benchmark, params = list(), to = "html",
-                                emit_notes = FALSE) {
+                                emit_notes = FALSE, emit_rows = FALSE,
+                                language = "en", reports = report_path()) {
   data_file <- tempfile(fileext = ".json")
   on.exit(unlink(data_file))
   write_lf(as.character(jsonlite::serializeJSON(benchmark)), data_file)
   params$partnerDataFile <- normalizePath(data_file, winslash = "/")
   callr::r(knit_report_here, args = list(
-    dir = normalizePath(report_path("Partner-Report"), winslash = "/"),
-    file = "Partner-Report.qmd", changed = params, to = to,
-    emit_notes = emit_notes),
+    dir = normalizePath(file.path(reports, "Partner-Report"), winslash = "/"),
+    file = report_file("Partner-Report", language), changed = params, to = to,
+    emit_notes = emit_notes, emit_rows = emit_rows),
     env = c(callr::rcmd_safe_env(), NEOIPCR_DEV_PATH = "", LANGUAGE = "en"))
 }
 
 # The knit itself, which runs alone in the new process and so names every
 # function it takes from a package.
 knit_report_here <- function(dir, file, changed, to = "html",
-                             emit_notes = FALSE) {
+                             emit_notes = FALSE, emit_rows = FALSE) {
   setwd(dir)
   knitr::opts_knit$set(rmarkdown.pandoc.to = to)
   expand <- function(path) {
@@ -130,6 +142,31 @@ knit_report_here <- function(dir, file, changed, to = "html",
           vapply(note_text,
                  function(f) gsub("\n", " ", as.character(f), fixed = TRUE),
                  character(1))), collapse = "")
+      # A column that prints under the name that the dataset gives it, such as
+      # `taxon`, is one that the table's code does not know. Every head of a
+      # table is a string resource, none of which looks like such a name.
+      head <- x[["_boxhead"]]
+      shown <- as.character(unlist(head$column_label[head$type == "default"]))
+      unknown <- grep("^[a-z0-9._]+$", shown, value = TRUE)
+      if (length(unknown) > 0L)
+        note_lines <- paste0(note_lines, sprintf(
+          "[unknown columns %s: %s]\n", options$label,
+          paste(unknown, collapse = " ")))
+      # A printed column that the table's code gives no width takes what the
+      # others leave, which can be too little for its figures.
+      printed <- head$type %in% c("default", "stub")
+      unsized <- printed & !vapply(head$column_width, function(width) {
+        any(nzchar(unlist(width)))
+      }, logical(1))
+      if (any(unsized))
+        note_lines <- paste0(note_lines, sprintf(
+          "[columns without a width %s: %s]\n", options$label,
+          paste(head$var[unsized], collapse = " ")))
+      if (isTRUE(emit_rows) && "stub" %in% head$type)
+        note_lines <- paste0(note_lines, paste0(sprintf(
+          "[row %s: %s]\n", options$label,
+          as.character(x[["_data"]][[head$var[head$type == "stub"]]])),
+          collapse = ""))
       knitr::asis_output(sprintf(
         "\n[caption %s: %s]\n[table %s: %d rows]\n%s", options$label,
         trimws(options[["tbl-cap"]]), options$label, nrow(x[["_data"]]),
@@ -149,6 +186,23 @@ knit_report_here <- function(dir, file, changed, to = "html",
 knitted_tables <- function(knitted) {
   hits <- gregexpr("(?<=\\[table )[^:]+(?=: )", knitted$text, perl = TRUE)
   regmatches(knitted$text, hits)[[1]]
+}
+
+# The lines that name a printed column which its table's code does not know, or
+# gives no width, as one string, which a failed comparison shows whole. A report
+# has none, whatever its dataset and its parameters: the string is empty.
+column_faults <- function(knitted) {
+  paste(grep("^\\[(unknown columns|columns without a width) ",
+             strsplit(knitted$text, "\n", fixed = TRUE)[[1]], value = TRUE),
+        collapse = "\n")
+}
+
+# The names of a table's rows, in their order.
+knitted_rows <- function(knitted, label) {
+  lines <- strsplit(knitted$text, "\n", fixed = TRUE)[[1]]
+  start <- paste0("[row ", label, ": ")
+  lines <- lines[startsWith(lines, start)]
+  substr(lines, nchar(start) + 1L, nchar(lines) - 1L)
 }
 
 # The captions of those tables, each under its table's label.

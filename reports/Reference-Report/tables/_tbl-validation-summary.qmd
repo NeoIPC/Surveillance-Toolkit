@@ -23,6 +23,6 @@ if (is.null(summary)) {
   if (is.null(tbl))
     no_data_table(validation_strings$no_removals)
   else
-    gt_explain_abbreviations(tbl, sR)
+    narrow_column_gaps(gt_explain_abbreviations(tbl, sR))
 }
 ```

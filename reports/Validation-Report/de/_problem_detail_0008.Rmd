@@ -1,0 +1,10 @@
+### Die Patientenakte enthält ein Ereignis-Formular mit einem Datum, das nicht innerhalb des Zeitrahmens einer dokumentierten Aufnahme liegt {#sec-problem-details-8}
+
+Der Surveillance-Zeitraum eines in die NeoIPC Surveillance eingeschlossenen Patienten beginnt mit der Aufnahme und endet mit der Entlassung oder dem Tod des Patienten.
+Nur in diesem Zeitraum werden Risikofaktoren und Infektionen erfasst und in der NeoIPC-Surveillance-Plattform dokumentiert.
+Aus diesem Vorgehen ergibt sich naturgemäß, dass alle dokumentierten Blutstrominfektionen, nekrotisierenden Enterokolitiden, Pneumonien und chirurgischen Eingriffe zwischen dem Aufnahmedatum und dem Datum, an dem die Surveillance endet, aufgetreten sein bzw. stattgefunden haben müssen.
+Eine Ausnahme ist die postoperative Wundinfektion: Sie gehört zum Nachbeobachtungszeitraum ihres chirurgischen Eingriffs, der über die Entlassung hinausreichen kann. Ihr Datum kann deshalb außerhalb des Aufenthalts liegen, bei dem sie erfasst wird, zum Beispiel wenn der Patient ihretwegen wieder aufgenommen wird.
+Jedes andere Ereignis-Formular, dessen Datum nicht innerhalb dieses Zeitintervalls liegt, weist entweder auf einen Eingabefehler oder auf ein Missverständnis bezüglich des vorgesehenen Vorgehens hin. Der Fehler muss nicht unbedingt im Formular selbst liegen. Auch ein falsches Aufnahmedatum oder ein falsches Datum im Surveillance-Ende-Formular kann diesen Fehler verursachen.
+
+Bitte überprüfen Sie die entsprechenden Daten und korrigieren Sie das falsche Datum (siehe @sec-solution-6 und @sec-solution-7).
+Wenn Sie ein Ereignis-Formular begonnen haben und am Ende der Surveillance feststellen, dass die Kriterien der Definitionen der NeoIPC Surveillance nicht erfüllt sind, löschen Sie bitte das Formular (siehe @sec-solution-12).

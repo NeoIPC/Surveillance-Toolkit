@@ -108,10 +108,13 @@ sR <- get_string_resources(localeObj)
         }
     }
 
-    # Runs an R snippet from the Validation Report's directory, with its formatter loaded besides.
+    # Runs an R snippet from the Validation Report's directory, with its formatter loaded besides and the names of the
+    # lists as its setup reads them.
     function Invoke-ValidationReportSnippet {
         param([string]$Body)
         $formatter = @'
+source("../common/list-names.R")
+list_names <- read_list_names(localeObj)
 purled <- function(qmd) {
   out <- tempfile(fileext = ".R")
   knitr::purl(qmd, output = out, quiet = TRUE)

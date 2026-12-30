@@ -20,16 +20,10 @@ longtable_options <- function(code) {
 
 report_code <- function(path) {
   if (endsWith(path, ".R")) return(parse(path, encoding = "UTF-8"))
-  purled <- withr::local_tempfile(fileext = ".R")
-  knitr::purl(path, output = purled, quiet = TRUE)
-  parse(purled, encoding = "UTF-8")
+  written_code(path)
 }
 
 test_that("every table of both reports repeats its column heads on each of its pages", {
-  # A chunk that a parameter of the report switches off would be read as a
-  # comment; without a value, none is.
-  assign("params", list(), envir = globalenv())
-  withr::defer(rm("params", envir = globalenv()))
   files <- unlist(lapply(c("Partner-Report", "Reference-Report"), \(report) {
     list.files(report_path(report, "tables"), pattern = "^_tbl-.*\\.qmd$",
                full.names = TRUE)

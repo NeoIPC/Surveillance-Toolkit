@@ -45,11 +45,23 @@ test_that("the fixture-commit guard reads the pointer file as exactly one commit
     require_fixture_commit(not_a_checkout,
                            pin(c("# comment", "")), fix_dir),
     class = "reports_fixture_commit")
-  expect_error(
-    require_fixture_commit(
-      not_a_checkout,
-      pin("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"), fix_dir),
-    class = "reports_fixture_commit")
+  # The guard lets git's own words through to the error stream, which only a
+  # process of its own keeps out of the test's output.
+  said <- file.path(temp, "said.txt")
+  refused <- callr::r(function(tool, checkout, pointer_file, fix_dir) {
+    source(tool)
+    tryCatch(require_fixture_commit(checkout, pointer_file, fix_dir),
+             error = identity)
+  }, args = list(
+    tool = normalizePath(file.path("..", "tools", "fixture-commit-check.R")),
+    checkout = not_a_checkout,
+    pointer_file = pin("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"),
+    fix_dir = fix_dir), stderr = said,
+    env = c(callr::rcmd_safe_env(), LC_ALL = "C"))
+  expect_s3_class(refused, "reports_fixture_commit")
+  expect_match(conditionMessage(refused), "cannot resolve commit deadbeef",
+               fixed = TRUE)
+  expect_match(readLines(said), "not a git repository", fixed = TRUE, all = FALSE)
 })
 
 test_that("the fixture-commit guard passes a clean checkout whose path has a space", {

@@ -123,8 +123,9 @@ day_label_of <- function(n, sR) paste0(n, sR$unit_separator, sR$days)
 # and Filter to patient first — knitr evaluates the content file's guard
 # options at extraction, so the guard names must exist before any content
 # chunk is read. The English string resources are read as the render reads
-# them, from the report directory.
-pdr_page <- function(patient_id, ds) {
+# them, from the report directory. `list_names` gives the names of NeoIPC's
+# lists in the report's language.
+pdr_page <- function(patient_id, ds, list_names = list()) {
   # The report directory first: `report_path` resolves against the test
   # directory, as everywhere else in the suite.
   setup <- report_path("Patient-Data-Report", "_setup.qmd")
@@ -137,9 +138,11 @@ pdr_page <- function(patient_id, ds) {
   on.exit(setwd(old))
   source("../common/helpers.R")
   source("../common/logging.R")
+  source("../common/list-names.R")
   locale <<- "en"
   localeObj <<- list(language = "en")
   sR <<- get_string_resources(localeObj)
+  list_names <<- list_names
   setwd(old)
   params <<- list(patientId = patient_id, departmentCode = "DEP_1",
     dhis2Scheme = "https", dhis2Hostname = "dhis2.example.org",
@@ -210,6 +213,9 @@ pdr_page <- function(patient_id, ds) {
     surveillance_end = render_body(content, "Surveillance End"),
     audit = render_body(content, "Audit Trail"),
     demographics = render_body(content, "Demographics"),
+    # The first chunk names the infectious agents that the second one prints.
+    sepsis = paste0(render_body(content, "Infections"),
+                    render_body(content, "BSI")),
     stay_details = stay_details,
     end_details = end_details,
     substance_by_stay = substance_by_stay,
@@ -373,6 +379,65 @@ test_that("the surveillance-end section keeps the shared stay order and names ea
   for (d in page$audit_dates) {
     expect_match(page$audit, d, fixed = TRUE)
   }
+})
+
+test_that("the copy names each substance in the report's language, and one without a translation as DHIS2 does", {
+  ds <- fixture_import_pdr_cancelled_stays()
+  english <- pdr_page("PAT_1", ds)
+  stored <- unique(english$substance_by_stay[c("substance_code", "display_name")])
+  expect_gt(nrow(stored), 1L)
+  german <- stats::setNames(paste0(stored$display_name[-1L], "-Salz"),
+                            stored$substance_code[-1L])
+  page <- pdr_page("PAT_1", ds, list_names = list(antibiotics = german))
+  expected <- english$surveillance_end
+  for (name in stored$display_name[-1L])
+    expected <- gsub(paste0("  - ", name), paste0("  - ", name, "-Salz"),
+                     expected, fixed = TRUE)
+  expect_false(identical(expected, english$surveillance_end))
+  expect_identical(page$surveillance_end, expected)
+})
+
+test_that("the copy names each infectious agent in the report's language, and one without a translation in English", {
+  ds <- fixture_import_pdr_cancelled_stays()
+  # The two findings of the record, of which one was a group of infectious
+  # agents, each in a sepsis of its own.
+  agents <- neoipcr::get_infectious_agents()
+  name <- "Coagulase-negative staphylococci"
+  ds$infectiousAgentFindings$pathogen_key[1L] <- agents$id[agents$name == name]
+  ds$sepsisData <- dplyr::add_row(
+    ds$sepsisData, event_key = ds$infectiousAgentFindings$event_key)
+  english <- pdr_page("PAT_1", ds)$sepsis
+  expect_match(english, paste0("|", name), fixed = TRUE)
+  expect_match(english, "|Clostridium tetani", fixed = TRUE)
+  # As long as the English name, so that the table is as wide.
+  german <- "Koagulase-neg. Staphylokokken..."
+  expect_identical(nchar(german), nchar(name))
+  page <- pdr_page("PAT_1", ds, list_names = list(
+    infectious_agents = stats::setNames(german, name)))
+  expect_identical(page$sepsis, gsub(name, german, english, fixed = TRUE))
+})
+
+test_that("the import asks for the names in the language alone, as DHIS2 knows it", {
+  asked <- NULL
+  testthat::local_mocked_bindings(
+    import_dhis2 = function(connection_options, dataset_options) {
+      asked <<- dataset_options
+      rlang::abort("asked", class = "asked")
+    }, .package = "neoipcr")
+  withr::local_envvar(NEOIPC_DHIS2_TOKEN = TEST_DHIS2_TOKEN)
+  setup <- report_path("Patient-Data-Report", "_setup.qmd")
+  local_globals()
+  old <- setwd(report_path("Patient-Data-Report"))
+  source("../common/helpers.R")
+  setwd(old)
+  locale <<- "de_DE.UTF-8"
+  localeObj <<- parse_locales(locale)[[1]]
+  params <<- list(patientId = "PAT_1", departmentCode = "DEP_1",
+                  dhis2Scheme = "https", dhis2Hostname = "dhis2.example.org",
+                  dhis2Port = NULL, dhis2Path = NULL)
+  expect_error(run_setup(setup, "Data Import"), class = "asked")
+  expect_identical(asked$locale, "de")
+  expect_true(asked$translate)
 })
 
 test_that("the Patient Data Report renders a patient held by a cancelled stay alone", {

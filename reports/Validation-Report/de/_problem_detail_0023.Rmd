@@ -1,0 +1,10 @@
+### Die Aufnahme erfolgte nach Lebenstag 120 {#sec-problem-details-23}
+
+Ein Kind kann nur dann in das Kernmodul eingeschlossen werden, wenn es innerhalb von 120 Tagen nach der Geburt auf einer Station der neonatologischen Abteilung aufgenommen wird und außerdem das Kriterium für das Geburtsgewicht oder das Gestationsalter erfüllt. Der Tag der Geburt ist Lebenstag 1; ein Kind, das an Lebenstag 121 oder später aufgenommen wird, kann also nicht in das Kernmodul eingeschlossen werden.
+Diese Meldung erscheint im Validierungsbericht, wenn ein Kind ab dem Tag nach der Geburt in das Krankenhaus verlegt oder dort wieder aufgenommen wurde und in seinem Aufnahmeformular als Lebenstag bei der Aufnahme ein Wert über 120 angegeben ist.
+Bei den beiden anderen Aufnahmearten setzt die Plattform den Lebenstag selbst auf 1, deshalb werden deren Formulare nicht geprüft.
+
+Bitte prüfen Sie das Aufnahmeformular.
+Wenn der Lebenstag falsch eingegeben wurde, öffnen Sie das Aufnahmeformular (siehe @sec-solution-15), öffnen Sie es wieder zur Bearbeitung, falls es abgeschlossen ist (siehe @sec-solution-9), und korrigieren Sie den Wert.
+Prüfen Sie danach, ob der Lebenstag in den anderen Formularen der Patientenregistrierung aktualisiert werden muss (siehe @sec-solution-11).
+Wenn das Kind tatsächlich nach Lebenstag 120 aufgenommen wurde, kann es nicht in das Kernmodul eingeschlossen werden: Bitte löschen Sie dann die Patientenregistrierung (siehe @sec-solution-13) oder, wenn sie die einzige in der Patientenakte ist, die gesamte Patientenakte (siehe @sec-solution-2).

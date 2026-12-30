@@ -150,11 +150,10 @@ test_that("a joined reference mark stored at a week's middle reads as completed 
   dataset <- fixtures$benchmark$ref_empty_curve
   fig <- dataset$gestational_age_figure
   marks <- fig$location_parameters
-  # Where a reference week's records do not span three departments, the
-  # engine stores the middle of the completed week instead of the
-  # quartile: 7 × week + 3.5. A week's middle stands for every day of its
-  # week alike: 199.5 is where the engine puts a record at 28 weeks 0 days
-  # and one at 28 weeks 6 days. It names no day; read through the days, the
+  # The engine can store the middle of the completed week instead of a
+  # reference quartile: 7 × week + 3.5. A week's middle stands for every day
+  # of its week alike: 199.5 is where the engine puts a record at 28 weeks 0
+  # days and one at 28 weeks 6 days. It names no day; read through the days, the
   # rounded middle stands 4 or 3 days past the completed week by which way
   # the even-number rounding turns. The department's marks here take the
   # days path, as own data never stands at a week's placeholder.
@@ -266,10 +265,9 @@ test_that("a gestational-age mark at a week's middle reads as completed weeks", 
   dataset <- fixtures$reference$empty_curve
   fig <- dataset$gestational_age_figure
   marks <- fig$location_parameters
-  # 7 × week + 3.5: what the engine stores for a quartile or mean whose
-  # records do not span three departments. Read through the days, the
-  # middle claims a day nobody recorded. The whole-day mean beside them
-  # keeps its days.
+  # 7 × week + 3.5: what the engine can store in place of a quartile or mean.
+  # Read through the days, the middle claims a day nobody recorded. The
+  # whole-day mean beside them keeps its days.
   marks$q1 <- 199.5
   marks$q2 <- 206.5
   marks$q3 <- 213.5

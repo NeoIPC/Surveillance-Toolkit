@@ -1,0 +1,10 @@
+### Bei einem verlegten oder wieder aufgenommenen Kind fehlt der Lebenstag bei der Aufnahme oder ist unplausibel {#sec-problem-details-24}
+
+Wurde ein Kind ab dem Tag nach der Geburt in das Krankenhaus verlegt oder dort wieder aufgenommen, fragt das Aufnahmeformular nach dem Lebenstag des Kindes am Tag der Aufnahme, weil die Plattform ihn nicht allein aus dem Aufnahmedatum ableiten kann. Bei den beiden anderen Aufnahmearten setzt die Plattform ihn selbst auf 1.
+Ein solches Kind ist bei der Aufnahme mindestens einen Tag alt, sein Lebenstag bei der Aufnahme ist also 2 oder höher.
+Diese Meldung erscheint im Validierungsbericht, wenn im Aufnahmeformular diese Aufnahmeart angegeben ist, der Lebenstag bei der Aufnahme aber fehlt oder kleiner als 2 ist.
+
+Der Wert ist nicht nur für das Aufnahmeformular wichtig: Aus ihm wird der Lebenstag in jedem späteren Formular der Patientenregistrierung berechnet. Fehlt er oder ist er falsch, werden auch diese Werte falsch oder können nicht geprüft werden.
+
+Bitte öffnen Sie das Aufnahmeformular (siehe @sec-solution-15), öffnen Sie es wieder zur Bearbeitung, falls es abgeschlossen ist (siehe @sec-solution-9), und geben Sie den richtigen Lebenstag ein. Wenn das Kind in Wirklichkeit im Krankenhaus geboren oder am Tag der Geburt aufgenommen wurde, korrigieren Sie stattdessen die Aufnahmeart.
+Prüfen Sie danach, ob der Lebenstag in den anderen Formularen der Patientenregistrierung aktualisiert werden muss (siehe @sec-solution-11).

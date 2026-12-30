@@ -54,11 +54,17 @@ test_that("each table prints for its own parameter, and each section opens with 
     Reduce(bitwOr, shown_in[report_tables[section$tables]])
   }, integer(1))
   expect_identical(anyDuplicated(sections_in), 0L)
-  for (bit in 2L^(0:3)) {
-    on <- vapply(shown_in, function(number) bitwAnd(number, bit) > 0L,
+  # The setting of the intervals decides which columns a table has and how wide
+  # they are, so each of the four reports takes another one.
+  intervals <- c("none", "rate", "quartiles", "all")
+  for (i in 1:4) {
+    on <- vapply(shown_in, function(number) bitwAnd(number, 2L^(i - 1L)) > 0L,
                  logical(1))
-    report <- knit_partner_report(withheld_base()$benchmark, as.list(on))
+    report <- knit_partner_report(
+      withheld_base()$benchmark,
+      c(as.list(on), includeConfidenceIntervals = intervals[[i]]))
     expect_null(report$message)
+    expect_identical(column_faults(report), "", info = intervals[[i]])
     expected <- names(report_tables)[on[report_tables]]
     lines <- Filter(nzchar, visible_lines(report))
     lines <- lines[!grepl("^:::", lines)]
@@ -108,6 +114,7 @@ test_that("a report renders whole where neoipcr 0.0.0.9008 stored one of its two
     report <- knit_partner_report(benchmarks[[side]], every_table,
                                   emit_notes = TRUE)
     expect_null(report$message, label = side)
+    expect_identical(column_faults(report), "", info = side)
     expect_no_match(report$text, "\\bNULL\\b", info = side)
     expect_match(report$text, "calculated under other rate definitions",
                  fixed = TRUE, info = side)

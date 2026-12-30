@@ -1,0 +1,23 @@
+### Die Codes eines chirurgischen Eingriffs lassen eine Frage offen {#sec-problem-details-38}
+
+Die NeoIPC Surveillance ordnet einen chirurgischen Eingriff anhand der Codes der International Classification of Health Interventions (ICHI), die im Formular für den chirurgischen Eingriff erfasst sind, einer Eingriffsgruppe zu: anhand des Codes der durchgeführten Operation und, soweit zutreffend, der Codes des Zugangswegs und weiterer durchgeführter Eingriffe.
+Die vier folgenden Meldungen betreffen Codes, bei denen sich aus der Patientenakte nicht klären lässt, wie sie zu dem passen, was tatsächlich gemacht wurde.
+Alle vier sind Warnungen: Die Patientenakte bleibt in den Auswertungen, und die Meldung bittet Ihr Team, sich das Formular anzusehen.
+
+Eine Meldung betrifft einen Eingriff, der mit Wundklasse I erfasst ist, obwohl einer seiner eigenen Codes eine Operation bezeichnet, bei der ein Organtrakt eröffnet wird.
+Nach dem Protokoll der NeoIPC Surveillance ist Wundklasse I bei einer solchen Operation ausgeschlossen. Ob Klasse II, III oder IV zutrifft, entscheiden die vollständigen Kriterien der Wundklassen. Entweder wurde also die Wundklasse zu niedrig angegeben, oder die Codes beschreiben nicht die Operation, die durchgeführt wurde.
+
+Eine Meldung betrifft einen Eingriff, der allein aufgrund seines Zugangswegs als Operation eingeordnet wird: Die Codes bezeichnen eine Laparoskopie, eine Thorakotomie oder eine Kraniotomie, aber keiner bezeichnet die Operation, die über diesen Zugang durchgeführt wurde. Möglicherweise fehlt also der Code für die eigentliche Operation.
+
+Eine Meldung betrifft einen Code, den NeoIPC anhand der Codes im Formular keiner Gruppe zuordnen kann: Entweder gehört er zu keiner Eingriffsgruppe, oder NeoIPC hat die Partner gefragt, was er bedeutet, oder seine Gruppe hängt von den anderen Codes des Eingriffs oder davon ab, was gemacht wurde.
+Offen ist dabei, welcher Gruppe NeoIPC den Code zuordnet, nicht, wie er in der ICHI klassifiziert ist. Wo die anderen Codes des Eingriffs die Frage klären könnten, haben sie es nicht getan, und bei einem dieser Codes kann nur Ihr Team sagen, was gemacht wurde.
+
+Eine Meldung betrifft einen der beiden Codes für eine perkutane Drainage im Bauchraum unter den Codes eines chirurgischen Eingriffs.
+Keiner der beiden Codes bezeichnet einen chirurgischen Eingriff: Eine offene Drainage, die als perkutan codiert wurde, gehört zu den abdominalchirurgischen Eingriffen und sollte deren Codes tragen. Eine Drainage, die tatsächlich durch die Haut angelegt wurde, ist dagegen kein Eingriff und sollte nicht in einem Formular für den chirurgischen Eingriff stehen.
+Mit der Meldung fragen wir, was das Formular außer diesem Code beschreibt.
+
+Bitte öffnen Sie das Formular für den chirurgischen Eingriff (siehe @sec-solution-15), öffnen Sie es wieder zur Bearbeitung, falls es abgeschlossen ist (siehe @sec-solution-9), und prüfen Sie, ob die Wundklasse und die Codes zu der durchgeführten Operation passen.
+Wenn Sie einen Erfassungsfehler finden, korrigieren Sie ihn. Wenn die Angaben doch richtig sind, teilen Sie dem NeoIPC-Surveillance-Support-Team mit, was gemacht wurde.
+Wenn Sie das Formular wieder geöffnet haben, schließen Sie es nach der Korrektur wieder ab (siehe @sec-solution-8).
+Wenn das Formular gar keinen chirurgischen Eingriff beschreibt, löschen Sie es (siehe @sec-solution-12).
+Wenn Sie den richtigen Code nicht finden, kontaktieren Sie uns bitte; wir helfen Ihnen gerne weiter.

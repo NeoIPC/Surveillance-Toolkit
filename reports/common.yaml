@@ -107,13 +107,9 @@ fig-cap:
     # and no box plot prints at all.
     bars-only: "A is a histogram in {step} steps without a density curve, and there is no boxplot: no dataset the figure draws has the ten records that the boxplot’s marks and the curve need, and a curve over fewer records would peak at each one’s value."
     # Translators: this describes the Partner Report's figure when the
-    # reference data store no density curve, because the records beyond
-    # either end of the reference's span are not spread over enough
-    # departments to publish: the engine stores a curve only across a span
-    # where each tail holds records of at least three departments, none of
-    # them holding more than half, and those besides the two largest
-    # together at least a tenth of the largest one's part; the department's
-    # own histogram and curve and both box plots still print.
+    # reference data store no density curve, so that single departments'
+    # numbers stay protected; the department's own histogram and curve and
+    # both box plots still print.
     bnch-no-curve: "A is a histogram in {step} steps with a density curve of your own department’s data and B are two boxplots, one of your own department’s data and one of the reference data."
     # Translators: this describes the Reference Report's figure: it shows
     # the reference data alone, as a histogram with a density curve in panel A
@@ -132,13 +128,8 @@ fig-cap:
     # this caption carries no step value.
     reference: "A is a smoothed density curve of the reference data across its records, and B is a boxplot."
     # Translators: this describes the Reference Report's figure when the
-    # reference data store no density curve, because the records beyond
-    # either end of the reference's span are not spread over enough
-    # departments to publish: the engine stores a curve only across a span
-    # where each tail holds records of at least three departments, none of
-    # them holding more than half, and those besides the two largest
-    # together at least a tenth of the largest one's part; the box plot
-    # with its marks still prints.
+    # reference data store no density curve, so that single departments'
+    # numbers stay protected; the box plot with its marks still prints.
     reference-no-curve: "A shows no density curve of the reference data, whose records near both ends are not spread over enough departments for the engine to draw one, and B is a boxplot."
   markers:
     bnch: "Vertical lines in the boxplots represent the {quantile_25}, {quantile_50}, and {quantile_75} quantiles, the diamonds represent the pooled arithmetic means."
@@ -170,12 +161,9 @@ fig-alt:
     bars-only: "Distribution of birth weight, shown as a single panel: a histogram without a smoothed density curve and without a box plot."
     # Translators: as for the panels key of the same name, this describes the
     # screen-reader text of the figure when the reference data store no density
-    # curve, because the records beyond either end of the reference's span are
-    # not spread over enough departments to publish: at least three
-    # departments, none holding more than half, and those besides the two
-    # largest together at least a tenth of the largest one's part are needed
-    # in each tail; panel A of the birth-weight figure then shows the
-    # department's own bars and curve, never a reference curve.
+    # curve, so that single departments' numbers stay protected; panel A of the
+    # birth-weight figure then shows the department's own bars and curve, never
+    # a reference curve.
     bnch-no-curve: "Distribution of birth weight, shown as two panels: panel A a histogram with a smoothed density curve for this department; panel B two horizontal box plots, one per dataset, each marking the first quartile, median, and third quartile, with the mean shown as a diamond."
     # Translators: as for the panels key of the same name, this describes
     # the screen-reader text of the birth-weight figure of the Reference
@@ -190,12 +178,9 @@ fig-alt:
     # histogram: its density curve stands alone as panel A.
     reference: "Distribution of birth weight, shown as two panels: panel A a smoothed density curve of the reference data; panel B a horizontal box plot marking the first quartile, median, and third quartile, with the mean shown as a diamond."
     # Translators: this describes the screen-reader text of the birth-weight
-    # figure when the reference data store no density curve, because the
-    # records beyond either end of the reference's span are not spread over
-    # enough departments to publish: at least three departments, none holding
-    # more than half, and those besides the two largest together at least a
-    # tenth of the largest one's part are needed in each tail; panel A then
-    # carries no curve, only the reference box plot and its marks in panel B.
+    # figure when the reference data store no density curve, so that single
+    # departments' numbers stay protected; panel A then carries no curve, and
+    # panel B holds the reference box plot and its marks.
     reference-no-curve: "Distribution of birth weight, shown as two panels: panel A empty, as the reference data carry no curve to draw; panel B a horizontal box plot marking the first quartile, median, and third quartile, with the mean shown as a diamond."
   fig-ga:
     bnch: "Distribution of gestational age, shown as two panels: panel A a histogram with two smoothed density curves, one for this department and one for the reference data; panel B two horizontal box plots, one per dataset, each marking the first quartile, median, and third quartile, with the mean shown as a diamond."
@@ -221,12 +206,9 @@ fig-alt:
     bars-only: "Distribution of gestational age, shown as a single panel: a histogram without a smoothed density curve and without a box plot."
     # Translators: as for the panels key of the same name, this describes the
     # screen-reader text of the figure when the reference data store no density
-    # curve, because the records beyond either end of the reference's span are
-    # not spread over enough departments to publish: at least three
-    # departments, none holding more than half, and those besides the two
-    # largest together at least a tenth of the largest one's part are needed
-    # in each tail; panel A of the gestational-age figure then shows the
-    # department's own bars and curve, never a reference curve.
+    # curve, so that single departments' numbers stay protected; panel A of the
+    # gestational-age figure then shows the department's own bars and curve,
+    # never a reference curve.
     bnch-no-curve: "Distribution of gestational age, shown as two panels: panel A a histogram with a smoothed density curve for this department; panel B two horizontal box plots, one per dataset, each marking the first quartile, median, and third quartile, with the mean shown as a diamond."
     # Translators: as for the panels key of the same name, this describes
     # the screen-reader text of the gestational-age figure of the Reference
@@ -241,12 +223,9 @@ fig-alt:
     # histogram: its density curve stands alone as panel A.
     reference: "Distribution of gestational age, shown as two panels: panel A a smoothed density curve of the reference data; panel B a horizontal box plot marking the first quartile, median, and third quartile, with the mean shown as a diamond."
     # Translators: this describes the screen-reader text of the gestational-age
-    # figure when the reference data store no density curve, because the
-    # records beyond either end of the reference's span are not spread over
-    # enough departments to publish: at least three departments, none holding
-    # more than half, and those besides the two largest together at least a
-    # tenth of the largest one's part are needed in each tail; panel A then
-    # carries no curve, only the reference box plot and its marks in panel B.
+    # figure when the reference data store no density curve, so that single
+    # departments' numbers stay protected; panel A then carries no curve, and
+    # panel B holds the reference box plot and its marks.
     reference-no-curve: "Distribution of gestational age, shown as two panels: panel A empty, as the reference data carry no curve to draw; panel B a horizontal box plot marking the first quartile, median, and third quartile, with the mean shown as a diamond."
   # Translators: these say what panel A of the Reference Report's case-mix
   # figures leaves out, one per case, standing as its own sentence after the
@@ -272,13 +251,13 @@ fig-alt:
   # needs no `_one` sibling. The value forms below state every number
   # rounded to a whole unit first: birth weights in whole grams, gestational
   # ages in whole weeks and days. `weeks_completed` reads a reference
-  # quartile or mean the engine holds only to its completed week, where that
-  # week's records do not span three departments; it names no day, as the
-  # stored value says none. `about_grams` reads a reference birth weight at
-  # a multiple of 50: where a quartile's or mean's 50-gram bin holds too few
-  # departments to publish, the engine stores the centre of the bin, and
-  # nothing in the number tells that centre from an exact weight, so "about"
-  # is true of both. The department's own weights read with `grams`, as its
+  # quartile or mean the engine holds only to its completed week; it names no
+  # day, as the stored value says none. `about_grams` reads a reference birth
+  # weight at a multiple of 50: it can be the centre of the 50-gram bin that
+  # the engine stores in place of a quartile or mean, and nothing in the number
+  # tells that centre from an exact weight, so "about" is true of both. The
+  # engine stores a week or a bin so that single departments' numbers stay
+  # protected. The department's own weights read with `grams`, as its
   # marks come of its own records. The `_day_one` sibling agrees in the days'
   # count; a week-one form, a completed-week-one form, and the grams forms
   # need none, no infant's gestational age being one week and no figure's
@@ -932,9 +911,8 @@ no_interval_note: "Its uncertainty cannot be estimated from the data, so it has 
 # forms of the sparse-data notes above.
 no_interval_note_short: "Its uncertainty cannot be estimated from the data."
 # The note of a pooled figure that has no interval because of the number of its
-# departments, whatever its data would allow: together with the row's totals,
-# an interval from fewer than 5 gives the single departments' counts back to a
-# reader who is one of them (§13.1.4 of the analysis package's API-DESIGN.md).
+# departments, whatever its data would allow, so that single departments'
+# numbers stay protected (§13.1.4 of the analysis package's API-DESIGN.md).
 # Translators: this note stands under one figure of the reference data. A
 # department contributes to a figure when it recorded something that the figure
 # divides by, such as patient-days or infections, even if it recorded none of
@@ -2264,8 +2242,12 @@ sourcesAttributions:
   # Shown under the World Bank's entry only where the names of its income groups
   # stand translated in the report.
   incomeGroupsTranslated: "The names of the groups are translated here; the translation is not the World Bank's."
-  # Shown only in a translated edition. The citations and licence notices stand in
-  # their original wording; what a reader reads here was translated from English.
+  # Shown under the entry of the WHO ATC/DDD index only where the report prints
+  # the names of its groups of antibiotics in a translation. The WHO Collaborating
+  # Centre is that for Drug Statistics Methodology, which the entry names.
+  antibioticGroupsTranslated: "The names of the groups are translated here; the translation is not the WHO Collaborating Centre's."
+  # Shown only where the report prints names of infectious agents or of their
+  # groups in a translation.
   # Translators: the {licence} placeholder is filled with the licence's own
   # designation, CC BY 4.0, linked to the licence text; do not translate those
   # letters.

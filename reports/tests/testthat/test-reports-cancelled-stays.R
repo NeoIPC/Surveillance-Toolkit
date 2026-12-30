@@ -30,7 +30,7 @@ report_dataset_options <- function(report, bindings) {
 test_that("the Patient Data Report asks the import for cancelled enrolments", {
   opts <- report_dataset_options("Patient-Data-Report", list(
     department_code = "TEST_DEP",
-    locale = "C"))
+    localeObj = list(language = "en")))
   expect_true(isTRUE(opts$include_cancelled_enrollments))
 })
 

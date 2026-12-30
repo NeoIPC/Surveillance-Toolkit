@@ -25,9 +25,9 @@ test_that("the engine answers the shared rule's cases as the table gives them", 
   # of a different number answers from its own rule, not the one this table
   # restates, and vouches nothing; the run must fail rather than read green
   # on a skip.
-  if (!identical(packageVersion("neoipcr"), package_version("0.0.0.9008"))) {
+  if (!identical(packageVersion("neoipcr"), package_version("0.0.0.9009"))) {
     rlang::abort(
-      paste0("the case table restates the matcher at neoipcr 0.0.0.9008 ",
+      paste0("the case table restates the matcher at neoipcr 0.0.0.9009 ",
              "(the commit reports/tests/fixtures/neoipcr-commit names); ",
              "the installed engine is ", packageVersion("neoipcr")),
       class = "neoipc_withheld_oracle")

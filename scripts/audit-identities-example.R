@@ -1,134 +1,39 @@
-# The sum identities of a rehearsal, passed to
-# `Rscript scripts/Audit-WithheldRecoveries.R --identities <this file>`.
+# Example identities for the audit of the withheld figures, which checks
+# whether withheld figures follow from printed ones:
 #
-# An identity states an equation a reader can perform on printed figures:
-# `total` equals the target figure plus the `components`, so the withheld
-# target follows as `total - sum(components)`. Every component must stand
-# PRINTED in the datasets handed to the audit: a coordinate a mark covers is
-# not printed, and an identity with an unprintable component never fires —
-# the reader cannot subtract a blank either. The edition names must be the
-# `--edition` names of the run; those below are the ones that
-# `Build-ReferenceReport.ps1 -EditionSet` gives its datasets and prints in the
-# audit's command. A target names the one figure the sum
-# recovers: its edition above all, since a sum over one edition's printed
-# figures recovers that edition's withheld figure and no other edition's; its
-# `part` names that figure's measure, never the empty part that would stand
-# for every measure the coordinate holds. Counts live in the `total` column
-# of their one-row or keyed summary table (the infections table keyed by
-# `inf_type`), so a count's coordinate names the part `total`. An identity
-# reads one printed total less its printed components: a recovery that would
-# ADD printed figures — a withheld overall count worked from the two
-# published classes' printed counts, or one drawn from two divisions
-# combined — cannot be declared in this form. A bin of a
-# case-mix figure's frequency piece is named by the part `frequency` and a
-# key on the piece's axis column, whose value is the bin's stored value —
-# the centre the engine's binning rounds to, not the edge its label shows:
-# the middle of the completed week for gestational age, so the stored 171.5
-# covers days 168 to 174, and the multiple of fifty grams in the middle for
-# birth weight, so the stored 1000 covers 975 to 1024 g and prints the
-# label "975 g - 1024 g" (R/scales.R at the engine pin). The piece holds no
-# row for a bin with no infants, and a reader of the figure — and the
-# audit — reads the absent bar as zero between the two points at which the
-# figure's curve begins and ends. Beyond them the reference's bars leave the
-# bins out, and a coordinate there names no figure.
+#   Rscript --vanilla scripts/Audit-WithheldRecoveries.R \
+#     --edition <name>=<published.json>,<twin.json> --identities <this file>
 #
-# The five published editions are the overall report and the reports of the
-# birth-weight classes 500 to 999 g and 1000 to 1499 g and of the
-# gestational-age ranges 24 to 27 and 28 to 31 completed weeks. Each division
-# covers the overall edition's infants exactly once, but the class or range
-# the reports do not publish, the rest, prints no figures of its own: what
-# the withholding protects is that a reader cannot work the rest's figures
-# out from the published editions. Five kinds of identity are described
-# below, each with its number; the example carries identities of kinds 1, 4,
-# and 5, and the descriptions of kinds 2 and 3 say why it carries none of
-# theirs.
+# `Build-ReferenceReport.ps1 -EditionSet` with `-UnwithheldTwinDir` prints the
+# whole command for its datasets.
 #
-# Kind 1, the rest-empty sum, gives the withheld class count as the overall
-# count less the other class's, with the check that the overall count less
-# both published classes' counts is zero: the equation closes exactly when
-# the rest stands empty, and a disagreement refutes the identity it
-# disagrees with. The target names the division's smaller class, where a
-# small cell is the likelier to be withheld; the check itself is symmetric,
-# and a run whose withheld count sits in the other class declares the
-# mirrored identity. It is declared for the patients, and, since a report can
-# withhold its surgical totals alone (neoipcr's API-DESIGN.md, §13.11.2), for
-# the patients operated on and the operations, whose equation closes when
-# nobody of the rest was operated on. The number of departments that operate
-# is no such sum, since a department can operate in both classes.
+# The file assigns `audit_identities`, a list with an entry for each identity:
+#   name        The name under which the findings give it, which no other has.
+#   target      The one figure that the entry stands for.
+#   total       The printed figure that the audit starts from.
+#   components  The printed figures that it takes off the total, as a list that
+#               can be empty.
+# The audit compares the result with what the unwithheld twin holds at the
+# target. Where the total or a component is not printed, there is no result,
+# except that a bin without a bar can count as 0 (`audit_absent_bar_is_zero()`
+# in reports/common/audit-withheld.R).
 #
-# Kind 2, the bin across the division: a class edition narrows its dataset
-# by one variable yet prints BOTH case-mix figures, so its figure of the
-# other variable divides only its own class by that variable: the overall
-# edition's bin less the other class's bin of the same bin gives the
-# withheld class's bin wherever no infant of the rest falls in that bin, and
-# a withheld bin outside that condition leaves the identity refuted, not
-# wrong. No identity of this kind is declared below: a class withholds a
-# figure so that the patient records which no report prints come from at least
-# 3 departments together, and what single bins tell beyond that is accepted
-# (neoipcr's API-DESIGN.md, §13.11.2), so that a finding would name no fault.
+# Each of these figures is a list of four:
+#   edition  The name that the figure's dataset has in `--edition`. Those below
+#            are the names that the build gives.
+#   table    The slot of the dataset.
+#   part     The column that holds the figure: `total` for a count of the
+#            overview, but `n` for one that the dataset holds as a single
+#            number, such as `n_departments`; and `frequency` for a bin of a
+#            case-mix figure.
+#   keys     A named character vector of the key columns that locate the row,
+#            and `character()` for a slot without any. A bin is named by the
+#            value that the dataset stores for it, its centre, such as 171.5
+#            for the week of the days 168 to 174 and 1000 for 975 to 1024 g.
 #
-# Kind 3, the class's count from the overall edition's bars: the overall
-# edition's figure of one variable sums every infant by that variable, so
-# the overall count less the edition's own bars outside a class's range
-# gives the class's count. It never closes on the reference editions, whose
-# figures print no bar of their ends, so that a component there names no
-# figure; it is described for a rehearsal whose datasets hold the bars of
-# every bin. The engine bins gestational age at the middle of the completed
-# week, and a class of whole completed weeks cuts the day axis at the same
-# seven-day steps, so every bar stands wholly inside or wholly outside the
-# kept range — no bar holds infants on both sides of an edge. The equation
-# closes only under two conditions, numbered here and referred to by number
-# wherever this file takes them up:
-#   1. Every bar outside the kept range that the overall piece prints
-#      stands among the components; bars with no row read as zero, but a
-#      bar neither named nor printed would leave the sum too small.
-#   2. No infant of the overall edition lacks a recorded gestational age.
-#      The figure counts only infants with a recorded age while `n_patients`
-#      counts every infant, so the overall total less EVERY bar of the
-#      figure, the kept range's bars included, is the number of infants
-#      without a recorded age — `n_unrecorded`, the witness of the
-#      equation; the equation closes only where that number is zero.
-# The audit checks condition 1 only through the read-back against the
-# twin, and condition 2 not at all, since nothing printed reaches
-# below the bins and the audit performs no sum over the bars inside the
-# kept range.
-#
-# Kind 4, the count that a contributors' statement repeats: beneath each of
-# the four tables that the report of a class or range prints, it states how
-# many patients contribute to the table, which are all patients of the
-# edition with a patient-day. The identity has no component, since nothing
-# needs subtracting. An edition that withholds its number of patients
-# therefore withholds the patients of these statements too (neoipcr's
-# API-DESIGN.md, §13.11.2). It is declared for each class and range, once for
-# each table.
-#
-# Kind 5, the figures of one report that give one another back, for which the
-# engine withholds a further row or statement beside the one it has to
-# (API-DESIGN.md, §13.11.2). It is declared for each edition in forms 1 to 4,
-# and in form 5 for the overall report, which alone prints the operations:
-#   1. The days with invasive and with non-invasive ventilation add up to the
-#      days with any ventilatory support, so each of the two follows from the
-#      other.
-#   2. A factor's days stand twice, in the exposure table and as the total
-#      days in the table of the patients exposed.
-#   3. The patients exposed to a device are the patients whom the
-#      contributors' statement of the table of device-associated infections
-#      gives for that device. The patients exposed to antibiotics are likewise
-#      those whom the statement of the exposure table gives for the share of
-#      the Access, the Watch, and the Reserve category.
-#   4. The days of therapy of the Access, the Watch, and the Reserve category
-#      are the count in the row of the category's share. The other direction
-#      is not declared: the shares leave together, also beside a category whose
-#      row stands and prints that count.
-#   5. The patients operated on and the operations stand twice, in the overview
-#      and in the overall row of the table of operations.
-# One more sum is not declared: the days of therapy of an AWaRe category
-# follow from the other categories' and a share, but the shares stand
-# rounded, and the audit recovers a count from counts alone.
-#
-# No engine test pins the class sums against the overall edition; this
-# audit, not the engine, is what checks that the two published classes and
-# the unpublished rest partition the overall edition's infants.
+# To add an identity, append its entry to the list. The audit refuses an entry
+# that names no figure or several, and warns of one whose target is no withheld
+# figure of the run.
 
 audit_identities <- list(
   list(
@@ -149,8 +54,6 @@ audit_identities <- list(
     components = list(
       list(edition = "28-31-weeks", table = "n_patients", part = "total",
            keys = character()))))
-  # Kinds 2 and 3 stand described in the header without instances here, for
-  # the reason each description gives.
 
 audit_identities <- c(audit_identities, unlist(
   lapply(list(

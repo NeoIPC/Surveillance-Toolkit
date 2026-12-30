@@ -61,10 +61,16 @@ test_that("each table prints for its own parameter and under its own caption, an
   patterns <- vapply(seq_along(switches), bitwAnd, integer(4), 2L^(0:3)) > 0
   # A dataset with rows in every table.
   dataset <- withheld_base("bsi")$ref
+  # The setting of the intervals decides which columns a table has and how wide
+  # they are, so each of the four reports takes another one.
+  intervals <- c("none", "pooled", "quartiles", "all")
   for (i in 1:4) {
     on <- stats::setNames(patterns[i, ], switches)
-    report <- knit_reference_report(dataset, params = as.list(on))
+    report <- knit_reference_report(
+      dataset,
+      params = c(as.list(on), includeConfidenceIntervals = intervals[[i]]))
     expect_null(report$message)
+    expect_identical(column_faults(report), "", info = intervals[[i]])
     expected <- names(report_tables)[on[report_tables]]
     captions <- knitted_captions(report)
     captions <- captions[names(captions) %in% names(report_tables)]

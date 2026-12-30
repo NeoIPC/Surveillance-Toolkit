@@ -5,13 +5,15 @@
 # file, so its third-party names, citations, URLs, and licence terms are never sent to
 # translators) and prints each verbatim. The translatable words come from sR: the
 # section's intro, the three subsection headings, the sentence on what the report uses
-# a source for, the entry of the NeoIPC list, the "Licence" label, and the
-# translation-catalogue note. A source states no licence or terms where its directory
+# a source for, the entry of the NeoIPC list, the "Licence" label, and the notes on the
+# names that the report translates. A source states no licence or terms where its directory
 # states none, and then its linked citation alone carries the attribution; no licence
 # is invented. A source stands here only where the report prints something of it,
 # which the report's setup reads off its own tables and pages with
 # `places_of_sources()` and hands in as `source_places`, beside the release of the
-# NeoIPC list, `infectious_agents_release`, NULL where the datasets name none.
+# NeoIPC list, `infectious_agents_release`, NULL where the datasets name none, and
+# `names_translated`, which says of the groups of antibiotics and of the infectious
+# agents whether the report prints a translated name.
 
 if (!exists("source_places") || !is.list(source_places) ||
     (length(source_places) > 0L && is.null(names(source_places)))) {
@@ -88,6 +90,11 @@ source_entry <- function(id) {
   if (id == "world_bank" && income_groups_translated()) {
     entry$note <- sR$sourcesAttributions$incomeGroupsTranslated
   }
+  # The index's terms allow no change of its material, and NeoIPC's names of the
+  # groups in other languages are none of it.
+  if (id == "atc" && names_translated[["antibiotic_groups"]]) {
+    entry$note <- sR$sourcesAttributions$antibioticGroupsTranslated
+  }
   entry
 }
 
@@ -148,13 +155,9 @@ if (length(source_places) > 0L) {
   }
   cat(source_part(sR$sourcesAttributions$infectiousAgentSources,
                   section_parts$infectious_agents), sep = "")
-  # The names of groups and infectious agents are translated through the catalogue.
-  if (!identical(localeObj$language, "en") &&
-      !is.null(sR$sourcesAttributions$translationCatalogue) &&
-      any(c("neoipc_list", "lpsn", "mycobank", "ictv") %in% names(source_places))) {
-    # The licence's own designation and its URI are not translated; the
-    # resource carries the {licence} placeholder and this chunk fills it, so
-    # the link stands in rendering code and never in a translatable string.
+  # The names of the infectious agents and those of their groups are translated in
+  # one catalogue, whose licence NeoIPC gives.
+  if (names_translated[["infectious_agents"]]) {
     cat(interpolate_translation(
           sR$sourcesAttributions$translationCatalogue,
           licence = "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"),

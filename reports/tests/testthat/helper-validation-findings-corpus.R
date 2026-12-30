@@ -147,9 +147,11 @@ validation_region <- function(src, label) {
 # directory, where its chunks read their string resources by relative paths.
 # Returns the rendered listing (the per-stay problem list), the problem
 # details (explanations and solutions per rule), the exceptions entry, the
-# findings table the run itself recorded, and the skipped-rule attribute the
-# Validate region read.
-validation_findings_render <- function() {
+# findings table the run itself recorded, the skipped-rule attribute the
+# Validate region read, and the addresses of the import's requests. `locale_name`
+# is the locale of the render, whose texts stay English whatever it is, and
+# `list_names` the names of the lists in its language.
+validation_findings_render <- function(locale_name = "en", list_names = list()) {
   # The mock is built before the directory change below: the fixture reader
   # resolves `tests/fixtures` by the caller's directory, and a path built
   # inside the report directory would resolve against the wrong level.
@@ -163,10 +165,13 @@ validation_findings_render <- function() {
   })
   source("../common/helpers.R")
   source("../common/logging.R")
-  locale <<- "en"
+  source("../common/list-names.R")
   localeObj <<- list(language = "en")
-  language <<- "en"
   sR <<- get_string_resources(localeObj)
+  list_names <<- list_names
+  locale <<- locale_name
+  localeObj <<- parse_locales(locale_name)[[1]]
+  language <<- localeObj$language
   departmentFilter <<- NULL
   support_email_address <<- "NeoIPC-Support@charite.de"
   params <<- list(departmentFilter = NULL,
@@ -213,5 +218,6 @@ validation_findings_render <- function() {
       src_content, "Write the validation exceptions entry"),
     problem_details = validation_region(src_content, "Write problem details"),
     findings = problem_results,
-    rules_skipped = attr(problems, "rules_skipped"))
+    rules_skipped = attr(problems, "rules_skipped"),
+    requests = mock$urls())
 }

@@ -1,0 +1,13 @@
+### Dieselbe Art von Infektion wurde innerhalb von 14 Tagen erneut erfasst {#sec-problem-details-27}
+
+Nach dem Protokoll der NeoIPC Surveillance wird dieselbe Art von Infektion bei einem Patienten erst nach mindestens 14 Tagen und einem Zeitraum ohne relevante Infektionssymptome erneut erfasst. Ein neuer Erreger, der in demselben Organsystem nachgewiesen wird, während bereits eine Infektion erfasst ist, ist keine neue Infektion.
+Diese Meldung erscheint im Validierungsbericht, wenn eine Infektion eines Patienten (Sepsis, nekrotisierende Enterokolitis, Pneumonie oder postoperative Wundinfektion) weniger als 14 Tage nach der letzten Infektion derselben Art liegt, die bei diesem Patienten ihrerseits als neue Infektion gilt. Dabei spielt es keine Rolle, ob die beiden Formulare zu derselben Patientenregistrierung des Patienten gehören oder zu zwei verschiedenen.
+Verglichen werden nur abgeschlossene Formulare aus Patientenregistrierungen, die nicht abgebrochen wurden; eine Infektion, deren Formular kein Datum enthält, bleibt unberücksichtigt.
+Die Meldung nennt das spätere Formular. Haben zwei Infektionen derselben Art dasselbe Datum, nennt sie diejenige, die durch keinen mikrobiologischen Test bestätigt ist, oder, wenn beide bestätigt oder beide unbestätigt sind, die später eingegebene.
+Mit einem Formular, das die Meldung nennt, beginnt kein neuer Zeitraum: Die nächste Infektion dieser Art wird mit derselben früheren Infektion verglichen.
+
+Meist wurde mit dem späteren Formular die Fortdauer der ersten Infektion oder ein weiterer, während dieser Infektion nachgewiesener Erreger erfasst, oder das Datum einer der beiden Infektionen wurde falsch eingegeben.
+
+Bitte prüfen Sie beide Formulare.
+Wenn das spätere Formular keine neue Infektion erfasst, löschen Sie es (siehe @sec-solution-12) und erfassen Sie zusätzliche Erreger stattdessen im ersten Formular.
+Wenn ein Datum falsch eingegeben wurde, korrigieren Sie es (siehe @sec-solution-7).

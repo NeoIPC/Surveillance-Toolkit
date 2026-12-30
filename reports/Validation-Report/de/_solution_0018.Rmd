@@ -1,0 +1,16 @@
+
+::: {.content-visible unless-format="html"}
+\newpage
+:::
+
+### Korrigieren des Lebenstags zum Zeitpunkt der Aufnahme {#sec-solution-18}
+
+Der Lebenstag in den Infektions- und Eingriffsformularen einer Patientenregistrierung wird aus dem Lebenstag zum Zeitpunkt der Aufnahme berechnet, der im Aufnahmeformular erfasst ist. Ist dieser Wert falsch, ist auch der Lebenstag in jenen Formularen falsch.
+Bei einem Kind, das aus dem Kreißsaal oder am Tag der Geburt aufgenommen wurde, setzt die Plattform den Lebenstag zum Zeitpunkt der Aufnahme selbst auf 1, aber nur, solange das Aufnahmeformular zur Bearbeitung geöffnet ist. Ein abgeschlossenes Aufnahmeformular oder eines in einer abgeschlossenen Patientenregistrierung behält den gespeicherten Wert, bis es wieder zur Bearbeitung geöffnet wird.
+Der Validierungsbericht rechnet bei einem solchen Kind bereits mit Lebenstag 1 zum Zeitpunkt der Aufnahme. Bis die Formulare korrigiert sind, können seine Werte deshalb von denen in den Formularen abweichen.
+Wenn im Aufnahmeformular eines solchen Kindes ein anderer Lebenstag zum Zeitpunkt der Aufnahme erfasst ist, öffnen Sie es wieder zur Bearbeitung (siehe @sec-solution-9); dadurch setzt die Plattform den Wert sofort auf 1.
+Prüfen Sie, ob das Formular jetzt 1 anzeigt, und schließen Sie es wieder ab (siehe @sec-solution-8).
+Gehen Sie danach bei jedem Infektions- und Eingriffsformular der Patientenregistrierung so vor: Öffnen Sie es wieder zur Bearbeitung, falls es abgeschlossen ist (siehe @sec-solution-9), aktualisieren Sie die Seite wie in @sec-solution-11 beschrieben, damit die Plattform den Lebenstag des Formulars neu berechnet, und schließen Sie es wieder ab, falls es abgeschlossen war (siehe @sec-solution-8).
+Wenn Sie die Patientenregistrierung wieder geöffnet haben, um ihre Formulare zu bearbeiten, schließen Sie auch diese wieder ab (siehe @sec-solution-4).
+Bei einem Kind, das ab dem Tag nach der Geburt verlegt oder wieder aufgenommen wurde, trägt Ihr Team den Lebenstag zum Zeitpunkt der Aufnahme im Aufnahmeformular ein; die Plattform setzt ihn nicht. Ist der erfasste Wert falsch, öffnen Sie das Aufnahmeformular wieder zur Bearbeitung (siehe @sec-solution-9), korrigieren Sie den Lebenstag und schließen Sie das Formular wieder ab (siehe @sec-solution-8).
+Mit den Infektions- und Eingriffsformularen der Patientenregistrierung verfahren Sie dann wie oben: Öffnen Sie sie wieder, falls sie abgeschlossen sind (siehe @sec-solution-9), aktualisieren Sie die Seite (siehe @sec-solution-11), damit die Plattform den Lebenstag neu berechnet, und schließen Sie sie wieder ab, falls sie abgeschlossen waren (siehe @sec-solution-8). Schließen Sie auch eine wieder geöffnete Patientenregistrierung wieder ab (siehe @sec-solution-4).

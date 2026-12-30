@@ -28,18 +28,8 @@ table_switches <- c(
   "tbl-reconciliation-summary" = "includeValidationSummaryTable")
 
 # The calls of gt_explain_abbreviations() in the chunks of a table's file.
-# knitr leaves out the code of a chunk whose `eval` option is not true, which it
-# reads in the global environment, so every table is switched on there.
 explaining_calls <- function(report, table) {
-  before <- get0("params", envir = globalenv(), inherits = FALSE)
-  assign("params", as.list(stats::setNames(
-    rep(TRUE, length(table_switches)), table_switches)), envir = globalenv())
-  on.exit(if (is.null(before)) rm("params", envir = globalenv())
-          else assign("params", before, envir = globalenv()))
-  code <- knitr::purl(
-    report_path(report, "tables", paste0("_", table, ".qmd")), quiet = TRUE,
-    documentation = 0L, output = tempfile(fileext = ".R"))
-  on.exit(unlink(code), add = TRUE)
+  code <- written_code(report_path(report, "tables", paste0("_", table, ".qmd")))
   found <- list()
   walk <- function(node) {
     if (!is.call(node)) return(invisible())
@@ -47,8 +37,7 @@ explaining_calls <- function(report, table) {
       found[[length(found) + 1L]] <<- node
     for (part in as.list(node)[-1L]) if (!missing(part)) walk(part)
   }
-  for (statement in as.list(parse(code, encoding = "UTF-8", keep.source = FALSE)))
-    walk(statement)
+  for (statement in as.list(code)) walk(statement)
   found
 }
 
