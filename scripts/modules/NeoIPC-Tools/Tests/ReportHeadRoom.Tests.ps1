@@ -1,0 +1,315 @@
+#Requires -Version 7.6
+#requires -Module Pester
+
+<#
+.SYNOPSIS
+    Gates that no head of a table's column in a report's PDF breaks inside a word that could have room.
+
+.DESCRIPTION
+    The reports set the widths of a table's columns for English heads. A filter hands LaTeX the cells of each
+    table, and a piece of LaTeX that it puts into the preamble measures them and gives a column the room for the
+    longest word of its head, at the cost of the others. Quarto renders the same tables with and without the
+    filter here, as gt writes them, and LuaLaTeX sets them, writing every line of every cell to the log with the
+    width of its column. The lines say which words were divided, and which widths changed. A configuration check
+    holds every report that repairs gt's footnotes to list the filter. The rendered tests skip where Quarto or
+    LuaLaTeX is absent.
+
+.EXAMPLE
+    Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/ReportHeadRoom.Tests.ps1
+#>
+
+BeforeAll {
+    Import-Module powershell-yaml -ErrorAction Stop
+
+    $script:ReportsRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..' '..' 'reports')).Path
+    $script:Filter = (Join-Path $script:ReportsRoot 'filters' 'room-for-heads.lua') -replace '\\', '/'
+
+    # A longtable as gt 1.4.0 writes it, each of whose columns takes a share of the line. The first cell of a row
+    # is its name. A head across columns is given as its text, its first column, and its last.
+    function script:Get-GtTable {
+        param([string]$Name, [double[]]$Share, [string[]]$Head, [object[]]$Row, [object[]]$Over)
+
+        $width = {
+            param([double]$Of)
+            "\dimexpr $($Of.ToString('0.00', [cultureinfo]::InvariantCulture))\linewidth -2\tabcolsep-1.5\arrayrulewidth"
+        }
+        $columns = foreach ($i in 0..($Share.Count - 1)) {
+            ">{\ragged$($i -eq 0 ? 'right' : 'left')\arraybackslash}p{$(& $width $Share[$i])}" + ($i -eq 0 ? '|' : '')
+        }
+        @(
+            "\gdef\testtable{$Name}"
+            '\begingroup'
+            '\setlength\LTleft{0\linewidth}'
+            '\setlength\LTright{0\linewidth}\fontsize{9.0pt}{10.0pt}\selectfont'
+            "\begin{longtable}{@{\extracolsep{\fill}}$(-join $columns)}"
+            '\toprule'
+            if ($Over) {
+                $text, $from, $to = $Over
+                $of = ($Share[($from - 1)..($to - 1)] | Measure-Object -Sum).Sum
+                $cell = "\multicolumn{$($to - $from + 1)}{>{\centering\arraybackslash}m{$(& $width $of)}}{\parbox{\linewidth}{{\bfseries $text}}}"
+                (@('') * ($from - 1) + $cell + @('') * ($Share.Count - $to)) -join ' & ' | ForEach-Object { "$_ \\ " }
+                "\cmidrule(lr){$from-$to}"
+            }
+            ($Head.ForEach({ $_ ? "{\bfseries $($_ -replace '\*$', '}\textsuperscript{\textit{*}}')" + ($_.EndsWith('*') ? '' : '}') : '' }) -join ' & ') + ' \\ '
+            '\midrule\endhead\addlinespace[2.5pt]'
+            foreach ($cells in $Row) { ($cells -join ' & ') + ' \\ ' }
+            '\bottomrule'
+            '\end{longtable}'
+            '\endgroup'
+        ) -join "`n"
+    }
+
+    $name = '\hangindent=\dimexpr3.75pt+\fontdimen2\font\relax \hangafter=1 \hspace*{3.75pt} '
+    $figures = '10,0 \newline(8,1--12,2)'
+    $script:Tables = @(
+        # Every head fits.
+        @{ Name = 'fits'; Share = 0.40, 0.20, 0.20, 0.20; Head = '', 'N', 'Rate', 'Gepoolt'
+            Row = , @("${name}Bakterien", '12', $figures, $figures) }
+        # The others have more than enough beyond their widest line.
+        @{ Name = 'spare'; Share = 0.40, 0.10, 0.25, 0.25; Head = '', 'Nekrotisierende Enterokolitis', 'Rate', 'Anteil'
+            Row = @("${name}Bakterien", '12', $figures, $figures), @("${name}Pilze", '1', $figures, $figures) }
+        # Every other column is as wide as its widest line, but for a little.
+        @{ Name = 'gaps'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
+            Head = '', 'Gepoolte', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , @('Bakterien', '12', '100,1234', '100,1234', '100,1234', '100,1234', '100,1234', '100,1234') }
+        # So much is wanting that the names have to go on two lines.
+        @{ Name = 'names'; Share = 0.42, 0.08, 0.25, 0.25; Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl'
+            Row = , @("${name}Gramnegative Stäbchen, nicht Klebsiella", '12', '1000,1234567890123456', '1000,1234567890123456') }
+        # No width of a page is enough for these.
+        @{ Name = 'toolong'; Share = 0.20, 0.20, 0.20, 0.20, 0.20
+            Head = '', 'Donaudampfschiffahrtsgesellschaft', 'Rindfleischetikettierungsgesetz', 'Lebensversicherungsgesellschaft', 'Verkehrsinfrastrukturfinanzierung'
+            Row = , @('Bakterien', '1', '2', '3', '4') }
+        # A head with a slash, in a column too narrow for the whole and in one with room for it.
+        @{ Name = 'slash'; Share = 0.50, 0.13, 0.37; Head = '', 'Sepsis/Bakteriurie', 'Sepsis/Bakteriurie'
+            Row = , @('Bakterien', '1', '2') }
+        # A head that LaTeX has no place to divide reaches into the gap.
+        @{ Name = 'letter'; Share = 0.60, 0.04, 0.36; Head = '', 'N*', 'Rate'; Row = , @('Bakterien', '1', '2') }
+        # A head over one column alone.
+        @{ Name = 'over'; Share = 0.60, 0.10, 0.30; Head = '', 'Rate', 'Rate'; Over = 'Referenzdatensatz', 2, 2
+            Row = , @('Bakterien', '1', '2') }
+        # One over two, of which the first gains what the second and the names give.
+        @{ Name = 'across'; Share = 0.50, 0.10, 0.40; Head = '', 'Enterokolitis', 'Rate'; Over = 'Beide', 2, 3
+            Row = , @('Bakterien', '1', '2') }
+        # A name that never divides, in a column beneath the heads as well, which nothing widens.
+        @{ Name = 'aware'; Share = 0.80, 0.06, 0.14; Head = '', 'AWaRe', 'Rate'; Row = , @('Bakterien', 'A', '2') }
+        @{ Name = 'cell'; Share = 0.80, 0.06, 0.14; Head = '', 'N', 'Rate'; Row = , @('Bakterien', 'AWaRe', '2') }
+    )
+
+    # Every line of every cell: the table that it stands in, the width of its paragraph, and its text. LaTeX
+    # writes a line for each once a paragraph is set. The piece measures without a limit to the lines, which
+    # leaves those out.
+    $script:Header = @'
+\usepackage{array,booktabs}
+\directlua{
+  local function text_of(list)
+    local text = ""
+    for item in node.traverse(list) do
+      local kind = node.type(item.id)
+      if kind == "glyph" then
+        text = text .. utf8.char(item.char)
+      elseif kind == "glue" and item.width > 0 then
+        text = text .. " "
+      elseif kind == "hlist" and item.head then
+        text = text .. text_of(item.head)
+      elseif kind == "disc" and item.replace then
+        text = text .. text_of(item.replace)
+      end
+    end
+    return text
+  end
+  luatexbase.add_to_callback("post_linebreak_filter", function(head)
+    for line in node.traverse_id(node.id("hlist"), head) do
+      if line.width < 50000000 then
+        texio.write_nl("log", "LINE " .. (token.get_macro("testtable") or "none")
+          .. " " .. line.width .. " " .. text_of(line.head) .. "." .. string.char(10))
+      end
+    end
+    return true
+  end, "test_lines")
+}
+'@
+
+    # The lines of every table, set with the filter or without it, and what the log complains of.
+    function script:Get-TableLine {
+        param([switch]$WithFilter, [string]$Language = 'de')
+
+        $stem = "$Language-" + ($WithFilter ? 'with' : 'without')
+        $source = @(
+            '---', 'title: Small', "lang: $Language"
+            'format:', '  latex:', '    include-in-header:', '      text: |'
+            $script:Header -split '\r?\n' | ForEach-Object { "        $_" }
+            '        \AtBeginDocument{\typeout{MINS \the\lefthyphenmin/\the\righthyphenmin.}}'
+            if ($WithFilter) { 'filters:', "  - path: `"$script:Filter`"", '    at: post-quarto' }
+            '---', ''
+            foreach ($table in $script:Tables) { '```{=latex}', (Get-GtTable @table), '```', '' }
+        ) -join "`n"
+        [System.IO.File]::WriteAllText((Join-Path $TestDrive "$stem.md"), $source)
+        Push-Location $TestDrive
+        $before = $env:max_print_line
+        try {
+            $said = & quarto render "$stem.md" --to latex 2>&1 | Out-String
+            $LASTEXITCODE | Should -Be 0 -Because $said
+            # A line of the log is otherwise cut after 79 characters.
+            $env:max_print_line = '1000'
+            # The second run has the widths that the first one wrote down.
+            foreach ($run in 1, 2) { $said = & lualatex -interaction=nonstopmode "$stem.tex" 2>&1 | Out-String }
+            $LASTEXITCODE | Should -Be 0 -Because $said
+        } finally {
+            [Environment]::SetEnvironmentVariable('max_print_line', $before ? $before : [NullString]::Value, 'Process')
+            Pop-Location
+        }
+        $log = [System.IO.File]::ReadAllText((Join-Path $TestDrive "$stem.log"))
+        $lines = @{}
+        foreach ($match in [regex]::Matches($log, '(?m)^LINE (\w+) (\d+) (.*)\.\r?$')) {
+            $table = $match.Groups[1].Value
+            if (-not $lines.ContainsKey($table)) { $lines[$table] = [System.Collections.Generic.List[object]]::new() }
+            $lines[$table].Add([pscustomobject]@{ Width = [long]$match.Groups[2].Value; Text = $match.Groups[3].Value.Trim() })
+        }
+        [pscustomobject]@{
+            Lines = $lines
+            Mins = [regex]::Match($log, 'MINS (\d/\d)\.').Groups[1].Value
+            Source = [System.IO.File]::ReadAllText((Join-Path $TestDrive "$stem.tex"))
+        }
+    }
+
+    $script:CanRender = (Get-Command quarto -ErrorAction SilentlyContinue) -and (Get-Command lualatex -ErrorAction SilentlyContinue)
+    if ($script:CanRender) {
+        $script:Without = Get-TableLine
+        $script:With = Get-TableLine -WithFilter
+    }
+}
+
+Describe 'The head of a column' {
+    BeforeEach {
+        if (-not $script:CanRender) { Set-ItResult -Skipped -Because 'Quarto or LuaLaTeX is not installed' }
+    }
+
+    It 'is divided inside a word without the filter, and whole with it: <Word>' -ForEach @(
+        @{ Name = 'spare'; Word = 'Nekrotisierende' }
+        @{ Name = 'spare'; Word = 'Enterokolitis' }
+        @{ Name = 'gaps'; Word = 'Gepoolte' }
+        @{ Name = 'names'; Word = 'Wundinfektionsrate' }
+        @{ Name = 'over'; Word = 'Referenzdatensatz' }
+        @{ Name = 'across'; Word = 'Enterokolitis' }
+        @{ Name = 'aware'; Word = 'AWaRe' }
+    ) {
+        $script:Without.Lines[$Name].Text | Should -Not -Contain $Word
+        $script:With.Lines[$Name].Text | Should -Contain $Word
+        $script:With.Lines[$Name].Text -match '-$' | Should -BeNullOrEmpty
+    }
+
+    It 'keeps every width to the point where <Why>: <Name>' -ForEach @(
+        @{ Name = 'fits'; Why = 'every head fits' }
+        @{ Name = 'letter'; Why = 'a head has no place to divide' }
+    ) {
+        $script:With.Lines[$Name].Width | Should -Be $script:Without.Lines[$Name].Width
+        $script:With.Lines[$Name].Text | Should -Be $script:Without.Lines[$Name].Text
+    }
+
+    It 'takes the room from what the other columns have to spare, and none of their lines divides anew' {
+        # Behind the head that gains the room, in the order in which the lines are set.
+        $of = { param($Run) $Run.Lines.spare.Text[$Run.Lines.spare.Text.IndexOf('Rate')..($Run.Lines.spare.Count - 1)] }
+        & $of $script:With | Should -Be (& $of $script:Without)
+        # Each gives in proportion to what it has.
+        $before, $after = foreach ($run in $script:Without, $script:With) {
+            , @('Bakterien', 'Rate', 'Anteil').ForEach({ $text = $_; $run.Lines.spare.Where({ $_.Text -eq $text })[0].Width })
+        }
+        foreach ($i in 0..2) { $after[$i] | Should -BeLessThan $before[$i] }
+        ($before[0] - $after[0]) | Should -BeGreaterThan ($before[1] - $after[1]) -Because 'the names have the most to spare'
+    }
+
+    It 'takes it from the gaps next, so that every line stays as it was' {
+        $script:With.Lines.gaps.Where({ $_.Text -match '^\d|Bakterien|Zahl' }).Text |
+            Should -Be $script:Without.Lines.gaps.Where({ $_.Text -match '^\d|Bakterien|Zahl' }).Text
+        # The text of a column without a line to spare is as wide as before, or by a fraction of a point less.
+        $before, $after = foreach ($run in $script:Without, $script:With) { $run.Lines.gaps.Where({ $_.Text -eq 'Zahl' })[0].Width }
+        [math]::Abs($before - $after) | Should -BeLessThan (3 * 65536)
+    }
+
+    It 'takes it from the names last, which go on more lines and keep their words' {
+        $names = { param($Run) $Run.Lines.names.Where({ $_.Text -match 'Gram|Stäb|nicht|Kleb' }).Text }
+        & $names $script:Without | Should -Be 'Gramnegative Stäbchen, nicht Klebsiella'
+        & $names $script:With | Should -HaveCount 2
+        (& $names $script:With) -join ' ' | Should -Be 'Gramnegative Stäbchen, nicht Klebsiella'
+    }
+
+    It 'is divided still where no width is enough, and the table stays as wide as the text' {
+        $script:With.Lines.toolong.Text -match '-$' | Should -Not -BeNullOrEmpty
+        # Every column has the same width as every other one that lacks room.
+        $script:With.Lines.toolong.Where({ $_.Text -match '^\d$' }).Width | Measure-Object -Minimum -Maximum |
+            ForEach-Object { ($_.Maximum - $_.Minimum) / $_.Minimum | Should -BeLessThan 0.5 }
+    }
+
+    It 'is divided after its slash where the whole has no room, and only there' {
+        $script:Without.Lines.slash.Text -match '-$' | Should -Not -BeNullOrEmpty
+        $script:With.Lines.slash.Text.Where({ $_ -match 'Sepsis|Bakteriurie' }) |
+            Should -Be 'Sepsis/', 'Bakteriurie', 'Sepsis/Bakteriurie'
+    }
+
+    It 'leaves a head over several columns the width of them all' {
+        $width = { param($Run, $Text) $Run.Lines.across.Where({ $_.Text -eq $Text })[0].Width }
+        $gain = (& $width $script:With 'Beide') - (& $width $script:Without 'Beide')
+        $gain | Should -BeGreaterThan 0 -Because 'the names have given some of it'
+        # The names give what the two columns gain together.
+        (& $width $script:Without 'Bakterien') - (& $width $script:With 'Bakterien') - $gain |
+            ForEach-Object { [math]::Abs($_) } | Should -BeLessThan 1000
+    }
+}
+
+Describe 'A word of a report' {
+    BeforeEach {
+        if (-not $script:CanRender) { Set-ItResult -Skipped -Because 'Quarto or LuaLaTeX is not installed' }
+    }
+
+    It 'does not divide where it is the name AWaRe, in a cell that is too narrow for it, too' {
+        $script:Without.Lines.cell.Text | Should -Not -Contain 'AWaRe'
+        $script:With.Lines.cell.Text | Should -Contain 'AWaRe'
+    }
+
+    It 'leaves 3 letters on each line at the least in Greek, and as many as before in German' {
+        $greek = $script:Tables
+        try {
+            # The words are not the point here, and the standard font has no Greek letters.
+            $script:Tables = @($greek | Where-Object Name -EQ 'fits')
+            (Get-TableLine -Language 'el').Mins | Should -Be '1/1'
+            (Get-TableLine -Language 'el' -WithFilter).Mins | Should -Be '3/3'
+        } finally {
+            $script:Tables = $greek
+        }
+        $script:With.Mins | Should -Be $script:Without.Mins
+    }
+}
+
+Describe 'The filter that hands over the cells' {
+    BeforeEach {
+        if (-not $script:CanRender) { Set-ItResult -Skipped -Because 'Quarto or LuaLaTeX is not installed' }
+    }
+
+    It 'leaves a table as it is whose columns have <What>' -ForEach @(
+        @{ What = 'widths of their own'; Columns = 'lrr' }
+        @{ What = 'one share of the line beside widths of their own'
+            Columns = '@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{\dimexpr 0.38\linewidth -2\tabcolsep-1.5\arrayrulewidth}|lr' }
+    ) {
+        $table = "\begin{longtable}{$Columns}`n\toprule`n & A/B & C \\ `n\midrule\endhead`nx & 1 & 2 \\ `n\bottomrule`n\end{longtable}"
+        $path = Join-Path $TestDrive 'plain.md'
+        [System.IO.File]::WriteAllText($path,
+            "---`ntitle: Plain`nfilters:`n  - path: `"$script:Filter`"`n    at: post-quarto`n---`n`n``````{=latex}`n$table`n```````n")
+        $said = & quarto render $path --to latex 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0 -Because $said
+        $tex = [System.IO.File]::ReadAllText((Join-Path $TestDrive 'plain.tex'))
+        # Quarto gives a table without a caption a star, so that it counts for none.
+        $tex.Substring($tex.IndexOf('\begin{document}')).Replace('longtable*}', 'longtable}') | Should -Match ([regex]::Escape($table))
+    }
+
+    It 'is named by every report that repairs gt''s footnotes, before the one that keeps tables whole' {
+        $repairing = foreach ($file in Get-ChildItem -LiteralPath $script:ReportsRoot -Filter '_quarto.yml' -File -Recurse) {
+            $filters = @((ConvertFrom-Yaml ([System.IO.File]::ReadAllText($file.FullName))).filters)
+            if ($filters -contains '../filters/split-gt-footnote-block.lua') { @{ Report = $file.Directory.Name; Filters = $filters } }
+        }
+        $repairing.Report | Should -Be 'Partner-Report', 'Reference-Report'
+        foreach ($one in $repairing) {
+            $behind = @($one.Filters.Where({ $_ -is [System.Collections.IDictionary] -and $_.at -eq 'post-quarto' }).path)
+            $behind | Should -Be '../filters/room-for-heads.lua', '../filters/keep-tables-whole.lua' -Because $one.Report
+        }
+    }
+}

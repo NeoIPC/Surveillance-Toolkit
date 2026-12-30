@@ -24,6 +24,14 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   the build name the review copy as well, and the title page and the PDF's own
   rights statement leave out the licence and the citation.
 
+### Fixed
+
+- In the PDFs of the Partner Report and the Reference Report, the head of a column no longer breaks inside a
+  word, as "Ge-poolt" and "ε-ντεροκολίτιδα" did. The widths of the columns were set for the English heads. A
+  column now takes the room for the longest word of its head from the others, in any language, and a table
+  whose heads fit stays as it was. "AWaRe" never divides, and a Greek word leaves at least 3 letters on each
+  line.
+
 ## [0.4.0-alpha] - 2026-12-30
 
 ### Added
