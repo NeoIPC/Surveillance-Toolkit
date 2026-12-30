@@ -18,6 +18,11 @@
 %
 % A table in which LaTeX divides no head keeps its widths to the point, such as
 % one with a head of a single letter and a mark, which reaches into the gap.
+%
+% A head over several columns has room enough for each of its words, but gt sets it
+% to both margins, for which LaTeX divides a word at the end of a line rather than
+% leave a gap. Such a head is set to the left margin alone, and any other one stays
+% as it is.
 \makeatletter
 % The columns of the table at hand, all measures in scaled points:
 %
@@ -33,6 +38,9 @@
 % column gives up of `gap`: the text of every column is twice that wider, which
 % those that need no room hand on. divides() says whether a head divides after
 % its slash.
+%
+% splits() says whether a line of a box ends inside a word, which leaves there the
+% place where LaTeX has divided it. A hyphen of the word's own does not count.
 \directlua{
   neoipc_room = {}
   local room = neoipc_room
@@ -197,6 +205,17 @@
   function room.divides(column)
     return columns[column].divides
   end
+  function room.splits(box)
+    for line in node.traverse_id(node.id("hlist"), tex.box[box].list) do
+      local last = node.tail(line.head)
+      while last and node.type(last.id) == "glue" do last = last.prev end
+      if last and node.type(last.id) == "disc" then
+        local which = disc_kinds[last.subtype]
+        if not (which == "explicit" or which == "automatic") then return true end
+      end
+    end
+    return false
+  end
 }
 \newbox\neoipc@room@box
 \newdimen\neoipc@room@hang
@@ -235,6 +254,12 @@
 \newcommand*\neoipcslash[1]{/%
   \ifnum\directlua{tex.sprint(neoipc_room.divides(#1) and "1" or "0")}=\@ne
     \hskip\z@\relax\fi}
+% A head in a box of its own, which it is tried in first.
+\newcommand\neoipcheadover[1]{%
+  \setbox\neoipc@room@box\vbox{#1\par}%
+  \ifnum\directlua{tex.sprint(neoipc_room.splits(\number\neoipc@room@box)
+    and "1" or "0")}=\@ne\raggedright\fi
+  #1}
 % Two words on how LaTeX divides a word, in a head as in the text: "AWaRe" is a
 % name, which never divides, and a Greek word leaves 3 letters at the least on
 % each line, where babel would let a single one stand alone.

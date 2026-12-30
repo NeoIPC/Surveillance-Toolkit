@@ -4,7 +4,9 @@
 -- measure the words, in the type and the script that it sets them in, so this
 -- filter hands it the cells of the table before the table, and puts what each
 -- column gains or gives into the widths; room-for-heads.tex, beside this file,
--- says how it shares the room. A table whose heads all fit stays as it is.
+-- says how it shares the room. A table whose heads all fit stays as it is. A head
+-- in a box of its own, as gt sets one over several columns, goes through a macro
+-- of that piece, which keeps its words whole.
 if not FORMAT:match("latex") then
   return {}
 end
@@ -145,6 +147,7 @@ function RawBlock(el)
           measured[#measured + 1] = "\\neoipcroomhead{" .. column .. "}{"
             .. divide_at_slashes(content, column) .. "}"
         end
+        cell = cell:gsub("(\\parbox{\\linewidth})(%b{})", "%1{\\neoipcheadover%2}", 1)
         cells[i] = cell:gsub(SHARE, "\\dimexpr %1\\linewidth+\\neoipcroomof{"
           .. column .. "}{" .. (column + count - 1) .. "}%2", 1)
         column = column + count

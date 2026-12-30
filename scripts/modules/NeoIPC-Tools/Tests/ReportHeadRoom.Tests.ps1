@@ -90,6 +90,12 @@ BeforeAll {
         # One over two, of which the first gains what the second and the names give.
         @{ Name = 'across'; Share = 0.50, 0.10, 0.40; Head = '', 'Enterokolitis', 'Rate'; Over = 'Beide', 2, 3
             Row = , @('Bakterien', '1', '2') }
+        # Two over several columns that go on two lines, which LaTeX sets to both margins: the one with a divided
+        # word, the other without, and with another word on its first line than it would have to the left margin.
+        @{ Name = 'divided'; Share = 0.69, 0.14, 0.17; Head = '', 'N', 'Rate'
+            Over = 'Rate nach Art der Resistenz im Jahr', 2, 3; Row = , @('Bakterien', '1', '2') }
+        @{ Name = 'undivided'; Share = 0.68, 0.15, 0.17; Head = '', 'N', 'Rate'
+            Over = 'Anteil der Patienten mit der Therapie', 2, 3; Row = , @('Bakterien', '1', '2') }
         # A name that never divides, in a column beneath the heads as well, which nothing widens.
         @{ Name = 'aware'; Share = 0.80, 0.06, 0.14; Head = '', 'AWaRe', 'Rate'; Row = , @('Bakterien', 'A', '2') }
         @{ Name = 'cell'; Share = 0.80, 0.06, 0.14; Head = '', 'N', 'Rate'; Row = , @('Bakterien', 'AWaRe', '2') }
@@ -253,6 +259,17 @@ Describe 'The head of a column' {
         # The names give what the two columns gain together.
         (& $width $script:Without 'Bakterien') - (& $width $script:With 'Bakterien') - $gain |
             ForEach-Object { [math]::Abs($_) } | Should -BeLessThan 1000
+    }
+
+    It 'keeps its words whole over several columns, too, and its lines where they divide none' {
+        # The head is tried in a box first, and its lines are the last that hold its words.
+        $lines = { param($Run, $Name, $Words) $Run.Lines[$Name].Text.Where({ $_ -match $Words }) | Select-Object -Last 2 }
+        & $lines $script:Without 'divided' 'nach Art|im Jahr' | Select-Object -First 1 | Should -Match '-$'
+        (& $lines $script:With 'divided' 'nach Art|im Jahr') -join ' ' | Should -Be 'Rate nach Art der Resistenz im Jahr'
+        # To the left margin alone, the second "der" would stand on the second line.
+        foreach ($run in $script:Without, $script:With) {
+            & $lines $run 'undivided' 'Patienten|Therapie' | Should -Be 'Anteil der Patienten mit der', 'Therapie'
+        }
     }
 }
 
