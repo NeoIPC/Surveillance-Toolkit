@@ -8,18 +8,15 @@ source(file.path(script_dir, "..", "reports", "common", "audit-withheld.R"))
 # A rehearsal run of the withheld-figure audit. It reads, per edition, the
 # published serialized dataset the render read and the unwithheld twin of the
 # same calculation, which `calculate_unwithheld_reference_data()` returns and
-# stamps, and reports every withheld
-# figure the printed figures
-# give back exactly: first through the declared sum identities, whose every
-# component must stand printed, and then — under its own status — through the
+# stamps, and reports every withheld figure the printed figures give back
+# exactly: first through the declared sum identities, whose every component
+# must stand printed, and then — under its own status — through the
 # coincidence of standing equal to another edition's figure at the same
-# coordinate. Each identity reads one printed total less its printed
-# components; a recovery that would add two printed figures, one drawn from
-# two divisions combined, is beyond this form. Case-mix figures are compared
-# bin by bin. The twin withholds what the calculation itself does, whatever
-# the edition, such as the minimum cell of the surgical site infection rate,
-# so the audit has no true value for these: it counts them as not checked. A
-# figure that no identity stands for is counted apart from one that an
+# coordinate. The head of the example identity file says how an identity is
+# written. Case-mix figures are compared bin by bin. The twin withholds what
+# the calculation itself does, whatever the edition, so the audit has no true
+# value for these: it counts them as not checked. A figure that no identity
+# stands for is counted apart from one that an
 # identity does not give back, since nothing was asked about it: the audit
 # checks the arithmetic it was given and is no proof that nothing can be
 # worked out, which its output says with the number of figures it did not
@@ -66,9 +63,6 @@ print_usage <- function() {
     "      An R file assigning `audit_identities`, the declared sum\n",
     "      identities (see the repository's example identity file). An\n",
     "      identity whose components are not all printed never fires.\n",
-    "      Each identity reads one printed total less its printed\n",
-    "      components: a recovery that would add two printed figures —\n",
-    "      one drawn from two divisions combined — is beyond this form.\n",
     "  --output <file.csv>\n",
     "      Write the findings table to this file (LF, UTF-8, no BOM).\n",
     "  --no-printed-equal\n",

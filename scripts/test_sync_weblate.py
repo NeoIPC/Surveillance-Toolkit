@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import ast
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -408,7 +409,8 @@ class TestCopilotRequestVerification:
         assert not sync_weblate.copilot_was_requested({"requested_reviewers": []})
 
     def test_another_reviewer_alone_is_not_a_request(self):
-        assert not sync_weblate.copilot_was_requested({"requested_reviewers": [{"login": "Brar"}]})
+        assert not sync_weblate.copilot_was_requested(
+            {"requested_reviewers": [{"login": "another-reviewer"}]})
 
     def test_a_response_without_the_field_is_not_a_request(self):
         assert not sync_weblate.copilot_was_requested({})
@@ -1081,13 +1083,12 @@ class TestNoPushBranch:
         assert "NO PUSH BRANCH" in verdict
 
     def test_the_drain_refuses_before_touching_anything(self, monkeypatch: pytest.MonkeyPatch):
-        record = {"slug": "neoipc-glossary", "priority": 60, "push_branch": "",
-                  "repo": "https://github.com/NeoIPC/Surveillance-Toolkit.git"}
-        monkeypatch.setattr(sync_weblate, "repository_components", lambda client: [record])
+        rec = record("neoipc-glossary", push_branch="")
+        monkeypatch.setattr(sync_weblate, "repository_components", lambda client: [rec])
         monkeypatch.setattr(sync_weblate, "operable", lambda client, r: object())
         monkeypatch.setattr(sync_weblate, "read_state", lambda client, r: state(push_branch=""))
         monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
-        arguments = argparse.Namespace(component="neoipc-glossary", no_lock=True, admin=False)
+        arguments = argparse.Namespace(component="neoipc-glossary", no_lock=True, admin=False, despite=[])
         with pytest.raises(sync_weblate.DrainError) as refusal:
             sync_weblate.command_drain(None, arguments)
         assert "no push branch" in str(refusal.value)
@@ -1125,3 +1126,627 @@ class TestArgumentSurface:
         # silently opt out of.
         args, _ = self.parse(name, "neoipc-glossary")
         assert args.subcommand_parser.prog.endswith(f" {name}")
+
+
+def record(slug: str, **overrides) -> dict:
+    """A component record with everything benign, so each test states only what it is about."""
+    defaults = dict(
+        slug=slug,
+        priority=60,
+        push_branch="weblate-" + slug.removeprefix("neoipc-"),
+        repo="https://github.com/NeoIPC/Surveillance-Toolkit.git",
+    )
+    return {**defaults, **overrides}
+
+
+class RecordingComponent(dict):
+    """A component stand-in that records the writes, so a refusal can be proven to have happened
+    before any of them. Dict-backed because the real Component answers ['slug']."""
+
+    def __init__(self, slug: str, calls: list):
+        super().__init__(slug=slug)
+        self.calls = calls
+
+    def commit(self):
+        self.calls.append("commit")
+        return {}
+
+    def push(self):
+        self.calls.append("push")
+        return {}
+
+    def repository(self):
+        self.calls.append("repository")
+        return {"remote_commit": {"revision": "a" * 40}}
+
+    def lock_status(self):
+        self.calls.append("lock_status")
+        return {"locked": False}
+
+    def lock(self):
+        self.calls.append("lock")
+
+    def unlock(self):
+        self.calls.append("unlock")
+
+
+class TestStatusRowsSurviveOneUnreadableComponent:
+    """The point of `status` is that it covers every component, and one that does not answer must
+    not take the rows below it down with it."""
+
+    def asking(self, monkeypatch: pytest.MonkeyPatch, answers: dict):
+        """Answer each slug with a state, or raise the exception stored under it."""
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(slug) for slug in answers])
+
+        def fake_read_state(client, rec):
+            given = answers[rec["slug"]]
+            if isinstance(given, Exception):
+                raise given
+            return given
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        return sync_weblate.command_status(None, argparse.Namespace(component=None))
+
+    def test_the_rows_after_the_failure_are_still_reported(self, monkeypatch: pytest.MonkeyPatch,
+                                                           capsys: pytest.CaptureFixture[str]):
+        # The table is why anyone ran the command. One component whose forge or export is unreachable
+        # says nothing about the others, and dropping their rows reads as though they had nothing to
+        # report -- which is exactly as wrong as it is invisible, because the exit code says failure
+        # and nobody can see for which component.
+        code = self.asking(monkeypatch, {
+            "neoipc-a": state(slug="neoipc-a", needs_push=True),
+            "neoipc-b": sync_weblate.DrainError("connection refused"),
+            "neoipc-c": state(slug="neoipc-c"),
+        })
+        written = capsys.readouterr().out
+        assert "neoipc-a" in written and "neoipc-c" in written
+
+    def test_the_unreadable_component_loses_its_own_row_to_the_error(self, monkeypatch: pytest.MonkeyPatch,
+                                                                    capsys: pytest.CaptureFixture[str]):
+        code = self.asking(monkeypatch, {"neoipc-b": sync_weblate.DrainError("connection refused")})
+        written = capsys.readouterr().out
+        assert "neoipc-b" in written and "could not read" in written and "connection refused" in written
+        assert code == 1
+
+    def test_a_weblate_error_and_a_forge_error_are_rows_too(self, monkeypatch: pytest.MonkeyPatch):
+        # main() turns only these three into a message, so they must each become a row here; the two
+        # tests below show why the row's catch reaches past the three to any error the read can raise.
+        weblate = sync_weblate.WeblateException("weblate is down")
+        forge = sync_weblate.requests.RequestException("no route to host")
+        assert self.asking(monkeypatch, {"neoipc-a": weblate, "neoipc-b": forge,
+                                         "neoipc-c": state(slug="neoipc-c")}) == 1
+
+    def test_an_error_of_our_own_reading_still_gets_a_row(self, monkeypatch: pytest.MonkeyPatch,
+                                                         capsys: pytest.CaptureFixture[str]):
+        # The three named classes are only the faults the tool raises on purpose. A field a changed
+        # Weblate answer no longer carries arrives here as an AttributeError off the client's lazy
+        # attribute read, a field nested inside a plain-dict value as a KeyError, and the survey's own
+        # reads are neither, so only a catch broad enough for any of them keeps one bad read from ending
+        # the run: the rows below it are lost and the exit code has no row to point at, while the survey
+        # that exists to say what is there silently says less than nothing. The row names the kind, so
+        # our own read fault reads apart from an outage.
+        code = self.asking(monkeypatch, {
+            "neoipc-a": state(slug="neoipc-a"),
+            "neoipc-b": AttributeError("remote_commit"),
+            "neoipc-c": state(slug="neoipc-c"),
+        })
+        written = capsys.readouterr().out
+        assert all(slug in written for slug in ("neoipc-a", "neoipc-b", "neoipc-c"))
+        assert "could not read: AttributeError" in written
+        assert code == 1
+
+    def test_a_malformed_json_answer_still_gets_a_row(self, monkeypatch: pytest.MonkeyPatch,
+                                                     capsys: pytest.CaptureFixture[str]):
+        code = self.asking(monkeypatch, {
+            "neoipc-a": state(slug="neoipc-a"),
+            "neoipc-b": json.JSONDecodeError("Expecting value", "not json", 0),
+            "neoipc-c": state(slug="neoipc-c"),
+        })
+        written = capsys.readouterr().out
+        assert all(slug in written for slug in ("neoipc-a", "neoipc-b", "neoipc-c"))
+        assert "could not read: JSONDecodeError" in written
+        assert code == 1
+
+
+
+class TestSettleWaitIsARequirement:
+    """The next drain starts from what it reads, and an instance that has not pulled the merge yet
+    answers for the state before it -- so waiting is a requirement, and not a courtesy."""
+
+    class NotPulled:
+        def repository(self):
+            return {"remote_commit": {"revision": "b" * 40}}
+
+    class Pulled:
+        def repository(self):
+            return {"remote_commit": {"revision": "a" * 40}}
+
+    def waiting(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        clock = [0.0]
+        monkeypatch.setattr(sync_weblate.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(sync_weblate.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+
+    def test_a_merge_weblate_never_pulls_refuses_the_drain(self, monkeypatch: pytest.MonkeyPatch):
+        # Exiting 0 here sends the next drain out blind, on the one belief this wait exists to
+        # establish. The warning tells nobody anything they could not re-derive by hand.
+        self.waiting(monkeypatch)
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.wait_until_settled(self.NotPulled(), "a" * 40, "neoipc-glossary")
+        assert "re-check" in str(refusal.value)
+        assert "neoipc-glossary" in str(refusal.value)  # the refusal names which component did not settle
+
+    def test_a_merge_weblate_has_pulled_returns_quietly(self, monkeypatch: pytest.MonkeyPatch,
+                                                       capsys: pytest.CaptureFixture[str]):
+        # Guards the refusal from the other side: raising on the settled path would turn every
+        # successful drain into a false failure.
+        self.waiting(monkeypatch)
+        sync_weblate.wait_until_settled(self.Pulled(), "a" * 40, "neoipc-glossary")
+        assert "pulled the merged main" in capsys.readouterr().out
+
+
+class TestDrainRefusesWhileAnotherComponentIsBusy:
+    """Merging one component moves main, and a moved main invalidates every other component's push
+    branch -- so another component's unresolved state has to stop this drain before it starts, not
+    be discovered as a replay after the merge."""
+
+    OWN = "neoipc-glossary"
+    OTHER = "neoipc-reports"
+
+    def draining(self, monkeypatch: pytest.MonkeyPatch, own, other, calls: list) -> int:
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            given = own if rec["slug"] == self.OWN else other
+            if isinstance(given, Exception):
+                raise given
+            return given
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False, despite=[])
+        return sync_weblate.command_drain(None, arguments)
+
+    def test_another_component_in_merge_failure_stops_the_drain(self, monkeypatch: pytest.MonkeyPatch):
+        calls: list = []
+        other = state(slug=self.OTHER, merge_failure="conflict on po/app.po")
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            self.draining(monkeypatch, state(slug=self.OWN, needs_push=True), other, calls)
+        assert self.OTHER in str(refusal.value)
+        assert "repair" in str(refusal.value)
+        assert calls == []  # the refusal happens before the drain writes anything
+
+    def test_the_scan_refuses_before_the_lock_is_taken(self, monkeypatch: pytest.MonkeyPatch):
+        # The comment above the scan promises it runs before the lock, so an unrelated failure never
+        # even briefly freezes this component's translators. Every other drain test here runs with
+        # no_lock=True, which skips the lock path entirely, so only a run with the lock enabled proves
+        # that the refusal really lands before components_locked.
+        calls: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            if rec["slug"] == self.OTHER:
+                return state(slug=self.OTHER, merge_failure="conflict on po/app.po")
+            return state(slug=self.OWN, needs_push=True)
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=False, admin=False, despite=[])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert "repair" in str(refusal.value)
+        assert "lock" not in calls  # the refusal lands before components_locked can run
+
+    def test_another_component_holding_an_open_pull_request_stops_the_drain(self, monkeypatch: pytest.MonkeyPatch):
+        calls: list = []
+        other = state(slug=self.OTHER, branch_tip="b" * 40, weblate_tip="b" * 40, open_pull_request=133)
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            self.draining(monkeypatch, state(slug=self.OWN, needs_push=True), other, calls)
+        assert self.OTHER in str(refusal.value) and "133" in str(refusal.value)
+        assert calls == []
+
+    def test_a_sibling_recorded_with_a_differently_cased_repository_url_still_stops_the_drain(
+            self, monkeypatch: pytest.MonkeyPatch):
+        # Weblate keeps a component's repository URL as its configuration gives it, and GitHub resolves a
+        # repository path without regard to letter case, so a component whose recorded URL differs from
+        # this one only in case is backed by the same repository. A comparison of the URLs as written would
+        # read it as another repository and skip it, draining straight over its open request; the scan
+        # compares the two casefolded, so the differently cased sibling still stops the drain.
+        calls: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components", lambda client: [
+            record(self.OWN),
+            record(self.OTHER, repo="https://github.com/neoipc/surveillance-toolkit.git"),
+        ])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            if rec["slug"] == self.OTHER:
+                return state(slug=self.OTHER, branch_tip="b" * 40, weblate_tip="b" * 40,
+                             open_pull_request=133)
+            return state(slug=self.OWN, needs_push=True)
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False, despite=[])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert self.OTHER in str(refusal.value) and "133" in str(refusal.value)
+        assert calls == []
+
+    def test_a_component_it_cannot_read_stops_the_drain_too(self, monkeypatch: pytest.MonkeyPatch):
+        # Failing closed here is the whole point of covering this case: a drain that cannot find out
+        # whether another component is exposed to this merge must not assume it is not.
+        calls: list = []
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            self.draining(monkeypatch, state(slug=self.OWN, needs_push=True),
+                          sync_weblate.requests.RequestException("no route to host"), calls)
+        assert self.OTHER in str(refusal.value) and "could not" in str(refusal.value)
+        # The refusal names the kind of error too, so an outage reads apart from a fault of our own
+        # reading that the scan still refused on: the three classes all end in "could not be read", and
+        # the name is what says which one it was.
+        assert "RequestException" in str(refusal.value)
+        assert calls == []
+
+    def test_an_unexpected_sibling_read_error_keeps_its_traceback_and_names_both(
+            self, monkeypatch: pytest.MonkeyPatch):
+        # A KeyError is not one of the three classes this scan (or main()) names, so it must travel out
+        # with its traceback. main() turns a DrainError into a message printed alone, and a DrainError
+        # hides where and of what kind the fault is; the sibling read is exactly where a fault of our own
+        # reading of a Weblate or forge answer surfaces -- it is not an outage to settle -- so it keeps its
+        # traceback, and a note is hung on the error to say which sibling and which drain it broke on.
+        calls: list = []
+        reads: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            reads.append(rec["slug"])
+            if rec["slug"] == self.OTHER:
+                raise KeyError("revision")
+            return state(slug=rec["slug"], needs_push=True)
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False, despite=[])
+        with pytest.raises(KeyError) as escaped:
+            sync_weblate.command_drain(None, arguments)
+        assert self.OTHER in reads                 # the sibling whose read broke was really read
+        assert self.OWN not in reads               # the scan passes over the drain's own component;
+                                                   # it reads the sibling's state, never its own
+        assert calls == []                          # it was not locked or written before the scan broke
+        assert any(self.OTHER in note and self.OWN in note
+                   for note in escaped.value.__notes__)
+
+    def test_the_drain_goes_on_while_the_others_are_quiet(self, monkeypatch: pytest.MonkeyPatch):
+        # Guards the refusals from the other side: with every other component idle, the drain has to
+        # reach its own work. Here it reaches the next guard of its own, and the refusal that names
+        # that guard is the proof the scan above let it through.
+        calls: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+        monkeypatch.setattr(sync_weblate, "read_state",
+                            lambda client, rec: state(slug=rec["slug"], push_branch=""))
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False, despite=[])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert "no push branch" in str(refusal.value)
+
+    def test_a_named_open_pull_request_does_not_stop_the_drain(self, monkeypatch: pytest.MonkeyPatch):
+        # --despite names the one component whose open pull request the operator means to supersede, so
+        # the drain reaches its own next guard -- here its own empty push branch.
+        calls: list = []
+        reads: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            if rec["slug"] == self.OTHER:
+                reads.append(rec["slug"])
+                return state(slug=self.OTHER, branch_tip="b" * 40, weblate_tip="b" * 40,
+                             open_pull_request=133)
+            return state(slug=self.OWN, push_branch="")
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False,
+                                       despite=[self.OTHER])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        # The sibling really was scanned while holding an open pull request, so the run reaching its
+        # own next guard shows the waiver waived a live refusal rather than nothing being there to waive.
+        assert self.OTHER in reads
+        assert "no push branch" in str(refusal.value)  # the named open request did not stop it
+
+    def test_an_unnamed_open_pull_request_still_stops_the_drain(self, monkeypatch: pytest.MonkeyPatch):
+        # Naming one open request waves only that one through; a second, unnamed open pull request of the
+        # same repository still has to stop the drain.
+        third = "neoipc-app"
+        calls: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER), record(third)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            if rec["slug"] == self.OWN:
+                return state(slug=self.OWN, push_branch="")
+            return state(slug=rec["slug"], branch_tip="b" * 40, weblate_tip="b" * 40,
+                         open_pull_request=100)
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False,
+                                       despite=[self.OTHER])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert third in str(refusal.value)  # the open request that was not named
+
+    def test_despite_a_component_without_an_open_pull_request_is_refused(self,
+                                                                         monkeypatch: pytest.MonkeyPatch):
+        # A name is only good for a component that really holds an open pull request; naming an idle one
+        # is a typo or a stale claim, and the drain refuses rather than quietly ignoring it.
+        calls: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+        monkeypatch.setattr(sync_weblate, "read_state",
+                            lambda client, rec: state(slug=rec["slug"], push_branch=""))
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False,
+                                       despite=[self.OTHER])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert "--despite" in str(refusal.value) and self.OTHER in str(refusal.value)
+
+    def test_despite_does_not_let_a_merge_failure_through(self, monkeypatch: pytest.MonkeyPatch):
+        # A merge failure has no way past, however the operator named it: that refusal exists precisely
+        # so somebody runs repair before any drain touches the repository.
+        calls: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            if rec["slug"] == self.OTHER:
+                return state(slug=self.OTHER, merge_failure="conflict on po/app.po")
+            return state(slug=self.OWN, push_branch="")
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False,
+                                       despite=[self.OTHER])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert "repair" in str(refusal.value)
+
+    def test_despite_does_not_let_an_unreadable_sibling_through(self, monkeypatch: pytest.MonkeyPatch):
+        # Naming a sibling waives only its open pull request. When its state cannot be read at all the
+        # drain cannot know whether it is exposed to this merge, and --despite names the waiver, not a
+        # licence to drain blind: the refusal stands however the operator named it.
+        calls: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN), record(self.OTHER)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            if rec["slug"] == self.OTHER:
+                raise sync_weblate.requests.RequestException("no route to host")
+            return state(slug=self.OWN, push_branch="")
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False,
+                                       despite=[self.OTHER])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert "could not" in str(refusal.value)
+        assert calls == []
+
+    def test_an_open_pull_request_of_another_repository_does_not_stop_the_drain(
+            self, monkeypatch: pytest.MonkeyPatch):
+        # Merging this moves only this repository's main, so a component another repository backs is not
+        # this drain's to wait on, and reading its state answers nothing here: the scan skips it on the
+        # repository before reading it. The other component holds an open pull request that would stop
+        # the drain were it read -- dropping the same-repository filter turns this red -- so the run
+        # reaching its own guard shows the request was not waited on, and the counter shows it was never
+        # even read, not read and ignored.
+        calls: list = []
+        reads: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record(self.OWN),
+                                           record(self.OTHER, repo="https://github.com/NeoIPC/neo-kiss.git")])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+
+        def fake_read_state(client, rec):
+            reads.append(rec["slug"])
+            if rec["slug"] == self.OTHER:
+                return state(slug=self.OTHER, branch_tip="b" * 40, weblate_tip="b" * 40,
+                             open_pull_request=133)
+            return state(slug=self.OWN, push_branch="")
+
+        monkeypatch.setattr(sync_weblate, "read_state", fake_read_state)
+        arguments = argparse.Namespace(component=self.OWN, no_lock=True, admin=False, despite=[])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert self.OTHER not in reads  # skipped on the repository before its state was read at all
+        assert "no push branch" in str(refusal.value)  # the other repository's request was not waited on
+
+
+class TestUnlockNamesWhatItReleases:
+    """A blanket release is not a visible mistake: unlocking the component another drain is running
+    lets a translator save into it and supersedes that drain's branch, so the wide form has to be
+    said out loud rather than implied by an omitted argument."""
+
+    def unlocking(self, monkeypatch: pytest.MonkeyPatch, *argv: str) -> list:
+        released: list = []
+
+        class Unlocked(dict):
+            def __init__(self, slug):
+                super().__init__(slug=slug)
+
+            def unlock(self):
+                released.append(self["slug"])
+
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record("neoipc-glossary"), record("neoipc-reports")])
+        monkeypatch.setattr(sync_weblate, "operable", lambda client, rec: Unlocked(rec["slug"]))
+        args, _extra = sync_weblate.build_parser().parse_known_args(list(argv))
+        code = sync_weblate.command_unlock(None, args)
+        assert code == 0
+        return released
+
+    def test_naming_one_component_releases_only_it(self, monkeypatch: pytest.MonkeyPatch,
+                                                   capsys: pytest.CaptureFixture[str]):
+        assert self.unlocking(monkeypatch, "unlock", "neoipc-glossary") == ["neoipc-glossary"]
+        assert "unlocked neoipc-glossary" in capsys.readouterr().out
+
+    def test_every_component_is_released_only_when_said_so(self, monkeypatch: pytest.MonkeyPatch):
+        assert self.unlocking(monkeypatch, "unlock", "--all") == ["neoipc-glossary", "neoipc-reports"]
+
+    def test_releasing_everything_without_saying_so_is_refused(self, monkeypatch: pytest.MonkeyPatch,
+                                                               capsys: pytest.CaptureFixture[str]):
+        with pytest.raises(SystemExit):
+            self.unlocking(monkeypatch, "unlock")
+        # The usage line alone already carries "--all", so only the parser's own message proves the
+        # refusal said what to do about it.
+        assert "name the component to release" in capsys.readouterr().err
+
+    def test_naming_both_a_component_and_the_switch_is_refused(self, monkeypatch: pytest.MonkeyPatch,
+                                                               capsys: pytest.CaptureFixture[str]):
+        with pytest.raises(SystemExit):
+            self.unlocking(monkeypatch, "unlock", "neoipc-glossary", "--all")
+
+    def test_an_unknown_slug_names_the_components_that_exist(self, monkeypatch: pytest.MonkeyPatch):
+        # unlock is the recovery command, and the person typing it is already in a failure; the same
+        # refusal drain and repair make would tell them the slug they need.
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda client: [record("neoipc-glossary"), record("neoipc-reports")])
+        args, _extra = sync_weblate.build_parser().parse_known_args(["unlock", "neoipc-typo"])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_unlock(None, args)
+        assert "neoipc-glossary" in str(refusal.value)
+
+
+class TestDrainThatCommitsOnlyApprovals:
+    """Weblate counts approvals among the changes a commit carries. When the commit holds nothing
+    else, there is no branch to push -- and pushing anyway fails by producing no branch, which the
+    tool then reports as a push failure it did not cause."""
+
+    def draining(self, monkeypatch: pytest.MonkeyPatch, states: list) -> tuple[list, int]:
+        slug = "neoipc-glossary"
+        calls: list = []
+        monkeypatch.setattr(sync_weblate, "repository_components", lambda client: [record(slug)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+        remaining = iter(states)
+        tail = states[-1]
+        monkeypatch.setattr(sync_weblate, "read_state", lambda client, rec: next(remaining, tail))
+        arguments = argparse.Namespace(component=slug, no_lock=True, admin=False, despite=[])
+        return calls, sync_weblate.command_drain(None, arguments)
+
+    def test_a_commit_that_lands_nothing_ends_the_drain_cleanly(self, monkeypatch: pytest.MonkeyPatch,
+                                                                capsys: pytest.CaptureFixture[str]):
+        # Weblate reported work to commit; after the commit there is no translation queued and no
+        # branch. The drain's job is done, and saying so must not wait on a push that cannot happen.
+        calls, code = self.draining(monkeypatch, [state(needs_commit=True), state()])
+        assert code == 0
+        assert "nothing to drain" in capsys.readouterr().out
+        assert calls == ["commit"]
+
+    def test_a_commit_that_lands_translations_still_proceeds(self, monkeypatch: pytest.MonkeyPatch):
+        # Guards the exit from the other side: ending when a push is genuinely needed would strand the
+        # translations the commit just made. The run proceeds to the push, and this harness ends at
+        # the refusal a push that produced no branch earns -- the fault the clean case would claim.
+        pushed = state(needs_push=True)
+        calls: list = []
+        slug = "neoipc-glossary"
+        monkeypatch.setattr(sync_weblate, "repository_components", lambda client: [record(slug)])
+        monkeypatch.setattr(sync_weblate, "operable",
+                            lambda client, rec: RecordingComponent(rec["slug"], calls))
+        monkeypatch.setattr(sync_weblate, "forge_identity", lambda: "someone")
+        remaining = iter([state(needs_commit=True), pushed])
+        monkeypatch.setattr(sync_weblate, "read_state", lambda client, rec: next(remaining, pushed))
+        arguments = argparse.Namespace(component=slug, no_lock=True, admin=False, despite=[])
+        with pytest.raises(sync_weblate.DrainError) as refusal:
+            sync_weblate.command_drain(None, arguments)
+        assert calls == ["commit", "push"]
+        assert "was not created" in str(refusal.value)
+
+
+class TestLocksAreReleasedOnlyByWhoeverTookThem:
+    """A component locked deliberately has to survive somebody else's operation ending: releasing a
+    lock the run never took is the invisible kind of damage, and it has already happened once here."""
+
+    class Lock(dict):
+        def __init__(self, slug: str, locked: bool, events: list, fail_on_release: bool = False):
+            super().__init__(slug=slug)
+            self.locked = locked
+            self.events = events
+            self.fail_on_release = fail_on_release
+
+        def lock_status(self):
+            return {"locked": self.locked}
+
+        def lock(self):
+            self.locked = True
+            self.events.append(f"lock {self['slug']}")
+
+        def unlock(self):
+            if self.fail_on_release:
+                self.events.append(f"attempt {self['slug']}")
+                raise RuntimeError("weblate refused the unlock")
+            self.locked = False
+            self.events.append(f"unlock {self['slug']}")
+
+    def test_a_component_locked_by_somebody_else_is_left_locked(self):
+        events: list = []
+        free = self.Lock("neoipc-glossary", locked=False, events=events)
+        held = self.Lock("neoipc-reports", locked=True, events=events)
+        with sync_weblate.components_locked([free, held]):
+            pass
+        assert events == ["lock neoipc-glossary", "unlock neoipc-glossary"]
+        assert held.locked
+
+    def test_a_failure_inside_the_block_still_releases(self):
+        events: list = []
+        free = self.Lock("neoipc-glossary", locked=False, events=events)
+        with pytest.raises(RuntimeError):
+            with sync_weblate.components_locked([free]):
+                raise RuntimeError("the drain failed")
+        assert events == ["lock neoipc-glossary", "unlock neoipc-glossary"]
+
+    def test_one_release_failure_does_not_strand_the_rest(self, capsys: pytest.CaptureFixture[str]):
+        events: list = []
+        first = self.Lock("neoipc-glossary", locked=False, events=events, fail_on_release=True)
+        second = self.Lock("neoipc-reports", locked=False, events=events)
+        with sync_weblate.components_locked([first, second]):
+            pass
+        assert "unlock neoipc-reports" in events
+        assert "could not unlock neoipc-glossary" in capsys.readouterr().err
+
+    def test_nothing_is_touched_when_the_call_is_disabled(self):
+        events: list = []
+        free = self.Lock("neoipc-glossary", locked=False, events=events)
+        with sync_weblate.components_locked([free], enabled=False):
+            pass
+        assert events == []

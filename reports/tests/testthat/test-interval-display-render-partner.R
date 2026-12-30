@@ -303,7 +303,15 @@ test_that("the Partner Report renders a stored department dataset whose
   }
   setup_definition("Partner-Report", "read_reference_file")
   setup_definition("Partner-Report", "reference_data")
+  # The render logs that it leaves the comparison out. on.exit() above takes the
+  # stand-in away.
+  warned <- character()
+  assign("logWarn", function(message, ...) warned <<- c(warned, message),
+         envir = globalenv())
   run_branch("params$partnerDataFile")
+  expect_length(warned, 1L)
+  expect_match(warned, "(16 and 20); rendering without the comparison",
+               fixed = TRUE)
   bm <- get("benchmark_data", envir = globalenv())
   expect_s3_class(bm, "neoipcr_bnch_ds")
   expect_false("ref" %in% bm$dataset_names)
@@ -357,7 +365,13 @@ test_that("the Partner Report reads a stored department dataset without a
   }
   setup_definition("Partner-Report", "read_reference_file")
   setup_definition("Partner-Report", "reference_data")
+  warned <- character()
+  assign("logWarn", function(message, ...) warned <<- c(warned, message),
+         envir = globalenv())
   run_branch("params$partnerDataFile")
+  expect_length(warned, 1L)
+  expect_match(warned, "(16 and 20); rendering without the comparison",
+               fixed = TRUE)
   mismatch <- get("benchmark_threshold_mismatch", envir = globalenv())
   expect_equal(mismatch, list(own = 16, reference = 20))
   bm <- get("benchmark_data", envir = globalenv())

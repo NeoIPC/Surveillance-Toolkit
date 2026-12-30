@@ -48,12 +48,15 @@
 # them in others. The two mean the same.
 $script:NeoIPCPoLanguageName = @{
     af = 'Afrikaans'; de = 'German'; el = 'Greek'; es = 'Spanish'; et = 'Estonian'
-    fr = 'French'; it = 'Italian'; ne = 'Nepali'; tr = 'Turkish'; uk = 'Ukrainian'
+    fr = 'French'; it = 'Italian'; lt = 'Lithuanian'; ne = 'Nepali'; nl = 'Dutch'; sv = 'Swedish'
+    tr = 'Turkish'; uk = 'Ukrainian'
 }
 $script:NeoIPCPoPluralForms = @{
     af = 'nplurals=2; plural=n != 1;'; de = 'nplurals=2; plural=n != 1;'; el = 'nplurals=2; plural=n != 1;'
     es = 'nplurals=2; plural=n != 1;'; et = 'nplurals=2; plural=n != 1;'; fr = 'nplurals=2; plural=n > 1;'
-    it = 'nplurals=2; plural=n != 1;'; ne = 'nplurals=2; plural=n != 1;'; tr = 'nplurals=2; plural=n != 1;'
+    it = 'nplurals=2; plural=n != 1;'; ne = 'nplurals=2; plural=n != 1;'; nl = 'nplurals=2; plural=n != 1;'
+    sv = 'nplurals=2; plural=n != 1;'; tr = 'nplurals=2; plural=n != 1;'
+    lt = 'nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && (n%100<10 || n%100>=20) ? 1 : 2);'
     uk = 'nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);'
 }
 

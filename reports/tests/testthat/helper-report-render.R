@@ -51,6 +51,7 @@ install_render_setup <- function(report, ci) {
   source("../common/withheld.R")
   source("../common/antibiotic-table-shape.R")
   source("../common/legacy-dataset.R")
+  source("../common/list-names.R")
   # The Partner Report's setup sources its outlier framework whole at the top,
   # so every table chunk can classify measures with `classify_metrics()`; the
   # harness sources it the same way the render does, standing in the global
@@ -61,6 +62,7 @@ install_render_setup <- function(report, ci) {
   if (identical(report, "Reference-Report"))
     source("../common/reference-editions.R")
   localeObj <<- list(language = "en")
+  list_names <<- list()
   locale_gt <<- "en"
   ci_config <<- ci
   include_rate_ci <<- ci %in% c("all", "rate")
@@ -384,9 +386,11 @@ figure_option <- function(file, option) {
 # defaults the setup gives, which is what the document's YAML front would
 # feed `params` in a render. `table` and `preceding` reach `build_table_chunk`
 # unchanged, to drive a chunk whose label differs from its file or that stands
-# apart from the chunk before it.
+# apart from the chunk before it. `list_names` gives the names of NeoIPC's lists
+# in the report's language.
 render_case <- function(report, ci, data_name, data_value, label,
-                        extras = list(), table = NULL, preceding = TRUE) {
+                        extras = list(), table = NULL, preceding = TRUE,
+                        list_names = list()) {
   before <- ls(globalenv())
   on.exit({
     added <- setdiff(ls(globalenv()), before)
@@ -394,6 +398,7 @@ render_case <- function(report, ci, data_name, data_value, label,
   })
   install_render_setup(report, ci)
   if (length(extras) > 0L) params <<- modifyList(params, extras)
+  list_names <<- list_names
   assign(data_name, data_value, envir = globalenv())
   # The report's own read of the threshold, the top-level _setup.qmd
   # assignment evaluated as the render runs it once the data stands in the

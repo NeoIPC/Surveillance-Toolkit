@@ -1,0 +1,30 @@
+### In einem abgeschlossenen Formular fehlt eine Pflichtangabe {#sec-problem-details-43}
+
+Die Formulare verlangen bestimmte Angaben, bevor sie sich abschließen lassen. Eine solche Angabe kann also nur in einem Formular fehlen, das mit einem anderen Programm geschrieben wurde oder das abgeschlossen wurde, bevor das Formular diese Angabe verlangte.
+Diese Meldung erscheint im Validierungsbericht, wenn in einem abgeschlossenen Formular eine Pflichtangabe fehlt, die für die Auswertungen gebraucht wird. Für jede fehlende Angabe gibt es eine eigene Meldung.
+
+Ein leeres Feld bedeutet nicht „Nein“: Es sagt nicht, wie die Antwort gelautet hätte.
+Je nach Feld lassen die Auswertungen die Infektion oder den chirurgischen Eingriff bei einem Teil der Zahlen weg, oder sie zählen die Infektion oder den Eingriff so, als wäre die Antwort „Nein“.
+Ohne die Aufnahmeart gehen sie davon aus, dass der Aufenthalt am Tag der Geburt begonnen hat. Eine im Krankenhaus erworbene Infektion kann dann als frühe Infektion wegfallen.
+Ohne den Grund für das Ende der Surveillance bleibt ein Todesfall unbekannt, und ein chirurgischer Eingriff am Todestag bleibt in der Rate der postoperativen Wundinfektionen.
+
+Bitte öffnen Sie das Formular (siehe @sec-solution-15) und suchen Sie nach allen Pflichtangaben, die darin fehlen, denn ein wieder geöffnetes Formular lässt sich nur abschließen, wenn es alle enthält.
+Sehen Sie die Angaben nach, zum Beispiel in der Krankenakte oder im Operationsbericht.
+Wenn sich eine davon nicht mehr feststellen lässt, lassen Sie das Formular, wie es ist: Bleibt ein Formular nach dem Ende der Surveillance offen, fällt der Patient aus den Auswertungen heraus.
+
+Wenn eine der folgenden Angaben fehlt, halten Sie die Erreger mit ihren Resistenzen und Nachweisorten bereit, bevor Sie das Formular wieder zur Bearbeitung öffnen: „Sekundäre Blutstrominfektion“, bei einer Pneumonie „Kulturbasierte/nicht kulturbasierte mikrobiologische Tests“ oder bei einer postoperativen Wundinfektion „Die Infektion betrifft …“.
+Solange die Angabe fehlt, kann die Plattform die erfassten Erreger löschen, und das Formular zeigt sie vorher nicht immer an.
+Die Angabe kann auch weitere Angaben erfordern: „Ja“ verlangt mindestens einen Erreger, und die Art einer postoperativen Wundinfektion verlangt Befunde, die ihrer Definition entsprechen.
+
+Wenn die Aufnahmeart fehlt, notieren Sie den Lebenstag, den das Aufnahmeformular anzeigt, bevor Sie es wieder zur Bearbeitung öffnen, denn die Plattform setzt ihn auf 1, solange die Aufnahmeart fehlt.
+
+Öffnen Sie das Formular dann wieder zur Bearbeitung (siehe @sec-solution-9) und geben Sie zuerst die fehlenden Pflichtangaben ein.
+Wenn Sie die Aufnahmeart eines Kindes eingeben, das ab dem Tag nach der Geburt verlegt oder wieder aufgenommen wurde, geben Sie auch den Lebenstag bei der Aufnahme ein.
+Beginnen Sie im Formular für die postoperative Wundinfektion mit „Die Infektion betrifft …“, wenn diese Angabe fehlt, und beantworten Sie „Erregernachweis aus …“ erneut, wenn die Plattform die Antwort gelöscht hat, denn nur mit dieser Antwort bietet das Formular die Felder für die Erreger der Infektion an.
+Wenn Erreger erfasst waren, prüfen Sie diese und geben Sie wieder ein, was fehlt.
+Schließen Sie das Formular wieder ab (siehe @sec-solution-8).
+Wenn Sie eine Aufnahmeart eingegeben haben, prüfen Sie, ob der Lebenstag in den anderen Formularen der Patientenregistrierung aktualisiert werden muss (siehe @sec-solution-11).
+Schließen Sie zuletzt auch die Patientenregistrierung wieder ab, falls Sie diese wieder öffnen mussten (siehe @sec-solution-4).
+
+Die Meldung ist eine Warnung: Der Patient bleibt trotz der fehlenden Angabe in den Auswertungen.
+Es gibt eine Ausnahme: Wenn im Aufnahmeformular weder die Aufnahmeart noch der Lebenstag angegeben ist, lassen die Auswertungen den ganzen Aufenthalt mit seinen Infektionen und Patiententagen weg, bis das Formular vollständig ist.

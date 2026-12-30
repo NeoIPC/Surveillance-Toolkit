@@ -132,7 +132,9 @@ getDatasetOptions <- function(
     include_test_data = isTRUE(includeTestUnits),
     include_ineligible_patients = isTRUE(includeNonCorePatients),
     include_invalid_patients = if (is.null(validationExceptionFile)) FALSE else
-      get_validation_exceptions(validationExceptionFile)
+      get_validation_exceptions(validationExceptionFile),
+    # As `get_dataset_options()` in common/helpers.R, which says why.
+    locale = "en"
   )
 }
 

@@ -7,11 +7,11 @@
 # source. The tests cover both reports the section stands in: every source's
 # name and terms, the Creative Commons entries' link requirement, the sentence
 # on what the report uses a source for and the tables that do, the entry of the
-# NeoIPC list, the translation-catalogue note's gate, and the refusal of a
-# source that the section or its directory does not know. Beside the section,
-# they hold where a report uses a source, read off the rows its tables print,
-# the source notes under the tables of infectious agents, and the PDF rights
-# statement against the page-1 sentence.
+# NeoIPC list, the notes on the names that the report translates, and the
+# refusal of a source that the section or its directory does not know.
+# Beside the section, they hold where a report uses a source, read off the rows
+# its tables print, the source notes under the tables of infectious agents, and
+# the PDF rights statement against the page-1 sentence.
 
 # Every source of the section in use, by the tables that a report can print it
 # in, as `places_of_sources()` gives them.
@@ -37,14 +37,16 @@ all_places <- list(
 # language is set after the harness installs, since installing resets it to
 # English; a non-English run keeps the English string resources because the
 # harness builds sR while the locale is still English and the chunk reads sR,
-# not the language — the gate the run drives is the chunk's, not the
-# translation's. `places` and `release` are what the report's setup hands the
+# not the language — what the run shows is what the chunk makes of the language,
+# not a translation. `places` and `release` are what the report's setup hands the
 # chunk; `places = NULL` leaves them out. `strings` changes the string resources,
-# as a translation does. Names the chunk leaves behind are removed again, as
-# `render_case` does.
+# as a translation does, and `translated` says of which names, "antibiotic_groups"
+# or "infectious_agents", the report prints translated ones. Names the chunk
+# leaves behind are removed again, as `render_case` does.
 run_section_chunk <- function(report = "Reference-Report", language = "en",
                               places = all_places, release = "9.9.9-test",
-                              from = report_path(report), strings = identity) {
+                              from = report_path(report), strings = identity,
+                              translated = character(0)) {
   before <- ls(globalenv())
   on.exit({
     added <- setdiff(ls(globalenv()), before)
@@ -52,6 +54,9 @@ run_section_chunk <- function(report = "Reference-Report", language = "en",
   })
   install_render_setup(report, "none")
   assign("sR", strings(sR), envir = globalenv())
+  names_translated <<- c(
+    antibiotic_groups = "antibiotic_groups" %in% translated,
+    infectious_agents = "infectious_agents" %in% translated)
   if (!is.null(places)) assign("source_places", places, envir = globalenv())
   assign("infectious_agents_release", release, envir = globalenv())
   localeObj <<- list(language = language)
@@ -79,8 +84,9 @@ section_strings <- yaml::read_yaml(common_yaml_path)$sourcesAttributions
 # follow, up to the next bullet or heading — or, for the section's last entry, to
 # the section's end, so anything printed after the last bullet belongs to its
 # block. A field is thus asserted on the entry it names, not merely somewhere
-# in the section, where another entry's equal licence or the translation note
-# could stand in for it. NA when the name's bullet is missing or doubled.
+# in the section, where another entry's equal licence or the note on the
+# translated names could stand in for it. NA when the name's bullet is missing
+# or doubled.
 section_block <- function(section, name) {
   lines <- strsplit(section, "\n", fixed = TRUE)[[1]]
   starts <- which(startsWith(lines, "* ") & grepl(name, lines, fixed = TRUE))
@@ -283,7 +289,7 @@ test_that("the section refuses what it cannot print", {
                class = "neoipcr_source_not_in_directory")
 })
 
-test_that("only a translated edition that prints translated names says so", {
+test_that("only an edition that prints translated names of infectious agents says whose they are", {
   # The note's resource carries a {licence} placeholder; the section's chunk
   # fills it with the licence designation linked to the licence text, so the
   # translatable string holds no markdown. The expectation composes the same
@@ -292,17 +298,19 @@ test_that("only a translated edition that prints translated names says so", {
   expect_no_match(section_strings$translationCatalogue, licence_link, fixed = TRUE)
   note <- gsub("{licence}", licence_link, section_strings$translationCatalogue,
                fixed = TRUE)
-  expect_no_match(run_section_chunk(), note, fixed = TRUE)
-  expect_match(run_section_chunk(language = "de"), note, fixed = TRUE)
-  # The names of the groups are translated as those of the infectious agents are.
-  for (id in c("neoipc_list", "lpsn", "mycobank", "ictv")) {
-    expect_match(run_section_chunk(language = "de", places = all_places[id]),
-                 note, fixed = TRUE, info = id)
+  # It closes the part on the infectious agents.
+  expect_match(run_section_chunk(language = "de", translated = "infectious_agents"),
+               paste0(note, "\n\n### ", section_strings$antibioticSources),
+               fixed = TRUE)
+  expect_no_match(run_section_chunk(language = "de", translated = "antibiotic_groups"),
+                  note, fixed = TRUE)
+  # An edition that prints no translated name reads as the English one does.
+  for (places in c(list(all_places), lapply(names(all_places), \(id) all_places[id]))) {
+    expect_identical(run_section_chunk(language = "de", places = places),
+                     run_section_chunk(places = places),
+                     info = paste(names(places), collapse = " "))
   }
-  expect_no_match(
-    run_section_chunk(language = "de",
-                      places = all_places[c("nhsn", "aware", "atc", "ichi")]),
-    note, fixed = TRUE)
+  expect_no_match(run_section_chunk(), note, fixed = TRUE)
 })
 
 test_that("the World Bank's entry speaks of a translation where one prints", {
@@ -317,6 +325,31 @@ test_that("the World Bank's entry speaks of a translation where one prints", {
   })
   expect_match(section_block(section, sources_directory$world_bank$name), note,
                fixed = TRUE)
+})
+
+test_that("the entry of the ATC/DDD index speaks of a translation where a group's name is one", {
+  note <- section_strings$antibioticGroupsTranslated
+  expect_match(note, "the translation is not the WHO Collaborating Centre's",
+               fixed = TRUE)
+  atc <- sources_directory$atc
+  section <- section_block(
+    run_section_chunk(language = "de", translated = "antibiotic_groups"), atc$name)
+  # It stands beneath the terms, of whose material the names are none.
+  expect_match(section, paste0(trimws(atc$terms), "\n  - ", note), fixed = TRUE)
+  expect_no_match(run_section_chunk(), note, fixed = TRUE)
+  expect_no_match(run_section_chunk(language = "de", translated = "infectious_agents"),
+                  note, fixed = TRUE)
+  # The names of substances are no part of the index, and a group without a
+  # translation, or without a name in an older dataset, prints none.
+  source(report_path("common", "list-names.R"), local = TRUE)
+  names <- list(antibiotics = c(J01DH = "Carbapeneme", J01DH02 = "Meropenem-Trihydrat"))
+  prints <- function(codes) antibiotic_groups_translated(
+    data.frame(row_id = codes), names)
+  expect_true(prints(c("J01CF", "J01DH", "J01DH02")))
+  expect_false(prints(c("J01CF", "J01DH02", NA)))
+  expect_false(prints(character(0)))
+  expect_false(antibiotic_groups_translated(NULL, names))
+  expect_false(antibiotic_groups_translated(data.frame(row_id = "J01DH"), list()))
 })
 
 # ── Where a report uses a source ─────────────────────────────────

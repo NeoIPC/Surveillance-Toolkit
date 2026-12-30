@@ -1,0 +1,10 @@
+### Die Patientenregistrierung ist auf den erfassten Todestag des Patienten oder einen späteren Tag datiert {#sec-problem-details-26}
+
+Wenn ein Kind stirbt, endet seine Surveillance am Todestag. Dieser wird im Surveillance-Ende-Formular mit dem Grund „Tod“ erfasst.
+An diesem Tag oder danach kann kein anderer Krankenhausaufenthalt des Patienten beginnen.
+Diese Meldung erscheint im Validierungsbericht, wenn ein Patient ein Surveillance-Ende-Formular mit dem Grund „Tod“ hat und außerdem eine andere Patientenregistrierung, deren Aufnahmedatum am Datum dieses Formulars oder danach liegt.
+
+Entweder ist das Surveillance-Ende-Formular falsch, weil der Grund „Entlassung/Verlegung“ sein müsste oder das Datum nicht der Todestag ist, oder die spätere Patientenregistrierung ist falsch, weil ihr Aufnahmedatum falsch eingegeben wurde oder weil sie zu einem anderen Kind gehört und versehentlich unter der NeoIPC-ID dieses Patienten angelegt wurde.
+
+Bitte prüfen Sie das Surveillance-Ende-Formular, in dem der Tod erfasst wurde (siehe @sec-solution-15; falls es abgeschlossen ist, öffnen Sie es wieder zur Bearbeitung, siehe @sec-solution-9), und das Aufnahmedatum der späteren Patientenregistrierung (siehe @sec-solution-6).
+Wenn die spätere Patientenregistrierung zu einem anderen Kind gehört, löschen Sie diese bitte hier (siehe @sec-solution-13) und erfassen Sie sie beim richtigen Patienten.

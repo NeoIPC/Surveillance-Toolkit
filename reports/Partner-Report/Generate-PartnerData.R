@@ -160,7 +160,9 @@ datasetOptions <- neoipcr::dhis2_dataset_options(
   patient_columns = c("birth_weight", "gestational_age"),
   include_enrollment = "pseudo",
   include_event = "pseudo",
-  include_test_data = includeTestData
+  include_test_data = includeTestData,
+  # As `get_dataset_options()` in common/helpers.R, which says why.
+  locale = "en"
 )
 
 logVerbose("Importing DHIS2 data...")

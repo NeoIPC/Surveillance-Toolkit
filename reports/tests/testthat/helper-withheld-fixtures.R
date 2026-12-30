@@ -172,8 +172,7 @@ withheld_index_marks <- function(index) {
 
 # The marks the engine records for `marks`: these, and behind a mark that
 # covers the number of patient records in the birth-weight figure one of the
-# count of records without a birth weight, which would give that number back,
-# unless the index holds one already.
+# count of records without a birth weight, unless the index holds one already.
 withheld_marks_recorded <- function(marks) {
   count <- withheld_mark_defaults(
     list(table = "n_patients_without_birth_weight"))

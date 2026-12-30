@@ -75,11 +75,10 @@ reference_data <- at_fixture_time(calculate_reference_data(
 # their own department keys, the form-data tables, which carry no
 # department key, through the events and enrolments they belong to, and the
 # metadata's departments down to the one, as a department's own import
-# holds nothing else. The import's one surgical procedure stays out: a
-# reference that holds procedures of fewer than 3 departments withholds the
-# resistance tables and every row that counts the surgical site infections
-# apart (neoipcr's API-DESIGN.md, §13.10.4), while one without a procedure has
-# nothing to protect and publishes them.
+# holds nothing else. The import's one surgical procedure stays out: with it,
+# the reference would withhold the resistance tables and every row that counts
+# the surgical site infections apart (neoipcr's API-DESIGN.md, §13.10.4), and
+# without any procedure, it publishes them.
 calc_import <- make_calc_test_ds()
 calc_import$events <- calc_import$events[
   calc_import$events$event_type_key != "pro", , drop = FALSE]

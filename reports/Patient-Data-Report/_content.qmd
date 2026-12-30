@@ -131,7 +131,11 @@ if (nrow(enrollment) > 0) {
 cat("\n\n## ", sR$section$infections, "\n\n")
 
 infectious_agents <- neoipcr::get_infectious_agents() |>
-  dplyr::mutate(.keep = "none", pathogen_key = as.character(id), name = concept_name)
+  dplyr::mutate(
+    .keep = "none",
+    pathogen_key = as.character(id),
+    name = names_in_language(
+      concept_name, concept_name, list_names$infectious_agents))
 
 format_pathogens <- function(agent_findings, agents) {
   if (is.null(agent_findings) || nrow(agent_findings) == 0) return(NULL)
@@ -459,7 +463,9 @@ for (se_index in seq_len(nrow(se_forms))) {
 
       subst_named <- subst |>
         dplyr::left_join(substance_names, by = c("substance_code" = "code")) |>
-        dplyr::mutate(name = dplyr::coalesce(displayName, substance_code))
+        dplyr::mutate(name = names_in_language(
+          dplyr::coalesce(displayName, substance_code), substance_code,
+          list_names$antibiotics))
       # A substance whose day count is not stored is stored nonetheless:
       # the copy names it and leaves the absent day count out.
       for (j in seq_len(nrow(subst_named))) {

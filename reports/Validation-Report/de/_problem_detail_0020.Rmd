@@ -1,0 +1,5 @@
+### Die Infektion trat vor dem dritten Tag des Aufenthalts auf {#sec-problem-details-20}
+
+Eine Infektion, die vor dem dritten Tag des Aufenthalts auftrat – also an Tag 1 oder Tag 2 –, bestand höchstwahrscheinlich schon, als das Kind in die Abteilung kam, und wird in der Surveillance nicht erfasst. Für ein Kind, das in die Abteilung verlegt oder dort wieder aufgenommen wurde, legt das Protokoll der NeoIPC Surveillance genau diese Grenze fest: Eine Infektion gilt nur dann als nosokomial, wenn die Symptome an Tag 3 des Aufenthalts oder später beginnen; der Tag der Aufnahme zählt als Tag 1. Dieser Bericht wendet die Grenze auf jede Aufnahme an, weil eine Infektion vor dem dritten Tag eines Aufenthalts höchstwahrscheinlich nicht in der Abteilung erworben wurde. Fälle, die das NeoIPC-Support-Team als Ausnahme anerkannt hat, erscheinen hier nicht als Problem.
+
+Bitte löschen Sie die Formulare der Infektionen, die nach dieser Definition nicht nosokomial sind (siehe @sec-solution-12). Korrigieren Sie das Infektionsdatum (siehe @sec-solution-7) oder das Aufnahmedatum (siehe @sec-solution-6) nur dann, wenn eines von beiden falsch eingegeben wurde.

@@ -185,10 +185,44 @@ test_that("the methods texts know each figure that prints quartiles, by the
     list(organism_resistance_rate_table = data.frame(q2 = 50)), on))
 })
 
-test_that("a table without widths in percent is refused, since it could not fill
-           its page", {
-  tbl <- gt::gt(data.frame(name = "a", q1 = NA_real_, q2 = NA_real_,
-                           q3 = NA_real_))
-  expect_error(leave_out_empty_quartiles(tbl, list(), list(c("q1", "q2", "q3"))),
-               "width of a column in percent", fixed = TRUE)
+test_that("a column without a width ends no render: the table keeps the widths it
+           has, and the log names the column", {
+  # The functions with a log that this test reads.
+  said <- character(0)
+  read <- new.env(parent = environment(column_widths))
+  read$logWarn <- function(message, ...) said <<- c(said, message)
+  for (name in c("column_widths", "leave_out_empty_quartiles",
+                 "room_for_few_departments")) {
+    logged <- get(name)
+    environment(logged) <- read
+    assign(name, logged, envir = read)
+  }
+  tbl <- gt::gt(data.frame(name = "a", pooled = 1, taxon_own = "species",
+                           q1 = NA_real_, q2 = NA_real_, q3 = NA_real_,
+                           resistant_in_few_departments = TRUE)) |>
+    gt::cols_hide("resistant_in_few_departments") |>
+    gt::cols_width(name ~ gt::pct(40), pooled ~ gt::pct(12),
+                   q1 ~ gt::pct(16), q2 ~ gt::pct(16), q3 ~ gt::pct(16))
+  names_taxon <- "A table prints a column without a width in percent: taxon_own"
+  without <- read$leave_out_empty_quartiles(tbl, list(), list(c("q1", "q2", "q3")))
+  expect_identical(as.character(said), names_taxon)
+  # The empty quartiles are gone all the same.
+  head <- without$`_boxhead`
+  expect_identical(head$var[head$type == "default"],
+                   c("name", "pooled", "taxon_own"))
+  expect_identical(
+    unlist(head$column_width[head$var %in% c("name", "pooled")]),
+    c("40%", "12%"))
+  said <- character(0)
+  sR <- list(resistant_in_few_departments = "In 1 or 2 departments")
+  expect_identical(
+    read$room_for_few_departments(tbl, sR, column = "pooled"), tbl)
+  expect_identical(as.character(said), names_taxon)
+  # A table without such a row is not asked for its widths.
+  said <- character(0)
+  unmarked <- tbl
+  unmarked$`_data`$resistant_in_few_departments <- FALSE
+  expect_identical(
+    read$room_for_few_departments(unmarked, sR, column = "pooled"), unmarked)
+  expect_length(said, 0L)
 })

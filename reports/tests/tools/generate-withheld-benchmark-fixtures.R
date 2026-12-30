@@ -360,12 +360,10 @@ make_rates_import <- function(own, keep_bsi = FALSE, enterococci = TRUE) {
     index = seq_len(3L * n_end),
     substance_code = rep(c("J01CF04", "J01CA04", "J01MA09"), times = n_end),
     days = rep(10L, 3L * n_end))
-  # One procedure in each department's first four stays. The engine publishes
-  # a surgical site infection rate from 16 procedures of 3 departments, none
-  # holding more than half (its API-DESIGN.md, §13.10.4), and a reference
-  # below that withholds the resistance tables and every row that counts the
-  # surgical site infections apart: the bases would then arrive marked, and
-  # the tests' own marks would find no row to stand on.
+  # One procedure in each department's first four stays, which is enough for
+  # the engine to publish a surgical site infection rate (its API-DESIGN.md,
+  # §13.10.4). With too few, the bases would arrive marked, and the tests' own
+  # marks would find no row to stand on.
   stays <- ds$events[ds$events$event_type_key == "adm", ]
   pro <- dplyr::slice_head(
     dplyr::group_by(stays, .data$enrollment_department_key), n = 4L) |>

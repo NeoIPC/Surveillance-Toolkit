@@ -1,0 +1,10 @@
+### Weniger als zwei Kinder bei einer Mehrlingsgeburt erfasst {#sec-problem-details-32}
+
+In der Patientenakte ist angegeben, ob das Kind Teil einer Mehrlingsgeburt ist und, wenn ja, wie viele Kinder aus dieser Schwangerschaft geboren wurden, das erfasste Kind eingeschlossen.
+Zu einer Mehrlingsgeburt gehören mindestens zwei Kinder, die Anzahl ist also 2 oder höher.
+Diese Meldung erscheint im Validierungsbericht, wenn in der Patientenakte eine Mehrlingsgeburt markiert ist, die Anzahl Mehrlinge aber kleiner als 2 ist.
+Die Plattform fragt nach der Anzahl, sobald die Mehrlingsgeburt markiert ist, und warnt ab sieben Kindern, aber sie akzeptiert eine 1.
+
+Entweder ist das Kind nicht Teil einer Mehrlingsgeburt oder die Anzahl der Kinder wurde falsch eingegeben.
+
+Bitte öffnen Sie das Dashboard der Patientenakte (siehe @sec-solution-1) und bearbeiten Sie das Profil (siehe @sec-solution-17): Wenn das Kind ein Einling ist, entfernen Sie die Markierung bei „Mehrlingsgeburt“; andernfalls korrigieren Sie den Wert im Feld „Anzahl Mehrlinge“.

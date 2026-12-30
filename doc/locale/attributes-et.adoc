@@ -8,7 +8,7 @@
 :figure-caption: Joonis
 :important-caption: Oluline
 :last-update-label: Viimati uuendatud
-ifdef::listing-caption[:listing-caption: List]
+ifdef::listing-caption[:listing-caption: Loend]
 ifdef::manname-title[:manname-title: Nimi]
 :note-caption: Märkus
 :part-signifier: Osa

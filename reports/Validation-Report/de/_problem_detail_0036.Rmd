@@ -1,0 +1,9 @@
+### Ein Formular für die nekrotisierende Enterokolitis erfüllt keine der beiden Definitionen {#sec-problem-details-36}
+
+Das Protokoll der NeoIPC Surveillance definiert die nekrotisierende Enterokolitis auf zwei Arten: symptombasiert durch mindestens ein radiologisches Zeichen zusammen mit mindestens einem klinischen Zeichen oder chirurgisch durch mindestens einen chirurgischen oder pathologischen Befund.
+Beim Abschließen eines Formulars für die nekrotisierende Enterokolitis prüft die Plattform, ob eine dieser Definitionen erfüllt ist, und lässt den Abschluss nicht zu, wenn keine von beiden erfüllt ist.
+Ein abgeschlossenes Formular, das keine der beiden erfüllt, ist also an dieser Prüfung vorbei auf die Plattform gelangt: Es wurde zum Beispiel importiert, abgeschlossen, bevor es die Prüfung gab, oder nach dem Abschließen geändert.
+Diese Meldung erscheint im Validierungsbericht, wenn in einem abgeschlossenen Formular für die nekrotisierende Enterokolitis weder ein radiologisches zusammen mit einem klinischen Zeichen noch ein chirurgischer oder pathologischer Befund erfasst ist. Die Meldung nennt, wie viele davon jeweils im Formular erfasst sind.
+
+Bitte öffnen Sie das Formular (siehe @sec-solution-15), öffnen Sie es wieder zur Bearbeitung (siehe @sec-solution-9), prüfen Sie die Befunde anhand der Definitionen und schließen Sie es wieder ab (siehe @sec-solution-8). Dabei prüft die Plattform die Befunde erneut.
+Wenn die Infektion keine der beiden Definitionen erfüllt, kann sie nicht als nekrotisierende Enterokolitis erfasst werden. Bitte löschen Sie das Formular in diesem Fall (siehe @sec-solution-12).

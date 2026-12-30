@@ -426,13 +426,15 @@ jobs:
 
             - name: Install the readers
               shell: bash
-              # yaml12 is not packaged for Ubuntu, so CRAN's source package is built here, as the runner user, with
+              # yaml12 is not packaged for Ubuntu, so its source package is built here, as the runner user, with
               # the Rust toolchain the runner image keeps in that user's home: under sudo, HOME and PATH would lead its
               # build to no toolchain. It goes into the user library, which R puts on its library path once it exists,
               # and warn = 2 fails the step on a failed build, which install.packages() reports only as a warning.
               # jsonlite carries each reading out of R. yaml12, ruamel.yaml, and powershell-yaml are pinned to the
-              # versions whose typing the portability check models; CRAN serves yaml12's current release at one
-              # address and an earlier one in its archive, so both are tried, and yaml12 imports no R package.
+              # versions whose typing the portability check models; a server has yaml12's current release at one
+              # address and an earlier one in its archive, so both are tried, at Posit's public package server and
+              # then at CRAN's own machine, for the reason at .github/actions/setup-r/action.yml, and yaml12 imports
+              # no R package.
               run: |
                 python -m pip install 'ruamel.yaml==0.19.1'
                 sudo apt-get update -qq
@@ -441,8 +443,10 @@ jobs:
                 Rscript - <<'EOF'
                 options(warn = 2)
                 lib <- path.expand(Sys.getenv("R_LIBS_USER"))
-                sources <- sprintf(c("https://cloud.r-project.org/src/contrib/yaml12_%s.tar.gz",
-                                     "https://cloud.r-project.org/src/contrib/Archive/yaml12/yaml12_%s.tar.gz"), "0.2.0")
+                sources <- sprintf(c("https://packagemanager.posit.co/cran/latest/src/contrib/yaml12_%s.tar.gz",
+                                     "https://packagemanager.posit.co/cran/latest/src/contrib/Archive/yaml12/yaml12_%s.tar.gz",
+                                     "https://cran.r-project.org/src/contrib/yaml12_%s.tar.gz",
+                                     "https://cran.r-project.org/src/contrib/Archive/yaml12/yaml12_%s.tar.gz"), "0.2.0")
                 for (source in sources) {
                   # install.packages() reports a download that fails, as at the address a release has left, and carries on.
                   try(install.packages(source, lib = lib, repos = NULL, type = "source"))
@@ -586,8 +590,9 @@ jobs:
               # heading or at a Keep a Changelog link-reference definition (`[x.y.z]: url`), so trailing
               # definitions never join the last version's notes.
               #
-              # A metadata release's notes end with metadata/RELEASE-NOTICE.md: how to deploy the packages, and
-              # why a plain metadata import is no substitute, which every release needs whatever its section says.
+              # A metadata release's notes end with metadata/RELEASE-NOTICE.md: how to deploy the packages, why a
+              # plain metadata import is no substitute, and what the translations are, with the disclaimer that
+              # WHO asks of a translation of its classification. Every release needs it, whatever its section says.
               if: github.ref_type == 'tag'
               shell: bash
               run: |
@@ -978,7 +983,7 @@ jobs:
         # The metadata product: the NeoIPC-Tools module's tests, the data dictionary and the importable
         # metadata packages. Nothing here reads what build-docs renders, so it runs beside that job rather
         # than after its protocol build. On a release tag it runs for a metadata release only; build-docs
-        # still parses and validates every tag, and the release job waits for both.
+        # still parses and validates every tag, and the release job waits for both and for the reports' R tests.
         if: github.ref_type != 'tag' || startsWith(github.ref_name, 'metadata-v')
         # Pinned to an explicit image for reproducibility; 26.04 provides the .NET 10 / PowerShell 7.6
         # runtime the NeoIPC-Tools module and data-dictionary generator require.
@@ -997,229 +1002,10 @@ jobs:
               with:
                 dotnet-version: '10.0.x'
 
-            - name: Install R for the interpolation gate's behavioural half
-              # ReportInterpolationHygiene proves that a translated string cannot reach R's evaluator, and
-              # the half that PROVES it runs R: it asks the helper to interpolate `{Sys.time()}` and
-              # requires a refusal. Those assertions were skipped wherever Rscript was absent, which is
-              # every runner, so the security property was gated by a grep alone and the log read the same
-              # either way. The test now fails on a runner without R rather than skipping, so this step is
-              # what keeps it green — and glue comes from apt because the helper calls glue_safe. The
-              # glossary casing test runs R too: it reads the glossary with yaml and upper-cases through
-              # stringr, whose locale-aware casing comes from stringi. ReportStringResources reads the
-              # string resources with their YAML handlers and loads the Validation Report's formatter
-              # from its .qmd chunks with knitr; the formatter builds its tables with tibble and dplyr,
-              # the income-class labels are looked up with purrr, and the validation exception list's
-              # upload time is read with lubridate, as the reporting image installs it.
-              # jsonlite joins the list for the builder tests and Get-NeoIPCReferenceDatasetDepartmentCount,
-              # which count contributing departments by decoding a serialized dataset with
-              # jsonlite::unserializeJSON, and write their fixtures with jsonlite::serializeJSON.
-              # gt is what formats the reports' tables, and the decimal-mark gate reads gt's own
-              # output: it has no Ubuntu package, so it comes from CRAN's sources with its own
-              # dependencies, not its Suggests, several of which build against system libraries
-              # this runner does not carry. The build needs the compiler toolchain (r-base-dev),
-              # the libxml2 headers gt's xml2 dependency builds against, the libuv headers fs
-              # builds against, and the libcurl headers the curl package builds against — gt
-              # imports juicyjuice, which imports V8, which imports curl and uses it to obtain
-              # its static libv8 build. Builds go into the runner user's R library, as with
-              # yaml12 above, which R puts on its library path once it exists. The gate's mark
-              # expectations are written against gt 1.4.0, so gt is pinned as yaml12 is; the
-              # version line below refuses this step when it is absent — a gate that skips is a
-              # gate that never ran.
-              #
-              # Recommended packages are left out: r-base-core recommends the
-              # recommended R packages, and r-cran-glue recommends dplyr, knitr, rmarkdown and testthat,
-              # none of which the tests read. What the tests need is listed here instead, plus testthat
-              # and rlang for the reports' own helper suite below, whose resistance-table tests build
-              # their tables with the gt this step installs, and tidyr for the exposed-patients render
-              # tests, which pivot the engine's tables with tidyr::pivot_wider in the chunks they
-              # evaluate: without tidyr that call throws inside test_that and the suite goes red on
-              # the missing package, so it belongs in this list. The case-mix figure tests evaluate
-              # both reports' figure renders, which draw with ggplot2 and stack their two panels
-              # with patchwork's operator; where either package is absent testthat would skip those
-              # tests green rather than fail them, and a gate that skips is a gate that never ran.
-              # The reports' tests need testthat 3.1.5 at the floor: expect_no_error() first stands
-              # there, and the withheld-figure guard test reads it.
-              shell: bash
-              run: |
-                # libssl-dev is the build requirement of openssl, which httr2 and ids
-                # import; the CRAN closure of neoipcr builds it in the step below.
-                # libsodium-dev and libicu-dev are not among the requirements: they
-                # belong to sodium and jose, which that closure only suggests, and to
-                # stringi, which apt supplies prebuilt with r-cran-stringr.
-                sudo apt-get update -qq
-                sudo apt-get install -qq --no-install-recommends r-base-core r-base-dev libxml2-dev \
-                  libuv1-dev libcurl4-openssl-dev libssl-dev \
-                  r-cran-glue r-cran-yaml r-cran-stringr \
-                  r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
-                  r-cran-testthat r-cran-rlang r-cran-ggplot2 r-cran-patchwork
-                mkdir -p "$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
-                Rscript - <<'EOF'
-                options(warn = 2)
-                # The tests are written against gt 1.4.0's built table, read from its internals.
-                # dependencies = NA takes gt's own requirements, not its Suggests; the yaml12
-                # step above installs into this same user library. gt is pinned as yaml12 is,
-                # at the current address and then in the archive.
-                lib <- path.expand(Sys.getenv("R_LIBS_USER"))
-                try(install.packages("gt", repos = "https://cloud.r-project.org",
-                                     dependencies = NA, lib = lib, Ncpus = 4))
-                pinned <- sprintf(c("https://cloud.r-project.org/src/contrib/gt_%s.tar.gz",
-                                     "https://cloud.r-project.org/src/contrib/Archive/gt/gt_%s.tar.gz"), "1.4.0")
-                for (source in pinned) {
-                  # install.packages() reports a download that fails, as at the address a release has left, and carries on.
-                  try(install.packages(source, type = "source", repos = NULL, lib = lib))
-                  if (identical(try(format(packageVersion("gt", lib.loc = lib)), silent = TRUE), "1.4.0")) break
-                }
-                stopifnot(identical(format(packageVersion("gt", lib.loc = lib)), "1.4.0"))
-                EOF
-                Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "tidyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
-
-            - name: Install neoipcr for the tests that load it
-              # The reports' tests need neoipcr loaded and fail rather than skip
-              # without it (a skipped case is green): the withheld fixtures and
-              # the engine oracle, which mark and read the withheld surface
-              # through the package's own `withhold_cells()` and
-              # `get_benchmark_data()`; the withheld render tests, whose fixtures
-              # are likewise marked through `withhold_cells()` while the Partner
-              # table chunks they render never load the package; the antibiotic
-              # render tests, whose Reference Report chunk drives
-              # neoipcr::get_antibiotic_utilization_table() over the stored
-              # datasets; and the reports' data steps, which pass the reference's
-              # sparse threshold to the engine. They read the engine as the pinned
-              # commit builds it, which the release that reports/compatibility.yml
-              # pins does not carry, so the step installs the
-              # commit the pointer at reports/tests/fixtures/neoipcr-commit
-              # names, read there alone, so the pointer and every regeneration
-              # move CI together. Each fixture family states the commit its
-              # stored bytes were built at in its own header. A test step that checks
-              # the reports against the shape their fixtures read claims nothing for
-              # a release; the tag-only step above still refuses a reports release
-              # that names an unreleased neoipcr. The checkout's own DESCRIPTION
-              # names its hard dependencies with the version constraints it tests
-              # at, and only those missing or failing one of their constraints
-              # build from cloud.r-project.org into the user library: the apt step
-              # above carries several of them, and installing a dependency from
-              # CRAN regardless puts a newer CRAN build in front of the apt one
-              # the job was provisioned with, which the version line then hides
-              # until the step reprints the loaded versions.
-              # options(warn = 2) is the gt step's rule, since install.packages
-              # reports a failed build as a warning and the step would otherwise pass
-              # on the apt copy of the package whose build failed. neoipcr itself then
-              # installs from the checkout with R CMD INSTALL, since install.packages
-              # reads a directory as a CRAN package name and finds none unless repos
-              # is NULL, and R CMD INSTALL needs the Imports already present.
-              shell: bash
-              run: |
-                set -euo pipefail
-                # The pointer file is read by the guard the fixture generators
-                # share, not by a second copy of the rule: a file not naming
-                # exactly one commit is refused before it is used, with a
-                # message naming the file, and CI cannot drift from the rule
-                # the generators enforce because CI runs that rule's code.
-                neoipcr_commit="$(Rscript -e 'source("reports/tests/tools/fixture-commit-check.R"); cat(.named_fixture_commit("reports/tests/fixtures/neoipcr-commit", "reports/tests/fixtures"))')"
-                git clone --filter=blob:none https://github.com/NeoIPC/neoipcr /tmp/neoipcr-src
-                git -C /tmp/neoipcr-src checkout -q "$neoipcr_commit"
-                Rscript - <<'EOF'
-                options(warn = 2)
-                lib <- path.expand(Sys.getenv("R_LIBS_USER"))
-                dcf <- read.dcf("/tmp/neoipcr-src/DESCRIPTION")
-                fields <- intersect(c("Depends", "Imports"), colnames(dcf))
-                # tools:::.split_dependencies() is R's own reader of a
-                # DESCRIPTION dependency field, unexported; no exported base R
-                # function reads the field's version constraints. It errors on
-                # an invalid version specification such as "(*)," and the step
-                # then stops; it does not error on a comma inside a parenthesized
-                # constraint group but mis-splits it, and the names it produces
-                # then fail the install, which options(warn = 2) turns into an
-                # error. R's own DESCRIPTION check refuses both forms, so
-                # neoipcr's fields never hold either.
-                entries <- list()
-                for (f in fields) {
-                  # rlang::abort with the caught condition as parent, so R's own
-                  # message — which names the version specification it refused,
-                  # for example "invalid version specification '*'" — survives
-                  # in the log.
-                  parsed <- tryCatch(
-                    tools:::.split_dependencies(dcf[1, f]),
-                    error = function(e) rlang::abort(
-                      paste0("reading the ", f, " field of neoipcr's DESCRIPTION with R's own dependency reader stopped; this step cannot evaluate that field's version constraints"),
-                      parent = e))
-                  entries <- c(entries, parsed)
-                }
-                deps <- unique(vapply(entries, function(e) e$name, character(1)))
-                deps <- setdiff(deps, "R")
-                need <- character(0)
-                for (pkg in deps) {
-                  ent <- entries[vapply(entries, function(e) identical(e$name, pkg), logical(1))]
-                  have <- tryCatch(packageVersion(pkg), error = function(e) NULL)
-                  # Every constraint the package carries is evaluated, all
-                  # entries of its name together; an entry whose version R's
-                  # reader left as text is one this step will not evaluate,
-                  # and sends the package to CRAN.
-                  ok <- !is.null(have) && all(vapply(ent, function(e) {
-                    if (is.null(e$op)) return(TRUE)
-                    if (!inherits(e$version, "package_version")) return(FALSE)
-                    ver <- e$version
-                    switch(e$op,
-                           "<"  = have < ver,
-                           "<=" = have <= ver,
-                           ">"  = have > ver,
-                           ">=" = have >= ver,
-                           "==" = have == ver,
-                           "="  = have == ver,
-                           "!=" = have != ver,
-                           FALSE)
-                  }, logical(1)))
-                  if (!ok) need <- c(need, pkg)
-                }
-                if (length(need)) {
-                  message("installing from CRAN: ", paste(need, collapse = ", "))
-                  install.packages(need, repos = "https://cloud.r-project.org", lib = lib, Ncpus = 4)
-                }
-                # ggplot2 and patchwork ride along: the withheld case-mix
-                # figure tests render the birth-weight and gestational-age
-                # figures after loading them — the tests' render harness loads
-                # patchwork as the Partner Report's setup does, so the
-                # figures' composition runs — and the run step below fails on
-                # a package they miss rather than skip them. neoipcr imports
-                # neither, so the constraint walk above never reaches them;
-                # each is taken from CRAN only where nothing already loaded
-                # satisfies it.
-                for (pkg in c("ggplot2", "patchwork")) {
-                  if (!requireNamespace(pkg, quietly = TRUE)) {
-                    message("installing from CRAN for the figure tests: ", pkg)
-                    install.packages(pkg, repos = "https://cloud.r-project.org",
-                                     lib = lib, Ncpus = 4)
-                  }
-                }
-                for (pkg in sort(unique(c(deps, "ggplot2", "patchwork")))) {
-                  cat(pkg, as.character(packageVersion(pkg)), "\n")
-                }
-                EOF
-                lib="$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
-                R CMD INSTALL -l "$lib" /tmp/neoipcr-src
-                Rscript -e 'stopifnot(requireNamespace("neoipcr", quietly = TRUE)); cat("neoipcr", as.character(packageVersion("neoipcr")), "\n")'
-
-            - name: Run the reports' R helper tests
-              # The suite in reports/tests/ exercises the outlier framework and the
-              # row-identity helpers the infectious-agent tables render with, against
-              # fixtures in the engine's shape. It takes the identity keys the Partner
-              # Report's setup names and resolves them against those fixtures, so a
-              # key that names no row — or two — fails here rather than silently
-              # dropping a text from every report that renders afterwards. The
-              # resistance-table tests read the table gt builds, the withheld
-              # fixtures and the engine oracle need the neoipcr the step above
-              # installs, and the antibiotic render tests drive the Reference
-              # chunk over stored datasets with it; all fail rather than skip
-              # where their package is absent: a skipped file is green, and these
-              # tests exist to turn red when neoipcr renames a column or rewrites
-              # the rule behind the withheld index the reports read behind guards.
-              # NOT_CRAN makes testthat report a missing package — the ggplot2
-              # and patchwork the case-mix figure tests load — as a failure,
-              # since outside CRAN's sandbox nothing excuses a silent skip.
-              shell: bash
-              env:
-                NOT_CRAN: 'true'
-              run: Rscript reports/tests/run-report-tests.R
+            - name: Set up R and neoipcr for this job's tests
+              uses: ./.github/actions/setup-r
+              with:
+                save-library: 'true'
 
             - name: Provision and test NeoIPC-Tools
               shell: pwsh
@@ -1315,6 +1101,64 @@ jobs:
                 name: NeoIPC-Surveillance-Toolkit-metadata
                 path: ./artifacts/
 
+    report-r-tests:
+        # The suite in reports/tests/ exercises the outlier framework and the
+        # row-identity helpers the infectious-agent tables render with, against
+        # fixtures in the engine's shape. It takes the identity keys the Partner
+        # Report's setup names and resolves them against those fixtures, so a
+        # key that names no row — or two — fails here rather than silently
+        # dropping a text from every report that renders afterwards. The
+        # resistance-table tests read the table gt builds, the withheld
+        # fixtures and the engine oracle need the neoipcr the setup installs,
+        # and the antibiotic render tests drive the Reference
+        # chunk over stored datasets with it; all fail rather than skip
+        # where their package is absent: a skipped file is green, and these
+        # tests exist to turn red when neoipcr renames a column or rewrites
+        # the rule behind the withheld index the reports read behind guards.
+        # NOT_CRAN makes testthat report a missing package — the ggplot2
+        # and patchwork the case-mix figure tests load — as a failure,
+        # since outside CRAN's sandbox nothing excuses a silent skip.
+        #
+        # The suite runs as four jobs side by side. Each takes its part of the folder's
+        # listing, which run-report-tests.R derives from the listing itself, so a new
+        # test file joins a part without anyone entering it; the whole suite is the
+        # parts together, and a part without a file is refused. fail-fast stays
+        # off: one red part must not cancel the others, since a reader wants all
+        # failures of a run at once. The job stands beside build-metadata rather than
+        # inside it because its tests were that job's longest step by far; the steps
+        # that stay there have their own tests, and take the same R and neoipcr setup
+        # through the shared action. On a release tag it runs for the reports, whose
+        # code it tests, and for the metadata, whose names the reports read; the
+        # other products' releases go out without it.
+        if: github.ref_type != 'tag' || startsWith(github.ref_name, 'metadata-v') || startsWith(github.ref_name, 'reports-v')
+        runs-on: ubuntu-26.04
+        # The R test step took 58 minutes serially on a pull-request run of 2026-12-29 and 32,
+        # 43, and 52 minutes on three others; a part with the R and neoipcr setup leaves room
+        # under this limit. It only ends a hang: the same suite ran unbounded inside
+        # build-metadata.
+        timeout-minutes: 60
+        strategy:
+          fail-fast: false
+          matrix:
+            part: ['1/4', '2/4', '3/4', '4/4']
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                # The suite reads reports/, docs/, and scripts/ from this checkout and the neoipcr
+                # clone the action makes; tools/po4a, the repository's one submodule, plays no
+                # part, and no test consults this checkout's git history, so the shallow default
+                # stands.
+                submodules: false
+
+            - name: Set up R and neoipcr at the commit the fixtures' pointer names
+              uses: ./.github/actions/setup-r
+
+            - name: Run the reports' R helper tests
+              shell: bash
+              env:
+                NOT_CRAN: 'true'
+              run: Rscript reports/tests/run-report-tests.R ${{ matrix.part }}
+
     release-assets:
         # Create the product's GitHub Release and attach its rendered assets. Split out from build-docs so that
         # job runs with a read-only token; only this release-gated job needs contents: write. Triggered by a
@@ -1323,14 +1167,17 @@ jobs:
         # attach what build-docs and build-metadata rendered/staged. Exactly one product's attach step fires, keyed off the
         # product build-docs parsed from the tag.
         #
-        # build-metadata runs on a metadata release only and is skipped on the others, and a job that
-        # needs a skipped job is skipped with it unless its condition says otherwise. So the condition
-        # names the outcomes: build-docs succeeded, and build-metadata succeeded or did not apply.
+        # build-metadata runs on a metadata release only, report-r-tests on that and on a
+        # release of the reports, and a job that needs a skipped job is skipped with it
+        # unless its condition says otherwise. So the condition names the outcomes:
+        # build-docs succeeded, and build-metadata and report-r-tests each succeeded or
+        # did not apply. No release of the metadata or the reports goes out with red R tests.
         if: >-
           github.ref_type == 'tag' && !cancelled() &&
           needs.build-docs.result == 'success' &&
-          contains(fromJSON('["success","skipped"]'), needs.build-metadata.result)
-        needs: [build-docs, build-metadata]
+          contains(fromJSON('["success","skipped"]'), needs.build-metadata.result) &&
+          contains(fromJSON('["success","skipped"]'), needs.report-r-tests.result)
+        needs: [build-docs, build-metadata, report-r-tests]
         runs-on: ubuntu-26.04
         permissions:
           contents: write

@@ -142,6 +142,8 @@
         'New-NeoIPCAntibioticOptionGroupSet'
         # Antibiotic translation catalogue (po/antibiotics.pot + .po)
         'Export-NeoIPCAntibioticTranslation'
+        # The lists' names in the reports' languages
+        'Export-NeoIPCReportListName'
         # Data dictionary
         'Export-NeoIPCDataDictionary'
         # Report call surface

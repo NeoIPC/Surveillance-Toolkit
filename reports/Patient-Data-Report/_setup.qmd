@@ -4,6 +4,7 @@ source("../common/load-neoipcr.R")
 suppressMessages(load_neoipcr())
 source("../common/helpers.R")
 source("../common/logging.R")
+source("../common/list-names.R")
 suppressMessages(library(tidyverse, warn.conflicts = FALSE, quietly = TRUE))
 configure_logging(report = "patient-data-report")
 
@@ -17,6 +18,7 @@ locale <- Sys.getenv("LC_ALL")
 invisible(Sys.setlocale(category = "LC_ALL", locale = locale))
 localeObj <- parse_locales(locale)[[1]]
 sR <- get_string_resources(localeObj)
+list_names <- read_list_names(localeObj)
 ```
 
 ```{r}
@@ -51,7 +53,10 @@ dataset_options <- neoipcr::dhis2_dataset_options(
   # A copy of the stored record under GDPR Article 15 shows every value as stored.
   reconcile = FALSE,
   translate = TRUE,
-  locale = locale
+  # DHIS2 stores the German texts under "de", and "de_DE.UTF-8" is no language to
+  # it. Five other languages have their country in it, such as el_GR
+  # (metadata/package-languages.yml).
+  locale = localeObj$language
 )
 
 ds <- with_error_trace(neoipcr::import_dhis2(

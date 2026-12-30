@@ -291,6 +291,25 @@ test_that("the listing carries each patient's findings as its rule sentences", {
                                fixed = TRUE)], 0L)
 })
 
+test_that("a report in German asks DHIS2 for German names and names each substance in German", {
+  german <- c(J01CA04 = "Amoxicillin-Trihydrat", J01CA15 = "Talampicillin-Salz")
+  out <- validation_findings_render(
+    locale_name = "de_DE.UTF-8", list_names = list(antibiotics = german))
+  # DHIS2 looks its translations up by the language.
+  queries <- lapply(out$requests, \(url) httr2::url_parse(url)$query)
+  locales <- unlist(lapply(queries, `[[`, "locale"))
+  expect_identical(unique(locales), "de")
+  # The sentences are those of the English report but for the names. The findings
+  # of one rule stand in the order of the import's keys, which neoipcr gives at
+  # random, so that two imports can order them otherwise.
+  english <- as.character(findings_render()$findings$problem_text)
+  renamed <- gsub("Talampicillin", "Talampicillin\\-Salz", fixed = TRUE,
+                  gsub("Amoxicillin", "Amoxicillin\\-Trihydrat", english,
+                       fixed = TRUE))
+  expect_gt(sum(renamed != english), 3L)
+  expect_identical(sort(as.character(out$findings$problem_text)), sort(renamed))
+})
+
 test_that("the exceptions entry reports the missing exception list", {
   out <- findings_render()
   expect_match(out$exceptions_entry, "No exception list", fixed = TRUE)

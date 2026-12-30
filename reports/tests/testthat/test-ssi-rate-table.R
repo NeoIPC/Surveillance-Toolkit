@@ -330,14 +330,16 @@ test_that("a dataset from before the minimum keeps the notes of every other
 ssi_figure_note <- c(
   "Reference-Report" = paste(
     "A confidence interval needs at least 20 surgical site infections in the",
-    "figure, from a network with at least 8 departments and 100 procedures."),
+    "figure, and at least 8 departments and 100 procedures behind the overall",
+    "rate of these infections."),
   "Partner-Report" = paste(
-    "The reference gives a confidence interval only for at least 20 surgical",
-    "site infections in the figure, from a network with at least 8 departments",
-    "and 100 procedures."))
+    "The reference gives this figure a confidence interval only from 20 surgical",
+    "site infections on, with at least 8 departments and 100 procedures behind",
+    "the overall rate of these infections."))
 ssi_figure_note_short <- paste(
-  "Fewer than 20 surgical site infections stand in this figure, or its",
-  "network has fewer than 8 departments or 100 procedures.")
+  "Fewer than 20 surgical site infections stand in this figure, or fewer than",
+  "8 departments or 100 procedures stand behind the overall rate of these",
+  "infections.")
 # The rows whose cell in `column` carries the note `text`.
 ssi_noted_rows <- function(base, report, ci, label, column, text) {
   tbl <- if (report == "Reference-Report")

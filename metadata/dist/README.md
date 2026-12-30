@@ -19,7 +19,8 @@ are produced from source on every CI build and published two ways:
   with the data dictionary (every push / PR; retained for that run).
 - **Release asset** — attached to a **GitHub Release** when a maintainer **manually** publishes one. Releasing the
   product and choosing its version is a deliberate human step, and the release is marked **pre-release (alpha)**; CI
-  only attaches the rendered packages to it, and ends its notes with how to deploy them
+  only attaches the rendered packages to it, and ends its notes with how to deploy them and what their translations
+  are, with the disclaimer that WHO asks of a translation of its AWaRe classification
   ([`metadata/RELEASE-NOTICE.md`](../RELEASE-NOTICE.md)).
 
 To render them locally (to inspect or deploy), pass an explicit version — the `metadata/VERSION` file holds the
@@ -54,8 +55,10 @@ departments.
 
 **A user finds a language only once the instance offers it.** DHIS2 shows the translations of exactly the database
 locale a user has chosen, and the packages register none. The list names the locale of each language. A new instance
-offers German, `de`, from the start. For Ukrainian, `uk_UA`, an administrator adds the language *Ukrainian* with the
-country *Ukraine* once, in the Maintenance app under *Locale*.
+offers those without a country from the start: Dutch, French, German, Italian, Nepali, and Spanish. The others an
+administrator adds once, each with its country, in the Maintenance app under *Locale*: Estonian with Estonia (`et_EE`),
+Greek with Greece (`el_GR`), Lithuanian with Lithuania (`lt_LT`), Swedish with Sweden (`sv_SE`), and Ukrainian with
+Ukraine (`uk_UA`).
 
 **A language that a package lacks is not taken from an instance.** The deployment keeps the instance's own translations
 of it, except those of texts whose English the package changes.

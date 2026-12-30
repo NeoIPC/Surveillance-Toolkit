@@ -7,28 +7,15 @@
 # options are inert comments. The case below enumerates every labelled
 # chunk of the reports'
 # `tables/` files whose body calls `no_data_table()` and pins the option on
-# each one, read from knitr's own extraction.
+# each one.
 
 # The labelled chunks of one report's `tables/` files whose bodies call
-# `no_data_table()`: purl carries each chunk's options as `#|` comment
-# lines at the head of its region, so a chunk is its region's leading `#|`
-# run plus the code that follows.
+# `no_data_table()`: a chunk is its leading run of `#|` option lines plus the
+# code that follows.
 no_data_chunks <- function(files) {
-  # knitr reads a `!expr` option in the global environment, and leaves out a
-  # chunk whose `eval` it cannot read there.
-  if (!exists("params", envir = globalenv(), inherits = FALSE)) {
-    assign("params", list(), envir = globalenv())
-    on.exit(rm("params", envir = globalenv()))
-  }
   chunks <- list()
   for (file in files) {
-    purled <- knitr::purl(file, quiet = TRUE, output = tempfile(fileext = ".R"))
-    lines <- readLines(purled, warn = FALSE)
-    unlink(purled)
-    sep <- grep("^## -{4}", lines)
-    ends <- c(sep[-1L], length(lines) + 1L)
-    for (i in seq_along(sep)) {
-      region <- lines[(sep[i] + 1L):(ends[i] - 1L)]
+    for (region in written_chunks(file)) {
       first_code <- which(!grepl("^#\\|", region))
       block <- if (length(first_code)) head(region, first_code[1L] - 1L) else region
       body <- if (length(first_code)) region[first_code[1L]:length(region)] else character(0)

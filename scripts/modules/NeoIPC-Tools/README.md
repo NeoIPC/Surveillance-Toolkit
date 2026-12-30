@@ -167,12 +167,14 @@ committed metadata is stale, or was hand-edited in another form, and must be com
 `build-metadata` job fails when the build changed anything under `metadata/`.
 `Compare-NeoIPCGeneratedMetadata` reports the generator drift without writing.
 
-> **Additive-writer limit.** `ConvertFrom-NeoIPCMetadataJson` writes/overwrites files for the objects it
-> is given but never **deletes** the expression files (or prunes the CSV rows) of a generated object that
-> regeneration **drops or renames** (lowering the slot count, or an ontology change that removes/renames a
-> rule). Those orphaned `expressions/<rule>/*.dhis2` files linger as unchanged tracked files that
-> `git status` does not flag, so the automatic drift-as-git-diff guarantee covers **additions and content
-> changes but not removals/renames** — the orphaned files must currently be deleted by hand.
+> **Removals and renames.** `ConvertFrom-NeoIPCMetadataJson` itself only writes the files its own rows name — a partial
+> caller never deletes a file it was not given. `Update-NeoIPCGeneratedMetadataDirectory` closes that gap for the full
+> re-materialize: after the tables are written it sweeps `expressions/` against them, deleting every `.dhis2` no cell
+> names and pruning the directories that then stand empty. So a generated object that regeneration **drops or renames**
+> (lowering the slot count, or an ontology change that removes/renames a rule) leaves no orphan, and the automatic
+> drift-as-git-diff guarantee covers **additions, content changes, and removals/renames alike** — except a whole family
+> that drops to zero rows: its `.csv` is not rewritten, its stale references keep their expression files in place, and
+> retiring it is a hand decision.
 
 **The rule this enforces: a program-rule expression that _enumerates an externally-sourced set_ is
 GENERATED from that source, never hand-authored.** The membership sets — the ontology's viruses

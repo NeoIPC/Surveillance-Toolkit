@@ -48,8 +48,8 @@ if (length(validation_shown$summaries) == 0L) {
   if (is.null(tbl))
     no_data_table(validation_shown$zero_note)
   else
-    gt_explain_abbreviations(
-      tbl, sR, show = !isFALSE(params$includeValidationSummaryTable))
+    narrow_column_gaps(gt_explain_abbreviations(
+      tbl, sR, show = !isFALSE(params$includeValidationSummaryTable)))
 }
 ```
 

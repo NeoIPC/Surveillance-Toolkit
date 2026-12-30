@@ -14,904 +14,904 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 msgid "Demeclocycline"
-msgstr ""
+msgstr "Δεμεκλοκυκλίνη"
 
 msgid "Doxycycline"
-msgstr ""
+msgstr "Δοξυκυκλίνη"
 
 msgid "Chlortetracycline"
-msgstr ""
+msgstr "Χλωροτετρακυκλίνη"
 
 msgid "Lymecycline"
-msgstr ""
+msgstr "Λυμεκυκλίνη"
 
 msgid "Metacycline"
-msgstr ""
+msgstr "Μεθακυκλίνη"
 
 msgid "Oxytetracycline"
-msgstr ""
+msgstr "Οξυτετρακυκλίνη"
 
 msgid "Tetracycline"
-msgstr ""
+msgstr "Τετρακυκλίνη"
 
 msgid "Minocycline (oral)"
-msgstr ""
+msgstr "Μινοκυκλίνη (από το στόμα)"
 
 msgid "Minocycline (i. v.)"
-msgstr ""
+msgstr "Μινοκυκλίνη (ενδοφλέβια)"
 
 msgid "Rolitetracycline"
-msgstr ""
+msgstr "Ρολιτετρακυκλίνη"
 
 msgid "Penimepicycline"
-msgstr ""
+msgstr "Πενιμεπικυκλίνη"
 
 msgid "Clomocycline"
-msgstr ""
+msgstr "Κλομοκυκλίνη"
 
 msgid "Tigecycline"
-msgstr ""
+msgstr "Τιγεκυκλίνη"
 
 msgid "Eravacycline"
-msgstr ""
+msgstr "Εραβακυκλίνη"
 
 msgid "Sarecycline"
-msgstr ""
+msgstr "Σαρεκυκλίνη"
 
 msgid "Omadacycline"
-msgstr ""
+msgstr "Ομαδακυκλίνη"
 
 msgid "Chloramphenicol"
-msgstr ""
+msgstr "Χλωραμφαινικόλη"
 
 msgid "Thiamphenicol"
-msgstr ""
+msgstr "Θειαμφαινικόλη"
 
 msgid "Ampicillin"
-msgstr ""
+msgstr "Αμπικιλλίνη"
 
 msgid "Pivampicillin"
-msgstr ""
+msgstr "Πιβαμπικιλλίνη"
 
 msgid "Carbenicillin"
-msgstr ""
+msgstr "Καρβενικιλλίνη"
 
 msgid "Amoxicillin"
-msgstr ""
+msgstr "Αμοξυκιλλίνη"
 
 msgid "Carindacillin"
-msgstr ""
+msgstr "Καρινδακιλλίνη"
 
 msgid "Bacampicillin"
-msgstr ""
+msgstr "Βακαμπικιλλίνη"
 
 msgid "Epicillin"
-msgstr ""
+msgstr "Επικιλλίνη"
 
 msgid "Pivmecillinam"
-msgstr ""
+msgstr "Πιβμεκιλλινάμη"
 
 msgid "Azlocillin"
-msgstr ""
+msgstr "Αζλοκιλλίνη"
 
 msgid "Mezlocillin"
-msgstr ""
+msgstr "Μεζλοκιλλίνη"
 
 msgid "Mecillinam"
-msgstr ""
+msgstr "Μεκιλλινάμη"
 
 msgid "Piperacillin"
-msgstr ""
+msgstr "Πιπερακιλλίνη"
 
 msgid "Ticarcillin"
-msgstr ""
+msgstr "Τικαρκιλλίνη"
 
 msgid "Metampicillin"
-msgstr ""
+msgstr "Μεταμπικιλλίνη"
 
 msgid "Talampicillin"
-msgstr ""
+msgstr "Ταλαμπικιλλίνη"
 
 msgid "Sulbenicillin"
-msgstr ""
+msgstr "Σουλβενικιλλίνη"
 
 msgid "Temocillin"
-msgstr ""
+msgstr "Τεμοκιλλίνη"
 
 msgid "Hetacillin"
-msgstr ""
+msgstr "Ετακιλλίνη"
 
 msgid "Aspoxicillin"
-msgstr ""
+msgstr "Ασποξυκιλλίνη"
 
 msgid "Benzylpenicillin"
-msgstr ""
+msgstr "Βενζυλοπενικιλλίνη"
 
 msgid "Phenoxymethylpenicillin"
-msgstr ""
+msgstr "Φαινοξυμεθυλοπενικιλλίνη"
 
 msgid "Propicillin"
-msgstr ""
+msgstr "Προπικιλλίνη"
 
 msgid "Azidocillin"
-msgstr ""
+msgstr "Αζιδοκιλλίνη"
 
 msgid "Pheneticillin"
-msgstr ""
+msgstr "Φαινεθικιλλίνη"
 
 msgid "Penamecillin"
-msgstr ""
+msgstr "Πεναμεκιλλίνη"
 
 msgid "Clometocillin"
-msgstr ""
+msgstr "Κλομετοκιλλίνη"
 
 msgid "Benzathine-benzylpenicillin"
-msgstr ""
+msgstr "Βενζαθινική βενζυλοπενικιλλίνη"
 
 msgid "Procaine-benzylpenicillin"
-msgstr ""
+msgstr "Προκαϊνούχος βενζυλοπενικιλλίνη"
 
 msgid "Dicloxacillin"
-msgstr ""
+msgstr "Δικλοξακιλλίνη"
 
 msgid "Cloxacillin"
-msgstr ""
+msgstr "Κλοξακιλλίνη"
 
 msgid "Meticillin"
-msgstr ""
+msgstr "Μεθικιλλίνη"
 
 msgid "Oxacillin"
-msgstr ""
+msgstr "Οξακιλλίνη"
 
 msgid "Flucloxacillin"
-msgstr ""
+msgstr "Φλουκλοξακιλλίνη"
 
 msgid "Nafcillin"
-msgstr ""
+msgstr "Ναφκιλλίνη"
 
 msgid "Sulbactam"
-msgstr ""
+msgstr "Σουλμπακτάμη"
 
 msgid "Tazobactam"
-msgstr ""
+msgstr "Ταζομπακτάμη"
 
 msgid "Ampicillin/Sulbactam"
-msgstr ""
+msgstr "Αμπικιλλίνη/σουλμπακτάμη"
 
 msgid "Amoxicillin/Clavulanic-acid"
-msgstr ""
+msgstr "Αμοξυκιλλίνη/κλαβουλανικό οξύ"
 
 msgid "Ticarcillin/clavulanic acid"
-msgstr ""
+msgstr "Τικαρκιλλίνη/κλαβουλανικό οξύ"
 
 msgid "Sultamicillin"
-msgstr ""
+msgstr "Σουλταμικιλλίνη"
 
 msgid "Piperacillin/Tazobactam"
-msgstr ""
+msgstr "Πιπερακιλλίνη/ταζομπακτάμη"
 
 msgid "Cefalexin"
-msgstr ""
+msgstr "Κεφαλεξίνη"
 
 msgid "Cefaloridine"
-msgstr ""
+msgstr "Κεφαλοριδίνη"
 
 msgid "Cefalotin"
-msgstr ""
+msgstr "Κεφαλοθίνη"
 
 msgid "Cefazolin"
-msgstr ""
+msgstr "Κεφαζολίνη"
 
 msgid "Cefadroxil"
-msgstr ""
+msgstr "Κεφαδροξίλη"
 
 msgid "Cefazedone"
-msgstr ""
+msgstr "Κεφαζεδόνη"
 
 msgid "Cefatrizine"
-msgstr ""
+msgstr "Κεφατριζίνη"
 
 msgid "Cefapirin"
-msgstr ""
+msgstr "Κεφαπιρίνη"
 
 msgid "Cefradine"
-msgstr ""
+msgstr "Κεφραδίνη"
 
 msgid "Cefacetrile"
-msgstr ""
+msgstr "Κεφακετρίλη"
 
 msgid "Cefroxadine"
-msgstr ""
+msgstr "Κεφροξαδίνη"
 
 msgid "Ceftezole"
-msgstr ""
+msgstr "Κεφτεζόλη"
 
 msgid "Cefoxitin"
-msgstr ""
+msgstr "Κεφοξιτίνη"
 
 msgid "Cefuroxime"
-msgstr ""
+msgstr "Κεφουροξίμη"
 
 msgid "Cefamandole"
-msgstr ""
+msgstr "Κεφαμανδόλη"
 
 msgid "Cefaclor"
-msgstr ""
+msgstr "Κεφακλόρη"
 
 msgid "Cefotetan"
-msgstr ""
+msgstr "Κεφοτετάνη"
 
 msgid "Cefonicid"
-msgstr ""
+msgstr "Κεφονικίδη"
 
 msgid "Cefotiam"
-msgstr ""
+msgstr "Κεφοτιάμη"
 
 msgid "Loracarbef"
-msgstr ""
+msgstr "Λορακαρμπέφη"
 
 msgid "Cefmetazole"
-msgstr ""
+msgstr "Κεφμεταζόλη"
 
 msgid "Cefprozil"
-msgstr ""
+msgstr "Κεφπροζίλη"
 
 msgid "Ceforanide"
-msgstr ""
+msgstr "Κεφορανίδη"
 
 msgid "Cefminox"
-msgstr ""
+msgstr "Κεφμινόξη"
 
 msgid "Cefbuperazone"
-msgstr ""
+msgstr "Κεφμπουπεραζόνη"
 
 msgid "Flomoxef"
-msgstr ""
+msgstr "Φλομοξέφη"
 
 msgid "Cefotaxime"
-msgstr ""
+msgstr "Κεφοταξίμη"
 
 msgid "Ceftazidime"
-msgstr ""
+msgstr "Κεφταζιδίμη"
 
 msgid "Cefsulodin"
-msgstr ""
+msgstr "Κεφσουλοδίνη"
 
 msgid "Ceftriaxone"
-msgstr ""
+msgstr "Κεφτριαξόνη"
 
 msgid "Cefmenoxime"
-msgstr ""
+msgstr "Κεφμενοξίμη"
 
 msgid "Latamoxef"
-msgstr ""
+msgstr "Λαταμοξέφη"
 
 msgid "Ceftizoxime"
-msgstr ""
+msgstr "Κεφτιζοξίμη"
 
 msgid "Cefixime"
-msgstr ""
+msgstr "Κεφιξίμη"
 
 msgid "Cefodizime"
-msgstr ""
+msgstr "Κεφοδιζίμη"
 
 msgid "Cefetamet-pivoxil"
-msgstr ""
+msgstr "Κεφεταμέτη πιβοξίλη"
 
 msgid "Cefpiramide"
-msgstr ""
+msgstr "Κεφπιραμίδη"
 
 msgid "Cefoperazone"
-msgstr ""
+msgstr "Κεφοπεραζόνη"
 
 msgid "Cefpodoxime-proxetil"
-msgstr ""
+msgstr "Κεφποδοξίμη προξετίλη"
 
 msgid "Ceftibuten"
-msgstr ""
+msgstr "Κεφτιμπουτένη"
 
 msgid "Cefdinir"
-msgstr ""
+msgstr "Κεφδινίρη"
 
 msgid "Cefditoren-pivoxil"
-msgstr ""
+msgstr "Κεφδιτορένη πιβοξίλη"
 
 msgid "Cefcapene-pivoxil"
-msgstr ""
+msgstr "Κεφκαπένη πιβοξίλη"
 
 msgid "Cefteram-pivoxil"
-msgstr ""
+msgstr "Κεφτεράμη πιβοξίλη"
 
 msgid "Ceftazidime/Avibactam"
-msgstr ""
+msgstr "Κεφταζιδίμη/αβιβακτάμη"
 
 msgid "Cefepime"
-msgstr ""
+msgstr "Κεφεπίμη"
 
 msgid "Cefpirome"
-msgstr ""
+msgstr "Κεφπιρόμη"
 
 msgid "Cefozopran"
-msgstr ""
+msgstr "Κεφοζοπράνη"
 
 msgid "Aztreonam"
-msgstr ""
+msgstr "Αζτρεονάμη"
 
 msgid "Carumonam"
-msgstr ""
+msgstr "Καρουμονάμη"
 
 msgid "Meropenem"
-msgstr ""
+msgstr "Μεροπενέμη"
 
 msgid "Ertapenem"
-msgstr ""
+msgstr "Ερταπενέμη"
 
 msgid "Doripenem"
-msgstr ""
+msgstr "Δοριπενέμη"
 
 msgid "Biapenem"
-msgstr ""
+msgstr "Βιαπενέμη"
 
 msgid "Tebipenem"
-msgstr ""
+msgstr "Τεμπιπενέμη"
 
 msgid "Imipenem/Cilastatin"
-msgstr ""
+msgstr "Ιμιπενέμη/σιλαστατίνη"
 
 msgid "Meropenem/Vaborbactam"
-msgstr ""
+msgstr "Μεροπενέμη/βαμπορμπακτάμη"
 
 msgid "Panipenem"
-msgstr ""
+msgstr "Πανιπενέμη"
 
 msgid "Imipenem/Cilastatin/Relebactam"
-msgstr ""
+msgstr "Ιμιπενέμη/σιλαστατίνη/ρελεμπακτάμη"
 
 msgid "Ceftobiprole-medocaril"
-msgstr ""
+msgstr "Κεφτομπιπρόλη μεδοκαρίλη"
 
 msgid "Ceftaroline-fosamil"
-msgstr ""
+msgstr "Κεφταρολίνη φοσαμιλική"
 
 msgid "Faropenem"
-msgstr ""
+msgstr "Φαροπενέμη"
 
 msgid "Cefiderocol"
-msgstr ""
+msgstr "Κεφιντεροκόλη"
 
 msgid "Ceftolozane/Tazobactam"
-msgstr ""
+msgstr "Κεφτολοζάνη/ταζομπακτάμη"
 
 msgid "Trimethoprim"
-msgstr ""
+msgstr "Τριμεθοπρίμη"
 
 msgid "Brodimoprim"
-msgstr ""
+msgstr "Βροδιμοπρίμη"
 
 msgid "Iclaprim"
-msgstr ""
+msgstr "Ικλαπρίμη"
 
 msgid "Sulfaisodimidine"
-msgstr ""
+msgstr "Σουλφαϊσοδιμιδίνη"
 
 msgid "Sulfamethizole"
-msgstr ""
+msgstr "Σουλφαμεθιζόλη"
 
 msgid "Sulfadimidine"
-msgstr ""
+msgstr "Σουλφαδιμιδίνη"
 
 msgid "Sulfapyridine"
-msgstr ""
+msgstr "Σουλφαπυριδίνη"
 
 msgid "Sulfafurazole"
-msgstr ""
+msgstr "Σουλφαφουραζόλη"
 
 msgid "Sulfanilamide"
-msgstr ""
+msgstr "Σουλφανιλαμίδη"
 
 msgid "Sulfathiazole"
-msgstr ""
+msgstr "Σουλφαθειαζόλη"
 
 msgid "Sulfathiourea"
-msgstr ""
+msgstr "Σουλφαθειουρία"
 
 msgid "Sulfamethoxazole"
-msgstr ""
+msgstr "Σουλφαμεθοξαζόλη"
 
 msgid "Sulfadiazine"
-msgstr ""
+msgstr "Σουλφαδιαζίνη"
 
 msgid "Sulfamoxole"
-msgstr ""
+msgstr "Σουλφαμοξόλη"
 
 msgid "Sulfadimethoxine"
-msgstr ""
+msgstr "Σουλφαδιμεθοξίνη"
 
 msgid "Sulfalene"
-msgstr ""
+msgstr "Σουλφαλένη"
 
 msgid "Sulfametomidine"
-msgstr ""
+msgstr "Σουλφαμετομιδίνη"
 
 msgid "Sulfametoxydiazine"
-msgstr ""
+msgstr "Σουλφαμεθοξυδιαζίνη"
 
 msgid "Sulfamethoxypyridazine"
-msgstr ""
+msgstr "Σουλφαμεθοξυπυριδαζίνη"
 
 msgid "Sulfaperin"
-msgstr ""
+msgstr "Σουλφαπερίνη"
 
 msgid "Sulfamerazine"
-msgstr ""
+msgstr "Σουλφαμεραζίνη"
 
 msgid "Sulfaphenazole"
-msgstr ""
+msgstr "Σουλφαφαιναζόλη"
 
 msgid "Sulfamazone"
-msgstr ""
+msgstr "Σουλφαμαζόνη"
 
 msgid "Sulfamethoxazole/Trimethoprim"
-msgstr ""
+msgstr "Σουλφαμεθοξαζόλη/τριμεθοπρίμη"
 
 msgid "Sulfadiazine/Trimethoprim"
-msgstr ""
+msgstr "Σουλφαδιαζίνη/τριμεθοπρίμη"
 
 msgid "Sulfametrole/Trimethoprim"
-msgstr ""
+msgstr "Σουλφαμετρόλη/τριμεθοπρίμη"
 
 msgid "Sulfamoxole/Trimethoprim"
-msgstr ""
+msgstr "Σουλφαμοξόλη/τριμεθοπρίμη"
 
 msgid "Sulfadimidine/Trimethoprim"
-msgstr ""
+msgstr "Σουλφαδιμιδίνη/τριμεθοπρίμη"
 
 msgid "Sulfadiazine/Tetroxoprim"
-msgstr ""
+msgstr "Σουλφαδιαζίνη/τετροξοπρίμη"
 
 msgid "Sulfamerazine/Trimethoprim"
-msgstr ""
+msgstr "Σουλφαμεραζίνη/τριμεθοπρίμη"
 
 msgid "Erythromycin"
-msgstr ""
+msgstr "Ερυθρομυκίνη"
 
 msgid "Spiramycin"
-msgstr ""
+msgstr "Σπιραμυκίνη"
 
 msgid "Midecamycin"
-msgstr ""
+msgstr "Μιντεκαμυκίνη"
 
 msgid "Oleandomycin"
-msgstr ""
+msgstr "Ολεανδομυκίνη"
 
 msgid "Roxithromycin"
-msgstr ""
+msgstr "Ροξιθρομυκίνη"
 
 msgid "Josamycin"
-msgstr ""
+msgstr "Τζοσαμυκίνη"
 
 msgid "Troleandomycin"
-msgstr ""
+msgstr "Τρολεανδομυκίνη"
 
 msgid "Clarithromycin"
-msgstr ""
+msgstr "Κλαριθρομυκίνη"
 
 msgid "Azithromycin"
-msgstr ""
+msgstr "Αζιθρομυκίνη"
 
 msgid "Miocamycin"
-msgstr ""
+msgstr "Μιοκαμυκίνη"
 
 msgid "Rokitamycin"
-msgstr ""
+msgstr "Ροκιταμυκίνη"
 
 msgid "Dirithromycin"
-msgstr ""
+msgstr "Διριθρομυκίνη"
 
 msgid "Flurithromycin"
-msgstr ""
+msgstr "Φλουριθρομυκίνη"
 
 msgid "Telithromycin"
-msgstr ""
+msgstr "Τελιθρομυκίνη"
 
 msgid "Solithromycin"
-msgstr ""
+msgstr "Σολιθρομυκίνη"
 
 msgid "Clindamycin"
-msgstr ""
+msgstr "Κλινδαμυκίνη"
 
 msgid "Lincomycin"
-msgstr ""
+msgstr "Λινκομυκίνη"
 
 msgid "Pristinamycin"
-msgstr ""
+msgstr "Πριστιναμυκίνη"
 
 msgid "Dalfopristin/Quinupristin"
-msgstr ""
+msgstr "Δαλφοπριστίνη/κινουπριστίνη"
 
 msgid "Streptomycin (i. v.)"
-msgstr ""
+msgstr "Στρεπτομυκίνη (ενδοφλέβια)"
 
 msgid "Streptoduocin"
-msgstr ""
+msgstr "Στρεπτοδουοκίνη"
 
 msgid "Tobramycin"
-msgstr ""
+msgstr "Τομπραμυκίνη"
 
 msgid "Gentamicin"
-msgstr ""
+msgstr "Γενταμικίνη"
 
 msgid "Kanamycin (i. v.)"
-msgstr ""
+msgstr "Καναμυκίνη (ενδοφλέβια)"
 
 msgid "Neomycin (i. v.)"
-msgstr ""
+msgstr "Νεομυκίνη (ενδοφλέβια)"
 
 msgid "Amikacin"
-msgstr ""
+msgstr "Αμικασίνη"
 
 msgid "Netilmicin"
-msgstr ""
+msgstr "Νετιλμικίνη"
 
 msgid "Sisomicin"
-msgstr ""
+msgstr "Σισομικίνη"
 
 msgid "Dibekacin"
-msgstr ""
+msgstr "Διμπεκασίνη"
 
 msgid "Ribostamycin"
-msgstr ""
+msgstr "Ριβοσταμυκίνη"
 
 msgid "Isepamicin"
-msgstr ""
+msgstr "Ισεπαμικίνη"
 
 msgid "Arbekacin"
-msgstr ""
+msgstr "Αρμπεκασίνη"
 
 msgid "Bekanamycin"
-msgstr ""
+msgstr "Βεκαναμυκίνη"
 
 msgid "Plazomicin"
-msgstr ""
+msgstr "Πλαζομικίνη"
 
 msgid "Ofloxacin"
-msgstr ""
+msgstr "Οφλοξασίνη"
 
 msgid "Ciprofloxacin"
-msgstr ""
+msgstr "Σιπροφλοξασίνη"
 
 msgid "Pefloxacin"
-msgstr ""
+msgstr "Πεφλοξασίνη"
 
 msgid "Enoxacin"
-msgstr ""
+msgstr "Ενοξασίνη"
 
 msgid "Temafloxacin"
-msgstr ""
+msgstr "Τεμαφλοξασίνη"
 
 msgid "Norfloxacin"
-msgstr ""
+msgstr "Νορφλοξασίνη"
 
 msgid "Lomefloxacin"
-msgstr ""
+msgstr "Λομεφλοξασίνη"
 
 msgid "Fleroxacin"
-msgstr ""
+msgstr "Φλεροξασίνη"
 
 msgid "Sparfloxacin"
-msgstr ""
+msgstr "Σπαρφλοξασίνη"
 
 msgid "Rufloxacin"
-msgstr ""
+msgstr "Ρουφλοξασίνη"
 
 msgid "Grepafloxacin"
-msgstr ""
+msgstr "Γρεπαφλοξασίνη"
 
 msgid "Levofloxacin"
-msgstr ""
+msgstr "Λεβοφλοξασίνη"
 
 msgid "Trovafloxacin"
-msgstr ""
+msgstr "Τροβαφλοξασίνη"
 
 msgid "Moxifloxacin"
-msgstr ""
+msgstr "Μοξιφλοξασίνη"
 
 msgid "Gemifloxacin"
-msgstr ""
+msgstr "Γεμιφλοξασίνη"
 
 msgid "Gatifloxacin"
-msgstr ""
+msgstr "Γατιφλοξασίνη"
 
 msgid "Prulifloxacin"
-msgstr ""
+msgstr "Προυλιφλοξασίνη"
 
 msgid "Pazufloxacin"
-msgstr ""
+msgstr "Παζουφλοξασίνη"
 
 msgid "Garenoxacin"
-msgstr ""
+msgstr "Γαρενοξασίνη"
 
 msgid "Sitafloxacin"
-msgstr ""
+msgstr "Σιταφλοξασίνη"
 
 msgid "Tosufloxacin"
-msgstr ""
+msgstr "Τοσουφλοξασίνη"
 
 msgid "Delafloxacin"
-msgstr ""
+msgstr "Δελαφλοξασίνη"
 
 msgid "Levonadifloxacin"
-msgstr ""
+msgstr "Λεβοναδιφλοξασίνη"
 
 msgid "Lascufloxacin"
-msgstr ""
+msgstr "Λασκουφλοξασίνη"
 
 msgid "Rosoxacin"
-msgstr ""
+msgstr "Ροσοξασίνη"
 
 msgid "Piromidic-acid"
-msgstr ""
+msgstr "Πιρομιδικό οξύ"
 
 msgid "Pipemidic-acid"
-msgstr ""
+msgstr "Πιπεμιδικό οξύ"
 
 msgid "Oxolinic-acid"
-msgstr ""
+msgstr "Οξολινικό οξύ"
 
 msgid "Cinoxacin"
-msgstr ""
+msgstr "Σινοξασίνη"
 
 msgid "Flumequine"
-msgstr ""
+msgstr "Φλουμεκίνη"
 
 msgid "Nemonoxacin"
-msgstr ""
+msgstr "Νεμονοξασίνη"
 
 msgid "Vancomycin (i. v.)"
-msgstr ""
+msgstr "Βανκομυκίνη (ενδοφλέβια)"
 
 msgid "Teicoplanin"
-msgstr ""
+msgstr "Τεϊκοπλανίνη"
 
 msgid "Telavancin"
-msgstr ""
+msgstr "Τελαβανκίνη"
 
 msgid "Dalbavancin"
-msgstr ""
+msgstr "Νταλμπαβανσίνη"
 
 msgid "Oritavancin"
-msgstr ""
+msgstr "Οριταβανκίνη"
 
 msgid "Colistin (i. v.)"
-msgstr ""
+msgstr "Κολιστίνη (ενδοφλέβια)"
 
 msgid "Polymyxin-B (i. v.)"
-msgstr ""
+msgstr "Πολυμυξίνη B (ενδοφλέβια)"
 
 msgid "Fusidic-acid"
-msgstr ""
+msgstr "Φουσιδικό οξύ"
 
 msgid "Metronidazole"
-msgstr ""
+msgstr "Μετρονιδαζόλη"
 
 msgid "Tinidazole"
-msgstr ""
+msgstr "Τινιδαζόλη"
 
 msgid "Ornidazole"
-msgstr ""
+msgstr "Ορνιδαζόλη"
 
 msgid "Nitrofurantoin"
-msgstr ""
+msgstr "Νιτροφουραντοΐνη"
 
 msgid "Nifurtoinol"
-msgstr ""
+msgstr "Νιφουρτοϊνόλη"
 
 msgid "Furazidin"
-msgstr ""
+msgstr "Φουραζιδίνη"
 
 msgid "Fosfomycin (oral)"
-msgstr ""
+msgstr "Φωσφομυκίνη (από το στόμα)"
 
 msgid "Fosfomycin (i. v.)"
-msgstr ""
+msgstr "Φωσφομυκίνη (ενδοφλέβια)"
 
 msgid "Clofoctol"
-msgstr ""
+msgstr "Κλοφοκτόλη"
 
 msgid "Spectinomycin"
-msgstr ""
+msgstr "Σπεκτινομυκίνη"
 
 msgid "Linezolid"
-msgstr ""
+msgstr "Λινεζολίδη"
 
 msgid "Daptomycin"
-msgstr ""
+msgstr "Δαπτομυκίνη"
 
 msgid "Tedizolid"
-msgstr ""
+msgstr "Τεδιζολίδη"
 
 msgid "Lefamulin"
-msgstr ""
+msgstr "Λεφαμουλίνη"
 
 msgid "Rifampicin"
-msgstr ""
+msgstr "Ριφαμπικίνη"
 
 msgid "Secnidazole"
-msgstr ""
+msgstr "Σεκνιδαζόλη"
 
 msgid "Micronomicin"
-msgstr ""
+msgstr "Μικρονομικίνη"
 
 msgid "Cefoselis"
-msgstr ""
+msgstr "Κεφοσελίση"
 
 msgid "Tetracyclines"
-msgstr ""
+msgstr "Τετρακυκλίνες"
 
 msgid "Amphenicols"
-msgstr ""
+msgstr "Αμφενικόλες"
 
 msgid "Penicillins with extended spectrum"
-msgstr ""
+msgstr "Πενικιλλίνες ευρέος φάσματος"
 
 msgid "Extended-spectrum penicillins"
-msgstr ""
+msgstr "Πενικιλλίνες ευρέος φάσματος"
 
 msgid "Beta-lactamase sensitive penicillins"
-msgstr ""
+msgstr "Πενικιλλίνες ευαίσθητες στις β-λακταμάσες"
 
 msgid "Beta-lactamase resistant penicillins"
-msgstr ""
+msgstr "Πενικιλλίνες ανθεκτικές στις β-λακταμάσες"
 
 msgid "Beta-lactamase inhibitors"
-msgstr ""
+msgstr "Αναστολείς β-λακταμασών"
 
 msgid "Combinations of penicillins, incl. beta-lactamase inhibitors"
-msgstr ""
+msgstr "Συνδυασμοί πενικιλλινών, συμπεριλαμβανομένων των συνδυασμών με αναστολείς β-λακταμασών"
 
 msgid "Penicillins + beta-lactamase inhibitors"
-msgstr ""
+msgstr "Πενικιλλίνες + αναστολείς β-λακταμασών"
 
 msgid "First-generation cephalosporins"
-msgstr ""
+msgstr "Κεφαλοσπορίνες πρώτης γενεάς"
 
 msgid "1st gen. cephalosporins"
-msgstr ""
+msgstr "Κεφαλοσπορίνες α΄ γενεάς"
 
 msgid "Second-generation cephalosporins"
-msgstr ""
+msgstr "Κεφαλοσπορίνες δεύτερης γενεάς"
 
 msgid "2nd gen. cephalosporins"
-msgstr ""
+msgstr "Κεφαλοσπορίνες β΄ γενεάς"
 
 msgid "Third-generation cephalosporins"
-msgstr ""
+msgstr "Κεφαλοσπορίνες τρίτης γενεάς"
 
 msgid "3rd gen. cephalosporins"
-msgstr ""
+msgstr "Κεφαλοσπορίνες γ΄ γενεάς"
 
 msgid "Fourth-generation cephalosporins"
-msgstr ""
+msgstr "Κεφαλοσπορίνες τέταρτης γενεάς"
 
 msgid "4th gen. cephalosporins"
-msgstr ""
+msgstr "Κεφαλοσπορίνες δ΄ γενεάς"
 
 msgid "Monobactams"
-msgstr ""
+msgstr "Μονομπακτάμες"
 
 msgid "Carbapenems"
-msgstr ""
+msgstr "Καρβαπενέμες"
 
 msgid "Other cephalosporins and penems"
-msgstr ""
+msgstr "Άλλες κεφαλοσπορίνες και πενέμες"
 
 msgid "Trimethoprim and derivatives"
-msgstr ""
+msgstr "Τριμεθοπρίμη και παράγωγα"
 
 msgid "Short-acting sulfonamides"
-msgstr ""
+msgstr "Σουλφοναμίδες βραχείας δράσης"
 
 msgid "Intermediate-acting sulfonamides"
-msgstr ""
+msgstr "Σουλφοναμίδες ενδιάμεσης δράσης"
 
 msgid "Long-acting sulfonamides"
-msgstr ""
+msgstr "Σουλφοναμίδες μακράς δράσης"
 
 msgid "Combinations of sulfonamides and trimethoprim, incl. derivatives"
-msgstr ""
+msgstr "Συνδυασμοί σουλφοναμιδών και τριμεθοπρίμης, συμπεριλαμβανομένων των παραγώγων"
 
 msgid "Combinations of sulfonamides and trimethoprim"
-msgstr ""
+msgstr "Συνδυασμοί σουλφοναμιδών και τριμεθοπρίμης"
 
 msgid "Macrolides"
-msgstr ""
+msgstr "Μακρολίδες"
 
 msgid "Lincosamides"
-msgstr ""
+msgstr "Λινκοσαμίδες"
 
 msgid "Streptogramins"
-msgstr ""
+msgstr "Στρεπτογραμίνες"
 
 msgid "Streptomycins"
-msgstr ""
+msgstr "Στρεπτομυκίνες"
 
 msgid "Other aminoglycosides"
-msgstr ""
+msgstr "Άλλες αμινογλυκοσίδες"
 
 msgid "Aminoglycosides"
-msgstr ""
+msgstr "Αμινογλυκοσίδες"
 
 msgid "Fluoroquinolones"
-msgstr ""
+msgstr "Φθοριοκινολόνες"
 
 msgid "Other quinolones"
-msgstr ""
+msgstr "Άλλες κινολόνες"
 
 msgid "Glycopeptide antibacterials"
-msgstr ""
+msgstr "Γλυκοπεπτιδικά αντιβακτηριακά"
 
 msgid "Glycopeptides"
-msgstr ""
+msgstr "Γλυκοπεπτίδια"
 
 msgid "Polymyxins"
-msgstr ""
+msgstr "Πολυμυξίνες"
 
 msgid "Steroid antibacterials"
-msgstr ""
+msgstr "Στεροειδή αντιβακτηριακά"
 
 msgid "Imidazole derivatives"
-msgstr ""
+msgstr "Παράγωγα ιμιδαζολίου"
 
 msgid "Imidazoles"
-msgstr ""
+msgstr "Ιμιδαζόλια"
 
 msgid "Nitrofuran derivatives"
-msgstr ""
+msgstr "Παράγωγα νιτροφουρανίου"
 
 msgid "Other antibacterials"
-msgstr ""
+msgstr "Άλλα αντιβακτηριακά"
 
 msgid "Other"
-msgstr ""
+msgstr "Άλλα"
 
 msgid "Antibiotics"
-msgstr ""
+msgstr "Αντιβιοτικά"
 
 msgid "Nitroimidazole derivatives"
-msgstr ""
+msgstr "Παράγωγα νιτροϊμιδαζολίου"
 
 msgid "AWaRe Access"
-msgstr ""
+msgstr "AWaRe Access"
 
 msgid "AWaRe A"
-msgstr ""
+msgstr "AWaRe A"
 
 msgid "Access antibiotics that have activity against a wide range of commonly encountered susceptible infectious agents and a lower resistance potential than antibiotics in the other groups; selected Access antibiotics are essential first or second choice empiric treatment options for common infectious syndromes."
-msgstr ""
+msgstr "Αντιβιοτικά της κατηγορίας Access, τα οποία είναι δραστικά έναντι ευρέος φάσματος συχνών ευαίσθητων λοιμογόνων παραγόντων και ενέχουν μικρότερο κίνδυνο ανάπτυξης αντοχής από τα αντιβιοτικά των άλλων ομάδων· επιλεγμένα αντιβιοτικά της κατηγορίας Access αποτελούν βασικά φάρμακα πρώτης ή δεύτερης επιλογής για την εμπειρική θεραπεία συχνών λοιμωδών συνδρόμων."
 
 msgid "AWaRe Watch"
-msgstr ""
+msgstr "AWaRe Watch"
 
 msgid "AWaRe W"
-msgstr ""
+msgstr "AWaRe W"
 
 msgid "Watch antibiotics that have higher resistance potential, including most of the highest priority agents among the Critically Important Antimicrobials for Human Medicine, and are key targets of stewardship programmes and monitoring."
-msgstr ""
+msgstr "Αντιβιοτικά της κατηγορίας Watch, τα οποία ενέχουν μεγαλύτερο κίνδυνο ανάπτυξης αντοχής, περιλαμβάνουν τα περισσότερα από τα φάρμακα ύψιστης προτεραιότητας μεταξύ των κρίσιμης σημασίας αντιμικροβιακών για την ιατρική του ανθρώπου (Critically Important Antimicrobials for Human Medicine) και αποτελούν βασικούς στόχους των προγραμμάτων ορθολογικής χρήσης αντιβιοτικών και της παρακολούθησης."
 
 msgid "AWaRe Reserve"
-msgstr ""
+msgstr "AWaRe Reserve"
 
 msgid "AWaRe R"
-msgstr ""
+msgstr "AWaRe R"
 
 msgid "Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options."
-msgstr ""
+msgstr "Αντιβιοτικά της κατηγορίας Reserve, τα οποία προορίζονται αποκλειστικά για επιβεβαιωμένες ή πιθανολογούμενες λοιμώξεις από πολυανθεκτικούς λοιμογόνους παράγοντες και θα πρέπει να αντιμετωπίζονται ως ύστατες επιλογές."
 
 msgid "ATC-5 Groups"
-msgstr ""
+msgstr "Ομάδες ATC-5"
 
 msgid "AWaRe Groups"
-msgstr ""
+msgstr "Ομάδες AWaRe"
 
 msgid ""
 "AWaRe is the WHO classification of antibiotics introduced by WHO as part of the 2017 Model List of Essential Medicines.\n"
@@ -921,12 +921,18 @@ msgid ""
 "• Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options.\n"
 "This classification can be used to give an indirect indication of the appropriateness of antibiotic use. The United Nations General Assembly's political declaration on antimicrobial resistance of 2024 aims for at least 70% of human antibiotic use worldwide to come from the Access group by 2030."
 msgstr ""
+"AWaRe είναι η ταξινόμηση των αντιβιοτικών του Παγκόσμιου Οργανισμού Υγείας (ΠΟΥ), την οποία εισήγαγε ο ΠΟΥ στο πλαίσιο του Πρότυπου Καταλόγου Βασικών Φαρμάκων του 2017.\n"
+"Η ταξινόμηση AWaRe περιλαμβάνει τρεις κατηγορίες αντιβιοτικών:\n"
+"• Αντιβιοτικά της κατηγορίας Access, τα οποία είναι δραστικά έναντι ευρέος φάσματος συχνών ευαίσθητων λοιμογόνων παραγόντων και ενέχουν μικρότερο κίνδυνο ανάπτυξης αντοχής από τα αντιβιοτικά των άλλων ομάδων· επιλεγμένα αντιβιοτικά της κατηγορίας Access αποτελούν βασικά φάρμακα πρώτης ή δεύτερης επιλογής για την εμπειρική θεραπεία συχνών λοιμωδών συνδρόμων.\n"
+"• Αντιβιοτικά της κατηγορίας Watch, τα οποία ενέχουν μεγαλύτερο κίνδυνο ανάπτυξης αντοχής, περιλαμβάνουν τα περισσότερα από τα φάρμακα ύψιστης προτεραιότητας μεταξύ των κρίσιμης σημασίας αντιμικροβιακών για την ιατρική του ανθρώπου (Critically Important Antimicrobials for Human Medicine) και αποτελούν βασικούς στόχους των προγραμμάτων ορθολογικής χρήσης αντιβιοτικών και της παρακολούθησης.\n"
+"• Αντιβιοτικά της κατηγορίας Reserve, τα οποία προορίζονται αποκλειστικά για επιβεβαιωμένες ή πιθανολογούμενες λοιμώξεις από πολυανθεκτικούς λοιμογόνους παράγοντες και θα πρέπει να αντιμετωπίζονται ως ύστατες επιλογές.\n"
+"Η ταξινόμηση αυτή μπορεί να χρησιμοποιηθεί ως έμμεση ένδειξη της καταλληλότητας της χρήσης αντιβιοτικών. Η πολιτική διακήρυξη της Γενικής Συνέλευσης των Ηνωμένων Εθνών του 2024 για τη μικροβιακή αντοχή θέτει ως στόχο, έως το 2030, τουλάχιστον το 70 % της χρήσης αντιβιοτικών στον άνθρωπο παγκοσμίως να προέρχεται από την ομάδα Access."
 
 msgid "ATC-Code"
-msgstr ""
+msgstr "Κωδικός ATC"
 
 msgid "AWaRe Category"
-msgstr ""
+msgstr "Κατηγορία AWaRe"
 
 msgid "Substance"
-msgstr ""
+msgstr "Ουσία"

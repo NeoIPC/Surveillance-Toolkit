@@ -115,7 +115,20 @@ function Write-NeoIPCMetadataExpressionFiles {
     # expression reaching the API payload is unchanged. (This deliberately no longer writes verbatim bytes: see
     # the note at the write call below for why the generator conforms rather than the editors carving it out.)
     [CmdletBinding()]
-    param([Parameter(Mandatory)]$Rows, [Parameter(Mandatory)][string]$Directory)
+    param(
+        [Parameter(Mandatory)]$Rows,
+        [Parameter(Mandatory)][string]$Directory,
+        # CollectOnly answers the writes only: the function computes every expression path and replaces each cell
+        # exactly as the writing run does, but creates no directory and writes no file. A -WhatIf caller uses it to
+        # learn which files the real run would name without touching disk (Update-NeoIPCGeneratedMetadataDirectory,
+        # via Get-NeoIPCMetadataReferencedExpressionPaths). ExpressionPathsOut receives the set of computed paths
+        # when a caller passes one.
+        [switch]$CollectOnly,
+        # A case-EXACT set on purpose (HashSet[string]'s .NET default, ordinal — unlike PowerShell's @{}, which
+        # folds cases): two paths differing only in letter case name different files, and folding them would let
+        # a -WhatIf preview treat one of the siblings as unreferenced.
+        [System.Collections.Generic.HashSet[string]]$ExpressionPathsOut
+    )
     $ruleSeg = Get-NeoIPCMetadataExpressionRuleSegmentMap -RuleRows $Rows['programRules']
     foreach ($type in @($Rows.Keys)) {
         if (-not $script:NeoIPCMetadataExpressionColumns[$type]) { continue }
@@ -129,6 +142,10 @@ function Write-NeoIPCMetadataExpressionFiles {
                 if (-not (Test-NeoIPCMetadataExpressionColumn -Type $type -Column $col -ActionType $actionType)) { continue }
                 if ([string]$row['id'] -eq '') { throw "Cannot externalise the '$col' expression of a $type row with no id." }
                 $rel = Get-NeoIPCMetadataExpressionFilePath -Type $type -Row $row -Column $col -RuleSegment $ruleSeg
+                # $null -ne, not a bare truth test: the caller hands an EMPTY collection that fills during the
+                # walk, and an empty collection is falsey.
+                if ($null -ne $ExpressionPathsOut) { [void]$ExpressionPathsOut.Add($rel) }
+                if ($CollectOnly) { $row[$col] = $rel; continue }
                 $abs = Join-Path $Directory ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
                 $sub = Split-Path -Parent $abs
                 if (-not (Test-Path -LiteralPath $sub)) { New-Item -ItemType Directory -Path $sub -Force | Out-Null }
@@ -180,4 +197,170 @@ function Read-NeoIPCMetadataExpressionFiles {
             }
         }
     }
+}
+
+function Remove-NeoIPCMetadataOrphanExpressionFiles {
+    # Orphan sweep (directory): after a FULL re-materialize, the just-written CSVs are authoritative — every
+    # expression file that should exist is named by a cell of the four expression-bearing tables (their cells hold
+    # the relative expressions/<...>.dhis2 path; the read side keys the same on the reference pattern). Delete every
+    # .dhis2 under expressions/ that NO such cell names, and prune the directories that then stand empty: an orphan
+    # of a dropped or renamed generated object is unchanged on disk, so git does not flag it, and only this sweep
+    # removes it. Nothing else is touched — no other file kind, nothing outside expressions/, nothing behind a
+    # symbolic link. It runs only in the full-directory caller (Update-NeoIPCGeneratedMetadataDirectory), never in a
+    # partial ConvertFrom-NeoIPCMetadataJson caller, whose row set names only its own files.
+    #
+    # Referenced paths are read with Import-Csv, never a text search of the CSV: the parser resolves quoted cells so
+    # a path with embedded whitespace survives intact, which a search over raw lines would split. Comparison against
+    # the file set is case-exact with one kind of slash throughout — DHIS2 UIDs and rule codes are case-exact, so
+    # expressions/Foo/... and expressions/foo/... name different files, and a folder must never spare the sibling its
+    # other spelling names. The fail-closed existence check below shares this case-exact comparison: it asks
+    # membership of the sweep's own enumerated file set, never the file system, because NTFS answers a path of
+    # either letter case. A case-mismatched cell is absent from the enumerated set, the check throws, and the
+    # whole run fails closed before any file is removed.
+    #
+    # Fail-closed before any removal: a cell that names a file absent from disk means the folder is not the
+    # whole-directory state this sweep assumes (a partial write, a hand deletion) — a sweep run now could delete files
+    # still referenced, so it refuses the whole run rather than removing against a set it cannot trust.
+    #
+    # The caller passes its own cmdlet as -CallerCmdlet so each removal is announced through the SAME ShouldProcess
+    # as the writing: under -WhatIf the command names every file and removes none, otherwise it names them under
+    # -Verbose. The helper takes the caller's cmdlet rather than its own so a partial caller cannot get a sweep, and
+    # so -WhatIf / -Confirm reach the removals through the full-directory command that owns them.
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$CommonDirectory,
+        [Parameter(Mandatory)][System.Management.Automation.PSCmdlet]$CallerCmdlet,
+        # The -WhatIf preview pair, used only by Update-NeoIPCGeneratedMetadataDirectory to name orphans of the run it
+        # previews, before the new tables exist on disk: ReferencedPaths takes the path set computed from the current
+        # generation instead of the on-disk CSVs, and SkipMissingCheck answers its fail-closed check as present,
+        # because the disk state a preview looks at is stale by design. Together they lift the guarantee that the set
+        # was read from the authoritative tables — the caller vouches for it — so the real run passes neither and
+        # keeps reading the CSVs and failing closed on them.
+        [AllowEmptyCollection()][AllowNull()][string[]]$ReferencedPaths,
+        [switch]$SkipMissingCheck
+    )
+    $exprRoot = Join-Path $CommonDirectory 'expressions'
+    # A full re-materialize with no externalized expression leaves no expressions/ folder; nothing to sweep.
+    if (-not (Test-Path -LiteralPath $exprRoot)) { return }
+    # The sweep never touches anything behind a link, so it refuses a tree it would otherwise follow through: a
+    # reparse point at $CommonDirectory or $exprRoot itself would resolve in the walk below, exactly as a linked
+    # file inside it does (guard further down). This tree is git-tracked; a link here is not the generator's doing.
+    foreach ($check in @($CommonDirectory, $exprRoot)) {
+        if ((Get-Item -LiteralPath $check -Force).LinkType) {
+            throw "Refusing to sweep '$check': it is a reparse point, and the sweep removes only real files inside common/expressions/."
+        }
+    }
+
+    # Whether this run is the preview (as the CALLER cmdlet sees it, which is what its ShouldProcess consults): a
+    # bound -WhatIf reads through MyInvocation, since a caller from another scope (a test harness) keeps its bound
+    # switch out of module-internal reach; the preference variable covers the ambient and shared-scope cases.
+    $previewRun = if ($CallerCmdlet.MyInvocation.BoundParameters.ContainsKey('WhatIf')) {
+        [bool]$CallerCmdlet.MyInvocation.BoundParameters['WhatIf'] } else { [bool]$WhatIfPreference }
+    $ordinal = [System.StringComparer]::Ordinal
+    $referenced = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    if ($null -ne $ReferencedPaths) {
+        # The preview pair: the caller computed this set from the current generation (see the parameter comment).
+        foreach ($rel in $ReferencedPaths) { [void]$referenced.Add([string]$rel) }
+    }
+    else {
+        # The four types whose expression columns the write externalizes; a cell of one of their CSVs, matching the
+        # reference pattern, names an expression file. A type with no CSV left by this write contributes no reference.
+        foreach ($type in @($script:NeoIPCMetadataExpressionColumns.Keys)) {
+            $csv = Join-Path $CommonDirectory "$type.csv"
+            if (-not (Test-Path -LiteralPath $csv)) { continue }
+            foreach ($record in (Import-Csv -LiteralPath $csv)) {
+                foreach ($prop in $record.PSObject.Properties) {
+                    $value = [string]$prop.Value
+                    if ($script:NeoIPCMetadataExpressionRefPattern.IsMatch($value)) {
+                        [void]$referenced.Add($value)
+                    }
+                }
+            }
+        }
+    }
+
+    $onDisk = @(Get-ChildItem -LiteralPath $exprRoot -Recurse -File -Force -Filter '*.dhis2' | ForEach-Object {
+        $_.FullName.Substring($CommonDirectory.Length).TrimStart([System.IO.Path]::DirectorySeparatorChar, '/').Replace([System.IO.Path]::DirectorySeparatorChar, '/')
+    })
+
+    # Fail-closed on a referenced file the sweep could not keep, before any removal is considered. Membership uses the
+    # sweep's own case-exact comparison over the on-disk set, never Test-Path: NTFS resolves a path that differs from
+    # the file's stored spelling only in letter case, so Test-Path would pass such a reference and the case-exact
+    # orphan comparison below would then remove the very file the CSV names.
+    $onDiskSet = [System.Collections.Generic.HashSet[string]]::new($ordinal)
+    foreach ($rel in $onDisk) { [void]$onDiskSet.Add($rel) }
+    $missing = [System.Collections.Generic.List[string]]::new()
+    foreach ($rel in $referenced) {
+        if (-not $onDiskSet.Contains($rel)) { $missing.Add($rel) }
+    }
+    if (-not $SkipMissingCheck -and $missing.Count -gt 0) {
+        $listed = $missing | ForEach-Object { "expressions reference '$($_)'" }
+        throw "The metadata directory names an expression file that is not on disk ($($missing.Count)): $($listed -join '; '). The expressions/ folder is not the complete state this sweep assumes; no orphan was removed."
+    }
+
+    $orphan = @($onDisk | Where-Object { -not $referenced.Contains($_) })
+
+    foreach ($rel in $orphan) {
+        $abs = Join-Path $CommonDirectory ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+        $item = Get-Item -LiteralPath $abs -Force
+        if ($item.LinkType -eq 'SymbolicLink') {
+            throw "Refusing to remove the expression path '$rel': it is a symbolic link, and the sweep removes only real files inside common/expressions/."
+        }
+        # The success stream carries the sweep's result: each path is emitted when -WhatIf named it (the ShouldProcess
+        # prompt goes to the host alone, reachable on no stream, so this output is the machine-readable record of the
+        # preview) and again once removed for real. An interactive decline through -Confirm emits neither: the user
+        # refused that file, so the run names it as removed on no channel.
+        if ($CallerCmdlet.ShouldProcess($rel, 'Remove orphan expression file')) {
+            # Consent for this file is the ShouldProcess above; -Confirm:$false suppresses a second prompt that a
+            # lowered $ConfirmPreference or a forced -Confirm would otherwise raise per file.
+            Remove-Item -LiteralPath $abs -Force -Confirm:$false
+            Write-Verbose "Removed orphan expression file '$rel'."
+            $rel
+        }
+        elseif ($previewRun) {
+            $rel
+        }
+    }
+
+    # Prune the directories that the removal emptied (a renamed rule's old folder), bottom-up, sparing the
+    # expressions/ root itself. Git tracks no directories, so pruning is disk hygiene that keeps the tree matching
+    # the CSVs exactly; only already-empty directories under expressions/ are removed, never a non-empty one.
+    if ($CallerCmdlet.ShouldProcess($exprRoot, 'Remove empty expression directories')) {
+        $dirs = @(Get-ChildItem -LiteralPath $exprRoot -Recurse -Directory -Force | Sort-Object { $_.FullName.Length } -Descending)
+        foreach ($dir in $dirs) {
+            # A directory reparse point (a junction or symbolic link) is not a directory this sweep created: removing
+            # it would unlink what stands behind it, which the sweep never touches — real files and plain
+            # directories only. It keeps its place on disk even when its target reads as empty.
+            if ($dir.LinkType) { continue }
+            if (@(Get-ChildItem -LiteralPath $dir.FullName -Force).Count -eq 0) {
+                Remove-Item -LiteralPath $dir.FullName -Force -Recurse:$false
+                Write-Verbose "Removed empty expression directory '$($dir.FullName.Substring($CommonDirectory.Length).TrimStart([System.IO.Path]::DirectorySeparatorChar, '/').Replace([System.IO.Path]::DirectorySeparatorChar, '/'))'."
+            }
+        }
+    }
+}
+
+function Get-NeoIPCMetadataReferencedExpressionPaths {
+    # The paths a conversion of $Json would write under <CommonDirectory>/expressions/, computed without writing:
+    # the same parse and row conversion ConvertFrom-NeoIPCMetadataJson runs, with the expression write in its
+    # collect-only mode. Update-NeoIPCGeneratedMetadataDirectory uses it so -WhatIf can name the orphans of the run
+    # being previewed, whose tables are not yet on disk. The sharing-profile step mirrors the real conversion's
+    # branch for the same sharing.yaml state, because ConvertFrom-NeoIPCMetadataPackage reads the sharing state that
+    # step prepares; here it only reads $CommonDirectory's file and writes nothing to disk (the in-memory
+    # sharing-profile registry is replaced as a side effect, the same state the real run would set).
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)][string]$Json,
+        [Parameter(Mandatory)][string]$CommonDirectory
+    )
+    $package = ConvertFrom-NeoIPCMetadataJsonText -Json $Json
+    $ugMap = Get-NeoIPCUserGroupKeyMap -UserGroups @($package['userGroups'])
+    $sharingPath = Join-Path $CommonDirectory 'sharing.yaml'
+    if (-not (Test-Path -LiteralPath $sharingPath)) { Initialize-NeoIPCSharingProfileFromPackage -Package $package }
+    else { Import-NeoIPCSharingProfile -Path $sharingPath -KeyToId $ugMap.KeyToId }
+    $rows = ConvertFrom-NeoIPCMetadataPackage -Package $package
+    $paths = [System.Collections.Generic.HashSet[string]]::new()
+    Write-NeoIPCMetadataExpressionFiles -Rows $rows -Directory $CommonDirectory -CollectOnly -ExpressionPathsOut $paths
+    @($paths | Sort-Object)
 }
