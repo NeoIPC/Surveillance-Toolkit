@@ -831,7 +831,8 @@ check_validation_rule_texts <- function(sR, rule_ids) {
 #' rules neoipcr declares, and — at the default of `source_sentences` — the
 #' English source file, but no surveillance data, so the report runs them
 #' before the import. Each aborts with an error naming the rule and the
-#' placeholder or field concerned:
+#' placeholder, field, or label map concerned — except the refusal of a value
+#' its label map holds no string for, which names the map and the values:
 #'
 #' 1. A decoration whose field the rule does not record, whose label map is
 #'    not in `maps`, whose map carries a value with no single string behind

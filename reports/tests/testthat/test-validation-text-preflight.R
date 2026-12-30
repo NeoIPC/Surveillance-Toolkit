@@ -6,8 +6,9 @@
 # contexts()` in `reports/common/helpers.R` holds these, and the report's
 # `_setup.qmd` calls it before the import, so a mismatch fails every render —
 # and this file, so it fails the suite without a render. Cases 2 to 7 stand
-# where a later edit of the tables or the catalogue could go wrong; case 1
-# holds today's sources through the same call.
+# where a later edit of the tables or the catalogue could go wrong, cases 8
+# and 9 where `_setup.qmd` could stop making the call at all, and case 1 holds
+# today's sources through the same call.
 #
 #   Rscript reports/tests/run-report-tests.R
 
@@ -21,9 +22,9 @@ in_report_dir <- function(expr) {
 }
 
 # The render's scope for the Validation Report's preflight: the shared helpers,
-# the tables of `_mapping.qmd` purled as the workspace's string check does (a
-# render reads the same chunk), and the English string resources the cascade
-# resolves. `get_string_resources()` takes the free `localeObj` from the
+# the tables of `_mapping.qmd` purled (a render reads the same chunk), and the
+# English string resources the cascade resolves.
+# `get_string_resources()` takes the free `localeObj` from the
 # environment its file was sourced into — for the render, the chunk environment
 # holding the setup — so the preflight sources into `e`, sets `e$localeObj`,
 # and calls through `e`.
@@ -141,5 +142,54 @@ test_that("a sentence naming a placeholder the rule neither records nor decorate
         e$context_fallbacks, e$label_maps(broken))),
       class = "rlang_error",
       regexp = "The sentence\\(s\\) of validation rule 19 name placeholder")
+  })())
+})
+
+# The two cases below run the chunk `_setup.qmd` writes the calls into, as a
+# render evaluates it, in the preflight's scope: what they test is each call,
+# which cases 1 to 7 exercise through a direct one of their own. The chunk is
+# matched on the call form rather than the function name, since the chunk's
+# comments name both checks too, and the `.chunk_options(` row a parseable
+# chunk label would make the written reader add is dropped before the
+# evaluation — knitr never runs such a row.
+
+test_that("the setup chunk's sentence check refuses an incomplete rule description", {
+  local((function() {
+    e <- install_validation_preflight()
+    chunks <- written_chunks(report_path("Validation-Report", "_setup.qmd"))
+    chunk <- Filter(
+      function(lines) any(grepl("check_validation_rule_texts(sR", lines,
+                                fixed = TRUE)), chunks)
+    expect_length(chunk, 1L)
+    # An empty description is what the sentence check alone refuses: the
+    # context check reads placeholders, and an empty sentence names none.
+    e$sR$problems[["19"]]$description <- ""
+    lines <- unlist(chunk)
+    lines <- lines[!grepl(".chunk_options(", lines, fixed = TRUE)]
+    expect_error(
+      in_report_dir(eval(parse(text = lines, encoding = "UTF-8"), envir = e)),
+      class = "rlang_error",
+      regexp = "carry no complete description and summary for validation rule\\(s\\) 19")
+  })())
+})
+
+test_that("the setup chunk's context check refuses a broken decoration", {
+  local((function() {
+    e <- install_validation_preflight()
+    chunks <- written_chunks(report_path("Validation-Report", "_setup.qmd"))
+    chunk <- Filter(
+      function(lines) any(grepl("check_validation_rule_contexts(sR", lines,
+                                fixed = TRUE)), chunks)
+    expect_length(chunk, 1L)
+    # A decoration the sentence check never reads: only the context check
+    # compares the decoration table to the rules.
+    e$context_decorations$field[e$context_decorations$rule_id == 19L] <-
+      "not_recorded"
+    lines <- unlist(chunk)
+    lines <- lines[!grepl(".chunk_options(", lines, fixed = TRUE)]
+    expect_error(
+      in_report_dir(eval(parse(text = lines, encoding = "UTF-8"), envir = e)),
+      class = "rlang_error",
+      regexp = "The decoration of validation rule 19 reads the field")
   })())
 })

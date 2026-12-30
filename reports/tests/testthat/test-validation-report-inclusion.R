@@ -7,9 +7,10 @@
 # `pandoc -t json` writes: a reference to a detail or solution the report
 # leaves out would stand in the PDF as `?@sec-…`, and only these checks and a
 # render can catch it before one. The AST is exact where a pattern also
-# matches a reference inside a code span. Case 7 refuses the Quarto shortcode
-# syntax `{{< ref ... >}}`, whose references both collectors read past, and
-# case 8 holds the two collections against each other, file by file.
+# matches a reference inside a code span. Case 7 refuses two such forms both
+# collectors read past — the Quarto shortcode `{{< ref ... >}}` and the plain
+# Markdown link `](#sec-…)` — and case 8 holds the two collections against
+# each other, file by file.
 #
 # Pandoc comes from `NEOIPC_PANDOC`, the `pandoc` on the path, or the one a
 # Quarto installation bundles; a run without it fails rather than skips, since
@@ -61,6 +62,11 @@ pandoc_json <- function(file) {
   out
 }
 
+# Each text is put through Pandoc once per run of this file: the cases below
+# read the same texts over and over, and a Pandoc run costs about a second and
+# a half. The cache holds what the reader read, never what a case did with it.
+ast_ref_cache <- new.env(parent = emptyenv())
+
 # Every `@sec-…` reference of one file, from its Pandoc JSON AST. A Quarto
 # cross-reference arrives as a `Cite` inline whose citation record names the
 # target; a literal mention inside a code span stays text of a `Code` node,
@@ -70,7 +76,7 @@ pandoc_json <- function(file) {
 # record neither branch knows fails naming the API version. Both this reader
 # and `pattern_refs()` read the file as it stands on disk, before knitr
 # evaluates inline R.
-ast_refs <- function(file) {
+ast_refs_uncached <- function(file) {
   json <- suppressWarnings(jsonlite::read_json(
     pandoc_json(file), simplifyVector = FALSE))
   api_version <- json[["pandoc-api-version"]]
@@ -120,20 +126,30 @@ ast_refs <- function(file) {
     literal_detail = numbers_after(literals, "problem-details"))
 }
 
-# The reference collection the render and the workspace's string check use: a
-# pattern over the raw text, after the YAML front matter the Pandoc AST never
-# shows.
+ast_refs <- function(file) {
+  # mustWork = FALSE: a missing file must reach the reader and fail naming
+  # the file there, not in path resolution; existing files resolve to one
+  # canonical key whatever form the caller passed.
+  key <- normalizePath(file, winslash = "/", mustWork = FALSE)
+  if (!exists(key, envir = ast_ref_cache, inherits = FALSE))
+    assign(key, ast_refs_uncached(file), envir = ast_ref_cache)
+  get(key, envir = ast_ref_cache, inherits = FALSE)
+}
+
+# The render's own collector, `solution_references()` in `_mapping.qmd`, scans
+# the whole raw text on disk for `@sec-solution-…`; this applies that pattern
+# to the details as well, so the solution side of case 8 is what the render
+# gathers — for details the render gathers no pattern at all, the mapping's
+# table stands — and the AST shows no front matter, so a reference standing
+# there would reach the render unseen.
 pattern_refs <- function(file) {
   # base:: by name: testthat's namespace imports brio's compatibility shim of
   # readLines, and a test body whose environment chain reaches that namespace —
   # what a driver passing package = "testthat" hands it — gets the shim, which
   # reports that warn and encoding are ignored by brio::readLines(). The
   # qualification keeps the run warning-free.
-  lines <- base::readLines(file, warn = FALSE, encoding = "UTF-8")
-  fence <- which(lines == "---")
-  if (length(fence) >= 2L && fence[[1L]] == 1L)
-    lines <- lines[seq.int(fence[[2L]] + 1L, length(lines))]
-  text <- paste(lines, collapse = "\n")
+  text <- paste(base::readLines(file, warn = FALSE, encoding = "UTF-8"),
+                collapse = "\n")
   hits <- function(kind)
     unique(as.integer(gsub(
       paste0("@sec-", kind, "-"), "",
@@ -151,8 +167,8 @@ solution_file <- function(ids)
     report_path("Validation-Report", sprintf("en/_solution_%04d.Rmd", id)),
     character(1))
 
-# The tables and closers of `_mapping.qmd`, purled as the workspace's string
-# check does — a render reads the same chunk.
+# The tables and closers of `_mapping.qmd`, purled — a render reads the same
+# chunk.
 install_validation_mapping <- function() {
   e <- new.env(parent = globalenv())
   mapping_qmd <- normalizePath(
@@ -234,10 +250,14 @@ test_that("every detail in a rule's report cites only details that report includ
       # reference set passes every set-equality beside it.
       expect_true(all(as.character(included) %in% names(refs)),
                   label = sprintf("rule %d selects a detail the AST reads lack", rule))
-      for (id in included)
-        expect_setequal(
-          refs[[as.character(id)]]$detail,
-          intersect(refs[[as.character(id)]]$detail, included))
+      for (id in included) {
+        stray <- setdiff(refs[[as.character(id)]]$detail, included)
+        expect_identical(
+          stray, integer(0),
+          label = sprintf(
+            "rule %d's report holds %s, which cites details that report excludes: %s",
+            rule, basename(detail_file(id)), paste(stray, collapse = ", ")))
+      }
     }
   })())
 })
@@ -254,10 +274,14 @@ test_that("the solution closure holds every solution an included detail cites", 
                   label = sprintf("rule %d selects a detail the AST reads lack", rule))
       closure <- in_report_dir(
         e$close_solutions(unlist(selection$usedSolutions)))
-      cited <- unique(unlist(lapply(
-        as.list(selection$id),
-        function(id) refs[[as.character(id)]]$solution)))
-      expect_setequal(cited, intersect(cited, closure))
+      for (id in as.list(selection$id)) {
+        stray <- setdiff(refs[[as.character(id)]]$solution, closure)
+        expect_identical(
+          stray, integer(0),
+          label = sprintf(
+            "rule %d's report holds %s, which cites solutions the rule's closure lacks: %s",
+            rule, basename(detail_file(id)), paste(stray, collapse = ", ")))
+      }
     }
   })())
 })
@@ -275,10 +299,19 @@ test_that("every solution in the closure cites only solutions the closure holds,
       expect_true(all(as.character(closure) %in% names(refs)),
                   label = sprintf("rule %d's closure holds a solution the AST reads lack", rule))
       for (id in closure) {
-        cited <- refs[[as.character(id)]]$solution
-        expect_setequal(cited, intersect(cited, closure))
-        cited_details <- refs[[as.character(id)]]$detail
-        expect_setequal(cited_details, intersect(cited_details, selection$id))
+        stray <- setdiff(refs[[as.character(id)]]$solution, closure)
+        expect_identical(
+          stray, integer(0),
+          label = sprintf(
+            "rule %d's closure holds %s, which cites solutions the closure lacks: %s",
+            rule, basename(solution_file(id)), paste(stray, collapse = ", ")))
+        stray_details <- setdiff(refs[[as.character(id)]]$detail, selection$id)
+        expect_identical(
+          stray_details, integer(0),
+          label = sprintf(
+            "rule %d's closure holds %s, which cites details the report leaves out: %s",
+            rule, basename(solution_file(id)),
+            paste(stray_details, collapse = ", ")))
       }
     }
   })())
@@ -289,36 +322,54 @@ test_that("no text cites a detail or solution the catalogue does not have", {
     e <- install_validation_mapping()
     for (id in e$problem_detail_info$id) {
       refs <- ast_refs(detail_file(id))
-      expect_setequal(
-        refs$detail, intersect(refs$detail, e$problem_detail_info$id))
-      expect_setequal(
-        refs$solution, intersect(refs$solution, e$solution_info$id))
+      stray <- setdiff(refs$detail, e$problem_detail_info$id)
+      expect_identical(
+        stray, integer(0),
+        label = sprintf("%s cites details the catalogue lacks: %s",
+                        basename(detail_file(id)),
+                        paste(stray, collapse = ", ")))
+      stray <- setdiff(refs$solution, e$solution_info$id)
+      expect_identical(
+        stray, integer(0),
+        label = sprintf("%s cites solutions the catalogue lacks: %s",
+                        basename(detail_file(id)),
+                        paste(stray, collapse = ", ")))
     }
     for (id in e$solution_info$id) {
       refs <- ast_refs(solution_file(id))
-      expect_setequal(
-        refs$solution, intersect(refs$solution, e$solution_info$id))
-      expect_setequal(
-        refs$detail, intersect(refs$detail, e$problem_detail_info$id))
+      stray <- setdiff(refs$solution, e$solution_info$id)
+      expect_identical(
+        stray, integer(0),
+        label = sprintf("%s cites solutions the catalogue lacks: %s",
+                        basename(solution_file(id)),
+                        paste(stray, collapse = ", ")))
+      stray <- setdiff(refs$detail, e$problem_detail_info$id)
+      expect_identical(
+        stray, integer(0),
+        label = sprintf("%s cites details the catalogue lacks: %s",
+                        basename(solution_file(id)),
+                        paste(stray, collapse = ", ")))
     }
   })())
 })
 
-test_that("no catalogued text carries a Quarto shortcode, which both collectors read past", {
+test_that("no catalogued text carries a shortcode or a bare anchor link, which both collectors read past", {
   local((function() {
     e <- install_validation_mapping()
     # A `{{< ref sec-solution-9 >}}` renders as a numbered cross-reference but
     # arrives in the AST as neither a Cite nor readable text and carries no @
-    # for the pattern, so the reference checks above could not see one.
-    # Refusing the syntax here keeps a text from citing what no check compares.
+    # for the pattern; a `](#sec-solution-9)` renders as a plain link the
+    # pattern likewise does not see. Either would cite what no check compares,
+    # so both are refused here.
     files <- c(
       detail_file(as.integer(e$problem_detail_info$id)),
       solution_file(as.integer(e$solution_info$id)))
-    for (file in files)
-      expect_no_match(
-        paste(base::readLines(file, warn = FALSE, encoding = "UTF-8"),
-              collapse = "\n"),
-        "{{<", fixed = TRUE, info = file)
+    for (file in files) {
+      text <- paste(base::readLines(file, warn = FALSE, encoding = "UTF-8"),
+                    collapse = "\n")
+      expect_no_match(text, "{{<", fixed = TRUE, info = file)
+      expect_no_match(text, "](#sec-", fixed = TRUE, info = file)
+    }
   })())
 })
 
@@ -331,10 +382,16 @@ test_that("the AST and the pattern collect the same references from every catalo
     for (file in files) {
       from_ast <- ast_refs(file)
       from_pattern <- pattern_refs(file)
-      expect_setequal(
-        c(from_ast$solution, from_ast$literal_solution), from_pattern$solution)
-      expect_setequal(
-        c(from_ast$detail, from_ast$literal_detail), from_pattern$detail)
+      expect_identical(
+        sort(unique(c(from_ast$solution, from_ast$literal_solution))),
+        sort(from_pattern$solution),
+        label = sprintf("%s: AST and pattern disagree on solutions",
+                        basename(file)))
+      expect_identical(
+        sort(unique(c(from_ast$detail, from_ast$literal_detail))),
+        sort(from_pattern$detail),
+        label = sprintf("%s: AST and pattern disagree on details",
+                        basename(file)))
     }
   })())
 })

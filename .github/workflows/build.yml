@@ -1153,6 +1153,14 @@ jobs:
             - name: Set up R and neoipcr at the commit the fixtures' pointer names
               uses: ./.github/actions/setup-r
 
+            - name: Install Pandoc, with which a test reads the Validation Report's texts
+              # test-validation-report-inclusion.R reads the texts' cross-references from Pandoc's syntax
+              # tree and fails without it.
+              shell: bash
+              run: |
+                sudo apt-get update -qq
+                sudo apt-get install -qq --no-install-recommends pandoc
+
             - name: Run the reports' R helper tests
               shell: bash
               env:
