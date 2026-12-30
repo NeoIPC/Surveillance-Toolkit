@@ -1466,6 +1466,11 @@ with_document_title <- function(text, title, latex = knitr::is_latex_output()) {
 #' day-or-month order a reader cannot resolve. The order of the parts and
 #' the month names are string resources, so each language sets its own form
 #' through Weblate; English reads "2 December 2026".
+#'
+#' Where a language writes the day with a full stop, as German does in
+#' "2. Dezember 2026", a no-break space follows it. With an ordinary space, a
+#' paragraph or a definition of Markdown that begins with the date would be
+#' read as the second item of a numbered list.
 #' @param d A Date or POSIXt, possibly several
 #' @param sR String resources
 #' @return The dates as text; an NA input prints as NA
@@ -1475,11 +1480,12 @@ format_date_named <- function(d, sR) {
               "august", "september", "october", "november", "december")
   vapply(seq_along(d), function(i) {
     if (is.na(d[i])) return(NA_character_)
-    as.character(interpolate_translation(
+    date <- as.character(interpolate_translation(
       sR$date_format,
       day = as.character(parts$mday[i]),
       month = sR$months[[months[parts$mon[i] + 1L]]],
       year = as.character(parts$year[i] + 1900L)))
+    sub("^([0-9]+[.]) ", "\\1\u00a0", date)
   }, character(1))
 }
 

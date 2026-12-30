@@ -29,8 +29,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 ### Added
 
 - The texts of the five reports are translated in full into German, Greek, Spanish, Estonian, French, and
-  Italian. They are machine translations. No expert has reviewed the Greek, Spanish, Estonian, French, and
-  Italian ones yet, so check them before you give out a report in one of these languages. So far, the
+  Italian. They are machine translations, and no expert has reviewed any of them in full yet, so check them
+  before you give out a report in one of these languages. So far, the
   Reference Report comes in German, Greek, Spanish, Estonian, and Italian, the Partner Certificate in German
   and Italian, and the other three reports in German; asked for another language, a builder writes the report
   in English.
