@@ -58,6 +58,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - Straight quotation marks that a report's code writes come out as Dutch, French, Turkish, Hebrew, Afrikaans,
   and Nepali write them.
 - In the Validation Report's PDF, no heading of a patient, a stay, or an event stands alone at the end of a page.
+- In the Patient Data Report's PDF, no page holds the head of a table without a row beneath it, and no heading
+  stands alone at the end of a page.
 
 ## [0.4.0-alpha] - 2026-12-30
 

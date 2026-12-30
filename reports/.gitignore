@@ -17,3 +17,4 @@ Validation-Report/*/
 *.tex
 !before-body.tex
 !filters/*.tex
+!Patient-Data-Report/page-ends.tex
