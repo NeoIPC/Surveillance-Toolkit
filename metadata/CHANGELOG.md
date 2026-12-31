@@ -13,6 +13,12 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+### Fixed
+
+- The lists that users pick an infectious agent from are alphabetical: "Unidentifiable" and "Not listed" first, then every
+  agent by its name, a genus before its species. They followed the taxonomy, which put the viruses first. Nothing but the
+  order changes, and no recorded value is affected.
+
 ## [0.5.0-alpha] - 2026-12-30
 
 ### Added

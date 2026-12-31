@@ -17,8 +17,9 @@ function New-NeoIPCPathogenOptionSet {
         bracketed rank/synonym tag — "<Name> [genus]", "<Name> [species]", "<Name> [synonym]" — reproducing the
         deployed convention (a node whose rank is Unknown carries no tag), assembled by Get-NeoIPCPathogenOptionLabel.
         The name is the domain-authority name (.claude/rules/infectious-agents.md); the tag is the lowercased ConceptType (the English
-        label). Output order is a deterministic depth-first walk of the ontology (node, then
-        Hierarchies/Synonyms/Children) with a 1-based sortOrder, so diffs are stable.
+        label). The options stand in the order in which users see them in the pickers, with a 1-based sortOrder:
+        "Unidentifiable" (Id 3561), "Not listed" (Id 0), then every other node by its English name, alphabetically,
+        wherever it stands in the ontology.
 
         UIDs come from the sources, never from a DHIS2 export, and none is derived: the option set's UID is
         -OptionSetUid (the captured constant), and each option's UID is the Id->uid sidecar beside the YAML
@@ -195,18 +196,33 @@ function New-NeoIPCPathogenOptionSet {
         }
     }
 
-    # Build the options + the option-set's ordered option-ref list. Deterministic 1-based sortOrder in doc order.
+    # The order users pick from: "Unidentifiable" and "Not listed", which name no agent, then every agent by its English
+    # label, whose tag puts a genus before its species. The ontology's own order follows the taxonomy, in which nobody
+    # finds a name. A named culture keeps the order independent of the machine's locale. The Id settles equal labels.
+    $first = [long[]](3561, 0)
+    $labelled = foreach ($c in $concepts) {
+        $id = [long]$c['Id']
+        [pscustomobject]@{
+            Concept = $c
+            Place   = $id -in $first ? [array]::IndexOf($first, $id) : $first.Count
+            Label   = Get-NeoIPCPathogenOptionLabel -Name ([string]$c['Name']) -ConceptType ([string]$c['ConceptType']) -IsSynonym ([bool]$c['IsSynonym'])
+            Id      = $id
+        }
+    }
+
+    # Build the options + the option-set's ordered option-ref list.
     $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     [void]$seen.Add($osUid)
     $options = [System.Collections.Generic.List[object]]::new()
     $optionRefs = [System.Collections.Generic.List[object]]::new()
     $sortOrder = 1
-    foreach ($c in $concepts) {
+    foreach ($entry in $labelled | Sort-Object -Property Place, Label, Id -Culture 'en-GB') {
+        $c = $entry.Concept
         $code = [string]$c['Id']
         $uid = $uidByCode[$code]
         if (-not $seen.Add($uid)) { throw "UID collision for option code '$code' (uid '$uid')." }
         $cName = [string]$c['Name']; $cType = [string]$c['ConceptType']; $cSyn = [bool]$c['IsSynonym']
-        $enLabel = Get-NeoIPCPathogenOptionLabel -Name $cName -ConceptType $cType -IsSynonym $cSyn
+        $enLabel = $entry.Label
         $opt = [ordered]@{
             id        = $uid
             code      = $code
