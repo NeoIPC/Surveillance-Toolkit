@@ -870,11 +870,16 @@ Find-NeoIPCUnresolvedOptionValue -Auth $auth -Hostname neoipc.example.org -Error
    `NEOIPC_CORE`'s stages, a new code is no current option code of its set, or
    an old code still is one: the deployment has then not changed it yet;
 5. before any import request (`POST api/tracker`), so before any validation or
-   write, under `-WhatIf` too, naming each event, when an event to rewrite is
-   stored as `VISITED`, which DHIS2 turns into `ACTIVE` on any update, or is not
-   completed but holds a completion date (`completedAt`) or user
-   (`completedBy`), both of which DHIS2 clears on any update of an event that
-   is not completed;
+   write, under `-WhatIf` too, naming each event but no account, when an event
+   to rewrite
+   1. is stored as `VISITED`, which DHIS2 turns into `ACTIVE` on any update,
+   2. is not completed but holds a completion date (`completedAt`) or user
+      (`completedBy`), both of which DHIS2 clears on any update of an event that
+      is not completed,
+   3. was stored by an account (`storedBy`) that is not the one DHIS2 holds as
+      its creator (`createdBy`), or
+   4. has an assigned user (`assignedUser`), since DHIS2 clears `storedBy` and
+      the assigned user on any update;
 6. when DHIS2's validation (`importMode=VALIDATE`) refuses any change, under
    `-WhatIf` too, or answers without an import report of its own.
 
@@ -899,10 +904,10 @@ compute, such as the patient days of a completed Surveillance-End event, each
 without the user who stored it.
 
 **How it writes.** It reads the events as the audit does, then each event that
-holds an old code by itself, with every field DHIS2 stores for it but the times
-and users that every update sets and the users it holds as the creator of the
-event and as the creator and last editor of each value, which an update leaves
-as they are by DHIS2's source. DHIS2 then
+holds an old code by itself, with every field that DHIS2's API shows of it but
+the times and users that every update sets and the users it holds as the creator
+and last editor of each value, which an update leaves as they are by DHIS2's
+source. DHIS2 then
 validates every change before any write. A warning of the validation is shown as
 a PowerShell warning naming the event, its code, and DHIS2's message, under
 `-WhatIf` too, and the run goes on; E1308, which announces a value a program
@@ -923,7 +928,16 @@ code. Directly before each request it reads the request's events again and
 stops, writing nothing of that request, when any field or value read before
 has changed; after each request it reads its events back and checks that every
 changed value holds its new code and that everything else read before is
-unchanged.
+unchanged, except for the event's `storedBy`.
+
+**What a rewrite costs.** DHIS2 2.40.12 clears an event's `storedBy` on every
+update through its tracker import, whatever the request holds. Who entered the
+event stays known, since a run rewrites only events in which `createdBy` names
+the same account, and `createdBy` stays; before the question, a line says how
+many events hold a `storedBy`. By DHIS2's source the same update clears two more
+fields, which its API does not show, so that a run cannot name them: the date of
+a synchronization between servers, and the messages that DHIS2 linked to the
+event.
 
 **Outcomes.** One `NeoIPC.RecordedOptionCodeChange` per value: `Event`,
 `OrgUnit`, `DataElement`, `OldCode`, `NewCode`, and `Done`, which `-WhatIf` and
@@ -935,8 +949,10 @@ nothing, each event of the request is read back whatever DHIS2 answered. What
 the stop then lists needs a look by hand before the next run, which reads only
 events that still hold an old code:
 
-1. what a read-back found changed beside the codes, with what it was before, and
-   a warning of the report;
+1. what a read-back found changed beside the codes, with what it was before, but
+   for an account (`storedBy`, `createdBy`, `assignedUser`, `completedBy`), of
+   which it says only that it changed or is gone, since it mostly names a
+   person, and the backup holds what it was; and a warning of the report;
 2. the events that could not be read back, each with the codes it was to get, to
    be compared with the backup;
 3. the events that still held their old codes when the request drew no answer of
@@ -954,7 +970,8 @@ cannot ask ends the run with `NeoIPCConfirmationUnavailable` before any write;
 
 **Verified releases.** The update relies on DHIS2 behaviour read in the source
 of 2.40.12; a run against a local instance of it with synthetic records also
-rewrote every old code and changed nothing else of the events. A later patch of
+rewrote every old code and changed nothing else of the events but `storedBy` and
+the marks of the update. A later patch of
 the 2.40 line counts as verified; any other release stops the run before an
 event is read, unless `-AllowUnverifiedVersion` is given. DHIS2 2.41.10,
 2.42.6, 2.43.1, and the later releases of their lines refuse to update an event
