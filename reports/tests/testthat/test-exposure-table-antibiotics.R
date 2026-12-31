@@ -194,6 +194,28 @@ test_that("the notes on the rate and on the count say what each heading's rows c
   }
 })
 
+# The scale sentence of the days-of-therapy footnote names the table of
+# antibiotic use; it stands where that table prints figures, not where one
+# switched on withholds whole — the reader then gets the withheld note, not the
+# days of therapy the sentence speaks of.
+test_that("the days-of-therapy footnote names the table of antibiotic use only where it prints figures", {
+  names_sentence <- "The table of antibiotic use gives the days of therapy"
+  shown <- render_case("Reference-Report", "none", "reference_data",
+                       exposure_dataset("Reference-Report"),
+                       "tbl-risk-density-rates",
+                       extras = list(includeAntibioticUtilisationTable = TRUE))
+  expect_match(paste(notes_at(shown, "stub"), collapse = " "),
+               names_sentence, fixed = TRUE)
+  withheld <- render_case(
+    "Reference-Report", "none", "reference_data",
+    withheld_marked_reference(withheld_base(),
+      list(list(table = "antibiotic_utilization_table"))),
+    "tbl-risk-density-rates",
+    extras = list(includeAntibioticUtilisationTable = TRUE))
+  expect_no_match(paste(notes_at(withheld, "stub"), collapse = " "),
+                  names_sentence, fixed = TRUE)
+})
+
 # NEOIPC-PERMANENT(dataset-format): a stored dataset holds the earlier shape.
 test_that("a dataset of the earlier shape keeps its one heading and its notes", {
   datasets <- list(

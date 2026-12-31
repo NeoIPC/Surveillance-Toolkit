@@ -277,11 +277,15 @@ gt_tbl <- gt_tbl |>
 # formula, which does not hold for it.
 if (rd_new_shape) {
   # The footnote's scale sentence names the table of antibiotic use; the variant
-  # without it prints when the report leaves that table out, which the report's
-  # front-matter parameter default does and only the full preset overrides. Each
+  # without it prints when that table prints no figures, switched off (which the
+  # report's front-matter parameter default does and only the full preset
+  # overrides) or withheld whole — a reader who got the note of a withheld table
+  # is not given the days of therapy it speaks of. Each
   # call fills exactly the placeholders of the variant it names, so the
   # interpolation gate can check both against their own templates.
-  dot_footnote <- if (isTRUE(params$includeAntibioticUtilisationTable))
+  dot_footnote <- if (table_prints_figures(params$includeAntibioticUtilisationTable,
+                                           reference_data,
+                                           "antibiotic_utilization_table"))
     interpolate_translation(
       sR$`tbl-risk-density-rates`$days_of_therapy_footnote,
       rows = paste(sR$access, sR$watch, sR$reserve, sR$not_classified, sep = ", "),

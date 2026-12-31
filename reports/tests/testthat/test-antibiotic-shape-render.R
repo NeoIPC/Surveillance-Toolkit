@@ -1032,3 +1032,29 @@ test_that("the Reference antibiotic-utilization table words the share's open qua
   expect_equal(q1_cells[[row_i]], "62.5 (55.0–open)")
   expect_equal(q1_cells[[row_j]], "62.5 (0.0–70.0)")
 })
+
+# The note naming the table of risk and protective factors — the spanner
+# footnote and the combination-therapy note — stands where that table prints
+# figures, not where one switched on withholds whole.
+test_that("the antibiotic table names the table of risk and protective factors only where it prints figures", {
+  names_clause <- "the table of risk and protective factors gives"
+  data <- antibiotic_shape_reference()
+  data$usage_density_rate_table <-
+    withheld_base()$ref$usage_density_rate_table
+  shown <- render_case("Reference-Report", "none", "reference_data", data,
+                       label = "tbl-antibiotic-utilization",
+                       extras = list(includeRiskDensityRateTable = TRUE))
+  notes <- paste(unlist(shown$`_footnotes`$footnotes), collapse = " ")
+  expect_match(notes, names_clause, fixed = TRUE)
+  expect_match(paste(source_note_texts(shown), collapse = " "),
+               names_clause, fixed = TRUE)
+  withheld_data <- neoipcr::withhold_cells(data, "usage_density_rate_table")
+  withheld <- render_case("Reference-Report", "none", "reference_data",
+                          withheld_data,
+                          label = "tbl-antibiotic-utilization",
+                          extras = list(includeRiskDensityRateTable = TRUE))
+  notes <- paste(unlist(withheld$`_footnotes`$footnotes), collapse = " ")
+  expect_no_match(notes, names_clause, fixed = TRUE)
+  expect_no_match(paste(source_note_texts(withheld), collapse = " "),
+                  names_clause, fixed = TRUE)
+})

@@ -105,11 +105,14 @@ test_that("the sources of the antibiotics follow the two tables", {
   expect_identical(
     antibiotics(base, list(includeRiskDensityRateTable = FALSE)),
     list(aware = "antibiotic-utilization", atc = "antibiotic-utilization"))
-  # A table withheld whole prints no antibiotic.
+  # A table withheld whole prints no antibiotic figures, but its caption names
+  # ATC and prints above the note that stands in for it, so ATC stays listed;
+  # no caption of the table of risk factors names AWaRe, so it stands under
+  # that table alone.
   expect_identical(
     antibiotics(withheld_marked_reference(
       withheld_base(), list(list(table = "antibiotic_utilization_table")))),
-    list(aware = "risk-density-rates"))
+    list(aware = "risk-density-rates", atc = "antibiotic-utilization"))
 })
 
 test_that("the source of the code in a note leaves with the table of operations", {

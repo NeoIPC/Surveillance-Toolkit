@@ -513,9 +513,20 @@ test_that("a class that withholds its patients prints neither figure nor table o
       " of the infants included in this report."), fixed = TRUE)
   }
   expect_no_match(text, "Not enough data", fixed = TRUE)
-  # No text speaks of a table that prints no figures.
+  # No text speaks of a table that prints no figures: no reference to the
+  # withheld table of risk and protective factors before the closing section,
+  # and the AWaRe entry within it, whose explanation of the risk densities
+  # prints with the reference leading to the caption above the withheld note.
   shown <- collapse_ws(paste(visible_lines(report), collapse = "\n"))
-  expect_no_match(shown, "@tbl-risk-density-rates", fixed = TRUE)
+  risk_refs <- gregexpr("@tbl-risk-density-rates", shown,
+                        fixed = TRUE)[[1]]
+  expect_equal(sum(risk_refs != -1L), 1L)
+  at_sections <- gregexpr("Sources and Attributions", shown, fixed = TRUE)[[1]]
+  closing <- at_sections[length(at_sections)]
+  expect_no_match(substr(shown, 1, closing), "@tbl-risk-density-rates",
+                  fixed = TRUE)
+  expect_match(substr(shown, closing, nchar(shown)),
+               "in @tbl-risk-density-rates come from it", fixed = TRUE)
   expect_no_match(shown, "Besides the inherent risk factors", fixed = TRUE)
   expect_match(shown, paste(
     "The rates in this report have different denominators. The text and the",

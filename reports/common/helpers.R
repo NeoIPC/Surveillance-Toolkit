@@ -449,8 +449,9 @@ add_infectious_agents_source_note <- function(gt_tbl, dataset_metadata,
 #' Where the report uses each source of its closing section
 #'
 #' A source stands there only for what the report prints: a kind of infection, a
-#' group, or a name that comes from it. This reads that off the tables that print
-#' and off their rows.
+#' group, a name that comes from one, or a methods text that names it. This reads
+#' that off the tables that print, off their rows, and off the methods texts that
+#' print beside them.
 #'
 #' @param agent_tables The tables of infectious agents, their rows under the
 #'   label of each table's chunk, NULL for one that does not print.
@@ -460,6 +461,12 @@ add_infectious_agents_source_note <- function(gt_tbl, dataset_metadata,
 #' @param risk_factors The factors in the rows of the table of risk and
 #'   protective factors, or NULL where it does not print.
 #' @param antibiotic_use Whether the table of antibiotic use prints.
+#' @param risk_methods_prints Whether the report prints the methods text of the
+#'   table of risk and protective factors, which names WHO's AWaRe categories.
+#' @param antibiotic_included Whether the report carries the table of antibiotic
+#'   use. Its caption names the ATC classification and prints above the note
+#'   that stands in for a table withheld whole, so the inclusion alone places
+#'   the classification, explanation or not.
 #' @param surgical_procedures Whether the table of surgical procedures prints,
 #'   beneath which a note names a code of WHO's classification.
 #' @param income_groups Whether the title page groups countries by income.
@@ -468,7 +475,8 @@ add_infectious_agents_source_note <- function(gt_tbl, dataset_metadata,
 #'   "title-page" for the title page.
 places_of_sources <- function(agent_tables, bsi_kinds, risk_factors,
                               antibiotic_use, surgical_procedures,
-                              income_groups) {
+                              income_groups, risk_methods_prints = FALSE,
+                              antibiotic_included = FALSE) {
   agent_tables <- Filter(Negate(is.null), agent_tables)
   sources <- lapply(agent_tables, ia_row_sources)
   tables_with <- function(source) {
@@ -479,8 +487,11 @@ places_of_sources <- function(agent_tables, bsi_kinds, risk_factors,
   # dataset of that release, whose rows have no identities, outlives every release.
   follows_lorn <- names(agent_tables)[vapply(
     agent_tables, \(rows) "node_id" %in% names(rows), logical(1))]
+  # The explanation of antibiotic use names the ATC classification and no AWaRe
+  # category, so only the figures of that table place AWaRe there.
   aware <- c(
-    if (any(c("a", "w", "r") %in% risk_factors)) "tbl-risk-density-rates",
+    if (any(c("a", "w", "r") %in% risk_factors) || risk_methods_prints)
+      "tbl-risk-density-rates",
     if (antibiotic_use) "tbl-antibiotic-utilization")
   Filter(length, list(
     nhsn = if (bsi_kinds) "tbl-incidence-density-rates",
@@ -491,7 +502,7 @@ places_of_sources <- function(agent_tables, bsi_kinds, risk_factors,
     mycobank = tables_with("mycobank"),
     ictv = tables_with("ictv"),
     aware = aware,
-    atc = if (antibiotic_use) "tbl-antibiotic-utilization",
+    atc = if (antibiotic_use || antibiotic_included) "tbl-antibiotic-utilization",
     ichi = if (surgical_procedures) "tbl-surgical-procedure-rates",
     world_bank = if (income_groups) "title-page"))
 }

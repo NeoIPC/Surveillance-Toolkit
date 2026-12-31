@@ -24,6 +24,25 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   the build name the review copy as well, and the title page and the PDF's own
   rights statement leave out the licence and the citation.
 
+### Changed
+
+- The Reference Report's "Sources and Attributions" section lists WHO's AWaRe
+  classification under the table of exposure densities wherever that table's
+  methods text prints, even where the table withholds whole: the explanation
+  names the categories, and the reference still leads to the caption above the
+  note that the report does not show the table. The ATC classification stands
+  wherever the table of antibiotic use is carried, explanation or not, because
+  that table's caption names ATC and prints above the same note. A table of
+  exposure densities that prints no figures without its explanation still lists
+  no AWaRe, as before: its caption names none. The ATC entry speaks of
+  translated group names only where that table prints figures in a language
+  that carries the names.
+
+### Fixed
+
+- A note beneath a table of the Reference Report no longer refers to another
+  table the report does not show.
+
 ## [0.4.0-alpha] - 2026-12-30
 
 ### Added

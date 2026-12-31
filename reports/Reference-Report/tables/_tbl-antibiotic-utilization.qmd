@@ -351,9 +351,11 @@ if (abx_prints) {
   ed_scale <- format(abx_rate_scale(tbl_data))
   # The two strings naming the table of risk and protective factors — the spanner
   # footnote and the combination-therapy note — print in their no-reference
-  # variants where the report leaves that table out, so a reference never names a
-  # table the reader does not get.
-  risk_table_in_report <- isTRUE(params$includeRiskDensityRateTable)
+  # variants where that table prints no figures, switched off or withheld whole,
+  # so a reference never names a table the reader does not get.
+  risk_table_prints_figures <- table_prints_figures(
+    params$includeRiskDensityRateTable, reference_data,
+    "usage_density_rate_table")
   ed_spanner_label <- if (new_shape) {
     interpolate_translation(ed_tbl$exposure_density_rate, scale = ed_scale)
   } else {
@@ -361,7 +363,7 @@ if (abx_prints) {
   }
   ed_spanner_footnote <- if (new_shape) {
     interpolate_translation(
-      if (risk_table_in_report) ed_tbl$days_of_therapy_footnote
+      if (risk_table_prints_figures) ed_tbl$days_of_therapy_footnote
       else ed_tbl$days_of_therapy_footnote_no_risk_factors_table,
       scale = ed_scale)
   } else {
@@ -428,9 +430,9 @@ if (abx_prints) {
       placement = "right") |>
     tab_source_note(source_note = sR$`tbl-antibiotic-utilization`$abbreviations) |>
     tab_source_note(source_note =
-      if (new_shape && risk_table_in_report) ed_tbl$combination_therapy_note
+      if (new_shape && risk_table_prints_figures) ed_tbl$combination_therapy_note
       else if (new_shape) ed_tbl$combination_therapy_note_no_risk_factors_table
-      else if (risk_table_in_report) ed_tbl$combination_therapy_note_stored
+      else if (risk_table_prints_figures) ed_tbl$combination_therapy_note_stored
       else ed_tbl$combination_therapy_note_stored_no_risk_factors_table)
 
   if (new_shape) {
