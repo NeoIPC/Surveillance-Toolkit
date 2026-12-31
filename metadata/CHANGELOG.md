@@ -13,6 +13,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+## [0.5.1-alpha] - 2026-12-31
+
 ### Fixed
 
 - The lists that users pick an infectious agent from are alphabetical: "Unidentifiable" and "Not listed" first, then every
