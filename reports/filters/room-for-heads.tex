@@ -37,8 +37,9 @@
 %
 % An interval without an upper limit ends in a word, as "(50.0–open)", and LaTeX
 % has no place to end a line in it but inside the word. Where a language's word
-% makes the interval wider than its column, the line ends at the dash. A mark behind
-% the interval may reach into the gap, as it does behind any other one.
+% makes the interval wider than its column, the line ends at the dash, and the column
+% has to spare what the two lines leave. A mark behind the interval may reach into the
+% gap, as it does behind any other one.
 \makeatletter
 % The columns of the table at hand, all measures in scaled points:
 %
@@ -46,7 +47,8 @@
 % its lines, with the hanging indent of its further lines. A line consists of
 % pieces, between which LaTeX may divide it, each with the space behind it. A
 % penalty of 9998 stands behind a slash, and divides a piece into parts. Only a
-% piece or a part that LaTeX has a place to divide counts as wanting room.
+% piece or a part that LaTeX has a place to divide counts as wanting room. width() is
+% that of a column before the sharing.
 %
 % lacks() says whether a head has such a piece wider than its column. share() gives
 % the heads their room and takes it from the other columns, and gain() says what
@@ -174,6 +176,9 @@
       end
     end
   end
+  function room.width(column)
+    return string.format("\csstring\%d", columns[column].width)
+  end
   function room.lacks()
     local lacks = false
     for i = 1, count do
@@ -291,6 +296,7 @@
     % LaTeX divides a word behind a space alone, if only one of no width.
     \def\neoipcslash##1{/\penalty9998\hskip\z@\relax}%
     \let\newline\neoipc@room@newline
+    \def\neoipc@room@line{\directlua{tex.sprint(neoipc_room.width(#2))}sp}%
     \noindent\ignorespaces#3\unskip
     \global\neoipc@room@hang\hangindent
     \par}%
@@ -322,10 +328,13 @@
     and "1" or "0")}=\@ne\raggedright\fi
   #1}
 % An open interval: #1 up to its dash, #2 from there on, and #3 its mark, if any.
-% One that divides begins a line of its own beneath its value, as every other one.
+% One that divides begins a line of its own beneath its value, as every other one. What
+% it has to fit on is the line of its cell, and where the cell is measured, that of its
+% column, since a line has no limit there.
+\newcommand*\neoipc@room@line{\hsize}
 \newcommand\neoipcopen[3]{%
   \setbox\neoipc@room@box\hbox{#1#2}%
-  \ifdim\wd\neoipc@room@box>\hsize
+  \ifdim\wd\neoipc@room@box>\neoipc@room@line
     \ifdim\lastskip>\z@\unskip\break\fi#1\penalty\z@\mbox{#2#3}%
   \else\mbox{#1#2#3}\fi}
 % Two words on how LaTeX divides a word, in a head as in the text: "AWaRe" is a

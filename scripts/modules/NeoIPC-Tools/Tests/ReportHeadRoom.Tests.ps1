@@ -131,6 +131,14 @@ BeforeAll {
         @{ Name = 'open'; Share = 0.45, 0.12, 0.14, 0.29; Head = '', 'Rate', 'Rate', 'Rate'
             Row = @('Bakterien', '4 (50,0–offen)', '98,5 (50,0–offen)\textsuperscript{\textit{**}}', '98,5 (50,0–offen)'),
             @('Pilze', '98,5 \newline(50,0–offen)', '98,5 \newline(50,0–offen)\textsuperscript{\textit{**}}', '98,5 \newline(50,0–offen)') }
+        # A head without room beside such intervals: in columns too narrow for them, which the column of the names is
+        # not, and in columns in which all but their marks have room.
+        @{ Name = 'dashes'; Share = 0.20, 0.14, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11
+            Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , (@('Koagulasenegative', '12') + @('(50,0–offen)\textsuperscript{\textit{*}}') * 6) }
+        @{ Name = 'fitting'; Share = 0.18, 0.12, 0.14, 0.14, 0.14, 0.14, 0.14
+            Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , (@('Bakterien', '12') + @('(50,0–offen)\textsuperscript{\textit{**}}') * 5) }
         # A name that never divides, in a column beneath the heads as well, which nothing widens.
         @{ Name = 'aware'; Share = 0.80, 0.06, 0.14; Head = '', 'AWaRe', 'Rate'; Row = , @('Bakterien', 'A', '2') }
         @{ Name = 'cell'; Share = 0.80, 0.06, 0.14; Head = '', 'N', 'Rate'; Row = , @('Bakterien', 'AWaRe', '2') }
@@ -421,6 +429,16 @@ Describe 'An interval without an upper limit' {
         & $lines $script:With | Should -Be @(
             '(50,0–', 'offen)', '(50,0–offen)**', '98,5 (50,0–offen)'
             '(50,0–', 'offen)', '(50,0–offen)**', '(50,0–offen)')
+    }
+
+    It 'leaves a head beside it the room that it does not take in two lines, and stays on one where it has the room' {
+        $lines = { param($Table) $script:With.Lines[$Table].Text.Replace('ﬀ', 'ff').Where({ $_ -match '–|fen' }) }
+        $script:Without.Lines.dashes.Text | Should -Not -Contain 'Wundinfektionsrate'
+        $script:With.Lines.dashes.Text | Should -Contain 'Wundinfektionsrate'
+        & $lines 'dashes' | Should -Be (@('(50,0–', 'offen)*') * 6)
+        $script:With.Gaps.dashes | Should -Be $script:Without.Gaps.dashes -Because 'the columns of the intervals have enough to spare'
+        $script:With.Lines.fitting.Text | Should -Contain 'Wundinfektionsrate'
+        & $lines 'fitting' | Should -Be (@('(50,0–offen)**') * 5)
     }
 }
 
