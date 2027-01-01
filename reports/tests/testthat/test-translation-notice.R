@@ -1,11 +1,16 @@
 # What a translated report says of its translation: which of the notice's
-# sentences print for how a language's texts were made, and where they stand in
-# each report. An English report says nothing of it.
+# sentences print for how a language's texts were made and who improved them, and
+# where they stand in each report. An English report says nothing of it. The names
+# here are invented.
 #
 #   Rscript reports/tests/run-report-tests.R
 
 settings_path <- normalizePath(report_path("common", "_translations.yaml"))
-notice_strings <- yaml::read_yaml(report_path("translation-notice.yaml"))
+# The list that the pipeline hands the reports one language of.
+translators <- yaml::read_yaml(report_path("..", "translators.yaml"))$reports
+notice_strings <- utils::modifyList(
+  yaml::read_yaml(report_path("common.yaml")),
+  yaml::read_yaml(report_path("translation-notice.yaml")))
 corrections_url <- yaml::read_yaml(settings_path)$corrections_url
 
 # The functions as a report has them.
@@ -16,12 +21,18 @@ notice_functions <- function() {
   env
 }
 
-# A file of settings with these entries for the languages.
-settings_with <- function(..., envir = parent.frame()) {
-  path <- withr::local_tempfile(fileext = ".yaml", .local_envir = envir)
+# A folder with the setting of one language and the pipeline's file on those who
+# improved its translation: `contributors` is NULL where nobody did.
+settings_with <- function(language, reviewed = FALSE, contributors = NULL,
+                          envir = parent.frame()) {
+  folder <- withr::local_tempdir(.local_envir = envir)
   yaml::write_yaml(
-    list(corrections_url = "https://example.org/a_b/", languages = list(...)), path)
-  path
+    list(corrections_url = "https://example.org/a_b/",
+         languages = stats::setNames(list(list(reviewed = reviewed)), language)),
+    file.path(folder, "_translations.yaml"))
+  write_lf(translators_yaml(contributors),
+           file.path(folder, paste0("translators.", language, ".yaml")))
+  folder
 }
 
 test_that("every language that a report comes in says how its texts were made", {
@@ -30,88 +41,115 @@ test_that("every language that a report comes in says how its texts were made", 
                         recursive = TRUE)
   reports <- reports[basename(dirname(reports)) ==
                        sub("[.].*$", "", basename(reports))]
-  expect_gt(length(reports), 5L)
-  for (report in reports) {
-    language <- sub("^.*[.]([a-z]{2})[.]qmd$", "\\1", report)
-    setting <- env$translation_setting(language, dirname(report), settings_path)
-    expect_match(setting$url, "^https://", info = report)
+  languages <- unique(sub("^.*[.]([a-z]{2})[.]qmd$", "\\1", reports))
+  expect_gt(length(languages), 5L)
+  expect_setequal(names(translators), languages)
+  for (language in languages) {
+    entry <- translators[[language]]
+    folder <- settings_with(language, contributors = if (entry$improved_by_people)
+      as.character(unlist(entry$contributors)))
+    file.copy(settings_path, folder, overwrite = TRUE)
+    notice <- env$translation_notice(notice_strings, language, names = TRUE,
+                                     dir = folder)
+    expect_match(notice$url, "^https://", info = language)
+    # The one sentence or the other, by what the list says of the language.
+    expect_identical(
+      grepl("corrections came from human contributors", notice$long, fixed = TRUE),
+      entry$improved_by_people, info = language)
+    expect_identical(
+      grepl("translated from the English original by artificial", notice$long,
+            fixed = TRUE),
+      !entry$improved_by_people, info = language)
   }
-  expect_null(env$translation_setting("en", "Partner-Report", settings_path))
+  expect_null(env$translation_notice(notice_strings, "en", dir = folder))
 })
 
-test_that("a report's own entry goes before its language's, and an incomplete one ends the render", {
+test_that("a language without its setting or the pipeline's file ends the render", {
   env <- notice_functions()
-  path <- settings_with(
-    de = list(method = "mixed", reviewed = FALSE, reports = list(
-      "Partner-Certificate" = list(reviewed = TRUE))),
-    it = list(method = "machine"), nl = list(method = "robot", reviewed = FALSE))
-  expect_identical(
-    env$translation_setting("de", "Partner-Report", path),
-    list(method = "mixed", reviewed = FALSE, url = "https://example.org/a_b/"))
-  expect_identical(
-    env$translation_setting("de", "Partner-Certificate", path),
-    list(method = "mixed", reviewed = TRUE, url = "https://example.org/a_b/"))
-  for (language in c("it", "nl", "fr")) {
-    expect_error(env$translation_setting(language, "Partner-Report", path),
-                 class = "neoipc_translation_setting")
-  }
+  refusal <- function(language, folder) tryCatch(
+    env$translation_setting(language, folder),
+    neoipc_translation_setting = conditionMessage)
+  folder <- settings_with("de")
+  expect_match(refusal("fr", folder), "the language `fr`", fixed = TRUE)
+  expect_match(refusal("de", settings_with("de", reviewed = "perhaps")),
+               "`reviewed` is true or false", fixed = TRUE)
+  file <- file.path(folder, "translators.de.yaml")
+  write_lf("contributors: []", file)
+  expect_match(refusal("de", folder), "translators.de.yaml", fixed = TRUE)
+  unlink(file)
+  expect_match(refusal("de", folder), "scripts/Invoke-Localization.ps1", fixed = TRUE)
 })
 
-test_that("the notice has the sentences for how the texts were made and what is reviewed", {
+test_that("the notice has the sentences for how the texts were made, who improved them, and what is reviewed", {
   env <- notice_functions()
-  agreed <- c(
-    machine_FALSE = paste(
+  by_machine <- c(
+    "FALSE" = paste(
       "This edition was translated from the English original by artificial",
       "intelligence (machine translation), and no expert has reviewed it yet."),
-    machine_TRUE = paste(
+    "TRUE" = paste(
       "This edition was translated from the English original by artificial",
-      "intelligence (machine translation). An expert has reviewed the whole text."),
-    human_FALSE = paste(
-      "This edition was translated from the English original by human translators,",
-      "and no expert has reviewed it yet."),
-    human_TRUE = paste(
-      "This edition was translated from the English original by human translators.",
-      "An expert has reviewed the whole text."),
-    mixed_FALSE = paste(
-      "This edition was translated from the English original partly by human",
-      "translators and partly by artificial intelligence (machine translation),",
-      "and no expert has reviewed it yet."),
-    mixed_TRUE = paste(
-      "This edition was translated from the English original partly by human",
-      "translators and partly by artificial intelligence (machine translation).",
-      "An expert has reviewed the whole text."))
-  short <- c(machine = "Unofficial translation by artificial intelligence.",
-             human = "Unofficial translation.",
-             mixed = "Unofficial translation, partly by artificial intelligence.")
-  for (method in names(short)) for (reviewed in c(FALSE, TRUE)) {
-    path <- settings_with(de = list(method = method, reviewed = reviewed))
-    notice <- env$translation_notice(notice_strings, "de", "Partner-Report", path)
-    expect_identical(notice$long, paste(
-      "Unofficial translation.", agreed[[paste0(method, "_", reviewed)]],
-      "Only the English edition is authoritative; where the two differ, the",
-      "English edition applies. Corrections and suggestions are welcome at",
-      "https://example.org/a_b/."))
-    expect_identical(notice$short, paste(
-      short[[method]], "The English edition is authoritative. Corrections:",
-      "https://example.org/a_b/"))
+      "intelligence (machine translation). An expert has reviewed the whole text."))
+  by_people <- paste(
+    "The initial translation was made by artificial intelligence (machine",
+    "translation). Improvements and corrections came from human contributors")
+  review <- c("FALSE" = "No expert has reviewed the whole text yet.",
+              "TRUE" = "An expert has reviewed the whole text.")
+  long <- function(made) paste(
+    "Unofficial translation.", made,
+    "Only the English edition is authoritative; where the two differ, the",
+    "English edition applies. Corrections and suggestions are welcome at",
+    "https://example.org/a_b/.")
+  short <- function(made) paste(
+    made, "The English edition is authoritative. Corrections:",
+    "https://example.org/a_b/")
+  # Names as the notice joins them.
+  joined <- list(
+    "A Name" = "A Name",
+    "Анна Приклад and B" = c("Анна Приклад", "B"),
+    "A, B, and C" = c("A", "B", "C"))
+  for (reviewed in c(FALSE, TRUE)) {
+    key <- as.character(reviewed)
+    of <- function(contributors, ...) env$translation_notice(
+      notice_strings, "de", ..., dir = settings_with("de", reviewed, contributors))
+    nobody <- of(NULL, names = TRUE)
+    expect_identical(nobody$long, long(by_machine[[key]]))
+    expect_identical(nobody$short,
+                     short("Unofficial translation by artificial intelligence."))
+    unnamed <- long(paste0(by_people, ". ", review[[key]]))
+    expect_identical(of(character(0), names = TRUE)$long, unnamed)
+    for (names in names(joined)) {
+      named <- of(joined[[names]], names = TRUE)
+      expect_identical(named$long,
+                       long(paste0(by_people, ": ", names, ". ", review[[key]])))
+      # A report that does not ask for the names has none, and neither has the
+      # description in the properties of any.
+      expect_identical(of(joined[[names]])$long, unnamed)
+      expect_identical(named$short, short(paste(
+        "Unofficial translation by artificial intelligence, improved by human",
+        "contributors.")))
+    }
   }
-  expect_null(env$translation_notice(notice_strings, "en", "Partner-Report", path))
   # The address is a link, and nothing else in the text is Markdown.
-  expect_match(env$translation_notice_markdown(notice),
+  expect_match(env$translation_notice_markdown(nobody),
                "welcome at <https://example.org/a_b/>\\.$")
-  notice$long <- "Eine *halbe* Zeile: https://example.org/a_b/"
-  expect_identical(env$translation_notice_markdown(notice),
+  nobody$long <- "Eine *halbe* Zeile: https://example.org/a_b/"
+  expect_identical(env$translation_notice_markdown(nobody),
                    "Eine \\*halbe\\* Zeile\\: <https://example.org/a_b/>")
+  # A name is neither Markdown nor a template, whatever signs it has.
+  signs <- env$translation_notice(
+    notice_strings, "de", names = TRUE,
+    dir = settings_with("de", contributors = "a_b* {url} $1"))
+  expect_match(env$translation_notice_markdown(signs),
+               "\\: a\\_b\\* \\{url\\} \\$1. No expert", fixed = TRUE)
 })
 
 test_that("the document's properties name the notice behind the report's own subject and title", {
   env <- notice_functions()
   hooks <- knitr::knit_hooks$get()
   withr::defer(knitr::knit_hooks$restore(hooks))
-  path <- settings_with(uk = list(method = "machine", reviewed = FALSE))
   strings <- notice_strings
   strings$translationNotice$short$machine <- "Переклад \u2013 {url}"
-  notice <- env$translation_notice(strings, "uk", "Validation-Report", path)
+  notice <- env$translation_notice(strings, "uk", dir = settings_with("uk"))
   front_matter <- function(text) yaml::yaml.load(strsplit(text, "---\n")[[1L]][[2L]])
   # In the properties of a PDF, a dash stands as it is, not as two hyphens, and the
   # braces keep a comma from ending the entry.
@@ -152,15 +190,22 @@ report_parts <- function(report) {
 notice_lines <- function(lines) {
   grep("Unofficial translation", lines, fixed = TRUE, value = TRUE)
 }
-expect_long_form_once <- function(lines) {
+expect_long_form_once <- function(lines, made) {
   notice <- notice_lines(lines)
   expect_length(notice, 1L)
-  expect_match(notice, "and no expert has reviewed it yet", fixed = TRUE)
+  expect_match(notice, made, fixed = TRUE)
   expect_match(notice, paste0("<", corrections_url, ">"), fixed = TRUE)
 }
 
+# Two people, and how a report prints that they improved its translation, by name
+# or not.
+improved_by <- c("Name *A*", "Анна Приклад")
+with_names <- "from human contributors\\: Name \\*A\\* and Анна Приклад. No expert"
+without_names <- "from human contributors. No expert"
+
 test_that("the Reference Report has the notice in its imprint, and none in English", {
-  reports <- localized_reports(list(antibiotics = character(0)))
+  reports <- localized_reports(list(antibiotics = character(0)),
+                               contributors = improved_by)
   dataset <- withheld_base("bsi")$ref
   knit <- function(...) knit_reference_report(dataset, reports = reports, ...)
   for (to in c("html", "latex")) {
@@ -168,7 +213,10 @@ test_that("the Reference Report has the notice in its imprint, and none in Engli
     expect_null(page$message)
     parts <- report_parts(page)
     expect_true(parts$front_matter$`translation-notice`)
-    expect_long_form_once(parts$lines)
+    expect_match(parts$front_matter$subject, "improved by human contributors",
+                 fixed = TRUE)
+    expect_no_match(parts$front_matter$subject, "Name|Анна")
+    expect_long_form_once(parts$lines, with_names)
     # Behind the copyright holder and before the note on the content of others.
     at <- match(notice_lines(parts$lines), parts$lines)
     expect_gt(at, grep("The NeoIPC Surveillance Network at Charit",
@@ -181,16 +229,23 @@ test_that("the Reference Report has the notice in its imprint, and none in Engli
 })
 
 test_that("the Partner Report ends with the notice, and has none in English", {
-  reports <- localized_reports(list(antibiotics = character(0)))
-  knit <- function(...) knit_partner_report(
-    withheld_base()$benchmark, reports = reports, ...)
-  page <- knit(language = "de")
-  expect_null(page$message)
-  lines <- report_parts(page)$lines
-  expect_long_form_once(lines)
-  # Beneath a line that sets it off.
-  expect_identical(utils::tail(lines, 2L), c("* * *", notice_lines(lines)))
-  expect_no_match(knit()$text, "Unofficial translation|translation-notice")
+  knit <- function(contributors, ...) knit_partner_report(
+    withheld_base()$benchmark, reports = localized_reports(
+      list(antibiotics = character(0)), contributors = contributors), ...)
+  # As nobody has improved the translation, and as two people have.
+  expected <- list("and no expert has reviewed it yet" = NULL)
+  expected[[with_names]] <- improved_by
+  for (made in c(names(expected), with_names)) {
+    page <- knit(expected[[made]], language = "de")
+    expect_null(page$message)
+    parts <- report_parts(page)
+    expect_no_match(parts$front_matter$subject, "Name|Анна")
+    expect_long_form_once(parts$lines, made)
+    # Beneath a line that sets it off.
+    expect_identical(utils::tail(parts$lines, 2L),
+                     c("* * *", notice_lines(parts$lines)))
+  }
+  expect_no_match(knit(improved_by)$text, "Unofficial translation|translation-notice")
 })
 
 # The calls of a report's file, in the order in which the render makes them. The
@@ -205,10 +260,13 @@ names_any <- function(call, names) any(names %in% all.names(call))
 
 # Three of the reports read DHIS2 and cannot be knitted here, so these are the
 # calls of each report's own files that make its notice, declare it, and print it.
-test_that("every report declares the notice under its own name, and three of them end with it", {
+test_that("every report declares the notice, three of them end with it, and two name people in it", {
   reports <- dirname(list.files(report_path(), "^_setup[.]qmd$", recursive = TRUE))
   ending <- c("Partner-Report", "Patient-Data-Report", "Validation-Report")
   expect_setequal(reports, c(ending, "Partner-Certificate", "Reference-Report"))
+  naming <- c("Partner-Report", "Reference-Report")
+  folder <- settings_with("de", contributors = improved_by)
+  file.copy(settings_path, folder, overwrite = TRUE)
   hooks <- knitr::knit_hooks$get()
   withr::defer(knitr::knit_hooks$restore(hooks))
   for (report in reports) {
@@ -223,18 +281,22 @@ test_that("every report declares the notice under its own name, and three of the
     env$sR <- notice_strings
     env$language <- "de"
     env$localeObj <- list(language = "de")
-    made_for <- character(0)
+    made <- list()
     make <- env$translation_notice
-    env$translation_notice <- function(sR, language, report) {
-      made_for <<- c(made_for, report)
-      make(sR, language, report, settings_path)
+    env$translation_notice <- function(...) {
+      made <<- c(made, list(make(..., dir = folder)))
+      made[[length(made)]]
     }
     withr::with_dir(report_path(report), for (call in setup) eval(call, env))
-    expect_identical(made_for, report)
+    expect_length(made, 1L)
+    form <- if (report %in% naming) with_names else without_names
+    expect_match(env$translation_notice_markdown(made[[1L]]), form, fixed = TRUE,
+                 info = report)
     knitted <- list(text = knitr::knit_hooks$get("document")("Text"))
     matter <- report_parts(knitted)$front_matter
-    expect_match(matter$subject, "Unofficial translation", fixed = TRUE,
+    expect_match(matter$subject, "improved by human contributors", fixed = TRUE,
                  info = report)
+    expect_no_match(matter$subject, "Name|Анна", info = report)
     expect_true(matter$`translation-notice`, info = report)
     if (!report %in% ending) {
       expect_false(any(prints), info = report)
@@ -250,6 +312,6 @@ test_that("every report declares the notice under its own name, and three of the
       c("#| output: asis", "print_translation_notice(report_translation)", "```"),
       info = report)
     printed <- utils::capture.output(eval(content[[length(content)]], env))
-    expect_long_form_once(printed)
+    expect_long_form_once(printed, form)
   }
 })

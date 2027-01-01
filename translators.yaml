@@ -1,0 +1,50 @@
+# Who improved the translations of what this repository publishes, by product and language.
+#
+# Artificial intelligence made the initial translation of every text. A document in a language that people
+# improved or corrected says so, and names those who agreed to it. The products are the components of the
+# Weblate project, and a product stands here once its documents print this.
+#
+# improved_by_people: whether anyone improved or corrected the translation. Two sentences hang on it, so it
+#                     says true or false and not by an empty list.
+# contributors:       the names to print, under true alone. Without a name, the document says that people
+#                     improved the translation and names nobody.
+#
+# BEFORE A NAME GOES IN, its bearer has agreed to it, whichever way the work came in. Tell them first:
+#
+#   1. This file and the documents are public.
+#   2. A document that is printed or passed on keeps the name, and so does the history of this repository
+#      after the name is taken out of the file.
+#
+# The name stands as its bearer writes it, a pseudonym included, and with nothing beside it: no address, no
+# date, no reason. The maintainer keeps the proof of the agreement outside the repository. On its bearer's
+# wish, a name goes out again, and the next document is without it. The order of the names is the order in
+# which they came in and no rank.
+#
+# scripts/Invoke-Localization.ps1 checks this file and hands each product its part, for the reports as
+# reports/common/translators.<language>.yaml.
+
+reports:
+  de:
+    improved_by_people: true
+    contributors: []
+  el:
+    improved_by_people: false
+  es:
+    improved_by_people: true
+    contributors: []
+  et:
+    improved_by_people: false
+  fr:
+    improved_by_people: false
+  it:
+    improved_by_people: true
+    contributors: []
+  lt:
+    improved_by_people: false
+  nl:
+    improved_by_people: false
+  sv:
+    improved_by_people: true
+    contributors: []
+  uk:
+    improved_by_people: false

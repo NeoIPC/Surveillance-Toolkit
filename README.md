@@ -28,6 +28,7 @@ Where code and the definitions in this repository disagree, the definitions win.
 | [`reports/`](reports/) | Five **Quarto reports**, drawing their data from the [neoipcr](https://github.com/NeoIPC/neoipcr) R package: the Partner Report a department receives, the network-wide Reference Report, a Validation Report that flags data-quality problems, a Partner Certificate, and a Patient Data Report answering data-subject access requests. |
 | [`po/`](po/) | The **gettext catalogues** behind every localized artifact, managed with [po4a](https://po4a.org/) and translated on Weblate. |
 | [`glossary.yaml`](glossary.yaml) | The controlled vocabulary the reports and translators share, so one concept reads the same way everywhere. |
+| [`translators.yaml`](translators.yaml) | The languages whose translations people improved, by product, and the names of those who agreed to be named. |
 | [`scripts/`](scripts/) | PowerShell entry points — `Build-*.ps1` render an artifact, `Test-*.ps1` check an invariant, `Invoke-Localization.ps1` drives the translation pipeline. Shared logic lives in the [`NeoIPC-Tools`](scripts/modules/NeoIPC-Tools/README.md) module. |
 | [`docs/`](docs/) | Design references for the pieces whose reasoning does not fit in a source comment — the metadata pipeline and its deployment to DHIS2, the infectious-agent ontology, the Weblate component contract — and the public page of the validation rules that the reports' tables of flagged records link to. |
 

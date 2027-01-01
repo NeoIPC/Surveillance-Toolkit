@@ -7,6 +7,7 @@
 # change and shrink that checkout without one. Tend it when paths move.
 reports/
 glossary.yaml
+translators.yaml
 docs/validation-rules.md
 metadata/common/infectious-agents/README.md
 scripts/Audit-WithheldRecoveries.R

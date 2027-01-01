@@ -28,6 +28,30 @@
       </TableControl>
     </View>
     <View>
+      <Name>NeoIPC.TranslatorList</Name>
+      <ViewSelectedBy>
+        <TypeName>NeoIPC.TranslatorList</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Product</Label><Width>18</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Language</Label><Width>8</Width></TableColumnHeader>
+          <TableColumnHeader><Label>ImprovedByPeople</Label><Width>16</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Names</Label><Width>6</Width><Alignment>Right</Alignment></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Product</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Language</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>ImprovedByPeople</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Names</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
       <Name>NeoIPC.UserRoleMigrationStep</Name>
       <ViewSelectedBy>
         <TypeName>NeoIPC.UserRoleMigrationStep</TypeName>

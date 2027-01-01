@@ -20,8 +20,7 @@ invisible(Sys.setlocale(category = "LC_ALL", locale = locale))
 localeObj <- parse_locales(locale)[[1]]
 sR <- get_string_resources(localeObj)
 list_names <- read_list_names(localeObj)
-report_translation <- translation_notice(sR, localeObj$language,
-                                         "Patient-Data-Report")
+report_translation <- translation_notice(sR, localeObj$language)
 declare_translation_notice(report_translation)
 
 # A value that the record does not hold says so in every table.

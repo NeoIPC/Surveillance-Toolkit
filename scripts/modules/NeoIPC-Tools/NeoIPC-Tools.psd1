@@ -145,6 +145,8 @@
         'Export-NeoIPCAntibioticTranslation'
         # The lists' names in the reports' languages
         'Export-NeoIPCReportListName'
+        # Who improved a translation (translators.yaml)
+        'Export-NeoIPCTranslatorList'
         # Data dictionary
         'Export-NeoIPCDataDictionary'
         # Report call surface

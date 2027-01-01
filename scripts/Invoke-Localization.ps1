@@ -37,11 +37,13 @@
       5. Update the antibiotic template and catalogues
       6. Write the names of the lists' entries for the reports, one file for each
          language (reports/common/list-names.<language>.yaml)
+      7. Check translators.yaml, the list of those who improved a translation, and
+         write its part on the reports (reports/common/translators.<language>.yaml)
 
     Render mode:
       Runs po4a with --no-update: produces the localized artifacts from the
       catalogues exactly as committed, writing neither .pot nor .po. Rendering the
-      reports includes step 6.
+      reports includes steps 6 and 7.
 
     Test mode:
       Runs string layer validation in read-only mode.
@@ -743,6 +745,22 @@ function Invoke-ReportListName {
     }
 }
 
+function Invoke-TranslatorList {
+    # Hand the reports their part of the list of those who improved a translation (NeoIPC-Tools). A mistake in the list
+    # ends the run. What is said here counts the names and gives none.
+    $module = Join-Path $repoRoot 'scripts' 'modules' 'NeoIPC-Tools'
+
+    if ($DryRun) {
+        Write-Host "[DryRun] Import-Module $module; Export-NeoIPCTranslatorList"
+        return
+    }
+    Write-Host "Writing who improved the reports' translations (reports/common/translators.<language>.yaml)"
+    Import-Module -Name $module -Force -Verbose:$false
+    foreach ($written in Export-NeoIPCTranslatorList) {
+        Write-Host "  $($written.Language): $($written.ImprovedByPeople ? "improved by people, $($written.Names) named" : 'by artificial intelligence alone')"
+    }
+}
+
 function Invoke-FixStringLayers {
     $script = Join-Path $PSScriptRoot 'Test-StringResourceLayers.ps1'
 
@@ -772,6 +790,7 @@ if ($Update) {
     $runGlossary    = $Config -eq 'all' -or $Config -eq 'glossary'
     $runAntibiotics = $Config -eq 'all' -or $Config -eq 'antibiotics'
     $runListNames   = $Config -in 'all', 'reports', 'antibiotics', 'infectious_agents'
+    $runTranslators = $Config -in 'all', 'reports'
 
     # Step 1: Validate/fix string layers (may move keys between YAML files)
     if ($runLayers) {
@@ -850,9 +869,14 @@ if ($Update) {
         Invoke-AntibioticTranslation
     }
 
-    # Step 6: Write the lists' names for the reports, last, since it reads catalogues that the steps above write or restore.
+    # Step 6: Write the lists' names for the reports, here, since it reads catalogues that the steps above write or restore.
     if ($runListNames) {
         Invoke-ReportListName
+    }
+
+    # Step 7: Write who improved the reports' translations.
+    if ($runTranslators) {
+        Invoke-TranslatorList
     }
 
     } finally {
@@ -880,6 +904,7 @@ elseif ($Render) {
     }
     if ($targets -contains 'reports') {
         Invoke-ReportListName
+        Invoke-TranslatorList
     }
 
     Write-Host "`nLocalized artifacts rendered; catalogues untouched."

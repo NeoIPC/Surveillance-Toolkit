@@ -325,6 +325,14 @@ DHIS2 metadata, and the infectious agents alike. Weblate shows you the contribut
 first contribution; please read it rather than clicking through, because it says plainly that the name and
 e-mail address on your Weblate account become a permanent part of the public git history.
 
+**If you would like to be named in the documents that you improved, tell us**, at
+**NeoIPC-Support@charite.de**, and say how your name is to be written; a pseudonym is fine. Artificial
+intelligence made the initial translations, and a report in a language that people improved says that they
+did. The Reference Report and the Partner Report name them as well. Nobody is named who has not agreed to it,
+and no address is ever printed. Three things to know before: the list of names,
+[`translators.yaml`](../translators.yaml), is as public as the documents; a document that is printed or
+passed on keeps your name; and so does the history of this repository if you ask us later to take it out.
+
 Two things that look like exceptions and are worth understanding, because they say something about how
 this project thinks:
 

@@ -16,8 +16,7 @@ load_neoipcr()
 locale <- Sys.getenv("LC_ALL")
 localeObj <- parse_locales(locale)[[1]]
 sR <- get_string_resources(localeObj)
-report_translation <- translation_notice(sR, localeObj$language,
-                                         "Partner-Certificate")
+report_translation <- translation_notice(sR, localeObj$language)
 declare_translation_notice(report_translation)
 
 # Initialize our report data from the data file if one is provided

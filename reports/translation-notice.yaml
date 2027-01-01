@@ -2,10 +2,11 @@
 #
 # Beside common.yaml, layer 2 in the string resource cascade, and used by all
 # reports as common.yaml is. A report in another language than English has the
-# notice, and an English one says nothing of it. How a language's texts were
-# made and whether an expert has reviewed them stands in
-# common/_translations.yaml, which chooses among the strings below and is no
-# string resource, since no translation can say it.
+# notice, and an English one says nothing of it. Whether people improved a
+# language's texts, and who of them agreed to be named, stands in
+# translators.yaml at the top of the repository, and whether an expert has
+# reviewed the texts in common/_translations.yaml. The two choose among the
+# strings below and are no string resources, since no translation can say it.
 #
 # These strings stand in a file of their own because a notice belongs in one
 # language: po4a writes a language's file only where it has every string of it
@@ -23,10 +24,12 @@ translationNotice:
   # end. The sentences of `made`, `authoritative`, and `corrections` follow it.
   unofficial: "Unofficial translation."
   # Translators: how the report's texts were translated, and whether an expert
-  # has reviewed them; a report prints one of the six. Name artificial
-  # intelligence in the words that your language has for it, since the law of
-  # the European Union asks for it. An expert is one of the subject, not of the
-  # language.
+  # has reviewed them. Where artificial intelligence alone translated them, a
+  # report prints one of the two `machine` strings. Where people improved them, it
+  # prints three sentences, one behind the other: `initial`, one of the two
+  # `improved`, and `reviewed` or `unreviewed`. Name artificial intelligence in
+  # the words that your language has for it, since the law of the European Union
+  # asks for it. An expert is one of the subject, not of the language.
   made:
     machine_unreviewed: >-
       This edition was translated from the English original by artificial
@@ -34,20 +37,20 @@ translationNotice:
     machine_reviewed: >-
       This edition was translated from the English original by artificial
       intelligence (machine translation). An expert has reviewed the whole text.
-    human_unreviewed: >-
-      This edition was translated from the English original by human translators,
-      and no expert has reviewed it yet.
-    human_reviewed: >-
-      This edition was translated from the English original by human translators.
-      An expert has reviewed the whole text.
-    mixed_unreviewed: >-
-      This edition was translated from the English original partly by human
-      translators and partly by artificial intelligence (machine translation),
-      and no expert has reviewed it yet.
-    mixed_reviewed: >-
-      This edition was translated from the English original partly by human
-      translators and partly by artificial intelligence (machine translation).
-      An expert has reviewed the whole text.
+    initial: >-
+      The initial translation was made by artificial intelligence (machine
+      translation).
+    improved: "Improvements and corrections came from human contributors."
+    # Translators: `{names}` is the name of a person, or the names of several,
+    # which your language's own words for a list join. The names stand as their
+    # bearers write them, so leave them without an ending or a case. The
+    # placeholder begins a line of its own here, since po4a takes a colon and a
+    # brace on one line for a mapping and stops.
+    improved_named: >-
+      Improvements and corrections came from human contributors:
+      {names}.
+    unreviewed: "No expert has reviewed the whole text yet."
+    reviewed: "An expert has reviewed the whole text."
   authoritative: >-
     Only the English edition is authoritative; where the two differ, the English
     edition applies.
@@ -55,21 +58,17 @@ translationNotice:
   # corrections go and does not ask for them.
   corrections: "Corrections and suggestions are welcome at {url}."
   # Translators: the notice in the properties of a report's file, for a text
-  # translated by artificial intelligence, by people, or partly by each. Keep it
-  # short. `{url}` is the address of a page.
-  # The placeholder begins a line of its own here, since po4a takes a colon and a
-  # brace on one line for a mapping and stops.
+  # translated by artificial intelligence alone, and for one that people improved.
+  # Keep it short. `{url}` is the address of a page, on a line of its own for the
+  # reason given at `improved_named`.
   short:
     machine: >-
       Unofficial translation by artificial intelligence. The English edition is
       authoritative. Corrections:
       {url}
-    human: >-
-      Unofficial translation. The English edition is authoritative. Corrections:
-      {url}
-    mixed: >-
-      Unofficial translation, partly by artificial intelligence. The English
-      edition is authoritative. Corrections:
+    improved: >-
+      Unofficial translation by artificial intelligence, improved by human
+      contributors. The English edition is authoritative. Corrections:
       {url}
   # Translators: the World Health Organization asks for this statement wherever a
   # translation carries its AWaRe classification of antibiotics. A report prints

@@ -1,65 +1,81 @@
 # What a translated report says of its translation: that it is unofficial, how
-# it was made, what an expert has reviewed, that the English edition prevails,
-# and where corrections go. The words stand in ../translation-notice.yaml, and
-# how each language's texts were made in _translations.yaml, beside this file.
-# An English report says nothing of it.
+# it was made and who improved it, what an expert has reviewed, that the English
+# edition prevails, and where corrections go. The words stand in
+# ../translation-notice.yaml. What an expert has reviewed stands in
+# _translations.yaml, beside this file, and who improved a language's texts in
+# translators.<language>.yaml, which scripts/Invoke-Localization.ps1 writes here
+# from translators.yaml, the list at the top of the repository. An English report
+# says nothing of it.
 
-#' How a report's texts were made in a language
+#' How a language's texts were made
 #'
 #' @param language The language, such as "de"
-#' @param report The report by the name of its folder, such as "Partner-Report"
-#' @param path The file with the settings
-#' @return A list with the `method` ("machine", "human", or "mixed"), whether an
-#'   expert has `reviewed` the whole text, and the `url` for corrections; NULL
-#'   for English, the original
-translation_setting <- function(language, report,
-                                path = "../common/_translations.yaml") {
+#' @param dir The folder of the two files
+#' @return A list: whether people `improved` the translation, the names of the
+#'   `contributors` who agreed to be named, whether an expert has `reviewed` the
+#'   whole text, and the `url` for corrections; NULL for English, the original
+translation_setting <- function(language, dir = "../common") {
   if (language == "en") return(NULL)
-  settings <- yaml::read_yaml(path)
-  setting <- settings$languages[[language]]
-  if (is.null(setting)) {
-    rlang::abort(
-      c(paste0("The report cannot say how its texts were made in the language `",
-               language, "`."),
-        i = "Give the language an entry in reports/common/_translations.yaml."),
-      class = "neoipc_translation_setting")
+  refuse <- function(...) rlang::abort(
+    c(paste0("The report cannot say how its texts were made in the language `",
+             language, "`."), ...),
+    class = "neoipc_translation_setting")
+  settings <- yaml::read_yaml(file.path(dir, "_translations.yaml"))
+  reviewed <- settings$languages[[language]]$reviewed
+  if (!(isTRUE(reviewed) || isFALSE(reviewed))) {
+    refuse(i = paste("Give it an entry in reports/common/_translations.yaml,",
+                     "where `reviewed` is true or false."))
   }
-  own <- setting$reports[[report]]
-  if (!is.null(own)) setting <- utils::modifyList(setting, own)
-  if (!isTRUE(setting$method %in% c("machine", "human", "mixed")) ||
-      !(isTRUE(setting$reviewed) || isFALSE(setting$reviewed))) {
-    rlang::abort(
-      c(paste0("The entry of the language `", language,
-               "` in reports/common/_translations.yaml is not complete."),
-        i = "`method` is machine, human, or mixed.",
-        i = "`reviewed` is true or false."),
-      class = "neoipc_translation_setting")
+  file <- paste0("translators.", language, ".yaml")
+  path <- file.path(dir, file)
+  people <- if (file.exists(path)) yaml::read_yaml(path)
+  improved <- people$improved_by_people
+  if (!(isTRUE(improved) || isFALSE(improved))) {
+    refuse(x = paste0("reports/common/", file,
+                      if (is.null(people)) " is missing." else
+                        " does not say whether people improved them."),
+           i = "`scripts/Invoke-Localization.ps1 -Update` writes it from translators.yaml.")
   }
-  list(method = setting$method, reviewed = setting$reviewed,
-       url = settings$corrections_url)
+  list(improved = improved, contributors = as.character(unlist(people$contributors)),
+       reviewed = reviewed, url = settings$corrections_url)
 }
 
 #' The notice on a report's translation
 #'
 #' @param sR String resources
+#' @param names Whether the report names those who improved the translation. A
+#'   report that does not says all the same that people did. The short form has
+#'   no name in any report.
 #' @inheritParams translation_setting
 #' @return A list of plain texts: `long`, which the report prints, `short`, for
 #'   the properties of its file, and the `url` that both hold; NULL for an
 #'   English report
-translation_notice <- function(sR, language, report,
-                               path = "../common/_translations.yaml") {
-  setting <- translation_setting(language, report, path)
+translation_notice <- function(sR, language, names = FALSE, dir = "../common") {
+  setting <- translation_setting(language, dir)
   if (is.null(setting)) return(NULL)
-  made <- paste0(setting$method,
-                 if (setting$reviewed) "_reviewed" else "_unreviewed")
+  if (setting$improved) {
+    made <- paste(
+      sR$translationNotice$made$initial,
+      if (names && length(setting$contributors) > 0L)
+        interpolate_translation(sR$translationNotice$made$improved_named,
+                                names = join_names(setting$contributors, sR)) else
+          sR$translationNotice$made$improved,
+      if (setting$reviewed) sR$translationNotice$made$reviewed else
+        sR$translationNotice$made$unreviewed)
+    short <- interpolate_translation(sR$translationNotice$short$improved,
+                                     url = setting$url)
+  } else {
+    made <- if (setting$reviewed) sR$translationNotice$made$machine_reviewed else
+      sR$translationNotice$made$machine_unreviewed
+    short <- interpolate_translation(sR$translationNotice$short$machine,
+                                     url = setting$url)
+  }
   list(
-    long = paste(sR$translationNotice$unofficial,
-                 sR$translationNotice$made[[made]],
+    long = paste(sR$translationNotice$unofficial, made,
                  sR$translationNotice$authoritative,
                  interpolate_translation(sR$translationNotice$corrections,
                                          url = setting$url)),
-    short = as.character(interpolate_translation(
-      sR$translationNotice$short[[setting$method]], url = setting$url)),
+    short = as.character(short),
     url = setting$url)
 }
 

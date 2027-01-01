@@ -1436,8 +1436,7 @@ sR <- get_string_resources(localeObj)
 sR$decimal_mark <- table_decimal_mark(locale_gt)
 
 list_names <- read_list_names(localeObj)
-report_translation <- translation_notice(sR, localeObj$language,
-                                         "Partner-Report")
+report_translation <- translation_notice(sR, localeObj$language, names = TRUE)
 declare_translation_notice(report_translation)
 
 # The reconciliation table labels each reconciliation neoipcr applies; a

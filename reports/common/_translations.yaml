@@ -1,23 +1,12 @@
-# How the texts of each language were made, for the notice that every translated
-# report has. NOT a string resource: this file is not in the string cascade
-# and is not registered in po/reports.po4a.cfg, so no translator sees it. The
-# notice's words stand in ../translation-notice.yaml, and translation-notice.R,
-# beside this file, chooses among them.
+# What an expert has reviewed, for the notice that every translated report has.
+# NOT a string resource: this file is not in the string cascade and is not
+# registered in po/reports.po4a.cfg, so no translator sees it. The notice's words
+# stand in ../translation-notice.yaml, and translation-notice.R, beside this file,
+# chooses among them. Whether people improved a language's texts, and who of them
+# agreed to be named, stands in translators.yaml at the top of the repository.
 #
-# method:   machine, human, or mixed, where people translated a part and artificial
-#           intelligence another. A text that artificial intelligence drafted and a
-#           person corrected is machine.
-# reviewed: whether an expert has reviewed the whole text, true or false.
-#
-# A report whose texts were made in another way than the language's others has an
-# entry of its own under `reports`, by the name of its folder:
-#
-#   de:
-#     method: mixed
-#     reviewed: false
-#     reports:
-#       Partner-Certificate:
-#         reviewed: true
+# reviewed: whether an expert has reviewed the whole text of every report in the
+#           language, true or false.
 #
 # A report in a language without an entry does not render.
 
@@ -26,32 +15,22 @@ corrections_url: "https://hosted.weblate.org/engage/neoipc/"
 
 languages:
   de:
-    method: mixed
     reviewed: false
   el:
-    method: machine
     reviewed: false
   es:
-    method: mixed
     reviewed: false
   et:
-    method: machine
     reviewed: false
   fr:
-    method: machine
     reviewed: false
   it:
-    method: mixed
     reviewed: false
   lt:
-    method: machine
     reviewed: false
   nl:
-    method: machine
     reviewed: false
   sv:
-    method: machine
     reviewed: false
   uk:
-    method: machine
     reviewed: false

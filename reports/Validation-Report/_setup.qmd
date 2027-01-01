@@ -21,7 +21,7 @@ invisible(Sys.setLanguage(localeObj$language))
 language <- localeObj$language
 sR <- get_string_resources(localeObj)
 list_names <- read_list_names(localeObj)
-report_translation <- translation_notice(sR, language, "Validation-Report")
+report_translation <- translation_notice(sR, language)
 declare_translation_notice(report_translation,
                            subject = language_profile(language)$subject)
 

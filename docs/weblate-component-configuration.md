@@ -306,16 +306,26 @@ The contributor agreement is stored on Weblate, but one clause is an obligation 
 repository**, so it is recorded here where the code that must honour it lives.
 
 Translators are told they may opt out of being named in the acknowledgements of published NeoIPC
-reports, by writing to the support address. Nothing in this repository implements that yet, and no
-report currently names translators at all — so the promise is not yet broken, but it becomes binding
-the moment the first acknowledgement is published. Whatever gathers translator credits must filter
-them against a committed opt-out list **inside the credit-gathering step**, before any caller sees a
-name; filtering at one report's emit site means the next report to grow an acknowledgements section
-silently re-credits someone who asked not to be.
+reports, by writing to the support address. This repository asks for more: **a document names nobody
+who has not agreed to it.** The names stand in [`translators.yaml`](../translators.yaml), by product and
+language, the maintainer puts each one in by hand once its bearer has agreed, and the head of the file says
+what they are told before. The reports print the names from there, and every further product that names
+people takes them from there as well.
 
-The agreement is equally explicit about what the opt-out cannot do: it does not remove a contributor's
-name or address from the PO header contributor list or from `Co-authored-by:` commit trailers, both of
-which are permanent once merged. Do not let anyone widen that promise.
+**Never gather names from the catalogues or from Weblate instead**, neither from the contributor list in a
+PO header nor from `Co-authored-by:` trailers or Weblate's own credits:
+
+- They hold people who were told that they can decline, and not that they have agreed.
+- They credit an account and not an act. The machine translations of every language were uploaded under the
+  maintainer's account, which therefore stands in every catalogue, while a correction that reached the
+  maintainer another way stands under no name but theirs.
+
+Nobody who declines is listed anywhere, since nobody comes in without having agreed.
+
+What the agreement says of the limits holds for a name in `translators.yaml` too: taking it out does not
+take it out of this repository's history, nor out of a document that is printed or passed on, and neither
+does it remove a contributor's name or address from the PO header contributor list or from
+`Co-authored-by:` commit trailers, which are permanent once merged. Do not let anyone promise more.
 
 ## Message templates
 
