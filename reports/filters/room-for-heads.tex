@@ -10,14 +10,23 @@
 % 2. where that is not enough, from the gaps between all columns, down to half of
 %    each;
 % 3. where that is not enough either, from the first column, whose names may take
-%    a line more, down to its longest word.
+%    a line more, down to its longest word with its indent.
+%
+% A figure that is wider than its column, such as "(100.0–100.0)", reaches into the
+% gap behind it. It comes no closer to the next column than without the sharing:
+% its column keeps that much of what the narrower gaps give. Only where a word of a
+% head would stay divided for it does it come closer, by no more than the word
+% needs, and a third of \tabcolsep stays between the two at the least, or what
+% there was if that was less.
 %
 % Where even that is not enough, the heads share what there is, and LaTeX divides
 % the words that still have no room. A head such as "sepsis/BSI" divides after
 % its slash where the whole has no room, and only there.
 %
 % A table in which LaTeX divides no head keeps its widths to the point, such as
-% one with a head of a single letter and a mark, which reaches into the gap.
+% one with a head of a single letter and a mark, which reaches into the gap. A word
+% that LaTeX has no place to divide, such as one behind a hyphen of its own, does
+% so as well, however long it is.
 %
 % A head over several columns has room enough for each of its words, but gt sets it
 % to both margins, for which LaTeX divides a word at the end of a line rather than
@@ -41,7 +50,10 @@
 % the heads their room and takes it from the other columns, and gain() says what
 % neighbouring columns have gained by it together. It returns what each side of a
 % column gives up of `gap`: the text of every column is twice that wider, which
-% those that need no room hand on. divides() says whether a head divides after
+% those that need no room hand on, but for what held() says: what a column keeps
+% whose widest piece without a place to divide, its `reach`, is wider than itself,
+% so that `least` stays behind it, or what stood there. suffices() finds the least
+% side that gives the heads their room. divides() says whether a head divides after
 % its slash.
 %
 % splits() says whether a line of a box ends inside a word, which leaves there the
@@ -106,6 +118,8 @@
         end
       elseif kind == "glue" then
         local which = glue_kinds[item.subtype]
+        % No line ends at a space behind a held one, such as at the end of an indent.
+        holds = held
         if not (slash or which == "leftskip" or which == "rightskip" or which == "parfillskip") then
           if solid and not held then end_piece(item.width) else add(item.width) end
         end
@@ -135,7 +149,7 @@
   function room.column(width)
     count = count + 1
     columns[count] = { width = width, need = 0, part = 0, keep = 0, floor = 0,
-      lack = 0, gain = 0, divides = false }
+      reach = 0, lack = 0, gain = 0, divides = false }
   end
   function room.measure(is_head, column, box, hang)
     local of = columns[column]
@@ -144,8 +158,11 @@
       if node.type(line.id) == "hlist" then
         local pieces, n = pieces_of(line.head)
         for k = 1, n do
-          of.floor = math.max(of.floor, pieces[k].width)
-          if is_head and pieces[k].divides then
+          local width = pieces[k].width + (k == 1 and first or hang)
+          of.floor = math.max(of.floor, width)
+          if not pieces[k].divides then
+            of.reach = math.max(of.reach, width)
+          elseif is_head then
             of.need = math.max(of.need, pieces[k].width)
             of.part = math.max(of.part, pieces[k].part)
           end
@@ -176,29 +193,55 @@
       spare = spare + of.spare
     end
     if lack == 0 then return "0" end
-    local taken = 0
-    local share = math.min(1, spare > 0 and lack / spare or 0)
+    local names = columns[1]
+    local words = names.lack == 0
+      and math.max(0, names.width - names.spare - names.floor - some) or 0
+    local least, side
+    local function held(i)
+      local over = columns[i].reach - columns[i].width
+      if over <= 0 then return 0 end
+      local behind = i < count and 2 or 1
+      return math.min(over,
+        math.max(0, behind * side - math.max(0, behind * gap - over - least)))
+    end
+    local function wanted()
+      local sum = 0
+      for i = 1, count do sum = sum + math.max(columns[i].lack, held(i)) end
+      return sum
+    end
+    local function suffices(rest)
+      least = rest
+      local from, to = 0, math.floor(gap / 2)
+      while from < to do
+        side = math.floor((from + to) / 2)
+        if spare + 2 * side * count < wanted() then from = side + 1 else to = side end
+      end
+      side = from
+      return spare + 2 * side * count + words >= wanted()
+    end
+    local from, to = gap / 3, 2 * gap
+    for _ = 1, 16 do
+      local middle = (from + to) / 2
+      if suffices(middle) then from = middle else to = middle end
+    end
+    suffices(from)
+    local taken = 2 * side * count
+    local share = spare > 0 and math.min(1, math.max(0, wanted() - taken) / spare) or 0
     for i = 1, count do
       local of = columns[i]
       of.gain = -math.floor(of.spare * share)
       taken = taken - of.gain
     end
-    local side = 0
-    if taken < lack then
-      side = math.min(math.ceil((lack - taken) / (2 * count)), math.floor(gap / 2))
-      taken = taken + 2 * side * count
-    end
-    local names = columns[1]
-    if taken < lack and names.lack == 0 then
-      local more = math.floor(math.min(lack - taken,
-        math.max(0, names.width + names.gain - names.floor - some)))
-      names.gain = names.gain - more
-      taken = taken + more
-    end
+    local more = math.floor(math.max(0, math.min(wanted() - taken, words)))
+    names.gain = names.gain - more
+    taken = taken + more
+    local kept = 0
+    for i = 1, count do kept = kept + held(i) end
+    local part = math.min(1, math.max(0, taken - kept) / math.max(1, wanted() - kept))
     for i = 1, count do
       local of = columns[i]
-      if of.lack > 0 then of.gain = math.floor(of.lack * math.min(1, taken / lack)) end
-      of.gain = of.gain - 2 * side
+      local own = held(i)
+      of.gain = of.gain + math.floor(own + math.max(0, of.lack - own) * part) - 2 * side
     end
     return string.format("\csstring\%d", side)
   end
@@ -225,6 +268,15 @@
 \newbox\neoipc@room@box
 \newdimen\neoipc@room@hang
 \newcommand*\neoipc@room@newline{\unskip\hfil\break\ignorespaces}
+% What is set between these two is measured alone and leaves no trace: what it does to
+% a counter is undone, and where LaTeX tags the PDF, it is no part of the document's
+% structure.
+\newcommand*\neoipc@trial{%
+  \def\@elt##1{\global\value{##1}\the\value{##1}\relax}%
+  \edef\neoipc@counters{\cl@@ckpt}\let\@elt\relax
+  \ifcsname SuspendTagging\endcsname\SuspendTagging{neoipc}\fi}
+\newcommand*\neoipc@endtrial{\neoipc@counters
+  \ifcsname ResumeTagging\endcsname\ResumeTagging{neoipc}\fi}
 % #1 says whether the cell is a head, #2 the column, and #3 what stands in it.
 \newcommand\neoipc@measure[3]{%
   \setbox\neoipc@room@box\vbox{%
@@ -240,7 +292,7 @@
     \par}%
   \directlua{neoipc_room.measure(#1, #2, \number\neoipc@room@box,
     \number\neoipc@room@hang)}}
-\newcommand*\neoipcroombegin{\begingroup\directlua{neoipc_room.begin()}}
+\newcommand*\neoipcroombegin{\begingroup\neoipc@trial\directlua{neoipc_room.begin()}}
 % A column by its share of the line: the rest is what gt takes off the width.
 \newcommand*\neoipcroomcolumn[1]{%
   \directlua{neoipc_room.column(\number
@@ -251,7 +303,7 @@
 \newcommand\neoipcroomcells[1]{%
   \ifnum\directlua{tex.sprint(neoipc_room.lacks() and "1" or "0")}=\@ne#1\fi}
 % The table stands in a group of its own, which keeps its gaps to itself.
-\newcommand*\neoipcroomend{\endgroup
+\newcommand*\neoipcroomend{\neoipc@endtrial\endgroup
   \advance\tabcolsep-\directlua{tex.sprint(neoipc_room.share(\number\tabcolsep))}sp\relax}
 % What the columns #1 to #2 gain together: 0 in a table whose heads fit.
 \newcommand*\neoipcroomof[2]{\directlua{tex.sprint(neoipc_room.gain(#1, #2))}sp}
@@ -261,7 +313,7 @@
     \hskip\z@\relax\fi}
 % A head in a box of its own, which it is tried in first.
 \newcommand\neoipcheadover[1]{%
-  \setbox\neoipc@room@box\vbox{#1\par}%
+  \neoipc@trial\setbox\neoipc@room@box\vbox{#1\par}\neoipc@endtrial
   \ifnum\directlua{tex.sprint(neoipc_room.splits(\number\neoipc@room@box)
     and "1" or "0")}=\@ne\raggedright\fi
   #1}

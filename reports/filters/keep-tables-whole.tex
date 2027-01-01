@@ -167,11 +167,14 @@
 % between these two, in a box that says how high they are and is thrown away. An
 % empty line above them stands for the table, from which TeX keeps the distance
 % of a line. The depth of the last line does not count, as on any page. A point
-% more than two lines covers what the spaces of a page can shrink by.
+% more than two lines covers what the spaces of a page can shrink by. Where LaTeX
+% tags the PDF, the box is no part of the document's structure.
 \newbox\neoipc@notes@box
 \newcommand*\neoipcmeasurenotes{\endgraf\neoipc@settle@page
+  \ifcsname SuspendTagging\endcsname\SuspendTagging{neoipcnotes}\fi
   \setbox\neoipc@notes@box\vbox\bgroup\hsize\linewidth\hbox{}}
 \newcommand*\neoipcnotesmeasured{\endgraf\egroup
+  \ifcsname ResumeTagging\endcsname\ResumeTagging{neoipcnotes}\fi
   \dimen@\dimexpr\ht\neoipc@notes@box-\neoipc@rest@of@page\relax
   \setbox\neoipc@notes@box\box\voidb@x
   \dimen@ii\dimexpr2\baselineskip+\p@\relax

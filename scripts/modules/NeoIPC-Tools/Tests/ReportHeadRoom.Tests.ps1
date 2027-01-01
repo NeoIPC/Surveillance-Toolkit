@@ -59,15 +59,18 @@ BeforeAll {
         ) -join "`n"
     }
 
-    $name = '\hangindent=\dimexpr3.75pt+\fontdimen2\font\relax \hangafter=1 \hspace*{3.75pt} '
+    $name, $deep = '3.75pt', '15pt' | ForEach-Object { "\hangindent=\dimexpr$_+\fontdimen2\font\relax \hangafter=1 \hspace*{$_} " }
     $figures = '10,0 \newline(8,1--12,2)'
     $script:Tables = @(
         # Every head fits.
         @{ Name = 'fits'; Share = 0.40, 0.20, 0.20, 0.20; Head = '', 'N', 'Rate', 'Gepoolt'
             Row = , @("${name}Bakterien", '12', $figures, $figures) }
-        # The others have more than enough beyond their widest line.
+        # The others have more than enough beyond their widest line. A cell counts something.
         @{ Name = 'spare'; Share = 0.40, 0.10, 0.25, 0.25; Head = '', 'Nekrotisierende Enterokolitis', 'Rate', 'Anteil'
-            Row = @("${name}Bakterien", '12', $figures, $figures), @("${name}Pilze", '1', $figures, $figures) }
+            Row = @("${name}Bakterien", '\stepcounter{test}12', $figures, $figures), @("${name}Pilze", '1', $figures, $figures) }
+        # The widest line of the names is the second one of a name, which hangs.
+        @{ Name = 'hanging'; Share = 0.28, 0.10, 0.62; Head = '', 'Enterokolitis', 'Zahl'
+            Row = , @("${deep}Pilze Koagulasenegative", '12', "1000,$('1234567890' * 5)1") }
         # Every other column is as wide as its widest line, but for a little.
         @{ Name = 'gaps'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
             Head = '', 'Gepoolte', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
@@ -75,6 +78,25 @@ BeforeAll {
         # So much is wanting that the names have to go on two lines.
         @{ Name = 'names'; Share = 0.42, 0.08, 0.25, 0.25; Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl'
             Row = , @("${name}Gramnegative Stäbchen, nicht Klebsiella", '12', '1000,1234567890123456', '1000,1234567890123456') }
+        # As much as the names can give, which is less than what is wanting: down to a long word with its indent, to
+        # one on a further line, which hangs, and to words that no-break spaces hold together.
+        @{ Name = 'indent'; Share = 0.27, 0.08, 0.325, 0.325; Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl'
+            Row = , @('\hspace*{15pt} Koagulasenegative', '12', "1000,$('1234567890' * 2)1234", "1000,$('1234567890' * 2)1234") }
+        @{ Name = 'further'; Share = 0.28, 0.08, 0.32, 0.32; Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl'
+            Row = , @("${deep}Pilze Koagulasenegative", '12', "1000,$('1234567890' * 2)123", "1000,$('1234567890' * 2)123") }
+        @{ Name = 'tied'; Share = 0.30, 0.08, 0.31, 0.31; Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl'
+            Row = , @('Stamm~12~der~Gruppe~B', '12', "1000,$('1234567890' * 2)12", "1000,$('1234567890' * 2)12") }
+        # Figures that reach into the gap behind their columns: three of them, which can keep their distance, so many
+        # that they cannot, should the head have its room, and a head that has none even so.
+        @{ Name = 'reach'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
+            Head = '', 'Zusammengefasst', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , (@('Bakterien', '12') + @('(10,0–100,0)') * 3 + @('100,1234') * 3) }
+        @{ Name = 'closer'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
+            Head = '', 'Zusammengefasst', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , (@('Bakterien', '12') + @('(10,0–100,0)') * 6) }
+        @{ Name = 'least'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
+            Head = '', 'Lebensversicherungsgesellschaft', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , (@('Bakterien', '12') + @('(10,0–100,0)') * 6) }
         # No width of a page is enough for these.
         @{ Name = 'toolong'; Share = 0.20, 0.20, 0.20, 0.20, 0.20
             Head = '', 'Donaudampfschiffahrtsgesellschaft', 'Rindfleischetikettierungsgesetz', 'Lebensversicherungsgesellschaft', 'Verkehrsinfrastrukturfinanzierung'
@@ -87,8 +109,8 @@ BeforeAll {
         # A head over one column alone.
         @{ Name = 'over'; Share = 0.60, 0.10, 0.30; Head = '', 'Rate', 'Rate'; Over = 'Referenzdatensatz', 2, 2
             Row = , @('Bakterien', '1', '2') }
-        # One over two, of which the first gains what the second and the names give.
-        @{ Name = 'across'; Share = 0.50, 0.10, 0.40; Head = '', 'Enterokolitis', 'Rate'; Over = 'Beide', 2, 3
+        # One over two, of which the first gains what the second and the names give. It counts something, too.
+        @{ Name = 'across'; Share = 0.50, 0.10, 0.40; Head = '', 'Enterokolitis', 'Rate'; Over = '\stepcounter{test}Beide', 2, 3
             Row = , @('Bakterien', '1', '2') }
         # Two over several columns that go on two lines, which LaTeX sets to both margins: the one with a divided
         # word, the other without, and with another word on its first line than it would have to the left margin.
@@ -133,21 +155,27 @@ BeforeAll {
     for line in node.traverse_id(node.id("hlist"), head) do
       if line.width < 50000000 then
         texio.write_nl("log", "LINE " .. (token.get_macro("testtable") or "none")
-          .. " " .. line.width .. " " .. text_of(line.head) .. "." .. string.char(10))
+          .. " " .. line.width .. " " .. node.dimensions(line.head) .. " " .. text_of(line.head) .. "." .. string.char(10))
       end
     end
     return true
   end, "test_lines")
 }
+\AddToHook{env/longtable/before}{\typeout{GAP \testtable\space \number\tabcolsep.}}
+\AddToHook{env/longtable*/before}{\typeout{GAP \testtable\space \number\tabcolsep.}}
+\newcounter{test}
+\AtEndDocument{\typeout{COUNT \arabic{test}.}}
 '@
 
     # The lines of every table, set with the filter or without it, and what the log complains of.
     function script:Get-TableLine {
-        param([switch]$WithFilter, [string]$Language = 'de')
+        param([switch]$WithFilter, [string]$Language = 'de', [switch]$Tagged)
 
-        $stem = "$Language-" + ($WithFilter ? 'with' : 'without')
+        $stem = "$Language-" + ($WithFilter ? 'with' : 'without') + ($Tagged ? '-tagged' : '')
         $source = @(
             '---', 'title: Small', "lang: $Language"
+            # Quarto's own default takes no tags.
+            if ($Tagged) { 'documentclass: article' }
             'format:', '  latex:', '    include-in-header:', '      text: |'
             $script:Header -split '\r?\n' | ForEach-Object { "        $_" }
             '        \AtBeginDocument{\typeout{MINS \the\lefthyphenmin/\the\righthyphenmin.}}'
@@ -161,6 +189,10 @@ BeforeAll {
         try {
             $said = & quarto render "$stem.md" --to latex 2>&1 | Out-String
             $LASTEXITCODE | Should -Be 0 -Because $said
+            if ($Tagged) {
+                $tex = [System.IO.File]::ReadAllText((Join-Path $TestDrive "$stem.tex"))
+                [System.IO.File]::WriteAllText((Join-Path $TestDrive "$stem.tex"), "\DocumentMetadata{uncompress,tagging=on,lang=$Language}`n$tex")
+            }
             # A line of the log is otherwise cut after 79 characters.
             $env:max_print_line = '1000'
             # The second run has the widths that the first one wrote down.
@@ -172,13 +204,20 @@ BeforeAll {
         }
         $log = [System.IO.File]::ReadAllText((Join-Path $TestDrive "$stem.log"))
         $lines = @{}
-        foreach ($match in [regex]::Matches($log, '(?m)^LINE (\w+) (\d+) (.*)\.\r?$')) {
+        foreach ($match in [regex]::Matches($log, '(?m)^LINE (\w+) (\d+) (\d+) (.*)\.\r?$')) {
             $table = $match.Groups[1].Value
             if (-not $lines.ContainsKey($table)) { $lines[$table] = [System.Collections.Generic.List[object]]::new() }
-            $lines[$table].Add([pscustomobject]@{ Width = [long]$match.Groups[2].Value; Text = $match.Groups[3].Value.Trim() })
+            $width, $natural = $match.Groups[2, 3].ForEach({ [long]$_.Value })
+            $lines[$table].Add([pscustomobject]@{ Width = $width; Over = [math]::Max(0, $natural - $width); Text = $match.Groups[4].Value.Trim() })
         }
+        # On each side of a column, in the last run.
+        $gaps = @{}
+        foreach ($match in [regex]::Matches($log, 'GAP (\w+) (\d+)\.')) { $gaps[$match.Groups[1].Value] = [long]$match.Groups[2].Value }
         [pscustomobject]@{
             Lines = $lines
+            Gaps = $gaps
+            Count = [regex]::Match($log, 'COUNT (\d+)\.').Groups[1].Value
+            Elements = [regex]::Matches([System.Text.Encoding]::Latin1.GetString([System.IO.File]::ReadAllBytes((Join-Path $TestDrive "$stem.pdf"))), '/Type */StructElem').Count
             Mins = [regex]::Match($log, 'MINS (\d/\d)\.').Groups[1].Value
             Source = [System.IO.File]::ReadAllText((Join-Path $TestDrive "$stem.tex"))
         }
@@ -243,6 +282,71 @@ Describe 'The head of a column' {
         & $names $script:Without | Should -Be 'Gramnegative Stäbchen, nicht Klebsiella'
         & $names $script:With | Should -HaveCount 2
         (& $names $script:With) -join ' ' | Should -Be 'Gramnegative Stäbchen, nicht Klebsiella'
+    }
+
+    It 'leaves the names their longest word with its indent, and what a no-break space holds together' {
+        foreach ($run in $script:Without, $script:With) {
+            $run.Lines.indent.Text | Should -Contain 'Koagulasenegative'
+            $run.Lines.further.Text | Should -Contain 'Koagulasenegative'
+            $tied = $run.Lines.tied.Where({ $_.Text -match 'Gruppe' })
+            $tied.Text | Should -Be 'Stamm 12 der Gruppe B'
+            $tied.Over | Should -Be 0
+        }
+        foreach ($table in 'indent', 'further', 'tied') {
+            # Where more is wanting than the names can give, the gaps have given their half before.
+            $script:With.Gaps[$table] | Should -Be ($script:Without.Gaps[$table] / 2) -Because $table
+            # And the names have given all that they can: a point less would divide the word.
+            $given = { param($Run) $Run.Lines[$table].Where({ $_.Text -match 'Koag|Stamm' })[0].Width }
+            (& $given $script:With) | Should -BeLessThan (& $given $script:Without) -Because $table
+        }
+    }
+
+    It 'leaves the names the width of a line that hangs' {
+        $names = { param($Run) $Run.Lines.hanging.Where({ $_.Text -match 'Pilze|Koag|gative' }).Text }
+        & $names $script:Without | Should -Be 'Pilze', 'Koagulasenegative'
+        & $names $script:With | Should -Be 'Pilze', 'Koagulasenegative'
+        $script:Without.Lines.hanging.Text | Should -Not -Contain 'Enterokolitis'
+        $script:With.Lines.hanging.Text | Should -Contain 'Enterokolitis'
+    }
+
+    It 'brings no figure that reaches into a gap closer to the next column, unless its word needs it' {
+        $space = {
+            param($Run, $Table)
+            # All but the last column, which has no other one behind it.
+            $figures = $Run.Lines[$Table].Where({ $_.Text -match '^\(10' }) | Select-Object -First ($Table -eq 'reach' ? 3 : 5)
+            $figures | ForEach-Object { 2 * $Run.Gaps[$Table] - $_.Over } | Measure-Object -Minimum | ForEach-Object Minimum
+        }
+        foreach ($table in 'reach', 'closer') {
+            $script:Without.Lines[$table].Text | Should -Not -Contain 'Zusammengefasst'
+            $script:With.Lines[$table].Text | Should -Contain 'Zusammengefasst'
+            $script:With.Gaps[$table] | Should -BeLessThan $script:Without.Gaps[$table] -Because 'the figures have to keep something of it'
+        }
+        & $space $script:With 'reach' | Should -BeGreaterThan ((& $space $script:Without 'reach') - 1000)
+        & $space $script:With 'closer' | Should -BeLessThan (& $space $script:Without 'closer')
+        # A third of what stands on each side of a column always stays.
+        $third = $script:Without.Gaps.least / 3
+        & $space $script:With 'closer' | Should -BeGreaterThan $third
+        & $space $script:With 'least' | Should -BeGreaterThan $third
+        # LaTeX sets a line that has no room up to a fiftieth narrower, which for these figures is a point.
+        & $space $script:With 'least' | Should -BeLessThan ($third + 1.2 * 65536)
+    }
+
+    It 'is measured without a trace: a counter that a cell or a head over columns moves moves once for each' {
+        $script:Without.Count | Should -Be 2
+        $script:With.Count | Should -Be 2
+    }
+
+    It 'is measured without a trace: the structure of a tagged PDF has nothing of it' {
+        $all = $script:Tables
+        try {
+            # One whose heads fit, one in which all cells are measured, and one with a head that is tried first.
+            $script:Tables = @($all | Where-Object Name -In 'fits', 'spare', 'divided')
+            $elements = (Get-TableLine -Tagged).Elements
+            $elements | Should -BeGreaterThan 20 -Because 'the PDF has tags'
+            (Get-TableLine -Tagged -WithFilter).Elements | Should -Be $elements
+        } finally {
+            $script:Tables = $all
+        }
     }
 
     It 'is divided still where no width is enough, and the table stays as wide as the text' {
