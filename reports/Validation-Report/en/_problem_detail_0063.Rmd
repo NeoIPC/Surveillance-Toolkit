@@ -1,6 +1,8 @@
 ### The Main Procedure Code Is Missing {#sec-problem-details-63}
 
 The main procedure code tells us which operation was done.
-If this message appears in the validation report, the surgical procedure form has no such code, and we cannot compare the operation with similar ones.
+If this message appears in the validation report, the surgical procedure form has no such code.
+If the form holds no other code either, we cannot compare the operation with similar ones.
 
 Please find the code of the main operation and enter it (see @sec-solution-21).
+If it stands in a field 'Side procedure code (ICHI)', move it to the field 'Main procedure code (ICHI)'.

@@ -4,5 +4,6 @@ On the surveillance end form, each antibiotic substance is recorded together wit
 If this message appears in the validation report, an entry has a substance, but its days are missing or 0.
 
 Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and enter the days.
+If the antibiotic days on the form are 0, the platform can delete the entries as soon as the form is open for editing. In that case, note all antibiotic substances and their days beforehand, correct the antibiotic days first, and enter again what is missing.
 If the infant did not receive this substance, remove the entry instead (see @sec-solution-20).
 Then complete the form again (see @sec-solution-8).

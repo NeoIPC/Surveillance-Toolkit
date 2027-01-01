@@ -9,3 +9,4 @@ This message appears in the validation report when one of the counts exceeds the
 Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9) and correct the count.
 If the number of patient days is wrong instead, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.
 Please correct the wrong date (see @sec-solution-6 for the admission date and @sec-solution-7 for the surveillance end date) and check the other counts against the new number of patient days.
+Then complete the form again (see @sec-solution-8).
