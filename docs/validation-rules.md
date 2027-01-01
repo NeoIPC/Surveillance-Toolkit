@@ -975,8 +975,10 @@ The platform checks these bounds when the form is completed, but a form complete
 This message appears in the validation report when one of the counts exceeds the patient days; there is one message per count.
 
 Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)), reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)) and correct the count.
-If the number of patient days is wrong instead, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.
-Please correct the wrong date (see [Changing the Admission Date](#sec-solution-6) for the admission date and [Changing the Date of an Event in an Event Form](#sec-solution-7) for the surveillance end date) and check the other counts against the new number of patient days.
+If the number of patient days is wrong instead, update it (see [Updating Calculated Values in Event Forms](#sec-solution-11)).
+If it is still wrong, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.
+Please correct the wrong date (see [Changing the Admission Date](#sec-solution-6) for the admission date and [Changing the Date of an Event in an Event Form](#sec-solution-7) for the surveillance end date).
+Check the other counts against the new number of patient days.
 Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
 
 ### <a id="sec-problem-details-30"></a>An Antibiotic Substance Entry Has No Days
@@ -1005,7 +1007,7 @@ Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
 
 ### <a id="sec-problem-details-59"></a>Antibiotic Substances Are Recorded Although the Antibiotic Days Are 0
 
-If an infant received an antibiotic, the antibiotic days are at least 1.
+If an infant received a systemic antibiotic, the antibiotic days are at least 1.
 If this message appears in the validation report, the surveillance end form holds an antibiotic substance, but the antibiotic days are 0.
 
 Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)) and note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.
@@ -1016,8 +1018,8 @@ Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
 
 ### <a id="sec-problem-details-44"></a>An Antibiotic Substance Entry Has More Days Than the Antibiotic Days
 
-The antibiotic days on the surveillance end form are the days on which the infant received any antibiotic at all.
-So an infant cannot have received a single substance on more days than that.
+The antibiotic days on the surveillance end form are the days on which the infant was treated with any systemic antibiotic. Of each course of treatment, every day from the first to the last dose counts, days without a dose included.
+So a single substance cannot have more days than that.
 If this message appears in the validation report, an antibiotic substance entry has more days than the antibiotic days.
 
 Either the days of the substance or the antibiotic days are wrong.
@@ -1033,13 +1035,14 @@ If this message appears in the validation report, an antibiotic substance entry 
 Please check the days of the substance first.
 If they are wrong, open the surveillance end form (see [Opening an Event Form](#sec-solution-15)), reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)), correct them, and complete the form again (see [Completing an Event Form](#sec-solution-8)).
 
-If they are right, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.
+If they are right, update the patient days (see [Updating Calculated Values in Event Forms](#sec-solution-11)).
+If the patient days are still too low, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.
 Please correct the wrong date (see [Changing the Admission Date](#sec-solution-6) for the admission date and [Changing the Date of an Event in an Event Form](#sec-solution-7) for the surveillance end date).
 
 ### <a id="sec-problem-details-60"></a>The Entries of an Antibiotic Substance Together Have More Days Than the Antibiotic Days
 
-The antibiotic days on the surveillance end form are the days on which the infant received any antibiotic at all.
-So an infant cannot have received a single substance on more days than that.
+The antibiotic days on the surveillance end form are the days on which the infant was treated with any systemic antibiotic. Of each course of treatment, every day from the first to the last dose counts, days without a dose included.
+So a single substance cannot have more days than that.
 If this message appears in the validation report, the same substance stands in several entries, and their days together are more than the antibiotic days.
 
 Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)), reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)), and correct the antibiotic days if they are wrong.
@@ -1053,10 +1056,11 @@ Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
 An infant can receive an antibiotic only on a day of its stay, so the days of a substance cannot exceed the patient days.
 If this message appears in the validation report, the same substance stands in several entries, and their days together are more than the patient days.
 
-Please check the admission date and the surveillance end date first, because the platform calculates the patient days from them.
+Please update the patient days first (see [Updating Calculated Values in Event Forms](#sec-solution-11)).
+If the entries together still have more days, check the admission date and the surveillance end date, because the platform calculates the patient days from them.
 If one of them is wrong, correct it (see [Changing the Admission Date](#sec-solution-6) for the admission date and [Changing the Date of an Event in an Event Form](#sec-solution-7) for the surveillance end date).
 If both are right, the days of the entries are wrong, for example because the same course of treatment was entered twice.
-Then add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
+In every case, add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
 
 ### <a id="sec-problem-details-46"></a>The Same Antibiotic Substance Is Recorded in Two Entries
 
@@ -1536,7 +1540,11 @@ If you had to reopen the enrolment as well, complete it again, too (see [Complet
 
 Open the surveillance end form (see [Opening an Event Form](#sec-solution-15)) and reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)).
 
-If the entry is the last one that holds a substance, clear its substance and its days.
+If the entry is the only one that holds a substance, find out whether the infant received a systemic antibiotic at all.
+If so, enter the right substance and its days in this entry instead of removing it.
+If not, clear the entry and enter 0 as the antibiotic days.
+
+If several entries hold a substance and this one is the last of them, clear its substance and its days.
 
 If other entries follow it, do not clear it, because the platform then deletes the entries that follow.
 Overwrite it with the last entry instead:

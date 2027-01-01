@@ -7,7 +7,11 @@
 
 Open the surveillance end form (see @sec-solution-15) and reopen it for editing if it is completed (see @sec-solution-9).
 
-If the entry is the last one that holds a substance, clear its substance and its days.
+If the entry is the only one that holds a substance, find out whether the infant received a systemic antibiotic at all.
+If so, enter the right substance and its days in this entry instead of removing it.
+If not, clear the entry and enter 0 as the antibiotic days.
+
+If several entries hold a substance and this one is the last of them, clear its substance and its days.
 
 If other entries follow it, do not clear it, because the platform then deletes the entries that follow.
 Overwrite it with the last entry instead:

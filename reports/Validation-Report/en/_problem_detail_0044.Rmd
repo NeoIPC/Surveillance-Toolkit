@@ -1,7 +1,7 @@
 ### An Antibiotic Substance Entry Has More Days Than the Antibiotic Days {#sec-problem-details-44}
 
-The antibiotic days on the surveillance end form are the days on which the infant received any antibiotic at all.
-So an infant cannot have received a single substance on more days than that.
+The antibiotic days on the surveillance end form are the days on which the infant was treated with any systemic antibiotic. Of each course of treatment, every day from the first to the last dose counts, days without a dose included.
+So a single substance cannot have more days than that.
 If this message appears in the validation report, an antibiotic substance entry has more days than the antibiotic days.
 
 Either the days of the substance or the antibiotic days are wrong.

@@ -3,7 +3,8 @@
 An infant can receive an antibiotic only on a day of its stay, so the days of a substance cannot exceed the patient days.
 If this message appears in the validation report, the same substance stands in several entries, and their days together are more than the patient days.
 
-Please check the admission date and the surveillance end date first, because the platform calculates the patient days from them.
+Please update the patient days first (see @sec-solution-11).
+If the entries together still have more days, check the admission date and the surveillance end date, because the platform calculates the patient days from them.
 If one of them is wrong, correct it (see @sec-solution-6 for the admission date and @sec-solution-7 for the surveillance end date).
 If both are right, the days of the entries are wrong, for example because the same course of treatment was entered twice.
-Then add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see @sec-solution-20).
+In every case, add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see @sec-solution-20).
