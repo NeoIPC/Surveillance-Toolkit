@@ -629,7 +629,7 @@ if ($files.Count -eq 0) {
 }
 
 $missing = [System.Collections.Generic.List[string]]::new()
-try { Import-Module powershell-yaml -ErrorAction Stop } catch { $missing.Add('powershell-yaml (Install-Module powershell-yaml)') }
+try { Import-Module powershell-yaml -ErrorAction Stop } catch { $missing.Add('powershell-yaml (install with scripts/Install-PowerShellModule.ps1)') }
 # Each interpreter is resolved once, as PowerShell finds a program, and its check here and its readings start the
 # program found: a process started by a name alone finds no alias, no function, no path relative to PowerShell's
 # location, and on Windows nothing but an .exe.

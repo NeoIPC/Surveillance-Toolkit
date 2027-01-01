@@ -58,7 +58,8 @@ jobs:
             - name: Install the YAML reader the check needs
               shell: pwsh
               # The check parses the YAML layers with powershell-yaml; the pin matches the other pwsh jobs.
-              run: Install-Module -Name powershell-yaml -RequiredVersion 0.4.12 -Force -Scope CurrentUser -SkipPublisherCheck
+              run: |
+                ./scripts/Install-PowerShellModule.ps1 -Module @{ 'powershell-yaml' = '0.4.12' }
 
             - name: Check the string-resource layers for undeclared duplicates
               shell: pwsh
@@ -486,7 +487,7 @@ jobs:
                 stopifnot(identical(format(packageVersion("yaml12", lib.loc = lib)), "0.2.0"))
                 EOF
                 Rscript -e 'for (p in c("yaml12", "yaml", "jsonlite")) cat(p, format(packageVersion(p)), "\n")'
-                pwsh -NoProfile -Command 'Install-Module -Name powershell-yaml -RequiredVersion 0.4.12 -Force -Scope CurrentUser -SkipPublisherCheck; Install-Module -Name Pester -MinimumVersion 6.0 -MaximumVersion 6.999 -Force -Scope CurrentUser -SkipPublisherCheck'
+                pwsh -NoProfile -Command './scripts/Install-PowerShellModule.ps1 -Module @{ "Pester" = "[6.0,7.0)"; "powershell-yaml" = "0.4.12" }'
 
             - name: Hold the portability check's models of yaml12 and ruamel.yaml to their readers
               shell: pwsh
@@ -778,14 +779,15 @@ jobs:
               # for the check of its translations and for the protocol build.
               if: github.ref_type != 'tag' || steps.rel.outputs.product == 'protocol' || steps.rel.outputs.product == 'infectious-agents'
               shell: pwsh
-              run: Install-Module -Name powershell-yaml -RequiredVersion 0.4.12 -Force -Scope CurrentUser -SkipPublisherCheck
+              run: |
+                ./scripts/Install-PowerShellModule.ps1 -Module @{ 'powershell-yaml' = '0.4.12' }
 
             - name: Test that a localization run writes every localized file
               # These tests run po4a, which the job of the other NeoIPC-Tools tests does not install.
               if: github.ref_type != 'tag'
               shell: pwsh
               run: |
-                Install-Module -Name Pester -MinimumVersion 6.0 -MaximumVersion 6.999 -Force -Scope CurrentUser -SkipPublisherCheck
+                ./scripts/Install-PowerShellModule.ps1 -Module @{ 'Pester' = '[6.0,7.0)' }
                 Invoke-Pester -Path scripts/modules/NeoIPC-Tools/Tests/LocalizationPo4a.Tests.ps1 -TagFilter po4a -CI
 
             # ── Protocol rendering toolchain (Asciidoctor) — protocol only. ─────────────────────────────────────
@@ -1115,20 +1117,21 @@ jobs:
                 # XLSX schema-validity gate and the workbook cases of MetadataCountry.Tests.ps1 run in CI: both are
                 # skipped when the assembly is absent.
                 dotnet publish scripts/modules/NeoIPC-Tools/lib -o scripts/modules/NeoIPC-Tools/lib/bin -c Release --nologo
+                # One call for all three: the gallery is asked once per missing module and the step ends by
+                # name when one stays missing.
                 # The tests run under Pester 5 and 6. The major is pinned, since a new one can change what a mock
                 # does, as Pester 6 did by throwing for a call that no parameter filter matches, and is taken on
                 # deliberately rather than by whichever pull request runs first after its release.
-                Install-Module -Name Pester -MinimumVersion 6.0 -MaximumVersion 6.999 -Force -Scope CurrentUser -SkipPublisherCheck
                 # powershell-yaml: the metadata assembler reads the infectious-agents / sharing YAML when
                 # building the package the data dictionary flattens, and ReportInterpolationHygiene reads
                 # the reports' string resources with it. Pinned to the version whose typing the YAML
                 # portability check models, which YamlPortability.Tests.ps1 holds to it.
-                Install-Module -Name powershell-yaml -RequiredVersion 0.4.12 -Force -Scope CurrentUser -SkipPublisherCheck
                 # PSScriptAnalyzer backs two gates: the approved-verb *function* check (PSUseApprovedVerbs)
                 # in ScriptVerbHygiene.Tests.ps1 — whose file-name half is a custom Pester check — and
                 # PSAvoidAssignmentToAutomaticVariable in AutomaticVariableHygiene.Tests.ps1. Both Describe
-                # blocks skip themselves when it is absent, so forgetting it here would pass silently.
-                Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser -SkipPublisherCheck
+                # blocks skip themselves when it is absent; the installer ends the step when the gallery
+                # leaves it missing, so the skip cannot hide the analyzer's absence from the job.
+                ./scripts/Install-PowerShellModule.ps1 -Module @{ 'Pester' = '[6.0,7.0)'; 'powershell-yaml' = '0.4.12'; 'PSScriptAnalyzer' = '' }
                 # PoHeader.Tests.ps1 asserts the catalogue header contract against the COMMITTED files, so it
                 # is the only check that catches a header drifting in by a route nobody anticipated -- a hand
                 # edit, a writer nobody remembered to update, or a Weblate add-on writing a credit the
