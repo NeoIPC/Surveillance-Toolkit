@@ -76,6 +76,9 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - In the same PDFs, the table of the records that the validation rules flagged divides between two rules where
   it would leave more than half a page empty otherwise, as in the German Partner Report. Its head stands above
   both parts.
+- The Partner Report and the Reference Report no longer print "Inf" from a dataset that neoipcr 0.0.0.9008 or
+  earlier stored. An infection associated with a device that no patient had for a day has no rate, and a dash
+  stands in its place.
 
 ## [0.4.0-alpha] - 2026-12-30
 

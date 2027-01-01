@@ -318,7 +318,8 @@ if (!is.null(params$referenceDataFile)) {
 if (reference_edition_slug_of(reference_data) == "other") {
   rlang::warn(unpublished_edition_caution())
 }
-reference_data <- name_antibiotics(reference_data, list_names)
+reference_data <- drop_infinite_rates(reference_data) |>
+  name_antibiotics(list_names)
 
 # The threshold the sparse footnotes name is the one the calculation stored
 # in the dataset (API-DESIGN.md §13.1.2)

@@ -1827,6 +1827,7 @@ if (!is.null(params$partnerDataFile)) {
   }
 }
 benchmark_data <- restore_legacy_agent_tables(benchmark_data) |>
+  drop_infinite_rates() |>
   name_antibiotics(list_names)
 
 effects_caution <- network_effects_caution(benchmark_data)
