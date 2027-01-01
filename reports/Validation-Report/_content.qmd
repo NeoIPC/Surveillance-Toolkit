@@ -81,17 +81,8 @@ cat(
 )
 
 # Problem details
-sortedDetails <- problem_detail_info |>
-  dplyr::semi_join(
-    problem_info |>
-      dplyr::filter(id %in% report_problems) |>
-      dplyr::select(usedDetails) |>
-      tidyr::unnest_longer(usedDetails),
-    dplyr::join_by(id == usedDetails)) |>
-  dplyr::arrange(sortOrder) |>
-  dplyr::mutate(filePath = paste0(language, "/_problem_detail_", sprintf("%04d", id), ".Rmd")) |>
-  dplyr::select(filePath, usedSolutions) |>
-  dplyr::distinct()
+sortedDetails <- selected_details(report_problems) |>
+  dplyr::mutate(filePath = sub("^en/", paste0(language, "/"), filePath))
 
 # po4a omits a localized problem-detail file whenever its translation falls
 # below the completeness threshold, and the absence is reported by the file

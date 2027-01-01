@@ -1,0 +1,23 @@
+// Lithuanian translation, written for the NeoIPC Core Protocol; Asciidoctor has none
+:appendix-caption: Priedas
+:appendix-refsig: {appendix-caption}
+:caution-caption: Atsargiai
+:chapter-signifier: Skyrius
+:chapter-refsig: {chapter-signifier}
+:example-caption: Pavyzdys
+:figure-caption: Paveikslas
+:important-caption: Svarbu
+:last-update-label: Paskutinį kartą atnaujinta
+ifdef::listing-caption[:listing-caption: Išrašas]
+ifdef::manname-title[:manname-title: Pavadinimas]
+:note-caption: Pastaba
+:part-signifier: Dalis
+:part-refsig: {part-signifier}
+ifdef::preface-title[:preface-title: Pratarmė]
+:section-refsig: Poskyris
+:table-caption: Lentelė
+:tip-caption: Patarimas
+:toc-title: Turinys
+:untitled-label: Be pavadinimo
+:version-label: Versija
+:warning-caption: Įspėjimas

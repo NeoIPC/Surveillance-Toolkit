@@ -141,6 +141,21 @@ Describe 'A build of a report in another language' {
     }
 }
 
+Describe 'The completion of the output language' {
+    It 'offers the languages of the report and nothing else: <Builder>' -ForEach @(
+        @{ Builder = 'Build-PartnerReport.ps1'; Parameter = 'OutputLocales'; Report = 'Partner-Report' }
+        @{ Builder = 'Build-ReferenceReport.ps1'; Parameter = 'OutputLocales'; Report = 'Reference-Report' }
+        @{ Builder = 'Build-ValidationReport.ps1'; Parameter = 'OutputLocale'; Report = 'Validation-Report' }
+        @{ Builder = 'Build-PartnerCertificate.ps1'; Parameter = 'OutputLocale'; Report = 'Partner-Certificate' }
+        @{ Builder = 'Build-PatientDataReport.ps1'; Parameter = 'OutputLocale'; Report = 'Patient-Data-Report' }
+    ) {
+        $line = "& '{0}' -{1} " -f (Join-Path $script:RepoRoot 'scripts' $Builder), $Parameter
+        $offered = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null)
+        $languages = Get-ReportLanguage $Report
+        $offered.CompletionMatches.CompletionText | Sort-Object | Should -Be ($languages | Sort-Object)
+    }
+}
+
 Describe 'The countries that a report can name' {
     It 'are all that the organisation units hold, so that each has a name in every language' {
         $units = Import-Csv -LiteralPath (Join-Path $script:RepoRoot 'metadata' 'common' 'organisationUnits.csv')

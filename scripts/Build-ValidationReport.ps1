@@ -26,9 +26,7 @@ A department without findings renders a report saying so.
     Language the report renders in, by default English. Its language part is what Quarto receives as the
     report's profile (de_AT renders with profile de). The localized Quarto file is looked up by the locale's
     language and falls back to the base one; a locale with a territory subtag (de_AT) additionally sets the
-    render child's LC_ALL to that locale's UTF-8 form. Tab-completion lists the Quarto profiles defined
-    beside the report (en, audit, minimal); audit and minimal are build variants rather than locales, and
-    the shipped locale de needs no profile file, so completion offers it nowhere.
+    render child's LC_ALL to that locale's UTF-8 form. Tab-completion lists the locales the report ships.
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the
@@ -155,9 +153,9 @@ param(
     [ArgumentCompleter({
         param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
         @(
-            Get-ChildItem -LiteralPath "$PSScriptRoot/../reports/Validation-Report/" -File -Filter '_quarto-*.yml' |
+            Get-ChildItem -LiteralPath "$PSScriptRoot/../reports/Validation-Report/" -File -Filter 'Validation-Report.*.qmd' |
             Select-Object -ExpandProperty Name |
-            ForEach-Object { if ($_ -match '_quarto-(.+)\.yml') { $Matches[1] } }) |
+            ForEach-Object { if ($_ -match 'Validation-Report\.(.+)\.qmd') { $Matches[1] } }) + 'en' |
             Where-Object { $_ -like "$wordToComplete*" } |
             Sort-Object
     })]

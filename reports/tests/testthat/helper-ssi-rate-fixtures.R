@@ -6,8 +6,9 @@
 # carries `get_ssi_rate_table()`, `get_ref_ssi_rate_table()`, and the
 # benchmark join of this table. The render tests read these literals and call
 # no engine function, so they pass at any install; the commit
-# `reports/tests/fixtures/neoipcr-commit` pins CI's install, this header's
-# commit records where the shapes were read, and the two move independently.
+# `reports/tests/fixtures/neoipcr-commit` pins the setup action's install,
+# this header's commit records where the shapes were read, and the two move
+# independently.
 #
 # The two reference shapes come from two imports the engine's own test
 # builders build. `make_ssi_rate_quartiles_test_ds()` stands behind the

@@ -84,6 +84,8 @@ Private/DHIS2Http.ps1|Invoke-NeoIPCDhis2Get|invokeParams|splat
 Private/DHIS2Http.ps1|Invoke-NeoIPCDhis2Patch|invokeParams|splat
 Private/DHIS2Http.ps1|Invoke-NeoIPCDhis2Post|invokeParams|splat
 Private/DHIS2Http.ps1|Invoke-NeoIPCDhis2Put|invokeParams|splat
+Private/InfectiousAgentPrint.ps1|(top-level)|script:NeoIPCPrintTree|shape
+Private/InfectiousAgentPrint.ps1|Read-NeoIPCInfectiousAgentPrintSource|script:NeoIPCPrintTree|shape
 Private/InfectiousAgentReportingGroupValidation.ps1|(top-level)|script:NeoIPCReportingGroupPlaceKeys|handle
 Private/InfectiousAgentReportingGroupValidation.ps1|Get-NeoIPCInfectiousAgentClassificationRow|attributes|name
 Private/InfectiousAgentReportingGroupValidation.ps1|Get-NeoIPCInfectiousAgentClassificationRow|row|shape

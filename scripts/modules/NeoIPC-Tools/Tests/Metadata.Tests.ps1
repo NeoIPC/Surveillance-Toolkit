@@ -4083,7 +4083,64 @@ Hierarchies:
         It 'fails loud on an Id-bearing node with a blank Name' {
             { Get-NeoIPCInfectiousAgentConcept -Node ([ordered]@{ Hierarchies = @([ordered]@{ Name = ''; Id = 7 }) }) } | Should -Throw '*blank Name*'
         }
-        It 'emits one option per Id-bearing node (code=Id, name=Name+tag, 1-based sortOrder, document order)' {
+        It 'lists the options as users look for them: Unidentifiable, Not listed, then the agents alphabetically, wherever the ontology has them' {
+            # The ontology's order is the taxonomy's: the viruses first, a synonym beside its concept, a genus with its species.
+            $directory = Join-Path $TestDrive 'onto-order'
+            $null = New-Item -ItemType Directory -Path $directory -Force
+            $y = Join-Path $directory 'NeoIPC-Infectious-Agents.yaml'
+            Set-TestFileContent -LiteralPath $y -Encoding utf8 -Value @'
+Hierarchies:
+- Name: Not listed
+  ConceptType: Unknown
+  Id: 0
+- Name: Viruses
+  ConceptType: Domain
+  Children:
+  - Name: Zika virus
+    ConceptType: Species
+    Id: 40
+  - Name: Orthoherpesviridae
+    ConceptType: Family
+    Id: 41
+- Name: Bacteria
+  ConceptType: Domain
+  Children:
+  - Name: Staphylococcus
+    ConceptType: Genus
+    Id: 30
+    Children:
+    - Name: Staphylococcus epidermidis
+      ConceptType: Species
+      Id: 32
+    - Name: Staphylococcus aureus
+      ConceptType: Species
+      Id: 31
+  - Name: Escherichia coli
+    ConceptType: Species
+    Id: 20
+    Synonyms:
+    - Name: bacillus coli
+      Id: 21
+- Name: Unidentifiable
+  ConceptType: Unknown
+  Id: 3561
+'@
+            Set-TestFileContent -LiteralPath (Join-Path $directory 'NeoIPC-Infectious-Agents.uids.csv') -Encoding utf8 -Value (
+                "id,uid`n" + ((0, 20, 21, 30, 31, 32, 40, 41, 3561 | ForEach-Object { "$_,optOrd$('{0:d5}' -f $_)" }) -join "`n"))
+            $session = [CultureInfo]::CurrentCulture
+            try {
+                [CultureInfo]::CurrentCulture = 'et-EE'   # Estonian sorts Z before T.
+                $frag = New-NeoIPCPathogenOptionSet -Path $y
+            }
+            finally { [CultureInfo]::CurrentCulture = $session }
+            @($frag['options'] | ForEach-Object { $_['name'] }) | Should -BeExactly @(
+                'Unidentifiable', 'Not listed', 'bacillus coli [synonym]', 'Escherichia coli [species]', 'Orthoherpesviridae [family]',
+                'Staphylococcus [genus]', 'Staphylococcus aureus [species]', 'Staphylococcus epidermidis [species]', 'Zika virus [species]')
+            @($frag['options'] | ForEach-Object { $_['sortOrder'] }) | Should -Be @(1..9)
+            # DHIS2 takes the order from the set's list.
+            @($frag['optionSets'][0]['options'] | ForEach-Object { $_['id'] }) | Should -BeExactly @($frag['options'] | ForEach-Object { $_['id'] })
+        }
+        It 'emits one option per Id-bearing node (code=Id, name=Name+tag, 1-based sortOrder)' {
             $frag = New-NeoIPCPathogenOptionSet -Path $script:GenYaml
             @($frag['optionSets']).Count | Should -Be 1
             @($frag['options']).Count | Should -Be 4
@@ -4091,16 +4148,16 @@ Hierarchies:
             $os['code'] | Should -BeExactly 'NEOIPC_PATHOGENS'
             $os['valueType'] | Should -BeExactly 'INTEGER_ZERO_OR_POSITIVE'
             @($os['options']).Count | Should -Be 4
-            @($frag['options'] | ForEach-Object { $_['code'] }) | Should -Be @('0', '10', '11', '12')
+            @($frag['options'] | ForEach-Object { $_['code'] }) | Should -Be @('0', '12', '10', '11')
             @($frag['options'] | ForEach-Object { $_['sortOrder'] }) | Should -Be @(1, 2, 3, 4)
-            @($frag['options'] | ForEach-Object { $_['name'] }) | Should -Be @('Not listed', 'Escherichia [genus]', 'Escherichia coli [species]', 'Bacillus coli [synonym]')
+            @($frag['options'] | ForEach-Object { $_['name'] }) | Should -Be @('Not listed', 'Bacillus coli [synonym]', 'Escherichia [genus]', 'Escherichia coli [species]')
             (@($frag['options'])[0]['optionSet']['id']) | Should -BeExactly $os['id']
             (Test-NeoIPCMetadataUid -Id $os['id']) | Should -BeTrue
         }
         It 'takes every option UID from the sidecar beside the ontology, deriving none' {
             $frag = New-NeoIPCPathogenOptionSet -Path $script:GenYaml
-            @($frag['options'] | ForEach-Object { "$($_['code']),$($_['id'])" }) |
-                Should -Be @($script:GenUids.GetEnumerator() | ForEach-Object { "$($_.Key),$($_.Value)" })
+            @($frag['options'] | ForEach-Object { "$($_['code']),$($_['id'])" } | Sort-Object) |
+                Should -Be @($script:GenUids.GetEnumerator() | ForEach-Object { "$($_.Key),$($_.Value)" } | Sort-Object)
         }
         It 'takes the option-set + option UIDs from source (-OptionSetUid + the sidecar) and sharing from the export' {
             $sidecar = Join-Path $TestDrive 'uids-export.csv'

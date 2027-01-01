@@ -48,6 +48,23 @@ font:
       bold: GEM_FONTS_DIR/notoemoji-subset.ttf
       italic: GEM_FONTS_DIR/notoemoji-subset.ttf
       bold_italic: GEM_FONTS_DIR/notoemoji-subset.ttf
+    # The whole of the typeface of which the inherited `Noto Serif` is a subset. It has a name of its own so
+    # that the subset stays the text's font: the two are different releases, whose digits and some marks
+    # differ in width and which carry different kerning tables, so putting this one in the subset's place
+    # would move the lines of the text.
+    Noto Serif Complete:
+      normal: NotoSerif-Regular.ttf
+      bold: NotoSerif-Bold.ttf
+      italic: NotoSerif-Italic.ttf
+      bold_italic: NotoSerif-BoldItalic.ttf
+  # Where a character of the text comes from that its own font lacks, such as the Ukrainian apostrophe (U+02BC)
+  # or a raised nine (U+2079). Asciidoctor PDF looks these fonts through character by character, and only with
+  # a fallback configured does it look at all: without one it prints an empty box and reports nothing.
+  #
+  # A fallback serves a character that stands by itself. Inside a word it can tear the word at the end of a
+  # line, since the word then consists of three pieces, of which Prawn takes only the last two to the next
+  # line. So a language whose words need such a character, as Ukrainian does, needs a text font that has it.
+  fallbacks: [Noto Serif Complete, Noto Sans Math]
 footer:
   recto:
     left:

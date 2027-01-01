@@ -19,15 +19,15 @@ if (!requireNamespace("gt", quietly = TRUE)) {
 # are drivable that way; nothing is stamped or faked. neoipcr is required, not
 # skipped: without it the getter is not present to read the stored dataset, the
 # render cannot run, and a skipped case would stay green while the days-of-therapy
-# Reference render went unchecked. The CI step running this suite installs
-# neoipcr at the commit reports/tests/fixtures/neoipcr-commit records, later
-# than the commit these fixtures were generated at; the getter reads the
+# Reference render went unchecked. The setup action .github/actions/setup-r
+# installs neoipcr at the commit reports/tests/fixtures/neoipcr-commit records,
+# later than the commit these fixtures were generated at; the getter reads the
 # dataset the fixtures store, whose shape is the one stored at generation.
 # The Partner table renders from gt alone, but every case loads in
 # this one file, so the guard below holds the whole file: with no neoipcr it
-# stops before any case runs, which CI's install step keeps from happening.
+# stops before any case runs, which the setup action keeps from happening.
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
-  rlang::abort("neoipcr is required to render the Reference Report's antibiotic table; the CI step installs the commit named in reports/tests/fixtures/neoipcr-commit")
+  rlang::abort("neoipcr is required to render the Reference Report's antibiotic table; the setup action .github/actions/setup-r installs the commit named in reports/tests/fixtures/neoipcr-commit")
 }
 
 # The days-of-therapy shape states the use rate's per-1000 scale in prose, not in the
@@ -620,7 +620,7 @@ test_that("the Access share is called sparse by its flag, never by its stored co
 # This case drives the Partner chunk, which renders the benchmark from gt alone;
 # the Reference case below drives the Reference chunk, which calls the getter
 # itself. Both load under the file's neoipcr guard, which the header explains:
-# CI installs neoipcr, so neither case is left out.
+# The setup action installs neoipcr, so neither case is left out.
 test_that("the Partner antibiotic-utilization table prints 'Not classified'
            in the AWaRe column on the row of a substance without an AWaRe category", {
   tbP <- render_case("Partner-Report", "rate", "benchmark_data",

@@ -1,0 +1,10 @@
+extends: ./NeoIPC.theme.yml
+# Ukrainian words contain the apostrophe U+02BC, which the text font of the other languages lacks. Taken from
+# a fallback font, it splits a word into three pieces, and a line can then end inside the word. So the text is
+# set in the complete Noto Serif here, and the subset becomes a fallback, since it has the ballot boxes and
+# the white bullet, which the complete font lacks. The complete font stays a fallback as well, for the
+# monospaced font of code, which has no such apostrophe either.
+font:
+  fallbacks: [Noto Serif Complete, Noto Sans Math, Noto Serif]
+base:
+  font-family: Noto Serif Complete

@@ -16,14 +16,14 @@ test_that("the matcher answers the shared rule's cases", {
 
 # The engine records every coordinate the dataset cases below mark, so
 # it is required where they begin: without it a green file would vouch for
-# marking that never happened. The CI reports-test step installs the pinned
-# commit; a local run names a library carrying it on the library path. The
+# marking that never happened. The setup action .github/actions/setup-r installs
+# the pinned commit; a local run names a library carrying it on the library path. The
 # rule cases above answer the reports' matcher alone and stand without it.
 
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
   rlang::abort(
-    paste0("neoipcr is required to mark the withheld fixtures; the CI ",
-           "reports-test step installs the commit named in ",
+    paste0("neoipcr is required to mark the withheld fixtures; the setup ",
+           "action .github/actions/setup-r installs the commit named in ",
            "reports/tests/fixtures/neoipcr-commit"),
     class = "neoipc_test_package_missing")
 }
@@ -186,7 +186,7 @@ test_that("a table removed whole is withheld in every joined row", {
 # `.withheld_key_columns` in neoipcr's R/calc-api.R. The mirror
 # and the engine must agree slot for slot, or a mark locates rows the
 # reading never finds. The engine's internal list answers through the
-# installed pin, which the CI reports-test step installs.
+# installed pin, which the setup action .github/actions/setup-r installs.
 test_that("the reports' slot key columns mirror the engine's at the pin", {
   expect_identical(withheld_slot_key_columns,
                    neoipcr:::.withheld_key_columns)

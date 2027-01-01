@@ -59,6 +59,14 @@ function Export-NeoIPCDataDictionary {
     $wantXlsx = $Format -eq 'Xlsx' -or $Format -eq 'Both'
     $wantCsv = $Format -eq 'Csv' -or $Format -eq 'Both'
 
+    # Resolved before anything is assembled, created, or written: the New-Item below anchors a relative
+    # directory at PowerShell's current location while the .NET writers anchor it at the process's working
+    # directory, and a directory on a drive of another provider must be refused before either touches disk.
+    # The local is named apart from the parameter, whose spelling differs only in case: PowerShell variables
+    # are case-insensitive, and a null-initialization under the parameter's own name empties the parameter.
+    $resolvedDirectory = $null
+    $resolvedDirectory = Resolve-NeoIPCFileSystemPath -Path $OutputDirectory -Noun 'output directory'
+
     # Fail fast: don't assemble or write anything if XLSX is requested but its dependency is missing.
     if ($wantXlsx) { Assert-NeoIPCOpenXmlAvailable -Alternative 'or pass -Format Csv to skip the workbook' }
 
@@ -73,14 +81,14 @@ function Export-NeoIPCDataDictionary {
 
     $sheets = Get-NeoIPCDataDictionaryRow -Package $pkg
 
-    if (-not (Test-Path -LiteralPath $OutputDirectory)) { New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null }
+    if (-not (Test-Path -LiteralPath $resolvedDirectory)) { New-Item -ItemType Directory -Path $resolvedDirectory -Force | Out-Null }
 
     $written = [System.Collections.Generic.List[string]]::new()
     if ($wantCsv) {
-        foreach ($p in (Write-NeoIPCDataDictionaryCsv -Sheet $sheets -OutputDirectory $OutputDirectory -BaseName $BaseName)) { $written.Add($p) }
+        foreach ($p in (Write-NeoIPCDataDictionaryCsv -Sheet $sheets -OutputDirectory $resolvedDirectory -BaseName $BaseName)) { $written.Add($p) }
     }
     if ($wantXlsx) {
-        $written.Add((Write-NeoIPCDataDictionaryXlsx -Sheet $sheets -Path (Join-Path $OutputDirectory ("$BaseName.xlsx"))))
+        $written.Add((Write-NeoIPCDataDictionaryXlsx -Sheet $sheets -Path (Join-Path $resolvedDirectory ("$BaseName.xlsx"))))
     }
     return $written.ToArray()
 }

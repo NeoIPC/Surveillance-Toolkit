@@ -129,16 +129,22 @@ Describe 'Printf placeholders in a translation' {
         (Invoke-Checker 'Group size in % of the cohort' 'Groep 100%-grootte').ExitCode | Should -Be 0
     }
 
+    It 'takes a per cent sign behind a number for no placeholder, in Estonian' {
+        # Estonian writes the ending of the case after a hyphen, as in "50%-s juhtudest".
+        (Invoke-Checker 'In 50% of the cases' '50%-s juhtudest').ExitCode | Should -Be 0
+        (Invoke-Checker 'In {value}% of the cases' '{value}%-s juhtudest').ExitCode | Should -Be 0
+    }
+
     It 'counts the real placeholder of a text that holds such a word beside it' {
         $result = Invoke-Checker '{count} infections, %s of %-8.2f units' '{count} Infektionen, %s van %-8.2f eenheden (100%ige, 100%-grootte)'
         $result.ExitCode | Should -Be 0
         $result.Violations | Should -BeNullOrEmpty
     }
 
-    It 'finds no conversion written directly against a letter in the repository''s own templates' {
-        # The check reads a conversion a letter follows as the tail of a word, not as a placeholder
-        # (PoPlaceholders.Tests below); a template holding one written directly against a letter
-        # would then go unchecked, so such a template is refused here rather than passed over.
+    It 'finds no conversion written directly against a letter or a number in the repository''s own templates' {
+        # The check reads a conversion that a letter follows as the tail of a word, and one that a number or
+        # its placeholder precedes as a per cent sign, not as a placeholder; a template holding such a
+        # conversion would then go unchecked, so it is refused here rather than passed over.
         $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..' '..')).Path
         $templates = @(
             (Get-ChildItem -LiteralPath (Join-Path $repoRoot 'po') -File -Filter '*.pot').FullName
@@ -147,11 +153,28 @@ Describe 'Printf placeholders in a translation' {
         $templates.Count | Should -BeGreaterThan 0
         $hits = foreach ($template in $templates) {
             $text = [IO.File]::ReadAllText($template)
-            foreach ($m in [regex]::Matches($text, '%[+0#-]*[0-9]*\.?[0-9]*[sdifuxoegcp][A-Za-z]')) {
+            $conversion = '%[+0#-]*[0-9]*\.?[0-9]*[sdifuxoegcp]'
+            foreach ($m in [regex]::Matches($text, "$conversion[A-Za-z]|[0-9}]$conversion")) {
                 '{0}: {1}' -f (Split-Path -Leaf $template), $m.Value
             }
         }
         @($hits) | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Inline R spans in a translation' {
+
+    It 'passes a translation that keeps every span, in another order' {
+        (Invoke-Checker '`r cases` of `r patients` patients' 'Von `r patients` Patienten `r cases`').ExitCode | Should -Be 0
+    }
+
+    It 'reports a translation that <Change>' -ForEach @(
+        @{ Change = 'drops a span'; Translation = '`r cases` Patienten' }
+        @{ Change = 'rewrites a span'; Translation = '`r cases` von `r infants` Patienten' }
+        @{ Change = 'writes a span in other letter case'; Translation = '`r cases` von `r Patients` Patienten' }
+        @{ Change = 'holds one span twice and another not at all'; Translation = '`r cases` von `r cases` Patienten' }
+    ) {
+        (Invoke-Checker '`r cases` of `r patients` patients' $Translation).ExitCode | Should -Be 1
     }
 }
 

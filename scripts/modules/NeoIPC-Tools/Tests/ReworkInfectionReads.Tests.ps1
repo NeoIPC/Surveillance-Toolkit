@@ -138,7 +138,7 @@ sR <- list(headerList = list(allBirthweights = "all", allGestationalAges = "all"
              not_available = "n/a",
              unit_separator = " ",
              digit_group_separator = " ", decimal_mark = ".",
-             date_format = "{day} {month} {year}",
+             date_format = "{day} {month} {year}", first_day_of_month = "1",
              months = list(january = "January", february = "February",
                            march = "March", april = "April", may = "May",
                            june = "June", july = "July", august = "August",
@@ -216,7 +216,7 @@ counts <- list(n_departments = 7L, n_patients = 32L, n_enrollments = 40L,
 sR <- list(headerList = list(allBirthweights = "all", allGestationalAges = "all"),
            not_available = "n/a", percent_value = "{value}%",
            digit_group_separator = " ", decimal_mark = ",",
-           date_format = "{day} {month} {year}",
+           date_format = "{day} {month} {year}", first_day_of_month = "1",
            months = list(january = "January", february = "February",
                          march = "March", april = "April", may = "May",
                          june = "June", july = "July", august = "August",
@@ -911,7 +911,7 @@ cat(if (shown(present) && !shown(gone) && !shown(norow) &&
             [System.IO.File]::WriteAllText($probe, @'
 args <- commandArgs(TRUE)
 for (e in as.list(parse(args[[1]], keep.source = FALSE)))
-  if (is.call(e) && identical(e[[1]], as.name("<-")) && identical(e[[2]], as.name("missing_for"))) eval(e)
+  if (is.call(e) && identical(e[[1]], as.name("<-")) && as.character(e[[2]]) %in% c("missing_for", "constraint_met", "description_edges")) eval(e)
 root <- file.path(args[[2]], "packages")
 lib <- file.path(args[[2]], "library")
 dir.create(lib)
@@ -1184,7 +1184,7 @@ sR <- list(headerList = list(allBirthweights = "all", allGestationalAges = "all"
              not_available = "n/a",
              unit_separator = " ",
              digit_group_separator = " ", decimal_mark = ".",
-             date_format = "{day} {month} {year}",
+             date_format = "{day} {month} {year}", first_day_of_month = "1",
              months = list(january = "January", february = "February",
                            march = "March", april = "April", may = "May",
                            june = "June", july = "July", august = "August",

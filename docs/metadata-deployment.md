@@ -467,7 +467,7 @@ deployments:
 1. The package makes the rule inert: condition `false`, no actions. Nothing then runs its effects, on either
    server line: each engine takes a rule's actions only when the evaluated condition reads as the string `true`
    (2.40: `Boolean.parseBoolean(...)` in `RuleConditionEvaluator` on the `origin/legacy` branch of
-   `dhis2/rule-engine`, the line the deployed 2.1.8.3 comes from; 2.41 and later: `...toBoolean()` in the Kotlin
+   `dhis2/rule-engine`, the line of DHIS2 2.40.12's version 2.1.8.3; 2.41 and later: `...toBoolean()` in the Kotlin
    `getRuleEvaluationResults` of `src/commonMain/kotlin/org/hisp/dhis/rules/engine/RuleConditionEvaluator.kt` at
    v3.8.2), and either line's expression grammar knows only the exact lowercase boolean constants — they are
    registered as fragment constants (`constant(NodeType.BOOLEAN, "false")` in `ExpressionGrammar.java:141` of the
@@ -476,7 +476,7 @@ deployments:
    spelling like `False` is a parse failure and never fires, no casing slips a live rule past either gate, and the
    tooling reads only lowercase `false` as inert; and an inert rule lists no actions, so there is no effect for
    any engine to produce. (rule-engine v3.8.2 declares expression-parser 1.4.3, whose grammar lines are
-    byte-identical to the workspace's pinned v1.4.4.) The deployment writes the rule first, which deletes its
+    byte-identical to those of v1.4.4.) The deployment writes the rule first, which deletes its
     actions, and moves the program's version, so every client reloads the rule as inert; on an instance where the
     rule is live, its dropped actions are an `OrphanDelete` hazard the run acknowledges only once the inerting is
     confirmed as the intent (section 4). Dropping an action removes its own references, not their targets: from
@@ -484,8 +484,7 @@ deployments:
     template standing, and deleting a template any action still refers to fails the request whole (section 2.6,
     item 4). The build ships such an inert rule as an ordinary directory row — a retired rule is dropped from the
     package only while it is **active**, so the row that makes it inert lands the write on the deployed rule's UID.
-    The row must carry that UID, and the read enforces it against the deployed UID recorded beside the retired
-    name, taken from the anonymized metadata snapshot committed in the NeoIPC DHIS2 configuration repository: a
+    The row must carry that UID, and the read enforces it against the one recorded beside the retired name: a
     retired-name row whose id differs from that UID other than in case would stand beside the deployed rule as a
     second one, and DHIS2 rejects a second rule of the same name in the same program (error `E4057`,
     `ProgramRuleObjectBundleHook`), which fails the whole deployment; a case variant of the deployed UID is
@@ -527,10 +526,6 @@ Deploy-NeoIPCMetadata -Path ./neoipc-metadata.json -Auth $auth -Hostname dhis2.e
 ```
 
 The host is mandatory and has no default, so a deployment always names its target.
-
-The one-off migration of production from its deployed seed metadata to a released canonical package wraps this
-procedure in a delete-list, a collected-code data fix and later deletions: that ordering is in
-[production-migration-runbook.md](production-migration-runbook.md).
 
 ## 7. Tests
 

@@ -220,15 +220,22 @@ value of `fig-alt="…"`. A name kept in Latin script keeps its own apostrophe (
 
 Some of what you translate is not prose on a page: field labels and option names from the **DHIS2
 metadata** catalogue are printed onto the data collection sheets — the paper forms filled in at a cot
-side — where each has a box of a fixed width. The layout measures your text in the real font and wraps it
-between words. What it cannot do is break *inside* a word, and a language that builds compounds produces
+side — where each has a box of a fixed width. The protocol's drawn figures have such boxes too. The layout
+measures your text in the real font and wraps it between words. A language that builds compounds produces
 words no box will hold: *Gestationsalter* is already a single token wider than several of the boxes it
 appears in.
 
-**You can say where such a word may divide, by putting a soft hyphen at each point.** It is the invisible
-character U+00AD, and it is a hint rather than a hyphen: nothing is drawn where you put it. If the word
-fits, it is simply not used. If the word has to break, it breaks at one of the points you marked and a
-real hyphen appears there — never anywhere else.
+**Such a word is divided for you, and only where it fits in no other way.** It breaks at the join of a
+compound where the second part is a word of your language's texts by itself, *Infektions-datum*, and
+otherwise where your language's hyphenation patterns allow a break. These are the patterns that TeX uses;
+Nepali and Hebrew have none, so their words are divided only where you say so. The build prints each word
+it has divided in this way.
+
+**Where that division is wrong, you say where the word may divide, by putting a soft hyphen at each
+point.** The patterns know letters and not the parts of a word, so for a rare compound they can suggest a
+break in the middle of a part. A soft hyphen is the invisible character U+00AD, and it is a hint rather
+than a hyphen: nothing is drawn where you put it. If the word fits, it is simply not used. If the word has
+to break, it breaks at one of the points you marked and a real hyphen appears there — never anywhere else.
 
 - **Type it** by adding it once to *Special characters* in your Weblate profile — the row of characters
   above the editing box is built from that setting plus per-language punctuation, so a soft hyphen is
@@ -236,13 +243,13 @@ real hyphen appears there — never anywhere else.
   expected; Weblate will show the string as changed although it looks identical.
 - **Mark every plausible point**, not just one: `Gestations­alter`, `Antibiotika­kategorie`. The
   layout picks whichever fits and ignores the rest, so more points give it more room and cost nothing.
-- **Leave a word unmarked when it must not be divided.** A clinical term split across a line can be
-  misread, and that judgement is yours. There is no list to maintain and no setting to change — an
-  unmarked word simply never breaks.
+- **If a word must not be divided at all, say so in a comment on the string.** A clinical term split
+  across a line can be misread, and that judgement is yours. The text then has to become shorter, or its
+  box wider.
 - **They are never wrong in a string that does not need them.** A marked word that always fits behaves
   exactly as an unmarked one.
 
-If a word cannot be made to fit even with the breaks you gave it, the build stops and says which string
+If a word cannot be made to fit even with a break in it, the build stops and says which string
 and which box — it does not quietly print text running off the edge of the form, which is what the
 previous generation of this tooling did for years. So an over-long label comes back to you as a question
 rather than shipping as a defect.

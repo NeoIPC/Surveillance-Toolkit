@@ -288,6 +288,11 @@ function Add-NeoIPCPartnerSite {
         @(@{ NEOIPC_ALL_PATIENTS_ELIGIBLE = $AllPatientsEligible; TEST_UNITS = $TestUnit }.GetEnumerator() |
             Where-Object { $_.Value } | ForEach-Object { $_.Key } | Sort-Object)
 
+    # Resolved before any instance is read: the .NET and CSV reads below anchor a relative path at the
+    # process's working directory, and a directory on a drive of another provider must be refused before
+    # the onboarding has touched anything.
+    $metadataRoot = Resolve-NeoIPCFileSystemPath -Path $MetadataDirectory -Noun 'metadata directory'
+
     # A scheme given as empty text is left to the helpers, whose default, https, is the one the question names.
     $endpoint = @{ Auth = $Auth; Hostname = $Hostname }
     if ($Scheme) { $endpoint.Scheme = $Scheme }
@@ -297,7 +302,6 @@ function Add-NeoIPCPartnerSite {
     $readFields = 'name', 'parent[id]', 'organisationUnitGroups[code]', 'programs[id]'
     $found = Resolve-NeoIPCOrgUnit -Endpoint $endpoint -Code @($CountryCode, $HospitalCode, $DepartmentCode) -Fields $readFields
     $country = $found.ByCode.ContainsKey($CountryCode) ? $found.ByCode[$CountryCode] : $null
-    $metadataRoot = [System.IO.Path]::GetFullPath($PSCmdlet.GetUnresolvedProviderPathFromPSPath($MetadataDirectory))
     $listPath = Join-Path $metadataRoot 'common' 'organisationUnits.csv'
     $listed = (Test-Path -LiteralPath $listPath -PathType Leaf) ? (Read-NeoIPCAuthoredOrgUnit -Path $listPath) : @()
     $entry = @($listed | Where-Object { [string]$_['code'] -ceq $CountryCode })

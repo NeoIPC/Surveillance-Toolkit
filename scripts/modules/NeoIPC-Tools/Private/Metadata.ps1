@@ -376,7 +376,8 @@ function Export-NeoIPCSharingProfile {
     if ($findings.Count -gt 0) {
         throw "The sharing profiles would be written outside the portable subset of YAML 1.2.2: $(($findings | ForEach-Object { "$($_.Location): $($_.Message)" }) -join ' ')"
     }
-    [System.IO.File]::WriteAllText($Path, $yaml, [System.Text.UTF8Encoding]::new($false))
+    $resolved = Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'sharing profile path'
+    [System.IO.File]::WriteAllText($resolved, $yaml, [System.Text.UTF8Encoding]::new($false))
 }
 
 function Remove-NeoIPCMetadataNoise {
@@ -1050,7 +1051,8 @@ function Write-NeoIPCMetadataCsv {
     # git-stable). Cells absent from a row are written empty (== "property absent" on read-back).
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string[]]$Columns, [Parameter(Mandatory)]$Rows)
-    $writer = [System.IO.StreamWriter]::new($Path, $false, [System.Text.UTF8Encoding]::new($false))
+    $resolved = Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'metadata CSV path'
+    $writer = [System.IO.StreamWriter]::new($resolved, $false, [System.Text.UTF8Encoding]::new($false))
     $writer.NewLine = "`n"
     try {
         $writer.WriteLine((($Columns | ForEach-Object { ConvertTo-NeoIPCCsvField $_ }) -join ','))

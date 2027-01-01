@@ -284,8 +284,8 @@ So the answer differs **by content type**, along a line this project has already
 | keyed strings — form labels, figure text, glossary, DHIS2 metadata, app interface | strictly better; they are already keyed, and po4a is overhead |
 | document prose — the protocol | worse, unless something segments it: a po4a module for the format, prose kept in a format po4a already reads, or a conversion step |
 
-One incidental gain worth recording: Typst ships translations of its own generated text for **af, el, et
-and tr**, and for **he and ar** — four of the five target languages for which upstream Asciidoctor has no
+One incidental gain worth recording: Typst ships translations of its own generated text for **af, el, et,
+lt, and tr**, and for **he and ar** — five of the six target languages for which upstream Asciidoctor has no
 `attributes-<lang>.adoc` at all. Of the captions that this repository writes itself, described below, at
 most the Nepali ones would remain.
 
@@ -329,6 +329,10 @@ Two consequences that are not obvious from the switches:
   dates in English until most of its hundreds of strings are translated, however complete the report's own are.
 - **The strings of the notice on the translation carry `--keep 100`** (`reports/translation-notice.yaml`), so that
   the notice prints whole in the report's language or whole in English.
+- **The profiles that hold a report's title carry `--keep 0`** (`_quarto-en.yml` of every report but the Reference
+  Report). Each holds a few strings, so a single one without a translation can take it below the threshold; Quarto
+  passes over a profile that has no file without a word, and the report prints without a title. The Reference
+  Report's profile keeps the threshold: its builder prints the English title where the profile is missing, and warns.
 
 ### The captions are translated outside this pipeline
 
@@ -340,9 +344,10 @@ but requires manual configuration for HTML/PDF output", which is why the selecto
 Two things about that set are worth knowing before a language is switched on.
 
 **Where Asciidoctor has a file of its own, ours is a copy of it**, byte for byte: `de`, `en`, `es`, `fr`, `it`,
-`tr`, and `uk`. `af`, `el`, `et`, and `ne` do not exist upstream, so theirs are written here, each marked as such in
-its first line. These texts are in no catalogue and on no Weblate component, so a correction to one is an ordinary
-change to its file. The Greek and Estonian ones take the words that the reports' catalogue has for the same captions.
+`nl`, `sv`, `tr`, and `uk`. `af`, `el`, `et`, `lt`, and `ne` do not exist upstream, so theirs are written here, each
+marked as such in its first line. These texts are in no catalogue and on no Weblate component, so a correction to one
+is an ordinary change to its file. The Greek, Estonian, and Lithuanian ones take the words that the reports' catalogue
+has for the same captions.
 
 **A missing file fails the build rather than falling back.** The selector is
 `ifdef::lang[include::attributes-{lang}.adoc[]]`, and an unresolved include is an error, on which the protocol build
@@ -350,6 +355,11 @@ stops. A language reaches the renderer as soon as its catalogue clears po4a's th
 alone could stop the build. `ProtocolCaptions.Tests.ps1` therefore asks for the file for every language that
 `po/documentation.po4a.cfg` names, however little of it is translated: a language that joins the configuration
 brings its captions along.
+
+**Ukrainian has a PDF theme of its own**, `doc/NeoIPC.uk.theme.yml`, which the document's header selects by `lang`.
+Its words contain an apostrophe (U+02BC) that the PDF's text font lacks, and a word that takes a letter from a fallback
+font can be torn at the end of a line. A language whose words need a letter that this font lacks needs such a theme too;
+one that merely uses a single sign from elsewhere does not.
 
 **The set of rendered cultures is asserted, not observed.** `Build-NeoIPCCoreProtocol.ps1` compares what
 it discovered against `po/documentation.po4a.cfg`, the one witness to where a translated source lives that

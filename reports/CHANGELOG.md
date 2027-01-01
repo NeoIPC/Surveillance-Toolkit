@@ -60,6 +60,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - In the Validation Report's PDF, no heading of a patient, a stay, or an event stands alone at the end of a page.
 - In the Patient Data Report's PDF, no page holds the head of a table without a row beneath it, and no heading
   stands alone at the end of a page.
+- A report whose title, author, or keywords are translated only in part keeps its title: what lacks a translation
+  prints in English.
 
 ## [0.4.0-alpha] - 2026-12-30
 

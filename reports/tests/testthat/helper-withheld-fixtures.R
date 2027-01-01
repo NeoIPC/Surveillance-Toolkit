@@ -8,8 +8,8 @@
 # marked state stands no stored file: the loader applies the test's marks to
 # the base reference with neoipcr's own `withhold_cells()` and joins with the
 # engine's own `get_benchmark_data()`, so a test reads what the engine
-# produces, produced as the test runs — against the pinned engine the CI
-# reports-test step installs and every reading file requires up front. No
+# produces, produced as the test runs — against the pinned engine the setup
+# action .github/actions/setup-r installs and every reading file requires up front. No
 # fixture builds a slot, merges a benchmark table by hand, or reconstructs a
 # withheld index: the tests supply coordinates, and everything else about a
 # withheld cell is what the engine itself records and blanks at that moment.

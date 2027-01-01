@@ -120,9 +120,12 @@ function Test-NeoIPCMetadataImport {
         [ValidateRange(1, 1000)][int]$BatchSize = 120
     )
 
+    # A refusal has to end even a SilentlyContinue caller: this cmdlet answers whether an instance matches
+    # the package, and a caller that ran on past a failed read would take an empty comparison for a match.
+    $ErrorActionPreference = 'Stop'
     if ($PSCmdlet.ParameterSetName -eq 'Path') {
         if (-not (Test-Path -LiteralPath $Path)) { throw "Metadata package not found: '$Path'." }
-        $pkg = [System.IO.File]::ReadAllText($Path) | ConvertFrom-Json -AsHashtable -Depth 100
+        $pkg = [System.IO.File]::ReadAllText((Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'metadata package')) | ConvertFrom-Json -AsHashtable -Depth 100
     }
     elseif ($Package -is [string]) { $pkg = $Package | ConvertFrom-Json -AsHashtable -Depth 100 }
     elseif ($Package -is [System.Collections.IDictionary]) { $pkg = $Package }
@@ -411,9 +414,12 @@ function Test-NeoIPCProgramRuleActionServed {
         [string]$Hostname,
         [Nullable[int]]$Port = $null
     )
+    # A refusal has to end even a SilentlyContinue caller: this cmdlet answers whether an instance serves
+    # the declared actions, and a caller that ran on past a failed read would take the empty answer for a pass.
+    $ErrorActionPreference = 'Stop'
     if ($PSCmdlet.ParameterSetName -eq 'Path') {
         if (-not (Test-Path -LiteralPath $Path)) { throw "Metadata package not found: '$Path'." }
-        $pkg = ConvertFrom-NeoIPCMetadataJsonText -Json ([System.IO.File]::ReadAllText($Path))
+        $pkg = ConvertFrom-NeoIPCMetadataJsonText -Json ([System.IO.File]::ReadAllText((Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'metadata package')))
     }
     elseif ($Package -is [string]) { $pkg = ConvertFrom-NeoIPCMetadataJsonText -Json $Package }
     elseif ($Package -is [System.Collections.IDictionary]) { $pkg = $Package }

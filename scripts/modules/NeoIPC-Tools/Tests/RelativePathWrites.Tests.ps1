@@ -181,3 +181,169 @@ Describe 'Writes given a path relative to the current location or outside the fi
         [System.IO.File]::ReadAllText($script:config) | Should -BeExactly "$Line`n"
     }
 }
+
+Describe 'NeoIPC-Tools functions given a path relative to the current location or on another provider' {
+
+    BeforeEach {
+        $script:processDirectory = [System.Environment]::CurrentDirectory
+        # TestDrive is shared by every test of this block, so each test gets directories of its own.
+        $script:testRoot = Join-Path $TestDrive ([System.Guid]::NewGuid().ToString('N'))
+        $script:elsewhere = Join-Path $script:testRoot 'elsewhere'
+        $script:here = Join-Path $script:testRoot 'here'
+        New-Item -ItemType Directory -Path $script:elsewhere, $script:here | Out-Null
+        [System.Environment]::CurrentDirectory = $script:elsewhere
+        Push-Location -LiteralPath $script:here
+    }
+
+    AfterEach {
+        Pop-Location
+        [System.Environment]::CurrentDirectory = $script:processDirectory
+    }
+
+    It 'ConvertFrom-NeoIPCMetadataJson writes the CSVs, the sharing profiles, and the expression files under the current location' {
+        $pkg = [ordered]@{
+            userGroups         = @()
+            programRules       = @(
+                [ordered]@{ id = 'RelRule0001'; code = 'NEOIPC_REL_RULE_1'; name = 'Rel rule one'; program = [ordered]@{ id = 'ProgRel001' }; condition = 'd2:hasValue(#{v})' }
+            )
+            programRuleActions = @(
+                [ordered]@{ id = 'RelActA0001'; programRuleActionType = 'ASSIGN'; programRule = [ordered]@{ id = 'RelRule0001' }; data = "d2:concatenate('a','b')" }
+            )
+        }
+        [System.IO.File]::WriteAllText((Join-Path $script:here 'pkg.json'), ($pkg | ConvertTo-Json -Depth 40), [System.Text.UTF8Encoding]::new($false))
+
+        ConvertFrom-NeoIPCMetadataJson -Path 'pkg.json' -OutputDirectory 'out'
+
+        Join-Path $script:here 'out/programRules.csv' | Should -Exist
+        Join-Path $script:here 'out/sharing.yaml' | Should -Exist
+        Join-Path $script:here 'out/expressions/programRules/NEOIPC_REL_RULE_1/condition.dhis2' | Should -Exist
+        Join-Path $script:elsewhere 'out' | Should -Not -Exist
+    }
+
+    It 'ConvertTo-NeoIPCMetadataJson reads the expression files under the current location' {
+        $pkg = [ordered]@{
+            userGroups         = @()
+            programRules       = @(
+                [ordered]@{ id = 'RelRule0001'; code = 'NEOIPC_REL_RULE_1'; name = 'Rel rule one'; program = [ordered]@{ id = 'ProgRel001' }; condition = 'd2:hasValue(#{v})' }
+            )
+        }
+        [System.IO.File]::WriteAllText((Join-Path $script:here 'pkg.json'), ($pkg | ConvertTo-Json -Depth 40), [System.Text.UTF8Encoding]::new($false))
+        # Build the directory through the writer itself, with absolute paths, so only the read's location is under test.
+        ConvertFrom-NeoIPCMetadataJson -Path (Join-Path $script:here 'pkg.json') -OutputDirectory (Join-Path $script:here 'out')
+
+        $json = ConvertTo-NeoIPCMetadataJson -Path 'out'
+
+        $json | Should -Not -BeNullOrEmpty
+        ($json | ConvertFrom-Json -AsHashtable)['programRules'][0]['condition'] | Should -BeExactly 'd2:hasValue(#{v})'
+        Join-Path $script:elsewhere 'out' | Should -Not -Exist
+    }
+
+    It 'Write-NeoIPCMetadataCsv writes to the current location' {
+        InModuleScope 'NeoIPC-Tools' { Write-NeoIPCMetadataCsv -Path 'rows.csv' -Columns @('id') -Rows @([ordered]@{ id = 'a' }) }
+
+        Join-Path $script:here 'rows.csv' | Should -Exist
+        Join-Path $script:elsewhere 'rows.csv' | Should -Not -Exist
+    }
+
+    It 'Write-NeoIPCPlayDataCsv writes to the current location' {
+        InModuleScope 'NeoIPC-Tools' { Write-NeoIPCPlayDataCsv -Path 'play.csv' -Column @('id') -Row @([ordered]@{ id = 'a' }) }
+
+        Join-Path $script:here 'play.csv' | Should -Exist
+        Join-Path $script:elsewhere 'play.csv' | Should -Not -Exist
+    }
+
+    It 'Export-NeoIPCMetadataTranslation writes the template under the current location' {
+        Export-NeoIPCMetadataTranslation -Package @{ dataElements = @(@{ id = 'ElRel0001'; name = 'Relative element' }) } -PoDirectory 'po'
+
+        Join-Path $script:here 'po/metadata.pot' | Should -Exist
+        Join-Path $script:elsewhere 'po' | Should -Not -Exist
+    }
+
+    It 'Export-NeoIPCDataDictionary writes the dictionary CSVs under the current location' {
+        $pkg = [ordered]@{
+            programs = @([ordered]@{ id = 'p'; code = 'P'; name = 'Relative program'; version = 1; programStages = @(); programTrackedEntityAttributes = @() })
+            programStages = @(); trackedEntityAttributes = @(); dataElements = @(@{ id = 'deRel01'; name = 'Relative element' }); optionSets = @(); options = @(); programStageSections = @()
+        }
+        { $null = Export-NeoIPCDataDictionary -Package $pkg -OutputDirectory 'dd' -Format Csv } | Should -Not -Throw
+
+        (Get-ChildItem (Join-Path $script:here 'dd') -File -Filter '*.csv') | Should -Not -BeNullOrEmpty -Because 'every sheet of the dictionary must land next to the directory New-Item made'
+        Join-Path $script:elsewhere 'dd' | Should -Not -Exist
+    }
+
+    It 'Export-NeoIPCDataDictionary refuses an output directory on a drive of a provider other than the file system' {
+        $pkg = [ordered]@{
+            programs = @([ordered]@{ id = 'p'; code = 'P'; name = 'Relative program'; version = 1; programStages = @(); programTrackedEntityAttributes = @() })
+            programStages = @(); trackedEntityAttributes = @(); dataElements = @(@{ id = 'deRel01'; name = 'Relative element' }); optionSets = @(); options = @(); programStageSections = @()
+        }
+        { Export-NeoIPCDataDictionary -Package $pkg -OutputDirectory 'Variable:\NeoIPCTestDirectory' -Format Csv } |
+            Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Get-NeoIPCChangelogSection refuses a changelog on a drive of a provider other than the file system' {
+        { InModuleScope 'NeoIPC-Tools' { $NeoIPCTestChangelog = '# Changelog'; Get-NeoIPCChangelogSection -Path 'Variable:NeoIPCTestChangelog' } } |
+            Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Read-NeoIPCWorldBankIncomeHistory refuses a history on a drive of a provider other than the file system' {
+        if (-not (InModuleScope NeoIPC-Tools { Test-Path -LiteralPath (Join-Path (Get-NeoIPCDataDictionaryLibDir) 'DocumentFormat.OpenXml.dll') })) {
+            Set-ItResult -Skipped -Because 'the OpenXml assembly is not provisioned in this checkout'
+            return
+        }
+        { InModuleScope 'NeoIPC-Tools' { $NeoIPCTestHistory = 'x'; Read-NeoIPCWorldBankIncomeHistory -Path 'Variable:NeoIPCTestHistory' -Code 'DE' } } |
+            Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Add-NeoIPCMetadataCountry refuses a metadata directory on a drive of a provider other than the file system' {
+        { Add-NeoIPCMetadataCountry -Code 'DE' -MetadataDirectory 'Variable:\NeoIPCTestDirectory' } |
+            Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Update-NeoIPCMetadataDirectory refuses a metadata directory on a drive of a provider other than the file system' {
+        [System.IO.File]::WriteAllText((Join-Path $script:here 'export.json'), '{}')
+        { Update-NeoIPCMetadataDirectory -ExportPath 'export.json' -MetadataDirectory 'Variable:\NeoIPCTestDirectory' } |
+            Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Add-NeoIPCPartnerSite refuses a metadata directory on a drive of a provider other than the file system' {
+        $NeoIPCTestDirectory = 'x'
+        {
+            Add-NeoIPCPartnerSite -Auth @{} -Hostname 'example.invalid' -CountryCode 'DE' -HospitalCode 'DE_BER_ABC' `
+                -HospitalName 'Test Hospital' -DepartmentName 'Test Department' -MetadataDirectory 'Variable:\NeoIPCTestDirectory' -Confirm:$false
+        } | Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Import-NeoIPCMetadata refuses a package on a drive of a provider other than the file system' {
+        { Import-NeoIPCMetadata -Path 'Variable:\NeoIPCDecoyPackage' -Auth @{} -Hostname 'example.invalid' } |
+            Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Import-NeoIPCPlayData refuses a payload on a drive of a provider other than the file system' {
+        { Import-NeoIPCPlayData -Path 'Variable:\NeoIPCDecoyPayload' -Auth @{} -Hostname 'example.invalid' } |
+            Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Export-NeoIPCPlayDataCsv refuses a payload on a drive of a provider other than the file system' {
+        {
+            Export-NeoIPCPlayDataCsv -InputPath 'Variable:\NeoIPCDecoyPayload' -OutputDirectory (Join-Path $script:here 'out') `
+                -Auth @{} -Hostname 'example.invalid'
+        } | Should -Throw -ExpectedMessage '*is on a drive of the Variable provider, not in the file system*'
+    }
+
+    It 'Test-NeoIPCMetadataImport reads a package under the current location, not the process folder' {
+        [System.IO.File]::WriteAllText((Join-Path $script:here 'broken.json'), '{ not json')
+        $thrown = { Test-NeoIPCMetadataImport -Path 'broken.json' -Auth @{} -Hostname 'example.invalid' } | Should -Throw -PassThru
+        $thrown.Exception.Message | Should -Not -Match ([regex]::Escape($script:elsewhere))
+    }
+
+    It 'Test-NeoIPCProgramRuleActionServed reads a package under the current location, not the process folder' {
+        [System.IO.File]::WriteAllText((Join-Path $script:here 'broken.json'), '{ not json')
+        $thrown = { Test-NeoIPCProgramRuleActionServed -Path 'broken.json' -Auth @{} -Hostname 'example.invalid' } | Should -Throw -PassThru
+        $thrown.Exception.Message | Should -Not -Match ([regex]::Escape($script:elsewhere))
+    }
+
+    It 'Deploy-NeoIPCMetadata reads a package under the current location, not the process folder' {
+        [System.IO.File]::WriteAllText((Join-Path $script:here 'broken.json'), '{ not json')
+        $thrown = { Deploy-NeoIPCMetadata -Path 'broken.json' -Auth @{} -Hostname 'example.invalid' -DryRun -Confirm:$false } | Should -Throw -PassThru
+        $thrown.Exception.Message | Should -Not -Match ([regex]::Escape($script:elsewhere))
+    }
+}

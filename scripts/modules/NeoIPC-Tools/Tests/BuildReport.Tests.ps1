@@ -33,6 +33,40 @@ Describe 'Write-NeoIPCBuildReport' {
         Write-NeoIPCBuildReport -Name 'X' -StartedAt $StartedAt -BuildCompleted $false 6>$null | Should -BeExactly 'cancelled'
     }
 
+    # Characterisation: an empty ordered dictionary is falsy in PowerShell, and the writer treats an empty
+    # -ExtraFields exactly like none; with entries it adds them. The test is green before and after the truth
+    # test around -ExtraFields changes; it pins the behaviour, not a fix. The comparison must observe the
+    # report file: without -BuildReportFilePath no JSON is written and the cmdlet returns only its status
+    # string, so two such calls match whatever the extra fields do. It drops the report's completedAt key,
+    # which the writer stamps per call; the comparison was observed to discriminate, a report with one
+    # entry differing from one without.
+    It 'treats an empty -ExtraFields like none' {
+        $empty = [System.Collections.Specialized.OrderedDictionary]::new()
+        $withEmptyPath = Join-Path $TestDrive 'empty-extra-build.json'
+        $withoutPath = Join-Path $TestDrive 'no-extra-build.json'
+        $null = Write-NeoIPCBuildReport -Name 'X' -StartedAt $StartedAt -BuildCompleted $true -ExtraFields $empty `
+            -BuildReportFilePath $withEmptyPath -ErrorAction SilentlyContinue 6>$null
+        $null = Write-NeoIPCBuildReport -Name 'X' -StartedAt $StartedAt -BuildCompleted $true `
+            -BuildReportFilePath $withoutPath -ErrorAction SilentlyContinue 6>$null
+        $withEmpty = [System.IO.File]::ReadAllText($withEmptyPath) | ConvertFrom-Json -AsHashtable
+        $without = [System.IO.File]::ReadAllText($withoutPath) | ConvertFrom-Json -AsHashtable
+        $withEmpty.Remove('completedAt')
+        $without.Remove('completedAt')
+        $withEmpty.Keys.Count | Should -Be $without.Keys.Count
+        foreach ($key in $withEmpty.Keys) {
+            ($withEmpty[$key] | ConvertTo-Json -Depth 100 -Compress) | Should -BeExactly ($without[$key] | ConvertTo-Json -Depth 100 -Compress)
+        }
+    }
+    It 'adds the entries of a non-empty -ExtraFields' {
+        $extra = [System.Collections.Specialized.OrderedDictionary]::new()
+        $extra['siteCount'] = 0
+        $reportPath = Join-Path $TestDrive 'with-entry-build.json'
+        $null = Write-NeoIPCBuildReport -Name 'X' -StartedAt $StartedAt -BuildCompleted $true -ExtraFields $extra `
+            -BuildReportFilePath $reportPath -ErrorAction SilentlyContinue 6>$null
+        $json = [System.IO.File]::ReadAllText($reportPath) | ConvertFrom-Json -AsHashtable
+        $json['siteCount'] | Should -Be 0
+    }
+
     # The console of a quiet build carries warnings and errors only, so the status of a
     # failed build — the one thing only the writer knows before the builder exits 1 —
     # has to reach the caller on the error stream, where -Quiet cannot hide it.
