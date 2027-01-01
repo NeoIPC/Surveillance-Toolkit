@@ -73,13 +73,13 @@ restore_legacy_agent_tables <- function(benchmark) {
 }
 
 # NEOIPC-PERMANENT(dataset-format): never remove this. neoipcr 0.0.0.9008 and
-# earlier divided by the days of a row without asking whether there are any. An
-# infection of a device that no stay has a day of, which an import without the
-# validation keeps, so has the rate `Inf` in a dataset that they stored, and the
-# quartiles of a reference can take it over. The tables would print it by that
-# name. A later release gives such a row no rate, and so does this: the count
-# stays, and the rate prints as every other one that does not exist. An older
-# dataset outlives every release.
+# earlier divided by the days of a row without asking whether there are any. So
+# an infection without a patient-day, or without a day of its device, which an
+# import without the validation keeps, has the rate `Inf` in a dataset that they
+# stored, and the quartiles of a reference can take it over. The tables would
+# print it by that name. A later release gives such a row no rate, and so does
+# this: the count stays, and the rate prints as every other one that does not
+# exist. An older dataset outlives every release.
 drop_infinite_rates <- function(ds) {
   for (slot in names(ds)) {
     if (!is.data.frame(ds[[slot]])) next

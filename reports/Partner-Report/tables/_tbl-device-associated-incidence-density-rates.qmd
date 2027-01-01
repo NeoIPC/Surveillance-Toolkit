@@ -40,9 +40,9 @@ check_outlier_interpretation <- FALSE
 
 # The table prints wherever the department has a rate, one of 0 included: no
 # recorded infection over its device-days is a result to compare. It stays
-# away only from a department that used none of the devices, which has no rate.
-if (any(!is.na(
-      benchmark_data$dev_ass_incidence_density_rate_table$pooled_own))) {
+# away only from a department that used none of the devices and recorded no
+# infection associated with one.
+if (has_rate_or_count(benchmark_data$dev_ass_incidence_density_rate_table)) {
   
   # The reference block stands wherever the join ran and was not refused.
   # The withheld marks are read measure by measure below, and one measure's

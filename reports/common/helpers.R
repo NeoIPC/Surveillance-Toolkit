@@ -449,6 +449,19 @@ add_infectious_agents_source_note <- function(gt_tbl, dataset_metadata,
           sR$infectious_agents_groups_note_release, release = release)))
 }
 
+#' Whether a department has something to print in a table of infections over days
+#'
+#' A rate, one of 0 included, is a result to compare. A count stands for itself:
+#' an infection without a day of its device, or without a patient-day, has no
+#' rate, and the report prints it all the same.
+#'
+#' @param table The table of the department's dataset, joined with a reference's
+#'   or alone, NULL where there is none.
+#' @return TRUE where a row has a rate or a count above 0.
+has_rate_or_count <- function(table) {
+  any(!is.na(table$pooled_own)) || any(table$n_own > 0, na.rm = TRUE)
+}
+
 #' Where the report uses each source of its closing section
 #'
 #' A source stands there only for what the report prints: a kind of infection, a

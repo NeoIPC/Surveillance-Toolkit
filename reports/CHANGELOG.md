@@ -77,8 +77,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   it would leave more than half a page empty otherwise, as in the German Partner Report. Its head stands above
   both parts.
 - The Partner Report and the Reference Report no longer print "Inf" from a dataset that neoipcr 0.0.0.9008 or
-  earlier stored. An infection associated with a device that no patient had for a day has no rate, and a dash
+  earlier stored. An infection without a day of its device, or without a patient-day, has no rate, and a dash
   stands in its place.
+- The Partner Report prints its two tables of infections over days also where the department recorded an
+  infection and has no rate at all. They said "No data." in place of the count.
 
 ## [0.4.0-alpha] - 2026-12-30
 

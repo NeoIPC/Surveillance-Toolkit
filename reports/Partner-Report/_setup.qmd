@@ -2006,16 +2006,16 @@ surgery_prose_names_table <- params$includeSurgicalProcedureRateTable &&
   surgery_table_state$printed
 
 # What the closing section on sources names, and where the report uses it. The
-# table of incidence densities prints where the department has a rate, its rows
-# keyed by the stored `inf`, which its chunk recodes to the labels. The note that
-# names a code of WHO's International Classification of Health Interventions
-# (ICHI) stands beneath the table of surgical procedures where the prose may name
-# that table. A list on the title page names an income group for the
-# department's own countries or for the reference's.
+# table of incidence densities prints where the department has a rate or a count,
+# its rows keyed by the stored `inf`, which its chunk recodes to the labels. The
+# note that names a code of WHO's International Classification of Health
+# Interventions (ICHI) stands beneath the table of surgical procedures where the
+# prose may name that table. A list on the title page names an income group for
+# the department's own countries or for the reference's.
 source_places <- places_of_sources(
   agent_tables = printed_agent_tables,
   bsi_kinds = params$includeIncidenceDensityTable &&
-    any(!is.na(benchmark_data$incidence_density_rate_table$pooled_own)) &&
+    has_rate_or_count(benchmark_data$incidence_density_rate_table) &&
     any(c("bsi_recognized", "bsi_commensal") %in%
           benchmark_data$incidence_density_rate_table$inf),
   risk_factors = if (risk_table_prints)
