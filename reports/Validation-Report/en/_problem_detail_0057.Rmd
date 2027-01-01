@@ -4,5 +4,5 @@ The form offers the fields for the infectious agents only if this question has b
 As long as the answer is missing, the platform can delete the recorded infectious agents as soon as the form is open for editing.
 
 Please open the form (see @sec-solution-15) and note the infectious agents with their resistances. The form does not always show all of them, so please have the microbiological findings at hand as well.
-Then enter the missing answer (see @sec-solution-22).
+Then enter the missing answer (see @sec-solution-22). On a surgical site infection form, check 'Organism(s) identified from...' as well, because the platform can have deleted this answer, too.
 Check the infectious agents before you complete the form, and enter again what is missing.
