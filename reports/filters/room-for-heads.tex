@@ -13,11 +13,12 @@
 %    a line more, down to its longest word with its indent.
 %
 % A figure that is wider than its column, such as "(100.0–100.0)", reaches into the
-% gap behind it. It comes no closer to the next column than without the sharing:
-% its column keeps that much of what the narrower gaps give. Only where a word of a
-% head would stay divided for it does it come closer, by no more than the word
-% needs, and a third of \tabcolsep stays between the two at the least, or what
-% there was if that was less.
+% gap behind it. Its column keeps so much of what the narrower gaps give that the
+% figure comes no closer to the next column than without the sharing, or reaches
+% into the gap no more: then the gap stays behind it that stands behind every cell.
+% Only where a word of a head would stay divided for it does it come closer, by no
+% more than the word needs, and a third of \tabcolsep stays between the two at the
+% least, or what there was if that was less.
 %
 % Where even that is not enough, the heads share what there is, and LaTeX divides
 % the words that still have no room. A head such as "sepsis/BSI" divides after
