@@ -1,0 +1,14 @@
+
+::: {.content-visible unless-format="html"}
+\newpage
+:::
+
+### Entering a Missing Compulsory Answer {#sec-solution-22}
+
+Open the form (see @sec-solution-15) and look for all compulsory fields that are empty, because the form can only be completed again if all of them are filled in.
+Look up the answers, for example in the medical record.
+
+If you can no longer find one of the answers, leave the form as it is. A form that you reopen and cannot complete takes the patient out of the analyses.
+
+If you have all answers, reopen the form for editing (see @sec-solution-9), enter them before you change anything else, and complete the form again (see @sec-solution-8).
+If you had to reopen the enrolment as well, complete it again, too (see @sec-solution-4).

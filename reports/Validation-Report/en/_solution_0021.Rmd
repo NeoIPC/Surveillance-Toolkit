@@ -1,0 +1,15 @@
+
+::: {.content-visible unless-format="html"}
+\newpage
+:::
+
+### Correcting the Codes of a Surgical Procedure {#sec-solution-21}
+
+Surgical procedures are recorded with the codes of the International Classification of Health Interventions (ICHI).
+To find a code, enter the English name of the procedure (or part of it) in the 'Search' field at the top left of the ICHI Reference Classification at https://icd.who.int/dev11/l-ichi/en.
+
+Then open the surgical procedure form (see @sec-solution-15) and reopen it for editing if it is completed (see @sec-solution-9).
+Enter the code of the main operation in the field 'Main procedure code (ICHI)' and the codes of further procedures in the fields 'Side procedure code (ICHI)'.
+Then complete the form again (see @sec-solution-8).
+
+If you have any problems finding the correct code, please contact us and we will be happy to help.

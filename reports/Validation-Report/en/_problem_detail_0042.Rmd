@@ -1,21 +1,6 @@
-### A Day Count Is Missing From the Surveillance End Form {#sec-problem-details-42}
+### A Number of Days Is Missing From the Surveillance End Form {#sec-problem-details-42}
 
-The surveillance end form records the number of days with a central or a peripheral venous catheter, with invasive or non-invasive ventilation, with antibiotics, with human milk, with kangaroo care, and with probiotics.
-The form asks for all eight counts when it is completed, so a count can be missing only from a form that another tool wrote or that was completed before the form asked for it.
-This message appears in the validation report when a completed form leaves a count blank; there is one message per count.
+If a field for a number of days is empty, we do not know whether there were no such days or whether they were not recorded.
+The rate that uses this number is then incomplete or cannot be calculated.
 
-A blank does not mean zero: it does not say whether there were no such days or whether they were not recorded.
-The rate the count enters, such as the CVC days per 100 patient days, is therefore incomplete or cannot be reported.
-
-Please open the surveillance end form (see @sec-solution-15) and look for every compulsory answer that it leaves blank, since a reopened form can only be completed with all of them.
-Look the answers up, for instance in the patient progress chart or the medical record.
-If one of them can no longer be established, leave the form as it is: an open surveillance end form takes the patient out of the analyses.
-
-If the antibiotic days are missing, note the antibiotic substances and their days that the form shows before you reopen it, since the platform can delete them while this count is blank.
-If there were antibiotic days, the form also requires the substances, whose days must add up to at least this count.
-
-Then reopen the form for editing (see @sec-solution-9) and enter the missing answers, the antibiotic days first, with 0 for a count if there were no such days.
-If the antibiotic days were missing, check the substances and enter again what is missing.
-Complete the form again (see @sec-solution-8), and the enrolment as well if you had to reopen it (see @sec-solution-4).
-
-The finding is a warning: the patient and the other counts stay in the analyses.
+Please enter the missing number, or 0 if there were no such days (see @sec-solution-22).

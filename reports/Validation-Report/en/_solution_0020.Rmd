@@ -1,0 +1,19 @@
+
+::: {.content-visible unless-format="html"}
+\newpage
+:::
+
+### Removing an Antibiotic Substance Entry {#sec-solution-20}
+
+Open the surveillance end form (see @sec-solution-15) and reopen it for editing if it is completed (see @sec-solution-9).
+
+If the entry is the last one that holds a substance, clear its substance and its days.
+
+If other entries follow it, do not clear it, because the platform then deletes the entries that follow.
+Overwrite it with the last entry instead:
+
+1. In the entry you want to remove, choose the substance of the last entry.
+2. Enter the days of the last entry.
+3. Clear the substance and the days of the last entry.
+
+Then complete the form again (see @sec-solution-8).

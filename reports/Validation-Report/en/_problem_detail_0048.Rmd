@@ -1,0 +1,7 @@
+### The Code of the Operation Itself Is Missing {#sec-problem-details-48}
+
+Some codes only say how the surgeon reached the site of the operation, for example by a laparoscopy, a thoracotomy, or a craniotomy.
+If this message appears in the validation report, the surgical procedure form holds only such a code, and we do not know which operation was done.
+
+Please add the code of the operation (see @sec-solution-21).
+If nothing else was done, you do not need to change anything.

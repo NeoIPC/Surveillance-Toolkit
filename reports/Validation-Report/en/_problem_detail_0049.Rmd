@@ -1,0 +1,7 @@
+### A Code Does Not Tell Us Which Kind of Operation Was Done {#sec-problem-details-49}
+
+We group surgical procedures by their codes so that similar operations can be compared with each other.
+If this message appears in the validation report, the code is valid, but we cannot tell from it to which group the operation belongs.
+
+Please check whether the code describes the operation precisely, and correct it if there is a better one (see @sec-solution-21).
+If the code is right, please tell us in a few words which operation was done, via our [support email address](mailto:`r support_email_address`).

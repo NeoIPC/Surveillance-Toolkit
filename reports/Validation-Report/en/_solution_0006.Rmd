@@ -7,7 +7,7 @@
 
 Unfortunately, because the admission date is captured twice in the NeoIPC Surveillance platform and used for a variety of internal calculations, correcting it after the fact is sometimes a complex procedure.
 
-First of all, you must ensure that you use the same admission date in both the enrolment and the admission form. See also @sec-problem-details-3.
+First of all, you must ensure that you use the same admission date in both the enrolment and the admission form.
 This means that any subsequent changes may also have to be made in both forms.
 Depending on whether you need to change the admission date in the patient enrolment, in the admission form, or in both, you may need to take additional steps to update the internal calculations.
 
@@ -22,7 +22,7 @@ After you have changed the admission date in the admission form (see @sec-soluti
 
 #### Changing the Admission Date in the Enrolment {#sec-solution-6-2}
 
-To change the admission date in the enrolment, select the ‘Admission date’ field, enter the correct admission date using the dialogue that appears or the keyboard and confirm the change in the warning dialogue that appears (see @fig-warning-enrolment-admission-date).
+To change the admission date in the enrolment, select the ‘Admission date’ field, enter the correct admission date using the dialogue that appears or the keyboard and confirm the change in the warning dialogue that appears.
 Afterwards, you must update the calculated values in all event forms that have already been entered (see @sec-solution-11) and possibly also correct the admission date in the admission form (see @sec-solution-6-1).
 
 ::: {.callout-important}

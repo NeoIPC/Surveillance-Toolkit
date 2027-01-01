@@ -1078,17 +1078,26 @@ problems:
     summary: An antibiotic substance entry holds a substance without its days or days without a substance.
   "53":
     # Translators:
-    # `{index}` is replaced by the number of the antibiotic substance entry on the surveillance end
-    # form, a whole number from 1 to 9; `{substance}` by the substance's name from the NeoIPC list
-    # of antimicrobial substances, or its code where the list has no name for it, or by the wording
-    # for a missing value ("not available") where only days were entered; `{days}` by the days
-    # entered for it, a whole number; and `{ab_days}` by the total antibiotic days and
-    # `{patient_days}` by the patient days recorded on the form, each a whole number, or the wording
-    # for a missing value ("not available") where the form records none. Keep all five as written.
+    # The sentence for an entry with more days than the antibiotic days. `{index}` is replaced by the
+    # number of the antibiotic substance entry on the surveillance end form, a whole number from 1 to
+    # 9; `{substance}` by the substance's name from the NeoIPC list of antimicrobial substances, or
+    # its code where the list has no name for it, or by the wording for a missing value ("not
+    # available") where only days were entered; `{days}` by the days entered for it and `{ab_days}`
+    # by the antibiotic days recorded on the form, both whole numbers. Keep all four as written.
     description: >-
-      Antibiotic substance entry {index} ({substance}) records more days
-      ({days}) than the total antibiotic days ({ab_days}) or the patient days
-      ({patient_days}).
+      Antibiotic substance entry {index} ({substance}) has more days ({days})
+      than the antibiotic days ({ab_days}).
+    # Translators:
+    # The sentence for an entry with more days than the patient days. `{index}` is replaced by the
+    # number of the antibiotic substance entry on the surveillance end form, a whole number from 1 to
+    # 9; `{substance}` by the substance's name from the NeoIPC list of antimicrobial substances, or
+    # its code where the list has no name for it, or by the wording for a missing value ("not
+    # available") where only days were entered; `{days}` by the days entered for it and
+    # `{patient_days}` by the patient days recorded on the form, both whole numbers. Keep all four as
+    # written.
+    description_patient_days: >-
+      Antibiotic substance entry {index} ({substance}) has more days ({days})
+      than the patient days ({patient_days}).
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1097,62 +1106,38 @@ problems:
     summary: An antibiotic substance’s days exceed the total antibiotic days or the patient days.
   "54":
     # Translators:
-    # The sentence for a substance recorded in two entries with different numbers of days, most
-    # likely one entry for each treatment course. `{substance}` is replaced by the substance's name
-    # from the NeoIPC list of antimicrobial substances, or its code where the list has no name for
-    # it; `{index}` and `{index_other}` by the numbers of the two antibiotic substance entries that
-    # record it, whole numbers from 1 to 9, the lower one first; `{days}` and `{days_other}` by their
-    # days, whole numbers. Keep all five as written.
-    description: >-
-      The antibiotic substance {substance} is recorded in entry {index} and in
-      entry {index_other}, with different numbers of days ({days} and
-      {days_other}), probably one for each treatment course, which the analyses
-      add up correctly; the protocol, however, asks for one entry holding the
-      days of all its courses.
-    # Translators:
-    # The sentence for a substance recorded in two entries where an entry has no days, so the
-    # entries cannot be compared. `{substance}` is replaced by the substance's name from the NeoIPC
-    # list of antimicrobial substances, or its code where the list has no name for it; `{index}` and
-    # `{index_other}` by the numbers of the two antibiotic substance entries that record it, whole
-    # numbers from 1 to 9, the lower one first. Keep all three as written.
-    description_days_missing: >-
-      The antibiotic substance {substance} is recorded in entry {index} and in
-      entry {index_other}.
-    # Translators:
-    # The sentence for a substance recorded in two entries with the same number of days.
     # `{substance}` is replaced by the substance's name from the NeoIPC list of antimicrobial
-    # substances, or its code where the list has no name for it; `{index}` and `{index_other}` by
-    # the numbers of the two antibiotic substance entries that record it, whole numbers from 1 to 9,
-    # the lower one first; `{days}` by the days of each, a whole number. Keep all four as written.
-    description_same_days: >-
-      The antibiotic substance {substance} is recorded in entry {index} and in
-      entry {index_other}, both with the same number of days ({days}). Two
-      courses of the same length are added up correctly, but a course entered
-      twice is counted twice.
+    # substances, or its code where the list has no name for it; `{index}` and `{index_other}` by the
+    # numbers of the two antibiotic substance entries that record it, whole numbers from 1 to 9, the
+    # lower one first; `{days}` and `{days_other}` by their days, each a whole number or the wording
+    # for a missing value ("not available"). The days stand behind a colon, so that the sentence
+    # reads with every number. Keep all five as written.
+    description: >-
+      The antibiotic substance {substance} is recorded in entry {index} (days:
+      {days}) and in entry {index_other} (days: {days_other}).
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: The same antibiotic substance is recorded in two substance entries; where its entries together record more days than the total antibiotic days or the patient days, rule 62 or 63 reports them instead.
+    summary: The same antibiotic substance is recorded in two entries.
   "55":
-    # Translators:
-    # `{sec_bsi_label}` is replaced by the answer the form records for the secondary bloodstream
-    # infection item, as translated in the strings "Yes", "No", and "No follow-up", and is quoted
-    # because it is the form's answer; `{organisms}` by the number of infectious agents recorded on
-    # the form as causing the secondary bloodstream infection, a whole number, which is 0 when the
-    # answer is "Yes". Keep both as written.
+    # The sentence for an item answered "Yes" without an infectious agent.
     description: >-
-      The secondary bloodstream infection item is '{sec_bsi_label}', but the
-      number of infectious agents recorded for the secondary bloodstream
-      infection is {organisms}.
+      The form reports a secondary bloodstream infection, but no infectious
+      agent is recorded for it.
     # Translators:
-    # `{organisms}` is replaced by the number of infectious agents recorded on the form as causing
-    # the secondary bloodstream infection, a whole number above 0. Keep it as written.
+    # The sentence for an item answered otherwise than "Yes" although infectious agents are recorded.
+    # `{sec_bsi_label}` is replaced by the answer the form records for the secondary bloodstream
+    # infection item, as translated in the strings "No" and "No follow-up", and is quoted because it
+    # is the form's answer. Keep it as written.
+    description_unexpected: >-
+      Infectious agents are recorded for a secondary bloodstream infection, but
+      the question about it is answered with '{sec_bsi_label}'.
+    # The sentence for an unanswered item although infectious agents are recorded.
     description_unanswered: >-
-      The secondary bloodstream infection item has not been answered, but the
-      number of infectious agents recorded for the secondary bloodstream
-      infection is {organisms}.
+      Infectious agents are recorded for a secondary bloodstream infection, but
+      the question about it is not answered.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1256,15 +1241,11 @@ problems:
     # Translators:
     # `{substance}` is replaced by the substance's name from the NeoIPC list of antimicrobial
     # substances, or its code where the list has no name for it; `{substance_days}` by the days of
-    # all its antibiotic substance entries together and `{ab_days}` by the total antibiotic days
-    # recorded on the form, both whole numbers. Keep all three as written.
+    # all its antibiotic substance entries together and `{ab_days}` by the antibiotic days recorded on
+    # the form, both whole numbers. Keep all three as written.
     description: >-
-      The antibiotic substance {substance} is recorded in more than one entry,
-      and its entries together record more days ({substance_days}) than the
-      total antibiotic days ({ab_days}). Separate treatment courses cannot add
-      up to more than the antibiotic days, so either a course was entered
-      twice, an entry records too many days, or the total antibiotic days are
-      too few.
+      The entries of the antibiotic substance {substance} together have more
+      days ({substance_days}) than the antibiotic days ({ab_days}).
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1278,13 +1259,8 @@ problems:
     # all its antibiotic substance entries together and `{patient_days}` by the patient days
     # recorded on the form, both whole numbers. Keep all three as written.
     description: >-
-      The antibiotic substance {substance} is recorded in more than one entry,
-      and its entries together record more days ({substance_days}) than the
-      patient days ({patient_days}). Separate treatment courses cannot add up
-      to more than the patient days either, since a substance day is an
-      antibiotic day and an antibiotic day is a patient day, so either a course
-      was entered twice, an entry records too many days, or the patient days
-      are too few.
+      The entries of the antibiotic substance {substance} together have more
+      days ({substance_days}) than the patient days ({patient_days}).
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1293,85 +1269,65 @@ problems:
     summary: The entries of one antibiotic substance together record more days than the patient days.
   "64":
     description: >-
-      The event is recorded under a department other than the one its stay
-      stands under. The analyses count an infection and its days for the
-      department of the stay wherever the record was recorded, so what the
-      message reports is a record the team wants to look at, not one the
-      analyses misread, and it asks which side of the pair carries the wrong
-      department.
+      The form belongs to another department than the enrolment.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: An event is recorded under a department other than the one its stay stands under.
+    summary: A form belongs to another department than the enrolment.
   "65":
     description: >-
-      The patient record stands under a department none of the patient's stays
-      stands under. The analyses count each stay, and what it contributes, for
-      the department of that stay, so what this message reports is a record the
-      team wants to look at, not one the analyses misread; where the patient
-      moved between departments and the record stands under the department of
-      one of its stays, nothing is reported.
+      The patient record belongs to a department in which the patient is not
+      enrolled.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A patient record stands under a department none of the patient's stays stands under.
+    summary: A patient record belongs to a department in which the patient is not enrolled.
   "66":
     # Translators:
-    # `{procedure_code}` is replaced by the ICHI code whose tract-opening the rule found, exactly
-    # as it was entered on the form and untranslated, so it is quoted. Every finding of this rule
-    # records wound class I, which the sentence states in its own words rather than through a
-    # placeholder. Keep it as written.
+    # `{procedure_code}` is replaced by the ICHI code of an operation that opens the respiratory,
+    # digestive, genital, or urinary tract, exactly as it was entered on the form and untranslated,
+    # so it is quoted. Keep it as written.
     description: >-
-      The surgical procedure is recorded with wound class I, although one of its
-      codes opens a tract ('{procedure_code}'). The NeoIPC Surveillance Protocol
-      rules an operation that opens a tract out of class I, and the full wound
-      criteria decide how high its class reaches, so either the wound class is
-      recorded too low or the codes do not describe the operation that was done.
+      The surgical procedure is recorded with wound class I, but the code
+      '{procedure_code}' stands for an operation that cannot have this wound
+      class.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A surgical procedure is recorded with wound class I although one of its codes opens a tract.
+    summary: A surgical procedure is recorded with wound class I although its code stands for an operation that cannot have this wound class.
   "67":
     # Translators:
-    # `{procedure_code}` is replaced by the ICHI code of the approach the form records, exactly as
-    # it was entered on the form and untranslated, so it is quoted. Keep it as written.
+    # `{procedure_code}` is replaced by an ICHI code that only names the access to the site of the
+    # operation, such as a laparoscopy, exactly as it was entered on the form and untranslated, so
+    # it is quoted. Keep it as written.
     description: >-
-      The surgical procedure is placed by its approach codes alone
-      ('{procedure_code}'). The code names the road taken (a laparoscopy, a
-      thoracotomy, or a craniotomy), and no other code of the procedure places
-      an operation in a group, so the operation itself may have been left out
-      of the codes.
+      The code '{procedure_code}' only says how the site of the operation was
+      reached, and the code of the operation itself is missing.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A surgical procedure is placed by its approach codes alone, with no code placing the operation done through them.
+    summary: The codes of a surgical procedure only say how the site of the operation was reached.
   "68":
     # Translators:
     # `{procedure_code}` is replaced by the ICHI code the report asks about, exactly as it was
-    # entered on the form and untranslated, so it is quoted. The finding names one of three cases:
-    # a code that no procedure group of NeoIPC places, a code whose meaning NeoIPC has asked the
-    # partners about, or a code whose group depends on the procedure's other codes or on what was
-    # done; a value no ICHI grammar reads belongs to another rule's report, not to this one. Keep
-    # it as written.
+    # entered on the form and untranslated, so it is quoted. Keep it as written.
     description: >-
-      The surgical procedure holds a code NeoIPC cannot group from the procedure's
-      codes ('{procedure_code}'): no procedure group places it, NeoIPC has asked the
-      partners what the code means, or its group depends on the procedure's other
-      codes or on what was done. The report asks what the form describes.
+      The code '{procedure_code}' of the surgical procedure does not tell us
+      which kind of operation was done.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A surgical procedure holds a code NeoIPC cannot group from the procedure's codes.
+    summary: A code of a surgical procedure does not tell which kind of operation was done.
   "69":
     # Translators:
     # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
@@ -1379,36 +1335,31 @@ problems:
     # `{procedure_description}` is the wording for a missing value ("not available") where none was
     # entered. Keep both as written.
     description: >-
-      The surgical procedure ('{procedure_description}') carries a percutaneous
-      abdominal drainage ('{procedure_code}'), which is no surgical procedure,
-      so the report asks what the form describes beside it: an open drainage
-      coded percutaneous belongs among the abdominal procedures and should carry
-      their codes, while a true percutaneous drainage is no procedure and should
-      not stand on the surgical procedure form.
+      The surgical procedure ('{procedure_description}') holds the code of a
+      percutaneous drainage of the abdomen ('{procedure_code}'), which is not a
+      surgical procedure.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A surgical procedure carries a percutaneous abdominal drainage, which is no surgical procedure.
+    summary: A percutaneous drainage of the abdomen is recorded as a surgical procedure.
   "70":
     # Translators:
     # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
     # its ICHI code, each exactly as it was entered on the form and untranslated;
     # `{procedure_description}` is the wording for a missing value ("not available") where none was
-    # entered. The message names one of the other procedures whose window holds the infection. Keep
-    # both as written.
+    # entered. The message names an earlier operation than the one to which the infection is assigned.
+    # Keep both as written.
     description: >-
-      Another surgical procedure ('{procedure_description}') with its code
-      '{procedure_code}' holds this surgical site infection in its follow-up
-      window beside the one the infection is attributed to, and the record
-      cannot tell which of the operations opened the infected site.
+      An earlier operation ('{procedure_description}', code
+      '{procedure_code}') could also have caused this surgical site infection.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A second surgical procedure holds a surgical site infection in its follow-up window beside the one the infection is attributed to, so the record cannot say which operation opened the infected site.
+    summary: An earlier operation could also have caused a surgical site infection.
   "71":
     # Translators:
     # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
@@ -1416,49 +1367,35 @@ problems:
     # `{procedure_description}` is the wording for a missing value ("not available") where none was
     # entered. The message names one of the procedures of the shared date. Keep both as written.
     description: >-
-      Two or more of the patient's surgical procedures of one date hold this
-      surgical site infection in their follow-up windows, so the surgical site
-      infection rate counts it once; one of them is the procedure
-      ('{procedure_description}') with its code '{procedure_code}', and the
-      record cannot tell which of the operations opened the infected site.
+      Several operations on the same day, among them
+      '{procedure_description}' (code '{procedure_code}'), could have caused
+      this surgical site infection.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: Two or more surgical procedures of one date hold a surgical site infection in their follow-up windows together, so the surgical site infection rate counts it once.
+    summary: Several operations on the same day could have caused a surgical site infection.
   "72":
     # Translators:
     # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
     # its ICHI code, each exactly as it was entered on the form and untranslated; each of the two is
     # the wording for a missing value ("not available") where the form carries none, a description or
-    # a code. The message names one of the forms whose window holds the infection. Keep both as
+    # a code. The message names a surgical procedure form whose date fits the infection. Keep both as
     # written.
     description: >-
-      A surgical procedure form ('{procedure_description}') with its code
-      '{procedure_code}' holds this surgical site infection in its follow-up
-      window, but no surgical procedure the report can attribute the infection
-      to takes it, for one of five reasons: (1) no procedure group places the
-      operation the form describes; (2) a recorded revision closed the window
-      of the operation the form describes before the infection's date; (3) a
-      procedure that no procedure group places, dated on or after the most
-      recent procedure whose window holds the infection, has voided the
-      attribution; (4) the form describes no surgical procedure at all; or (5)
-      the operation took place on the patient's death date, which takes only
-      the infection recorded as present at that surgery. The surgical site
-      infection rate therefore leaves the infection out, while every other
-      count keeps it.
+      This surgical site infection cannot be assigned to an operation, although
+      the date of the surgical procedure '{procedure_description}' (code
+      '{procedure_code}') would fit.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
-    summary: A surgical procedure form holds a surgical site infection in its follow-up window although no surgical procedure takes it.
+    summary: A surgical site infection cannot be assigned to an operation although the date of a surgical procedure would fit.
   "73":
     description: >-
-      The patient record holds no birth weight although a gestational age is
-      recorded. Without a birth weight the patient falls outside the reports
-      that group by birth weight.
+      The patient record does not hold a birth weight.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the

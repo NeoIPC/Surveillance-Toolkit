@@ -6,4 +6,4 @@ If this error message appears in the validation report, we have determined that 
 
 Please update the value of the day of occurrence after admission in the form (see @sec-solution-11).
 
-If at the same time the error message appears that the stored day of life does not match the calculated value, which is the majority of cases (see @sec-problem-details-17), you only need to perform the procedure described in @sec-solution-11 once to update both values.
+If at the same time the error message appears that the stored day of life does not match the calculated value, which is the majority of cases, you only need to perform the procedure described in @sec-solution-11 once to update both values.

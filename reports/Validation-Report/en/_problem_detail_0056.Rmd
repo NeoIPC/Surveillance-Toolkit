@@ -1,0 +1,6 @@
+### The Reason for the End of the Surveillance Is Missing {#sec-problem-details-56}
+
+The surveillance end form asks whether the infant was discharged, was transferred, or died.
+If this message appears in the validation report, the answer is missing, so a death would remain unknown in your results.
+
+Please enter the reason (see @sec-solution-22).

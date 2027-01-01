@@ -1,0 +1,7 @@
+### The Same Antibiotic Substance Is Recorded in Two Entries {#sec-problem-details-46}
+
+The surveillance end form is meant to hold one entry for each antibiotic substance, with the days of all courses of treatment added up.
+If this message appears in the validation report, the same substance stands in two entries.
+Usually each of the two holds the days of one course of treatment. If the same course was entered twice, however, its days count twice.
+
+Please enter the days of all courses in the entry with the lower number, and remove the other entry (see @sec-solution-20).

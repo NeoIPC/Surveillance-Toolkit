@@ -1,0 +1,8 @@
+### The Admission Type Is Missing From the Admission Form {#sec-problem-details-55}
+
+The admission type says whether an infant came to your department at birth or later.
+Without it, we have to assume that the stay began on the day of birth. An infection that was acquired in your department can then be left out of your results because it seems to have occurred too early.
+
+Please open the admission form (see @sec-solution-15) and note the day of life at admission, because the platform sets it to 1 as soon as the form is open for editing.
+Then enter the admission type (see @sec-solution-22). If the infant was transferred or readmitted after the day of birth, enter the day of life at admission again as well.
+Finally, update the day of life in the other forms of the enrolment (see @sec-solution-11).

@@ -1,0 +1,9 @@
+### Infectious Agents Are Recorded for a Secondary Bloodstream Infection That the Form Does Not Confirm {#sec-problem-details-47}
+
+The infectious agents of a secondary bloodstream infection are recorded only if the form answers the question about it with 'Yes'.
+If this message appears in the validation report, the form holds such infectious agents, but the answer is a different one or is missing.
+
+Please open the form (see @sec-solution-15) and note these infectious agents with their resistances, because the platform can delete them as soon as the form is open for editing.
+Then reopen the form if it is completed (see @sec-solution-9), and correct the answer before you change anything else.
+If the correct answer is 'Yes', check the infectious agents afterwards and enter again what is missing.
+Then complete the form again (see @sec-solution-8).

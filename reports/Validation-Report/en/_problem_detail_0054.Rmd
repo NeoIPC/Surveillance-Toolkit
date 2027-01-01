@@ -1,0 +1,8 @@
+### The Antibiotic Days Are Missing From the Surveillance End Form {#sec-problem-details-54}
+
+If the field for the antibiotic days is empty, we do not know whether the infant received no antibiotics or whether the days were not recorded.
+The antibiotic use in your results is then incomplete.
+
+Please open the surveillance end form (see @sec-solution-15) and note the antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.
+Then enter the antibiotic days, or 0 if the infant received no antibiotics (see @sec-solution-22).
+Check the antibiotic substances before you complete the form, and enter again what is missing.

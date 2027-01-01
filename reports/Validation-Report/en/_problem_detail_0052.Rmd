@@ -1,0 +1,8 @@
+### Several Operations on the Same Day Could Have Caused the Surgical Site Infection {#sec-problem-details-52}
+
+We assign every surgical site infection to the most recent operation whose follow-up period it falls into.
+If this message appears in the validation report, there are several such operations on the same day. So we cannot tell which of them caused the infection.
+
+Please check whether these were really separate operations.
+If everything was done during one operation, record all codes on one of the forms (see @sec-solution-21) and delete the others (see @sec-solution-12).
+If everything is recorded correctly, you do not need to change anything.

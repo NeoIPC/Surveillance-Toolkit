@@ -1,0 +1,7 @@
+### The Patient Record Belongs to a Department in Which the Patient Is Not Enrolled {#sec-problem-details-51}
+
+A patient record should belong to a department in which the patient is enrolled.
+If this message appears in the validation report, all enrolments of the patient belong to other departments than the patient record itself.
+This does not change your results, because we count every stay for the department of its enrolment.
+
+Please check in which department the patient was treated, and let us know via our [support email address](mailto:`r support_email_address`) so that we can correct the record.
