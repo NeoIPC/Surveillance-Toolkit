@@ -5,6 +5,7 @@ _quarto-*.yml
 !_quarto-audit.yml
 common.*.yaml
 common-basics.*.yaml
+translation-notice.*.yaml
 list-names.*.yaml
 _language-*.yml
 content.*/
@@ -16,3 +17,4 @@ Validation-Report/*/
 *.tex
 !before-body.tex
 !filters/*.tex
+!Patient-Data-Report/page-ends.tex

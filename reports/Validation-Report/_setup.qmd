@@ -4,6 +4,7 @@ load_neoipcr()
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/list-names.R")
+source("../common/translation-notice.R")
 suppressMessages(library(tidyverse, warn.conflicts = FALSE, quietly = TRUE))
 configure_logging(report = "validation-report")
 ```
@@ -20,6 +21,9 @@ invisible(Sys.setLanguage(localeObj$language))
 language <- localeObj$language
 sR <- get_string_resources(localeObj)
 list_names <- read_list_names(localeObj)
+report_translation <- translation_notice(sR, language, "Validation-Report")
+declare_translation_notice(report_translation,
+                           subject = language_profile(language)$subject)
 
 departmentFilter <- params$departmentFilter
 support_email_address <- "NeoIPC-Support@charite.de"

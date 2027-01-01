@@ -159,7 +159,7 @@ test_that("the Partner Report prints the sentence nowhere", {
 test_that("the sentence is a string of the Reference Report alone", {
   own <- list.files(report_path(), "^_sR[.]yaml$", recursive = TRUE)
   own <- own[basename(dirname(own)) == "content"]
-  files <- c(own, "common.yaml", "common-basics.yaml")
+  files <- c(own, "common.yaml", "common-basics.yaml", "translation-notice.yaml")
   holds <- vapply(files, function(file) {
     strings <- unlist(yaml::read_yaml(report_path(file)))
     any(grepl("the Commission is not responsible", strings, fixed = TRUE))

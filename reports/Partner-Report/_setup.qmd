@@ -25,6 +25,7 @@ source("metric-states.R")
 source("../common/antibiotic-table-shape.R")
 source("../common/legacy-dataset.R")
 source("../common/list-names.R")
+source("../common/translation-notice.R")
 configure_logging(report = "partner-report")
 # Under Quarto/knitr, configure_logging() installs an output hook that routes R
 # warnings and messages into the unified log channel and keeps them out of the
@@ -1435,6 +1436,9 @@ sR <- get_string_resources(localeObj)
 sR$decimal_mark <- table_decimal_mark(locale_gt)
 
 list_names <- read_list_names(localeObj)
+report_translation <- translation_notice(sR, localeObj$language,
+                                         "Partner-Report")
+declare_translation_notice(report_translation)
 
 # The reconciliation table labels each reconciliation neoipcr applies; a
 # reconciliation without a label is shown by its number, and the log says so.
@@ -2027,7 +2031,7 @@ infectious_agents_release <- stored_infectious_agents_release(
 # Which names the section says to be translated: those of which a table prints
 # one. A language can have names and a dataset no row that takes any.
 names_translated <- c(
-  antibiotic_groups = antibiotic_groups_translated(
+  antibiotic_names_translated(
     benchmark_data$antibiotic_utilization_table, list_names),
   infectious_agents = ia_any_translated(
     printed_agent_tables, list_names$infectious_agents))

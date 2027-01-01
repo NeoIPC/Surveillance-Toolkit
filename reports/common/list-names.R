@@ -65,17 +65,19 @@ names_in_language <- function(names, keys, translated) {
   names
 }
 
-#' Whether the table of antibiotic use names a group in a translation
+#' What the table of antibiotic use names in a translation
 #'
 #' A group's code is that of the ATC classification's 4th level, of five
 #' characters; a substance's is longer.
 #' @param table The rows of the table, or NULL where the dataset has none.
 #' @param list_names What `read_list_names()` gives.
-#' @return TRUE or FALSE.
-antibiotic_groups_translated <- function(table, list_names) {
+#' @return A named logical vector: whether it names one of the
+#'   `antibiotic_groups` so, and whether one of the `antibiotics`.
+antibiotic_names_translated <- function(table, list_names) {
   translated <- intersect(as.character(table$row_id),
                           names(list_names$antibiotics))
-  any(nchar(translated) == 5L)
+  c(antibiotic_groups = any(nchar(translated) == 5L),
+    antibiotics = any(nchar(translated) > 5L))
 }
 
 #' A dataset whose antibiotics have their names in the report's language

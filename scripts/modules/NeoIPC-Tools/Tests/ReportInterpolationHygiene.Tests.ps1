@@ -164,6 +164,7 @@ Describe 'Report interpolation hygiene' {
             Join-Path $repoRoot 'glossary.yaml'
             Join-Path $reportsDir 'common.yaml'
             Join-Path $reportsDir 'common-basics.yaml'
+            Join-Path $reportsDir 'translation-notice.yaml'
             Get-ChildItem -LiteralPath $reportsDir -Recurse -File -Filter '_sR.yaml' |
                 Where-Object { $_.Directory.Name -eq 'content' } |
                 ForEach-Object FullName
@@ -432,6 +433,8 @@ declared <- list(
                              "_departments_one_patients_one_quartile_departments_one"), 3))),
   "common/helpers.R in contributors_measure_clauses(): sR$contributors[[m$rule]]" = list(
     templates = "contributors$inclusionSurgeryShare"),
+  "common/translation-notice.R in translation_notice(): sR$translationNotice$short[[setting$method]]" = list(
+    templates = paste0("translationNotice$short$", c("machine", "human", "mixed"))),
   "common/helpers.R in labels_for(): template" = list(
     unchecked = "labels_for() hands its template and values on unchanged, and its calls are checked"),
   "Validation-Report/_problem_text.qmd in problem_text(): interpolate_translation passed as a value" = list(

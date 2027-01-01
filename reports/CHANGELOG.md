@@ -31,6 +31,12 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   `-ReviewCopyNote` gives one. The report's title and the names of all files of
   the build name the review copy as well, and the title page and the PDF's own
   rights statement leave out the licence and the citation.
+- Every report in another language than English says that its translation is unofficial, whether people or
+  artificial intelligence made it, that no expert has reviewed it yet, that the English edition is
+  authoritative, and where corrections are welcome. The Reference Report says it in its imprint, and the Partner
+  Report, the Validation Report, and the Patient Data Report at their end. A short form stands in the
+  description of every PDF, where the Partner Certificate alone has it. A report that prints WHO's AWaRe
+  classification in a translation has WHO's statement on translations beside its source.
 
 ### Changed
 
@@ -52,6 +58,8 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - Straight quotation marks that a report's code writes come out as Dutch, French, Turkish, Hebrew, Afrikaans,
   and Nepali write them.
 - In the Validation Report's PDF, no heading of a patient, a stay, or an event stands alone at the end of a page.
+- In the Patient Data Report's PDF, no page holds the head of a table without a row beneath it, and no heading
+  stands alone at the end of a page.
 - A report whose title, author, or keywords are translated only in part keeps its title: what lacks a translation
   prints in English.
 - In the PDFs of the Partner Report and the Reference Report, the head of a column no longer breaks inside a

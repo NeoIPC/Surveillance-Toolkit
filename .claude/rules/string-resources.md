@@ -20,19 +20,22 @@ Paths are relative to each report's directory (e.g., `reports/Partner-Report/`).
 1. `../../glossary.yaml` — controlled vocabulary (English base)
 2. `../common.yaml` — shared domain terms (English base)
 3. `../common-basics.yaml` — what every report needs to write a date and its header (English base)
-4. `content/_sR.yaml` — report-specific strings (English base)
-5. `../../glossary.<lang>.yaml` — controlled vocabulary (language override)
-6. `../../glossary.<lang>_<territory>.yaml` — controlled vocabulary (language+territory override)
-7. `../common.<lang>.yaml` — shared domain terms (language override)
-8. `../common.<lang>_<territory>.yaml` — shared domain terms (language+territory override)
-9. `../common-basics.<lang>.yaml` — dates and header (language override)
-10. `../common-basics.<lang>_<territory>.yaml` — dates and header (language+territory override)
-11. `content.<lang>/_sR.yaml` — report-specific strings (language override)
-12. `content.<lang>_<territory>/_sR.yaml` — report-specific strings (language+territory override)
+4. `../translation-notice.yaml` — what a translated report says of its translation (English base)
+5. `content/_sR.yaml` — report-specific strings (English base)
+6. `../../glossary.<lang>.yaml` — controlled vocabulary (language override)
+7. `../../glossary.<lang>_<territory>.yaml` — controlled vocabulary (language+territory override)
+8. `../common.<lang>.yaml` — shared domain terms (language override)
+9. `../common.<lang>_<territory>.yaml` — shared domain terms (language+territory override)
+10. `../common-basics.<lang>.yaml` — dates and header (language override)
+11. `../common-basics.<lang>_<territory>.yaml` — dates and header (language+territory override)
+12. `../translation-notice.<lang>.yaml` — notice on the translation (language override)
+13. `../translation-notice.<lang>_<territory>.yaml` — notice on the translation (language+territory override)
+14. `content.<lang>/_sR.yaml` — report-specific strings (language override)
+15. `content.<lang>_<territory>/_sR.yaml` — report-specific strings (language+territory override)
 
-`common-basics.yaml` stands apart from `common.yaml` because po4a writes a language's file only from a share of translated strings on: dates would stay English until most of `common.yaml` is translated. Its own file needs every string (`--keep 100`), so keep it as small as dates and headers ask; every other shared string goes in `common.yaml`.
+`common-basics.yaml` stands apart from `common.yaml` because po4a writes a language's file only from a share of translated strings on: dates would stay English until most of `common.yaml` is translated. Its own file needs every string (`--keep 100`), so keep it as small as dates and headers ask; every other shared string goes in `common.yaml`. `translation-notice.yaml` has a file of its own by the same rule, so that the notice prints whole in one language.
 
-Each level only needs to contain the keys it wants to override — `modifyList()` preserves unmodified keys from earlier levels. Only the four English levels are written by hand: po4a and `scripts/update-glossary-po.py` generate the `<lang>` levels from the Weblate catalogues, so a translation changes in Weblate, never in those files (see the localization rules), and no repository file provides a `<lang>_<territory>` level.
+Each level only needs to contain the keys it wants to override — `modifyList()` preserves unmodified keys from earlier levels. Only the five English levels are written by hand: po4a and `scripts/update-glossary-po.py` generate the `<lang>` levels from the Weblate catalogues, so a translation changes in Weblate, never in those files (see the localization rules), and no repository file provides a `<lang>_<territory>` level.
 
 ### Setup Pattern (in Each Report's `_setup.qmd`)
 

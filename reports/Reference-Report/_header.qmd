@@ -34,10 +34,10 @@ base <- c(
 
 # The copyright holder always prints; the licence and the citation print but in a
 # review copy, which is neither to be passed on nor cited, and the citation when the
-# build handed in a title. The note under them points the reader to the closing
-# section, which carries the attributions in full; it prints on the same
-# condition as that section, so the cover never points at a section the report
-# left out.
+# build handed in a title. A translated report says beneath them how its texts were
+# made. The note after that points the reader to the closing section, which carries
+# the attributions in full; it prints on the same condition as that section, so the
+# cover never points at a section the report left out.
 imprint <- c(
   if (!review_copy) {
     c("", term_label(sR$headerList$licenceLabel, sR), "",
@@ -49,6 +49,9 @@ if (!review_copy && !is.null(citation_text)) {
   imprint <- c(imprint,
     "", term_label(sR$headerList$citeAs, sR), "",
     paste0(":   ", citation_text))
+}
+if (!is.null(report_translation)) {
+  imprint <- c(imprint, "", translation_notice_markdown(report_translation))
 }
 if (length(source_places) > 0L) {
   imprint <- c(imprint, "", interpolate_translation(
