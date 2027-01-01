@@ -1692,6 +1692,8 @@ InModuleScope 'NeoIPC-Tools' {
                 $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
                 $message = $run.Stop.Exception.Message
                 $message | Should -BeLike '*1 of 2 values were rewritten and read back*Reading its events back found*EvEnd000005: the value of the data element DeSubst0001 is "Doxycilin", not the new code "DOX"*Settle by hand*'
+                $message | Should -BeLike '*EvEnd000005: its storedBy changed from an account to none*' -Because 'whoever settles the event by hand has to know of it'
+                $message | Should -Not -BeLike '*EvEnd000002: its storedBy*' -Because 'that event was rewritten, and its loss is the one announced'
                 $message | Should -Not -BeLike '*DHIS2 may still be writing them*'
                 $message | Should -Not -BeLike '*nothing was written of them*'
             }
@@ -1740,6 +1742,8 @@ InModuleScope 'NeoIPC-Tools' {
                 @{ Field = 'its attributeCategoryOptions'; Uid = 'EvEnd000005'; FromTo = 'none to "xYerKDKCefk"'; Edit = { param($E) $E.Other['attributeCategoryOptions'] = 'xYerKDKCefk' } }
                 @{ Field = 'its assignedUser'; Uid = 'EvEnd000005'; FromTo = 'none to an account'; Edit = { param($E) $E.AssignedUser = 'admin' } }
                 @{ Field = 'its createdBy'; Uid = 'EvEnd000005'; FromTo = 'an account to none'; Edit = { param($E) $E.CreatedBy = $null } }
+                # The account's UID alone: another account with the same username.
+                @{ Field = 'its createdBy'; Uid = 'EvEnd000005'; FromTo = 'an account to another account'; Edit = { param($E) $E.Other['createdBy'] = [ordered]@{ uid = 'UsOther0001'; username = 'entry.user' } } }
                 @{ Field = 'the value of the data element DeDays00001: value'; Uid = 'EvEnd000002'; FromTo = 'none to "9"'; Edit = { param($E) $E.Values['DeDays00001'] = '9' } }
                 @{ Field = 'the value of the data element DeDays00001: createdAt'; Uid = 'EvEnd000005'; FromTo = '"2024-03-01T09:15:01.000" to "2026-12-22T10:00:00.000"'; Edit = { param($E) $E.OtherOfValue['DeDays00001'] = @{ createdAt = '2026-12-22T10:00:00.000' } } }
                 @{ Field = 'the value of the data element DeDays00001: providedElsewhere'; Uid = 'EvEnd000005'; FromTo = 'false to true'; Edit = { param($E) $E.OtherOfValue['DeDays00001'] = @{ providedElsewhere = $true } } }

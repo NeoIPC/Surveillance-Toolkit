@@ -269,8 +269,9 @@ date, but not when somebody enters a value. So it differs from createdBy in ever
 another completed, and the rewrite loses that account; completedBy, which stays, usually names it as well. A run
 therefore refuses such an event unless -AcceptClearedStoredBy is given. A line to the host says before the question how
 many events hold a storedBy, and in how many it is not the creator's. By DHIS2's source the same update clears two more
-fields, which its API does not show, so that a run cannot name them: the date of a synchronization between servers, and
-the messages that DHIS2 linked to the event.
+fields, which its API does not show: the date of a synchronization between servers, and the messages linked to the
+event. Neither holds anything in an event of NEOIPC_CORE: the synchronization marks events of programs without
+registration alone, and no release from 2.31 to 2.40 links a message to an event.
 
 DHIS2 2.40.12 evaluates none of NEOIPC_CORE's program rules in an import, and its answer does not say so. So the
 validation finds no event that breaks a rule, and such an event is rewritten like any other; what it breaks stays as it
@@ -305,7 +306,8 @@ before. What it lists needs a look by hand before the next run, which reads only
 
   a. what a read-back found changed beside the codes, with what it was before, but for an account (storedBy, createdBy,
      assignedUser, completedBy), which mostly names a person: of these it says only that one changed or is gone, and the
-     backup holds what it was; and a warning of the report;
+     backup holds what it was; of an event listed for another reason, a storedBy that is gone as well; and a warning of
+     the report;
   b. the events that could not be read back, each with the codes it was to get: look whether it holds the new code, and
      compare the rest of it with the backup;
   c. the events that still held their old codes when the request drew no answer of DHIS2's own, since DHIS2 may still be
@@ -702,7 +704,11 @@ function Update-NeoIPCRecordedOptionCode {
                 elseif ($doubt -and @(foreach ($d in (Compare-NeoIPCEventSnapshot -Before $entry.Snapshot -After $after -NewValue $unchanged)) { $d }).Count -eq 0) {
                     if ($running) { $pending.Add($named) } else { $untouched++ }
                 }
-                else { foreach ($d in $differs) { $differences.Add("  $($entry.Id): $d") } }
+                else {
+                    # Of an event that is not as the rewrite should have left it, a storedBy that is gone is named as well,
+                    # since somebody now compares the event with the backup.
+                    foreach ($d in (Compare-NeoIPCEventSnapshot -Before $entry.Snapshot -After $after -NewValue $entry.NewValue)) { $differences.Add("  $($entry.Id): $d") }
+                }
             }
             $found = @(
                 if ($doubt) { $doubt }

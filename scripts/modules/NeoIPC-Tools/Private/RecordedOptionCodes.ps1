@@ -51,7 +51,9 @@ $script:NeoIPCEventUpdateFields = @('event', 'program', 'programStage', 'enrollm
 # Tracker Capture sends one without storedBy when it completes or reopens an event or saves its due date. So storedBy is
 # the account of the event's last full save, and Update-NeoIPCRecordedOptionCode refuses an event in which it is not the
 # creator's unless the caller accepts that loss. It always refuses one that has a storedBy and no creator, and one with
-# an assigned user. DHIS2's API shows neither of the other two fields.
+# an assigned user. DHIS2's API shows neither of the other two fields, and neither holds anything in an event of
+# NEOIPC_CORE: EventSynchronization alone sets lastSynchronized, on events of programs without registration
+# (AbstractEventService.getAnonymousEventsForSync:510), and no code of 2.31 to 2.40 fills an event's messageConversations.
 $script:NeoIPCEventClearedField = 'storedBy'
 
 # The fields read of an event or of one of its values that name an account, and so mostly a person: a message says that
@@ -69,7 +71,7 @@ $script:NeoIPCEventAccountFields = @('storedBy', 'createdBy', 'assignedUser', 'c
 # neither), while its read of one event fills them (dxf2 AbstractEventService.getEvent:582-585), so an event is read
 # one by one.
 $script:NeoIPCEventSnapshotFields = @($script:NeoIPCEventUpdateFields + @('trackedEntity', 'deleted', 'storedBy', 'createdAt',
-        'createdBy[username]', 'completedAt', 'completedBy', 'attributeCategoryOptions', 'assignedUser',
+        'createdBy[uid,username]', 'completedAt', 'completedBy', 'attributeCategoryOptions', 'assignedUser',
         'dataValues[dataElement,value,storedBy,providedElsewhere,createdAt,updatedAt]'))
 
 function ConvertTo-NeoIPCOptionValueElement {

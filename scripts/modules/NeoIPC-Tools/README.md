@@ -943,8 +943,10 @@ usually names it as well. A run therefore refuses such an event unless
 account, only a backup from before the run then keeps it. Before the question, a
 line says how many events hold a `storedBy`, and in how many it is not the
 creator's. By DHIS2's source the same update clears two more fields, which its
-API does not show, so that a run cannot name them: the date of a synchronization
-between servers, and the messages that DHIS2 linked to the event.
+API does not show: the date of a synchronization between servers, and the
+messages linked to the event. Neither holds anything in an event of
+`NEOIPC_CORE`: the synchronization marks events of programs without registration
+alone, and no release from 2.31 to 2.40 links a message to an event.
 
 **Outcomes.** One `NeoIPC.RecordedOptionCodeChange` per value: `Event`,
 `OrgUnit`, `DataElement`, `OldCode`, `NewCode`, and `Done`, which `-WhatIf` and
