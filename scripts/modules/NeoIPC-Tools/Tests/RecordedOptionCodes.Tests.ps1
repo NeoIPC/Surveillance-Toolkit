@@ -1180,17 +1180,20 @@ InModuleScope 'NeoIPC-Tools' {
 
             # One person creates an event and another completes it, which sets storedBy to the second (2.40.12
             # ProgramStageInstanceUpdatePreProcessor).
-            It 'rewrites an event whose storedBy is not its creator''s when the caller accepts that loss, and says before the question how many there are' {
+            It 'rewrites an event whose storedBy is not its creator''s when the caller accepts that loss, and says before the question how many there are, under -WhatIf <WhatIf>' -ForEach @(
+                @{ WhatIf = $false; Value = 'DOX'; StoredBy = $null }
+                @{ WhatIf = $true; Value = 'Doxycilin'; StoredBy = 'entry.user' }
+            ) {
                 (Get-FakeEvent 'EvEnd000005').CreatedBy = 'other.user'
-                $run = Invoke-Update @{ AcceptClearedStoredBy = $true } -AllowStop
+                $run = Invoke-Update @{ AcceptClearedStoredBy = $true; WhatIf = $WhatIf } -AllowStop
                 $run.Stop | Should -BeNullOrEmpty
-                @($run.Results | ForEach-Object { "$($_.Event) $($_.Done)" }) | Should -Be @('EvEnd000002 True', 'EvEnd000005 True')
+                @($run.Results | ForEach-Object { "$($_.Event) $($_.Done)" }) | Should -Be @("EvEnd000002 $(-not $WhatIf)", "EvEnd000005 $(-not $WhatIf)")
                 $e = Get-FakeEvent 'EvEnd000005'
-                $e.Values['DeSubst0001'] | Should -BeExactly 'DOX'
-                $e.EventStoredBy | Should -BeNullOrEmpty -Because 'the fake clears it, as DHIS2 does'
+                $e.Values['DeSubst0001'] | Should -BeExactly $Value
+                $e.EventStoredBy | Should -BeExactly $StoredBy -Because 'the fake clears it with a write, as DHIS2 does'
                 $e.CreatedBy, $e.CompletedBy | Should -Be @('other.user', 'entry.user')
                 @($run.Host | Where-Object { $_ -like '*storedBy*' }) | Should -Be @(
-                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account of its last full save, on every update. 2 of the 2 events to rewrite hold one; createdBy stays. In 1 of them it names another account, so the one in storedBy is lost but for the backup, as -AcceptClearedStoredBy accepts.")
+                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account of its last full save, on every update. 2 of the 2 events to rewrite hold one; createdBy stays. In 1 of them it names another account than storedBy, which then only the backup keeps, and completedBy where it names the same account, as -AcceptClearedStoredBy accepts.")
                 $run.Host -join "`n" | Should -Not -Match '(?i)(entry|other)\.user' -Because 'an account names a person'
             }
 
@@ -1746,6 +1749,20 @@ InModuleScope 'NeoIPC-Tools' {
                 $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
                 $run.Stop.Exception.Message.Contains("${Uid}: $Field changed from $FromTo") | Should -BeTrue -Because "the read-back shows it: $($run.Stop.Exception.Message)"
                 $run.Stop.Exception.Message | Should -Not -Match '(?i)entry\.user|"admin"' -Because 'an account names a person'
+                $run.Results.Count | Should -Be 0
+            }
+
+            # The switch accepts that storedBy is gone, and nothing else of what the read-back finds.
+            It 'stops under -AcceptClearedStoredBy as well when a write changed <What>' -ForEach @(
+                @{ What = 'the creator'; Edit = { param($E) $E.CreatedBy = 'admin' }; Difference = 'EvEnd000005: its createdBy changed from an account to another account' }
+                @{ What = 'the creator to none'; Edit = { param($E) $E.CreatedBy = $null }; Difference = 'EvEnd000005: its createdBy changed from an account to none' }
+                @{ What = 'storedBy to another account'; Edit = { param($E) $E.EventStoredBy = 'admin' }; Difference = 'EvEnd000005: its storedBy changed from an account to another account' }
+            ) {
+                (Get-FakeEvent 'EvEnd000005').CreatedBy = 'other.user'
+                $script:Fake.EditOnCommit['EvEnd000005'] = $Edit
+                $run = Invoke-Update @{ AcceptClearedStoredBy = $true } -AllowStop
+                $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
+                $run.Stop.Exception.Message | Should -BeLike "*1 of 2 values were rewritten and read back*$Difference*Settle by hand*"
                 $run.Results.Count | Should -Be 0
             }
 

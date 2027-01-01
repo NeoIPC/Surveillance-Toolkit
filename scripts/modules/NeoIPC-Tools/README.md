@@ -939,12 +939,12 @@ reopens the event or saves its due date, but not when somebody enters a value.
 So it differs from `createdBy` in every event that one person created and another
 completed, and the rewrite loses that account; `completedBy`, which stays,
 usually names it as well. A run therefore refuses such an event unless
-`-AcceptClearedStoredBy` is given, and then only a backup from before the run
-keeps the account. Before the question, a line says how many events hold a
-`storedBy`, and in how many it is not the creator's. By DHIS2's source the same
-update clears two more fields, which its API does not show, so that a run cannot
-name them: the date of a synchronization between servers, and the messages that
-DHIS2 linked to the event.
+`-AcceptClearedStoredBy` is given, and where `completedBy` names another
+account, only a backup from before the run then keeps it. Before the question, a
+line says how many events hold a `storedBy`, and in how many it is not the
+creator's. By DHIS2's source the same update clears two more fields, which its
+API does not show, so that a run cannot name them: the date of a synchronization
+between servers, and the messages that DHIS2 linked to the event.
 
 **Outcomes.** One `NeoIPC.RecordedOptionCodeChange` per value: `Event`,
 `OrgUnit`, `DataElement`, `OldCode`, `NewCode`, and `Done`, which `-WhatIf` and

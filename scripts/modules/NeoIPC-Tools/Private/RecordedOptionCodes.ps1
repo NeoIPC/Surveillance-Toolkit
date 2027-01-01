@@ -63,8 +63,8 @@ $script:NeoIPCEventAccountFields = @('storedBy', 'createdBy', 'assignedUser', 'c
 # every update changes them. Nor are the users DHIS2 stores as the creator and last editor of each value (createdBy and
 # updatedBy), which an update leaves as they are by the source of 2.40.12 (EventPersister.handleDataValues), the event's
 # notes, which the mapping keeps (ProgramStageInstanceMapper: comments) and the converter only adds to, and its
-# relationships, which its stored form maps without a cascade (ProgramStageInstance.hbm.xml: relationshipItems), so the
-# comparison does not cover them.
+# relationships, which the relationship's side stores (ProgramStageInstance.hbm.xml: relationshipItems is inverse), so
+# the comparison does not cover them.
 # 2.40.12's list read of events leaves createdAtClient and updatedAtClient out (dxf2 JdbcEventStore.getEvents sets
 # neither), while its read of one event fills them (dxf2 AbstractEventService.getEvent:582-585), so an event is read
 # one by one.
