@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2027-01-01 08:18+0100\n"
+"POT-Creation-Date: 2027-01-01 09:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -7224,6 +7224,12 @@ msgstr ""
 msgid "The number of patient days ({patient_days}) does not match the calculated value ({patient_days_calculated})."
 msgstr ""
 
+#. type: Hash Value: problems 18 description_missing
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "The number of patient days is missing from the surveillance end form."
+msgstr ""
+
 #. type: Hash Value: problems 18 summary
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
@@ -7260,10 +7266,22 @@ msgstr ""
 msgid "The infectious agent manually entered as infectious agent {index} ('{name}') cannot be assigned."
 msgstr ""
 
+#. type: Hash Value: problems 20 description_name_missing
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Infectious agent {index} is recorded as 'Not listed', but its name is missing."
+msgstr ""
+
 #. type: Hash Value: problems 20 description_secondary_bsi
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "The infectious agent manually entered as infectious agent {index} causing a secondary bloodstream infection ('{name}') cannot be assigned."
+msgstr ""
+
+#. type: Hash Value: problems 20 description_secondary_bsi_name_missing
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Infectious agent {index} causing a secondary bloodstream infection is recorded as 'Not listed', but its name is missing."
 msgstr ""
 
 #. type: Hash Value: problems 20 summary
@@ -7683,7 +7701,13 @@ msgstr ""
 #. type: Hash Value: problems 52 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "Antibiotic substance entry {index} is incomplete: the substance is {substance} and its days are {days}."
+msgid "Antibiotic substance entry {index} ({substance}) has no days."
+msgstr ""
+
+#. type: Hash Value: problems 52 description_substance_missing
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "Antibiotic substance entry {index} has days ({days}), but no substance."
 msgstr ""
 
 #. type: Hash Value: problems 52 summary
@@ -7941,7 +7965,7 @@ msgstr ""
 #. type: Hash Value: problems 70 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "An earlier operation ('{procedure_description}', code '{procedure_code}') could also have caused this surgical site infection."
+msgid "This surgical site infection could also have been caused by an earlier operation: {procedures}."
 msgstr ""
 
 #. type: Hash Value: problems 70 summary
@@ -7953,7 +7977,7 @@ msgstr ""
 #. type: Hash Value: problems 71 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "Several operations on the same day, among them '{procedure_description}' (code '{procedure_code}'), could have caused this surgical site infection."
+msgid "Several operations on the same day could have caused this surgical site infection: {procedures}."
 msgstr ""
 
 #. type: Hash Value: problems 71 summary
@@ -7965,7 +7989,7 @@ msgstr ""
 #. type: Hash Value: problems 72 description
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "This surgical site infection cannot be assigned to an operation, although the date of the surgical procedure '{procedure_description}' (code '{procedure_code}') would fit."
+msgid "This surgical site infection cannot be assigned to an operation, although the date of a surgical procedure would fit: {procedures}."
 msgstr ""
 
 #. type: Hash Value: problems 72 summary
@@ -8038,6 +8062,12 @@ msgstr ""
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "A problem labelled as a warning points to data that may be correct as recorded, or to a missing value that only some of the analyses need, so the validation removes nothing because of it. The other problems remove records: the messages of rules 19, 29, 30, 33, 34, 37, 38, and 49 remove only the infection they report, with its forms, its recorded infectious agents, and its secondary bloodstream infection entries, while the patient record stays; the other messages remove the patient record itself. An enrolment that is still open stays out of the analyses until its surveillance has ended, warning or not. Please check each warning all the same."
+msgstr ""
+
+#. type: Hash Value: procedure_in_sentence
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "'{procedure_description}' (code '{procedure_code}')"
 msgstr ""
 
 #. type: Hash Value: rules_applied_all
@@ -8767,7 +8797,7 @@ msgstr ""
 
 #. type: Plain text
 #: reports/Validation-Report/en/_problem_detail_0014.Rmd:13
-#: reports/Validation-Report/en/_solution_0021.Rmd:15
+#: reports/Validation-Report/en/_solution_0021.Rmd:16
 #, markdown-text, no-wrap
 msgid "If you have any problems finding the correct code, please contact us and we will be happy to help.\n"
 msgstr ""
@@ -9087,26 +9117,35 @@ msgid "The Enrolment Is Dated on or after the Patient's Recorded Death {#sec-pro
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0026.Rmd:6
+#: reports/Validation-Report/en/_problem_detail_0026.Rmd:5
 #, markdown-text, no-wrap
 msgid ""
-"When an infant dies, its surveillance ends on the day of death, which is recorded on the surveillance end form with 'Death' as the reason.\n"
-"No other hospital stay of the patient can begin on or after that day.\n"
-"This message appears in the validation report when a patient has a surveillance end form that gives death as the reason and another enrolment whose admission date is on or after the date of that form.\n"
+"When an infant dies, its surveillance ends on the day of death, and no other hospital stay can begin on or after that day.\n"
+"If this message appears in the validation report, a surveillance end form of the patient gives death as the reason, but another enrolment of the patient begins on or after the date of that form.\n"
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0026.Rmd:8
+#: reports/Validation-Report/en/_problem_detail_0026.Rmd:7
 #, markdown-text, no-wrap
-msgid "Either the surveillance end form is wrong, because the reason should be 'Discharge/Transfer' or the date is not the day of death, or the later enrolment is wrong, because its admission date was entered incorrectly or because it belongs to a different infant and was created under this patient's NeoIPC-ID by mistake.\n"
+msgid "Please check in this order:\n"
 msgstr ""
 
-#. type: Plain text
+#. type: Bullet: '1. '
 #: reports/Validation-Report/en/_problem_detail_0026.Rmd:10
 #, markdown-text, no-wrap
-msgid ""
-"Please check the surveillance end form of the enrolment that recorded the death (see @sec-solution-15; reopen it for editing if it is completed, see @sec-solution-9) and the admission date of the later enrolment (see @sec-solution-6).\n"
-"If the later enrolment belongs to another infant, please delete it here (see @sec-solution-13) and record it under the correct patient.\n"
+msgid "Did the patient die on the day that the surveillance end form gives? If not, open this form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and correct the reason or the date.\n"
+msgstr ""
+
+#. type: Bullet: '2. '
+#: reports/Validation-Report/en/_problem_detail_0026.Rmd:10
+#, markdown-text, no-wrap
+msgid "Does the later enrolment belong to this infant? If not, delete it here (see @sec-solution-13) and record it under the correct patient.\n"
+msgstr ""
+
+#. type: Bullet: '3. '
+#: reports/Validation-Report/en/_problem_detail_0026.Rmd:10
+#, markdown-text, no-wrap
+msgid "If both are right, the admission date of the later enrolment is wrong. Please correct it (see @sec-solution-6).\n"
 msgstr ""
 
 #. type: Title ###
@@ -9186,17 +9225,18 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0029.Rmd:10
+#: reports/Validation-Report/en/_problem_detail_0029.Rmd:11
 #, markdown-text, no-wrap
 msgid ""
 "Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9) and correct the count.\n"
-"If the number of patient days is wrong instead, update it (see @sec-solution-11) and check the other counts against the corrected value.\n"
+"If the number of patient days is wrong instead, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.\n"
+"Please correct the wrong date (see @sec-solution-6 for the admission date and @sec-solution-7 for the surveillance end date) and check the other counts against the new number of patient days.\n"
 msgstr ""
 
 #. type: Title ###
 #: reports/Validation-Report/en/_problem_detail_0030.Rmd:1
 #, markdown-text, no-wrap
-msgid "An Antibiotic Substance Entry Is Incomplete {#sec-problem-details-30}"
+msgid "An Antibiotic Substance Entry Has No Days {#sec-problem-details-30}"
 msgstr ""
 
 #. type: Plain text
@@ -9204,15 +9244,15 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "On the surveillance end form, each antibiotic substance is recorded together with the number of days on which the infant received it.\n"
-"If this message appears in the validation report, one of the two is missing.\n"
+"If this message appears in the validation report, an entry has a substance, but its days are missing or 0.\n"
 msgstr ""
 
 #. type: Plain text
 #: reports/Validation-Report/en/_problem_detail_0030.Rmd:8
 #, markdown-text, no-wrap
 msgid ""
-"Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and enter what is missing.\n"
-"If the entry should not be there at all, remove it (see @sec-solution-20).\n"
+"Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and enter the days.\n"
+"If the infant did not receive this substance, remove the entry instead (see @sec-solution-20).\n"
 "Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
 
@@ -9470,15 +9510,15 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "We assign every surgical site infection to the most recent operation whose follow-up period it falls into.\n"
-"If this message appears in the validation report, the infection also falls into the follow-up period of an earlier operation, which the message names. So we cannot be sure which of the two caused it.\n"
+"If this message appears in the validation report, the infection also falls into the follow-up period of an earlier operation, which the message names. So we cannot be sure which operation caused it.\n"
 msgstr ""
 
 #. type: Plain text
 #: reports/Validation-Report/en/_problem_detail_0041.Rmd:8
 #, markdown-text, no-wrap
 msgid ""
-"Please check the dates of both operations (see @sec-solution-7).\n"
-"If the more recent operation was a revision of the earlier one, answer 'Revision procedure' with 'Yes' on its form.\n"
+"Please check the dates of the operations (see @sec-solution-7).\n"
+"If the most recent operation was a revision of the earlier one, answer 'Revision procedure' with 'Yes' on its form.\n"
 "If everything is recorded correctly, you do not need to change anything.\n"
 msgstr ""
 
@@ -9525,7 +9565,7 @@ msgstr ""
 #. type: Title ###
 #: reports/Validation-Report/en/_problem_detail_0044.Rmd:1
 #, markdown-text, no-wrap
-msgid "An Antibiotic Substance Has More Days Than the Antibiotic Days {#sec-problem-details-44}"
+msgid "An Antibiotic Substance Entry Has More Days Than the Antibiotic Days {#sec-problem-details-44}"
 msgstr ""
 
 #. type: Plain text
@@ -9534,7 +9574,7 @@ msgstr ""
 msgid ""
 "The antibiotic days on the surveillance end form are the days on which the infant received any antibiotic at all.\n"
 "So an infant cannot have received a single substance on more days than that.\n"
-"If this message appears in the validation report, a substance has more days than the antibiotic days. If the substance stands in several entries, we have added up their days.\n"
+"If this message appears in the validation report, an antibiotic substance entry has more days than the antibiotic days.\n"
 msgstr ""
 
 #. type: Plain text
@@ -9544,18 +9584,17 @@ msgid "Either the days of the substance or the antibiotic days are wrong.\n"
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0044.Rmd:11
+#: reports/Validation-Report/en/_problem_detail_0044.Rmd:10
 #, markdown-text, no-wrap
 msgid ""
 "Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and correct the wrong number.\n"
-"If the same course of treatment was entered twice, remove one of the two entries (see @sec-solution-20).\n"
 "Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
 
 #. type: Title ###
 #: reports/Validation-Report/en/_problem_detail_0045.Rmd:1
 #, markdown-text, no-wrap
-msgid "An Antibiotic Substance Has More Days Than the Patient Days {#sec-problem-details-45}"
+msgid "An Antibiotic Substance Entry Has More Days Than the Patient Days {#sec-problem-details-45}"
 msgstr ""
 
 #. type: Plain text
@@ -9563,23 +9602,23 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "An infant can receive an antibiotic only on a day of its stay, so the days of a substance cannot exceed the patient days.\n"
-"If this message appears in the validation report, a substance has more days than the patient days. If the substance stands in several entries, we have added up their days.\n"
+"If this message appears in the validation report, an antibiotic substance entry has more days than the patient days.\n"
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0045.Rmd:7
-#, markdown-text, no-wrap
-msgid "Either the days of the substance are too high or the patient days are too low.\n"
-msgstr ""
-
-#. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0045.Rmd:11
+#: reports/Validation-Report/en/_problem_detail_0045.Rmd:8
 #, markdown-text, no-wrap
 msgid ""
-"Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and correct the days of the substance.\n"
-"If the same course of treatment was entered twice, remove one of the two entries (see @sec-solution-20).\n"
-"If the patient days are wrong instead, update them (see @sec-solution-11).\n"
-"Then complete the form again (see @sec-solution-8).\n"
+"Please check the days of the substance first.\n"
+"If they are wrong, open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), correct them, and complete the form again (see @sec-solution-8).\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0045.Rmd:10
+#, markdown-text, no-wrap
+msgid ""
+"If they are right, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.\n"
+"Please correct the wrong date (see @sec-solution-6 for the admission date and @sec-solution-7 for the surveillance end date).\n"
 msgstr ""
 
 #. type: Title ###
@@ -9614,7 +9653,7 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "The infectious agents of a secondary bloodstream infection are recorded only if the form answers the question about it with 'Yes'.\n"
-"If this message appears in the validation report, the form holds such infectious agents, but the answer is a different one or is missing.\n"
+"If this message appears in the validation report, the form holds such infectious agents, but gives another answer.\n"
 msgstr ""
 
 #. type: Plain text
@@ -9681,16 +9720,32 @@ msgstr ""
 #: reports/Validation-Report/en/_problem_detail_0050.Rmd:5
 #, markdown-text, no-wrap
 msgid ""
-"A drainage of the abdomen through the skin (percutaneous drainage) is not a surgical procedure and does not belong on a surgical procedure form.\n"
+"A drainage of the abdomen through the skin (percutaneous drainage) is not a surgical procedure.\n"
 "If this message appears in the validation report, a surgical procedure form holds the code of such a drainage.\n"
 msgstr ""
 
 #. type: Plain text
 #: reports/Validation-Report/en/_problem_detail_0050.Rmd:7
 #, markdown-text, no-wrap
-msgid ""
-"If the abdomen was opened for the drainage, please replace the code with that of the open operation (see @sec-solution-21).\n"
-"If the drainage was done through the skin and the form describes no other operation, please delete the form (see @sec-solution-12).\n"
+msgid "What to do depends on what was done:\n"
+msgstr ""
+
+#. type: Bullet: '* '
+#: reports/Validation-Report/en/_problem_detail_0050.Rmd:10
+#, markdown-text, no-wrap
+msgid "If the abdomen was opened for the drainage, please replace the code with that of the open operation (see @sec-solution-21).\n"
+msgstr ""
+
+#. type: Bullet: '* '
+#: reports/Validation-Report/en/_problem_detail_0050.Rmd:10
+#, markdown-text, no-wrap
+msgid "If the drainage was done through the skin and the form also describes another operation, please keep the form and remove only the code of the drainage (see @sec-solution-21).\n"
+msgstr ""
+
+#. type: Bullet: '* '
+#: reports/Validation-Report/en/_problem_detail_0050.Rmd:10
+#, markdown-text, no-wrap
+msgid "If the drainage was done through the skin and nothing else, please delete the form (see @sec-solution-12).\n"
 msgstr ""
 
 #. type: Title ###
@@ -9742,14 +9797,14 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "We assign every surgical site infection to the operation after which it occurred.\n"
-"If this message appears in the validation report, there is a surgical procedure form with a suitable date, which the message names, but we cannot assign the infection to it.\n"
+"If this message appears in the validation report, the dates of one or more surgical procedure forms, which the message names, would fit, but we cannot assign the infection to any of them.\n"
 "The infection is then missing from the surgical site infection rate.\n"
 msgstr ""
 
 #. type: Plain text
 #: reports/Validation-Report/en/_problem_detail_0053.Rmd:8
 #, markdown-text, no-wrap
-msgid "Please open the surgical procedure form (see @sec-solution-15) and check\n"
+msgid "Please open each of these surgical procedure forms (see @sec-solution-15) and check\n"
 msgstr ""
 
 #. type: Bullet: '* '
@@ -9812,7 +9867,7 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "The admission type says whether an infant came to your department at birth or later.\n"
-"Without it, we have to assume that the stay began on the day of birth. An infection that was acquired in your department can then be left out of your results because it seems to have occurred too early.\n"
+"Without it, we have to assume that the stay began on the day of birth. An infection that was acquired in your department can then be left out of your results because it seems to have occurred too early. If the day of life at admission is missing as well, the whole stay is missing from your results.\n"
 msgstr ""
 
 #. type: Plain text
@@ -9821,7 +9876,7 @@ msgstr ""
 msgid ""
 "Please open the admission form (see @sec-solution-15) and note the day of life at admission, because the platform sets it to 1 as soon as the form is open for editing.\n"
 "Then enter the admission type (see @sec-solution-22). If the infant was transferred or readmitted after the day of birth, enter the day of life at admission again as well.\n"
-"Finally, update the day of life in the other forms of the enrolment (see @sec-solution-11).\n"
+"If the day of life at admission is now another one than before, update the day of life in the other forms of the enrolment, too (see @sec-solution-11).\n"
 msgstr ""
 
 #. type: Title ###
@@ -9862,9 +9917,192 @@ msgstr ""
 #: reports/Validation-Report/en/_problem_detail_0057.Rmd:8
 #, markdown-text, no-wrap
 msgid ""
-"Please open the form (see @sec-solution-15) and note the infectious agents with their resistances. The form does not always show all of them, so please have the microbiological findings at hand as well.\n"
-"Then enter the missing answer (see @sec-solution-22). On a surgical site infection form, check 'Organism(s) identified from...' as well, because the platform can have deleted this answer, too.\n"
-"Check the infectious agents before you complete the form, and enter again what is missing.\n"
+"Please open the form (see @sec-solution-15) and note the infectious agents that it shows, with their resistances. The form does not always show all of them, so please have the microbiological findings at hand as well.\n"
+"Then enter the missing answer (see @sec-solution-22).\n"
+"If infectious agents were recorded, check them before you complete the form, and enter again what is missing.\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0058.Rmd:1
+#, markdown-text, no-wrap
+msgid "An Antibiotic Substance Entry Has No Substance {#sec-problem-details-58}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0058.Rmd:5
+#, markdown-text, no-wrap
+msgid ""
+"On the surveillance end form, each antibiotic substance is recorded together with the number of days on which the infant received it.\n"
+"If this message appears in the validation report, an entry has days, but the substance is missing.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0058.Rmd:10
+#, markdown-text, no-wrap
+msgid ""
+"Please open the surveillance end form (see @sec-solution-15) and note all antibiotic substances and their days, because the platform can delete the entries that follow as soon as the form is open for editing.\n"
+"Then reopen the form if it is completed (see @sec-solution-9), and enter the missing substance before you change anything else.\n"
+"If the entry should not be there at all, use it for the next substance from your notes instead.\n"
+"Check the entries that follow, and enter again what is missing.\n"
+"Then complete the form again (see @sec-solution-8).\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0059.Rmd:1
+#, markdown-text, no-wrap
+msgid "Antibiotic Substances Are Recorded Although the Antibiotic Days Are 0 {#sec-problem-details-59}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0059.Rmd:5
+#, markdown-text, no-wrap
+msgid ""
+"If an infant received an antibiotic, the antibiotic days are at least 1.\n"
+"If this message appears in the validation report, the surveillance end form holds an antibiotic substance, but the antibiotic days are 0.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0059.Rmd:10
+#, markdown-text, no-wrap
+msgid ""
+"Please open the surveillance end form (see @sec-solution-15) and note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.\n"
+"Then reopen the form if it is completed (see @sec-solution-9).\n"
+"If the infant received antibiotics, enter the antibiotic days before you change anything else, and enter every antibiotic substance again that is missing.\n"
+"If the infant received no antibiotics, make sure that no antibiotic substance is left on the form.\n"
+"Then complete the form again (see @sec-solution-8).\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0060.Rmd:1
+#, markdown-text, no-wrap
+msgid "The Entries of an Antibiotic Substance Together Have More Days Than the Antibiotic Days {#sec-problem-details-60}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0060.Rmd:6
+#, markdown-text, no-wrap
+msgid ""
+"The antibiotic days on the surveillance end form are the days on which the infant received any antibiotic at all.\n"
+"So an infant cannot have received a single substance on more days than that.\n"
+"If this message appears in the validation report, the same substance stands in several entries, and their days together are more than the antibiotic days.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0060.Rmd:8
+#, markdown-text, no-wrap
+msgid ""
+"Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and correct the antibiotic days if they are wrong.\n"
+"Then enter the days of all courses of treatment with this substance in its entry with the lowest number, and remove its other entries (see @sec-solution-20).\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0061.Rmd:1
+#, markdown-text, no-wrap
+msgid "The Entries of an Antibiotic Substance Together Have More Days Than the Patient Days {#sec-problem-details-61}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0061.Rmd:5
+#, markdown-text, no-wrap
+msgid ""
+"An infant can receive an antibiotic only on a day of its stay, so the days of a substance cannot exceed the patient days.\n"
+"If this message appears in the validation report, the same substance stands in several entries, and their days together are more than the patient days.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0061.Rmd:8
+#, markdown-text, no-wrap
+msgid ""
+"Please check the admission date and the surveillance end date first, because the platform calculates the patient days from them.\n"
+"If one of them is wrong, correct it (see @sec-solution-6 for the admission date and @sec-solution-7 for the surveillance end date).\n"
+"Then enter the days of all courses of treatment with this substance in its entry with the lowest number, and remove its other entries (see @sec-solution-20).\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0062.Rmd:1
+#, markdown-text, no-wrap
+msgid "The Type of the Surgical Site Infection Is Missing {#sec-problem-details-62}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0062.Rmd:6
+#, markdown-text, no-wrap
+msgid ""
+"The question 'Infection involves...' on the surgical site infection form asks how deep the infection reaches.\n"
+"If this message appears in the validation report, the answer is missing.\n"
+"The platform can then delete the answer to 'Organism(s) identified from...' and the recorded infectious agents as soon as the form is open for editing.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0062.Rmd:9
+#, markdown-text, no-wrap
+msgid ""
+"Please open the form (see @sec-solution-15) and note this answer and the infectious agents with their resistances. The form does not always show all of them, so please have the microbiological findings at hand as well.\n"
+"Then enter the missing answer (see @sec-solution-22).\n"
+"Check 'Organism(s) identified from...' and the infectious agents before you complete the form, and enter again what is missing.\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0063.Rmd:1
+#, markdown-text, no-wrap
+msgid "The Main Procedure Code Is Missing {#sec-problem-details-63}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0063.Rmd:5
+#, markdown-text, no-wrap
+msgid ""
+"The main procedure code tells us which operation was done.\n"
+"If this message appears in the validation report, the surgical procedure form has no such code, and we cannot compare the operation with similar ones.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0063.Rmd:6
+#, markdown-text, no-wrap
+msgid "Please find the code of the main operation and enter it (see @sec-solution-21).\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0064.Rmd:1
+#, markdown-text, no-wrap
+msgid "The Number of Patient Days Is Missing {#sec-problem-details-64}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0064.Rmd:5
+#, markdown-text, no-wrap
+msgid ""
+"Many of your rates are calculated from the patient days.\n"
+"If this message appears in the validation report, the number of patient days is missing from the surveillance end form, and the patient is left out of your results.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0064.Rmd:6
+#, markdown-text, no-wrap
+msgid "Please let the platform calculate the patient days again (see @sec-solution-11).\n"
+msgstr ""
+
+#. type: Title ###
+#: reports/Validation-Report/en/_problem_detail_0065.Rmd:1
+#, markdown-text, no-wrap
+msgid "The Name of an Infectious Agent Is Missing {#sec-problem-details-65}"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0065.Rmd:5
+#, markdown-text, no-wrap
+msgid ""
+"If our list does not contain an infectious agent, the form records it as 'Not listed', together with its name.\n"
+"If this message appears in the validation report, the name is missing, so we do not know which infectious agent was found.\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0065.Rmd:8
+#, markdown-text, no-wrap
+msgid ""
+"Please open the form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and enter the name from the microbiological findings.\n"
+"If our list contains the infectious agent after all, choose it there instead.\n"
+"Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
 
 #. type: Title ###
@@ -10502,11 +10740,12 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_solution_0021.Rmd:14
+#: reports/Validation-Report/en/_solution_0021.Rmd:15
 #, markdown-text, no-wrap
 msgid ""
 "Then open the surgical procedure form (see @sec-solution-15) and reopen it for editing if it is completed (see @sec-solution-9).\n"
 "Enter the code of the main operation in the field 'Main procedure code (ICHI)' and the codes of further procedures in the fields 'Side procedure code (ICHI)'.\n"
+"To remove a code, clear its field. The field 'Main procedure code (ICHI)' must not stay empty, so enter the code of the main operation there instead.\n"
 "Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
 
