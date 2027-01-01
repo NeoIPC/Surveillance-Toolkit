@@ -2,6 +2,14 @@
 # Private DHIS2 HTTP layer — not exported from the module.
 # All public functions that call the DHIS2 API should go through these functions.
 
+# The two time limits of every request the module sends, in the unit and under the names PowerShell's web cmdlets
+# use: the connection limit bounds the wait from sending the request to the answer's first header, the operation
+# limit the silence between two reads of a body that has begun arriving. 1800 seconds for the connection is a wide
+# margin over what the instance is known to take for its slowest metadata imports, not a measurement; no answer
+# that stopped for 120 seconds in the middle of a body is worth waiting out.
+$script:Dhis2ConnectionTimeoutSeconds = 1800
+$script:Dhis2OperationTimeoutSeconds = 120
+
 function Resolve-NeoIPCDhis2Hostname {
     # The DHIS2 host a call goes to: the given one, trimmed, else the NEOIPC_DHIS2_HOST environment variable. The module
     # has no built-in host, so nothing reaches an instance by omission; a call with neither stops here. A host given as
@@ -12,11 +20,19 @@ function Resolve-NeoIPCDhis2Hostname {
     param([string]$Hostname)
     if (-not [string]::IsNullOrEmpty($Hostname)) {
         if ([string]::IsNullOrWhiteSpace($Hostname)) { throw '-Hostname holds only white space, which names no DHIS2 host.' }
-        return $Hostname.Trim()
+        $resolved = $Hostname.Trim()
+    } else {
+        $fromEnvironment = $env:NEOIPC_DHIS2_HOST
+        if (-not [string]::IsNullOrWhiteSpace($fromEnvironment)) { $resolved = $fromEnvironment.Trim() }
+        else { throw 'No DHIS2 host given: pass -Hostname or set the NEOIPC_DHIS2_HOST environment variable.' }
     }
-    $fromEnvironment = $env:NEOIPC_DHIS2_HOST
-    if (-not [string]::IsNullOrWhiteSpace($fromEnvironment)) { return $fromEnvironment.Trim() }
-    throw 'No DHIS2 host given: pass -Hostname or set the NEOIPC_DHIS2_HOST environment variable.'
+    # A ':' in a host is a port in the host's place or an IPv6 address; only the first is refused, since UriBuilder
+    # reads '127.0.0.1:8443' as one host and a port given that way is heard by no caller's -Port. An IPv6 address in
+    # brackets parses once the brackets are off, which is how UriBuilder takes it.
+    if ($resolved.Contains(':') -and -not [System.Net.IPAddress]::TryParse($resolved.TrimStart('[').TrimEnd(']'), [ref]$null)) {
+        throw "The DHIS2 host '$resolved' carries a port inside the host: pass the port with -Port, not in -Hostname."
+    }
+    $resolved
 }
 
 function Get-NeoIPCDhis2BaseUrl {
@@ -168,6 +184,8 @@ function New-NeoIPCDhis2HttpError {
     $text = "$Method '$Path' failed with HTTP $StatusCode$(if ($ErrorCode) { " ($ErrorCode)" })$(if ($Message) { ": $Message" } else { '.' })"
     $hint = Get-NeoIPCDhis2TokenHint -StatusCode $StatusCode -Message $Message -Auth $Auth
     if ($hint) { $text = "$($text.TrimEnd('.')). $hint" }
+    # A 401 to Basic auth is the credential's own failure, which DHIS2 too often answers without a word to say so.
+    if ($StatusCode -eq 401 -and $Auth -and $Auth.AuthType -eq 'Basic') { $text = "$($text.TrimEnd('.')). The username or the password is wrong." }
     $exception = [System.Net.Http.HttpRequestException]::new($text, $null, [System.Enum]::ToObject([System.Net.HttpStatusCode], $StatusCode))
     $exception.Data['Dhis2ErrorCode'] = $ErrorCode
     $exception.Data['Dhis2Message'] = $Message
@@ -178,6 +196,34 @@ function New-NeoIPCDhis2HttpError {
         default { [System.Management.Automation.ErrorCategory]::InvalidOperation }
     }
     [System.Management.Automation.ErrorRecord]::new($exception, "NeoIPCDhis2$($Method.Substring(0, 1).ToUpperInvariant())$($Method.Substring(1).ToLowerInvariant())Failed", $category, $Path)
+}
+
+function New-NeoIPCDhis2TimeoutError {
+    # The error a request that ran out of one of the module's two time limits ends with, naming the server it waited
+    # on and the limit it ran out of: PowerShell's own error of a time-out holds neither. A request that writes adds
+    # the one thing the caller must know first: the server may have carried the request out before it went silent.
+    [CmdletBinding()]
+    [OutputType([System.Management.Automation.ErrorRecord])]
+    param(
+        [Parameter(Mandatory)][hashtable]$InvokeParams,
+        [switch]$ConnectionTimeout,
+        [Parameter(Mandatory)][int]$Seconds,
+        [Parameter(Mandatory)][Exception]$Inner
+    )
+    $method = ([string]$InvokeParams.Method).ToUpperInvariant()
+    $uri = [uri]$InvokeParams.Uri
+    $text = if ($ConnectionTimeout) {
+        "$method '$($uri.AbsolutePath.TrimStart('/'))' stopped: the DHIS2 server at $($uri.GetLeftPart([UriPartial]::Authority)) named no answer within the connection limit of $Seconds seconds"
+    } else {
+        "$method '$($uri.AbsolutePath.TrimStart('/'))' stopped: the DHIS2 server at $($uri.GetLeftPart([UriPartial]::Authority)) went silent for more than $Seconds seconds"
+    }
+    if ($method -ne 'GET') { $text = "${text}: look at the server before you send it again, as the server may yet have carried the request out" }
+    $exception = [System.Net.Http.HttpRequestException]::new($text, $Inner)
+    [System.Management.Automation.ErrorRecord]::new(
+        $exception,
+        "NeoIPCDhis2$(if ($ConnectionTimeout) { 'Connection' } else { 'Operation' })Timeout",
+        [System.Management.Automation.ErrorCategory]::OperationTimeout,
+        $uri)
 }
 
 function Set-NeoIPCDhis2Auth {
@@ -212,6 +258,10 @@ function Invoke-NeoIPCDhis2Request {
         [Parameter(Mandatory)][hashtable]$InvokeParams,
         [switch]$RestMethod
     )
+    # The module's two time limits, unless the caller's splat names one: a caller that knows a request runs long
+    # sets its own.
+    if (-not $InvokeParams.ContainsKey('ConnectionTimeoutSeconds') -or $null -eq $InvokeParams['ConnectionTimeoutSeconds']) { $InvokeParams['ConnectionTimeoutSeconds'] = $script:Dhis2ConnectionTimeoutSeconds }
+    if (-not $InvokeParams.ContainsKey('OperationTimeoutSeconds') -or $null -eq $InvokeParams['OperationTimeoutSeconds']) { $InvokeParams['OperationTimeoutSeconds'] = $script:Dhis2OperationTimeoutSeconds }
     try {
         if (-not $RestMethod) { return Invoke-WebRequest @InvokeParams }
         $body = Invoke-RestMethod @InvokeParams -StatusCodeVariable statusCode
@@ -219,6 +269,14 @@ function Invoke-NeoIPCDhis2Request {
     }
     catch {
         if ($_.TargetObject -is [System.Net.Http.HttpRequestMessage]) { $null = $_.TargetObject.Headers.Remove('Authorization') }
+        # PowerShell names its two time-outs apart: ConnectionTimeoutReached is the wait up to the answer's headers
+        # (its HttpClient's own timeout), OperationTimeoutReached the silence between two reads of a body begun.
+        if ($_.FullyQualifiedErrorId -like 'ConnectionTimeoutReached*') {
+            throw (New-NeoIPCDhis2TimeoutError -InvokeParams $InvokeParams -ConnectionTimeout -Seconds ([int]$InvokeParams['ConnectionTimeoutSeconds']) -Inner $_.Exception)
+        }
+        if ($_.FullyQualifiedErrorId -like 'OperationTimeoutReached*') {
+            throw (New-NeoIPCDhis2TimeoutError -InvokeParams $InvokeParams -Seconds ([int]$InvokeParams['OperationTimeoutSeconds']) -Inner $_.Exception)
+        }
         throw
     }
 }
@@ -306,7 +364,12 @@ function Invoke-NeoIPCDhis2Get {
             'Fetching DHIS2 data')) {
         Write-Debug "GET $uri"
         try { $response = Invoke-NeoIPCDhis2Request -InvokeParams $invokeParams }
-        catch { throw "Failed to fetch '$Path' from DHIS2 ($uri): $($_.Exception.Message)" }
+        catch {
+            # A time-out's record already names the method, path, server and limit and carries the category a
+            # caller acts on; wrapping it in this sentence would lose both.
+            if ($_.FullyQualifiedErrorId -like 'NeoIPCDhis2*Timeout') { throw $_ }
+            throw "Failed to fetch '$Path' from DHIS2 ($uri): $($_.Exception.Message)"
+        }
         $content = $response.Content
         if ($content -is [byte[]]) { $content = [System.Text.Encoding]::UTF8.GetString($content) }
         $status = [int]$response.StatusCode
@@ -401,7 +464,11 @@ function Invoke-NeoIPCDhis2Delete {
             'Removing DHIS2 data')) {
         Write-Debug "DELETE $uri"
         try { $($response = . { Invoke-NeoIPCDhis2Request -InvokeParams $invokeParams }) 4>&1 | Write-Debug }
-        catch { throw "Failed to send DELETE '$Path' to DHIS2 ($uri): $($_.Exception.Message)" }
+        catch {
+            # The time-out's record keeps its category, which this sentence would lose; see Invoke-NeoIPCDhis2Get.
+            if ($_.FullyQualifiedErrorId -like 'NeoIPCDhis2*Timeout') { throw $_ }
+            throw "Failed to send DELETE '$Path' to DHIS2 ($uri): $($_.Exception.Message)"
+        }
         $content = $response.Content
         if ($content -is [byte[]]) { $content = [System.Text.Encoding]::UTF8.GetString($content) }
         $result = $null

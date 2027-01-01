@@ -608,7 +608,7 @@ Import-Module '$($manifest.Replace("'", "''"))' -Force
 function global:Invoke-RestMethod { throw 'A test reached the network.' }
 function global:Invoke-WebRequest {
     [CmdletBinding()]
-    param(`$Uri, `$Method, [switch]`$SkipHttpErrorCheck, [hashtable]`$Headers)
+    param(`$Uri, `$Method, [switch]`$SkipHttpErrorCheck, [hashtable]`$Headers, [int]`$ConnectionTimeoutSeconds, [int]`$OperationTimeoutSeconds)
     `$u = [string]`$Uri
     if (`$u -match 'api/metadata') {
         return [pscustomobject]@{ StatusCode = 200; Content = '{"programs":[{"id":"progAAAAAA1","trackedEntityType":{"id":"tetAAAAAAA1"},"programTrackedEntityAttributes":[{"trackedEntityAttribute":{"id":"teaPIDAAAA1","code":"NEOIPC_PATIENT_ID"}}],"programStages":[]}]}' }

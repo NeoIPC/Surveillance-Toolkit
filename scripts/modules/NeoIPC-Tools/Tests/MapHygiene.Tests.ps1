@@ -375,6 +375,7 @@ Private/DataDictionary.ps1|Get-NeoIPCSectionName|DataElementId|key
 Private/DataDictionary.ps1|Get-NeoIPCDataDictionaryProgramStage|programId|key
 Private/DatasetText.ps1|Read-NeoIPCDatasetText|exitCode|number
 Private/DHIS2Http.ps1|Get-NeoIPCDhis2TokenHint|StatusCode|number
+Private/DHIS2Http.ps1|New-NeoIPCDhis2HttpError|StatusCode|number
 Private/InfectiousAgentReportingGroupValidation.ps1|Get-NeoIPCReportingGroupStructureFinding|conceptId|null
 Private/InfectiousAgentValidation.ps1|Get-NeoIPCInfectiousAgentUidFinding|script:NeoIPCPathogenOptionSetUid|key
 Private/Metadata.ps1|Get-NeoIPCRetiredRuleShape|DeployedUid|key

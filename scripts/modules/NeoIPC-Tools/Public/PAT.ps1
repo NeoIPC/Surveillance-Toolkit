@@ -35,7 +35,9 @@ function Read-DHIS2PersonalAccessToken {
     .PARAMETER Token
         A personal access token, or the path of a file whose first line is one, when -Auth is not given. When empty,
         the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, or with a token that does not work, you are
-        asked for a username and password (Get-Help Resolve-NeoIPCAuth).
+        asked for a username and password (Get-Help Resolve-NeoIPCAuth). A token written into a script or a command
+        line can turn up wherever PowerShell quotes that line, the message of an error included: pass the path of a
+        file rather than the token itself.
     .PARAMETER UserName
         The DHIS2 username to ask a password for when -Auth is not given and no token is available or works.
     .PARAMETER Scheme
@@ -201,7 +203,9 @@ function Remove-DHIS2PersonalAccessToken {
     .PARAMETER Token
         A personal access token, or the path of a file whose first line is one, when -Auth is not given. When empty,
         the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, or with a token that does not work, you are
-        asked for a username and password (Get-Help Resolve-NeoIPCAuth).
+        asked for a username and password (Get-Help Resolve-NeoIPCAuth). A token written into a script or a command
+        line can turn up wherever PowerShell quotes that line, the message of an error included: pass the path of a
+        file rather than the token itself.
     .PARAMETER UserName
         The DHIS2 username to ask a password for when -Auth is not given and no token is available or works.
     .PARAMETER Scheme
@@ -354,7 +358,9 @@ function Clear-DHIS2PersonalAccessTokens {
     .PARAMETER Token
         A personal access token, or the path of a file whose first line is one, when -Auth is not given. When empty,
         the environment variable NEOIPC_DHIS2_TOKEN is read; with neither, or with a token that does not work, you are
-        asked for a username and password (Get-Help Resolve-NeoIPCAuth).
+        asked for a username and password (Get-Help Resolve-NeoIPCAuth). A token written into a script or a command
+        line can turn up wherever PowerShell quotes that line, the message of an error included: pass the path of a
+        file rather than the token itself.
     .PARAMETER UserName
         The DHIS2 username to ask a password for when -Auth is not given and no token is available or works.
     .PARAMETER Scheme

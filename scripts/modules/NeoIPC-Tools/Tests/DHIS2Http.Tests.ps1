@@ -88,6 +88,26 @@ function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }
                 [Environment]::SetEnvironmentVariable('NEOIPC_DHIS2_HOST', 'from-variable.example.org', 'Process')
                 { Resolve-NeoIPCDhis2Hostname -Hostname " `t" } | Should -Throw '-Hostname holds only white space, which names no DHIS2 host.'
             }
+            It 'refuses a host name that carries a port, with the pointer to -Port' {
+                # UriBuilder takes host:8443 as a host without complaint and leaves an address of nothing at all,
+                # so the refusal belongs here, where every command's host passes.
+                $failure = Get-TestError { Resolve-NeoIPCDhis2Hostname -Hostname 'given.example.org:8443' }
+                $failure | Should -Not -BeNullOrEmpty
+                $failure.Exception.Message | Should -BeLike '*8443*' -Because 'the refusal names the host that carries the port'
+                $failure.Exception.Message | Should -BeLike '*-Port*' -Because 'the refusal points to the parameter that takes the port'
+            }
+            # The resolver hands the address through as written; only a later URI construction drops a zone id,
+            # so a link-local host with its zone resolves here but does not yet build a routable address.
+            It 'takes the IPv6 address <Case>' -ForEach @(
+                @{ Case = 'written bare'; Address = '::1' }
+                @{ Case = 'written in brackets'; Address = '[::1]' }
+                @{ Case = 'link-local with its zone'; Address = 'fe80::1%eth0' }
+            ) {
+                Resolve-NeoIPCDhis2Hostname -Hostname $Address | Should -BeExactly $Address
+            }
+            It 'builds the address of an IPv6 host with its brackets' {
+                Get-NeoIPCDhis2BaseUrl -Scheme 'https' -Hostname '::1' -Port 8443 | Should -BeExactly 'https://[::1]:8443'
+            }
         }
 
         Describe 'Split-NeoIPCList' {
@@ -225,6 +245,16 @@ function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }
                 Mock Invoke-WebRequest { New-TestResponse 403 '{"httpStatusCode":403,"status":"ERROR","message":"Forbidden"}' }
                 (Get-TestError { Invoke-NeoIPCDhis2Get -Auth $script:TestAuth -Hostname 'given.example.org' -Path 'api/users' -Confirm:$false -WhatIf:$false }).CategoryInfo.Category |
                     Should -Be ([System.Management.Automation.ErrorCategory]::PermissionDenied)
+            }
+            It 'says the username or the password is wrong where a 401 answers a sign-in with both' {
+                # A 401 on Basic auth can only mean one of the two is wrong; the bare "Unauthorized" of DHIS2 leaves
+                # the reader hunting among tokens, hosts, and networks.
+                Mock Invoke-WebRequest { New-TestResponse 401 '{"httpStatusCode":401,"status":"ERROR","message":"Unauthorized"}' }
+                $basic = @{ AuthType = 'Basic'; Username = 'someone'; Password = [System.Net.NetworkCredential]::new('', 'made-up').SecurePassword }
+                $failure = Get-TestError { Invoke-NeoIPCDhis2Get -Auth $basic -Hostname 'given.example.org' -Path 'api/me' -Confirm:$false -WhatIf:$false }
+                $failure.Exception.Message | Should -BeLike '*username or the password is wrong*'
+                $tokenFailure = Get-TestError { Invoke-NeoIPCDhis2Get -Auth $script:TestAuth -Hostname 'given.example.org' -Path 'api/me' -Confirm:$false -WhatIf:$false }
+                $tokenFailure.Exception.Message | Should -Not -BeLike '*username or the password is wrong*' -Because 'a token request says nothing about a password'
             }
             It 'shows the text of a refusal that comes as an HTML page' {
                 Mock Invoke-WebRequest { New-TestResponse 400 '<html><head><title>HTTP Status 400 – Bad Request</title></head><body><p><b>Message</b> Program is mandatory</p></body></html>' }
@@ -473,7 +503,7 @@ $Command @Arguments
 Import-Module '$($manifest.Replace("'", "''"))' -Force
 function global:Invoke-WebRequest {
     [CmdletBinding()]
-    param(`$Method, `$Uri, `$Headers, `$Authentication, `$Credential, `$Body, `$ContentType, [switch]`$SkipHttpErrorCheck, [switch]`$AllowUnencryptedAuthentication)
+    param(`$Method, `$Uri, `$Headers, `$Authentication, `$Credential, `$Body, `$ContentType, [switch]`$SkipHttpErrorCheck, [switch]`$AllowUnencryptedAuthentication, [int]`$ConnectionTimeoutSeconds, [int]`$OperationTimeoutSeconds)
     if ("`$Uri" -like '*/api/system/info*') { return [pscustomobject]@{ StatusCode = 200; Content = '{"version":"2.43.2"}' } }
     throw 'A test made an HTTP call.'
 }

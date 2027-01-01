@@ -63,7 +63,9 @@ function Read-PatientInfo {
         the authentication with Resolve-NeoIPCAuth -Token.
     .PARAMETER Token
         A DHIS2 personal access token, used when -Auth is not given; without either, Resolve-NeoIPCAuth decides
-        (Get-Help Resolve-NeoIPCAuth).
+        (Get-Help Resolve-NeoIPCAuth). A token written into a script or a command line can turn up wherever
+        PowerShell quotes that line, the message of an error included: pass the path of a file that holds the
+        token, or set the environment variable NEOIPC_DHIS2_TOKEN, instead of the token itself.
     .PARAMETER Scheme
         http or https. Default: https.
     .PARAMETER Hostname
@@ -361,7 +363,9 @@ function Read-EnrolmentInfo {
         the authentication with Resolve-NeoIPCAuth -Token.
     .PARAMETER Token
         A DHIS2 personal access token, used when -Auth is not given; without either, Resolve-NeoIPCAuth decides
-        (Get-Help Resolve-NeoIPCAuth).
+        (Get-Help Resolve-NeoIPCAuth). A token written into a script or a command line can turn up wherever
+        PowerShell quotes that line, the message of an error included: pass the path of a file that holds the
+        token, or set the environment variable NEOIPC_DHIS2_TOKEN, instead of the token itself.
     .PARAMETER Scheme
         http or https. Default: https. Also the scheme of DashboardUrl.
     .PARAMETER Hostname
@@ -719,7 +723,9 @@ function Read-EventInfo {
         the authentication with Resolve-NeoIPCAuth -Token.
     .PARAMETER Token
         A DHIS2 personal access token, used when -Auth is not given; without either, Resolve-NeoIPCAuth decides
-        (Get-Help Resolve-NeoIPCAuth).
+        (Get-Help Resolve-NeoIPCAuth). A token written into a script or a command line can turn up wherever
+        PowerShell quotes that line, the message of an error included: pass the path of a file that holds the
+        token, or set the environment variable NEOIPC_DHIS2_TOKEN, instead of the token itself.
     .PARAMETER Scheme
         http or https. Default: https.
     .PARAMETER Hostname

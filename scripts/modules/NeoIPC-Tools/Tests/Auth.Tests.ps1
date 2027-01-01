@@ -242,6 +242,20 @@ InModuleScope 'NeoIPC-Tools' {
                 (Resolve-NeoIPCAuth -UserName 'admin').Username | Should -BeExactly 'admin'
                 Should -Invoke Read-Host -Times 1 -Exactly
             }
+            It 'ends an empty password before anything is sent' {
+                Mock Read-Host { if ($AsSecureString) { [System.Net.NetworkCredential]::new('', '').SecurePassword } else { 'someone' } }
+                $record = Get-ThrownRecord { Resolve-NeoIPCAuth }
+                $record | Should -Not -BeNullOrEmpty -Because 'the sign-in must end where the password is empty, not return an auth to send'
+                $record.Exception.Message | Should -BeExactly 'No password provided.'
+            }
+            It 'ends input that stops at the password with the module''s own sentence' {
+                # A closed input answers Read-Host with nothing; this ends the sign-in here, before an auth that
+                # cannot work is built and sent.
+                Mock Read-Host { if ($AsSecureString) { $null } else { 'someone' } }
+                $record = Get-ThrownRecord { Resolve-NeoIPCAuth }
+                $record | Should -Not -BeNullOrEmpty
+                $record.Exception.Message | Should -BeExactly 'The input ended before the password, so no sign-in was made.'
+            }
         }
 
         Describe 'Resolve-NeoIPCAuth with a token that does not work' {
@@ -321,6 +335,7 @@ InModuleScope 'NeoIPC-Tools' {
                 @{ Case = 'a refused permission'; Status = 403; Challenge = '' }
                 @{ Case = 'an address that does not exist'; Status = 404; Challenge = '' }
                 @{ Case = 'a fault of the server'; Status = 502; Challenge = '' }
+                @{ Case = 'a proxy''s 401, which names no token challenge'; Status = 401; Challenge = '' }
             ) {
                 Mock Send-NeoIPCTokenCheck { New-Answer $Status 'Something' $Challenge }
                 $auth = Resolve-NeoIPCAuth -Token $script:V2LetterFirst @script:Server -WarningVariable said

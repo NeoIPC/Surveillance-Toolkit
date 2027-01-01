@@ -56,3 +56,41 @@ Describe 'Exported functions' {
         $undescribed | Should -BeNullOrEmpty -Because 'every exported function documents its parameters in its help block'
     }
 }
+
+Describe 'The help of -Token' {
+    BeforeAll {
+        # Test-DHIS2PersonalAccessToken takes the string to test, not a credential, and keeps its help.
+        $script:TokenCommands = @(Get-Command -Module NeoIPC-Tools -CommandType Function |
+            Where-Object { $_.Parameters.ContainsKey('Token') -and $_.Name -ne 'Test-DHIS2PersonalAccessToken' })
+    }
+    It 'has a command that authenticates with -Token to speak of' {
+        $script:TokenCommands.Count | Should -BeGreaterThan 0 -Because 'a module import that loses the credential commands cannot pass this test'
+    }
+    It 'names the exposure and the two ways to keep a token out of scripts, for every -Token' {
+        $silent = @($script:TokenCommands | ForEach-Object {
+            $command = $_
+            $description = (@((Get-Help $command -Full).parameters.parameter |
+                Where-Object { $_.name -eq 'Token' } | ForEach-Object { ($_.description | Out-String) })) -join ' '
+            if ($description -notmatch 'error' -or $description -notmatch 'NEOIPC_DHIS2_TOKEN') { $command.Name }
+        })
+        $silent | Should -BeNullOrEmpty -Because 'the help of -Token must say that a token typed into a script can appear wherever PowerShell shows the line of an error, and recommend the NEOIPC_DHIS2_TOKEN environment variable or the path of a token file'
+    }
+    It 'passes no literal token in the examples of a command that takes -Token' {
+        $literal = @($script:TokenCommands | ForEach-Object {
+            $command = $_
+            @(foreach ($example in (Get-Help $command -Full).examples.example) {
+                if ($example.code -match "-Token\s+[""']?d2(p|pat)_") { "$($command.Name): $($example.title)" }
+            })
+        })
+        $literal | Should -BeNullOrEmpty -Because 'an example that passes -Token shows the variable or the file a real token stands behind, never a token of its own'
+    }
+    It 'shows one of the recommended forms in an example that passes -Token' {
+        $recommended = @($script:TokenCommands | ForEach-Object {
+            $command = $_
+            @(foreach ($example in (Get-Help $command -Full).examples.example) {
+                if ($example.code -match '-Token\s+(\$\S+|\S+\.\w+)') { "$($command.Name)" }
+            })
+        })
+        $recommended | Should -Not -BeNullOrEmpty -Because 'an example must show one of the two forms the help recommends, a variable or the path of a token file, so that the reader copies the safe one'
+    }
+}

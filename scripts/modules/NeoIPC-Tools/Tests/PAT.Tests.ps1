@@ -165,7 +165,7 @@ $((Get-Command Invoke-FakeDhis2).Definition)
 }
 function global:Invoke-WebRequest {
     [CmdletBinding()]
-    param(`$Method, `$Uri, `$Headers, `$Authentication, `$Credential, [switch]`$SkipHttpErrorCheck, [switch]`$AllowUnencryptedAuthentication)
+    param(`$Method, `$Uri, `$Headers, `$Authentication, `$Credential, [switch]`$SkipHttpErrorCheck, [switch]`$AllowUnencryptedAuthentication, [int]`$ConnectionTimeoutSeconds, [int]`$OperationTimeoutSeconds)
     Invoke-FakeDhis2 -State `$global:Fake -Method `$Method -Uri `$Uri -Headers `$Headers -Credential `$Credential
 }
 function global:Invoke-RestMethod { throw 'A test made an HTTP call.' }

@@ -91,7 +91,9 @@ function Resolve-NeoIPCAuth {
           @{ AuthType = 'Basic'; Username = '...'; Password = <SecureString> }
     .PARAMETER Token
         A personal access token, or the path of a file whose first line is one. When empty, the environment variable
-        NEOIPC_DHIS2_TOKEN is read instead.
+        NEOIPC_DHIS2_TOKEN is read instead. A token written into a script or a command line can turn up wherever
+        PowerShell quotes that line, the message of an error included: pass the path of a file rather than the
+        token itself.
     .PARAMETER UserName
         The DHIS2 username for Basic authentication when no token is available or the token does not work; the prompt
         then asks only for the password.
@@ -187,6 +189,16 @@ function Resolve-NeoIPCAuth {
     if ([string]::IsNullOrWhiteSpace($UserName)) {
         if ($problem) { throw $problem }
         throw 'No username provided.'
+    }
+    # Read-Host returns nothing at the end of its input and an empty SecureString for an empty line; either ends
+    # the sign-in here, before a credential that cannot work reaches an instance.
+    if ($null -eq $securePassword) {
+        if ($problem) { throw $problem }
+        throw 'The input ended before the password, so no sign-in was made.'
+    }
+    if ($securePassword.Length -eq 0) {
+        if ($problem) { throw $problem }
+        throw 'No password provided.'
     }
 
     return @{

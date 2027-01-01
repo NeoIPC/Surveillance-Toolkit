@@ -161,7 +161,9 @@ Auth hashtable from Resolve-NeoIPCAuth (Token or Basic). Given, -Token is not us
 
 .PARAMETER Token
 A DHIS2 personal access token, or the path of a file that holds one, for Resolve-NeoIPCAuth when -Auth is
-not given. Without either, Resolve-NeoIPCAuth decides where the credentials come from.
+not given. Without either, Resolve-NeoIPCAuth decides where the credentials come from. A token written into a
+script or a command line can turn up wherever PowerShell quotes that line, the message of an error included:
+set the environment variable NEOIPC_DHIS2_TOKEN, or pass the path of a file that holds the token.
 
 .PARAMETER OrgUnitCode
 Codes of the departments to read. Pipeline-bound by property name, so the output of a cmdlet that emits

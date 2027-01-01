@@ -147,8 +147,12 @@ function Get-NeoIPCTokenRefusal {
     $uri = New-NeoIPCDhis2Uri -Scheme $Scheme -Hostname $Hostname -Port $Port -Path "$($ApiPath.Trim('/'))/me" -QueryPart 'fields=id'
     $response = Send-NeoIPCTokenCheck -Uri $uri -Token $Token
     if (-not $response) { return }
+    # The challenge is the sign that DHIS2 itself refused: both its refusals, the 401 and the 400 of a checksum
+    # that does not fit, carry "WWW-Authenticate: ApiToken". A 401 from a proxy in front of the instance names no
+    # challenge and says nothing about the token, which the caller's own request may well carry through.
     $challenged = $response.Challenge.TrimStart().StartsWith('ApiToken', [System.StringComparison]::OrdinalIgnoreCase)
-    if ($response.StatusCode -ne 401 -and -not ($response.StatusCode -eq 400 -and $challenged)) { return }
+    if (-not $challenged) { return }
+    if ($response.StatusCode -ne 401 -and $response.StatusCode -ne 400) { return }
 
     $message = (Get-NeoIPCDhis2ErrorDetail -Content $response.Content).Message
     # A token limited to other methods than GET, such as one for deletions alone, can serve the caller's own requests.
