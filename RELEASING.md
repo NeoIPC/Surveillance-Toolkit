@@ -7,7 +7,7 @@ has its own version file, its own tag stream, and its own GitHub Release stream:
 |---------|-----------|--------------------------------|----------------|
 | NeoIPC Core Surveillance Protocol | `protocol-v*` | `doc/protocol/VERSION` | `NeoIPC-Core-Protocol*.pdf`, `NeoIPC-Core-Collection-Forms*.zip`, `compatibility.yml` |
 | NeoIPC DHIS2 Metadata Package | `metadata-v*` | `metadata/VERSION` | `metadata-package/*.json`, data-dictionary CSV/XLSX, `compatibility.yml` |
-| NeoIPC Surveillance Reports | `reports-v*` | `reports/VERSION` | `compatibility.yml` (the sources ship in the tag's source archive, which renders in English as it stands) |
+| NeoIPC Surveillance Reports | `reports-v*` | `reports/VERSION` | `compatibility.yml` (the sources ship in the tag's source archive, which builds in English alone as it stands) |
 | NeoIPC Infectious Agent List | `infectious-agents-v*` | `metadata/common/infectious-agents/VERSION` | `NeoIPC-Infectious-Agents-<ver>.tar.gz` (canonical YAML + reporting classification + po4a-localized YAMLs of both + UID map + `LICENSE.md` and `README.md`) |
 | NeoIPC Antibiotics List | `antibiotics-v*` | `metadata/common/antibiotics/VERSION` | `NeoIPC-Antibiotics-<ver>.tar.gz` (substance/group/AWaRe/list-element CSVs + gettext translation catalogue + `LICENSE.md` and `README.md`) |
 
@@ -107,6 +107,7 @@ and metadata products for validation but publishes nothing.
 - The **metadata** packages are **generated build artifacts**, never committed (see
   `metadata/dist/README.md`); they exist only as Release assets and CI build artifacts. The **reports**
   product has **no** generated package: its sources ship in the tag's auto source archive (a slimmer bundle is
-  deferred), alongside the attached `compatibility.yml`. The archive renders in English as it stands. For any
-  other language, `scripts/Invoke-Localization.ps1 -Update` writes the localized files first, which the
-  repository does not hold; it needs po4a, which the archive leaves out, being a Git submodule (`tools/po4a`).
+  deferred), alongside the attached `compatibility.yml`. The archive builds in English as it stands; a builder
+  asked for any other language refuses, since its texts are not in the archive. Run
+  `scripts/Invoke-Localization.ps1 -Update` first, which writes the localized files the repository does not
+  hold; it needs po4a, which the archive leaves out, being a Git submodule (`tools/po4a`).

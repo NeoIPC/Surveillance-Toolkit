@@ -23,10 +23,16 @@ A department without findings renders a report saying so.
     Combined set, which takes no -SiteCodeFilter.
 
 .PARAMETER OutputLocale
-    Language the report renders in, by default English. Its language part is what Quarto receives as the
-    report's profile (de_AT renders with profile de). The localized Quarto file is looked up by the locale's
-    language and falls back to the base one; a locale with a territory subtag (de_AT) additionally sets the
-    render child's LC_ALL to that locale's UTF-8 form. Tab-completion lists the locales the report ships.
+    Language the report renders in, by default English. Spaces at its ends are trimmed, and a value left
+    empty meets the refusal of a list in which no language is left. Its language part is what Quarto
+    receives as the report's profile (de_AT renders with profile de). The localized Quarto file is looked
+    up by the locale's language; a language the report has no source for, or whose texts
+    scripts/Invoke-Localization.ps1 -Update has not written, stops the build before any credential is
+    asked for, anything is fetched, or anything renders, and the error names the languages the report has.
+    A tag with a territory subtag (de-AT or de_AT) takes the source of its language and hands the render
+    child LC_ALL de_AT.UTF-8, composed from the tag's parts; the source pins its own language's LC_ALL, so
+    the territory reaches the output file's name and the children, not the rendered report. The output
+    file's name carries the tag as typed. Tab-completion lists the languages the report builds in.
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the
@@ -152,10 +158,8 @@ param(
 
     [ArgumentCompleter({
         param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
-        @(
-            Get-ChildItem -LiteralPath "$PSScriptRoot/../reports/Validation-Report/" -File -Filter 'Validation-Report.*.qmd' |
-            Select-Object -ExpandProperty Name |
-            ForEach-Object { if ($_ -match 'Validation-Report\.(.+)\.qmd') { $Matches[1] } }) + 'en' |
+        Import-Module (Join-Path $PSScriptRoot 'modules' 'NeoIPC-Tools') -Force -Verbose:$false
+        Get-NeoIPCReportLanguages -ReportDirPath (Join-Path $PSScriptRoot '..' 'reports' 'Validation-Report') -BaseName 'Validation-Report' |
             Where-Object { $_ -like "$wordToComplete*" } |
             Sort-Object
     })]
@@ -244,16 +248,6 @@ if ($Dhis2PublicBaseUrl) {
 
 $reportDirPath = Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..' 'reports' 'Validation-Report')
 
-# Resolve OutputDir BEFORE changing directory (it's relative to the caller's CWD)
-if ($OutputDir) {
-    $outputDirPath = Resolve-NeoIPCReportFolder -Path $OutputDir
-    Initialize-NeoIPCReportFolder -Path $outputDirPath -Parameter '-OutputDir' -WhatIf:$WhatIfPreference
-    $outputDirExplicit = $true
-} else {
-    $outputDirPath = Join-Path $reportDirPath '_output'
-    $outputDirExplicit = $false
-}
-
 $isCombined = $PSCmdlet.ParameterSetName -eq 'Combined'
 
 # Resolve ValidationExceptionFile BEFORE changing directory (it's relative to
@@ -267,6 +261,34 @@ if ($ValidationExceptionFile) {
     if (-not $validationExceptionPath) {
         throw "Validation exception file not found: '$ValidationExceptionFile'"
     }
+}
+
+# A language the report has no source for is refused here, ahead of the auth
+# that may ask for a user name and a password and of every fetch, import, and
+# render. A tag with a territory (de-AT or de_AT) goes on to the source of its
+# language, and its children take the POSIX name Split-NeoIPCLocale composed
+# for it as LC_ALL. The tag is trimmed as the list rule trims, and a value left
+# empty meets the very refusal a list of none gets.
+$OutputLocale = $OutputLocale.Trim()
+if (-not $OutputLocale) {
+    Resolve-NeoIPCLocaleList -Locale @($OutputLocale)
+}
+$localeParts = Split-NeoIPCLocale -Locale $OutputLocale
+$language = $localeParts.Language
+$qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Validation-Report' -Locale $OutputLocale
+$qmdFileName = [System.IO.Path]::GetFileName($qmdFilePath)
+$lcAllForLocale = $localeParts.LcAll
+
+# Resolve OutputDir BEFORE changing directory (it's relative to the caller's
+# CWD) and behind every locale refusal, so a build the language refuses leaves
+# no output folder behind.
+if ($OutputDir) {
+    $outputDirPath = Resolve-NeoIPCReportFolder -Path $OutputDir
+    Initialize-NeoIPCReportFolder -Path $outputDirPath -Parameter '-OutputDir' -WhatIf:$WhatIfPreference
+    $outputDirExplicit = $true
+} else {
+    $outputDirPath = Join-Path $reportDirPath '_output'
+    $outputDirExplicit = $false
 }
 
 # After every refusal above, since it may ask for a user name and a password.
@@ -361,16 +383,6 @@ try {
     }
 
     $totalSteps = if ($isCombined) { 1 } else { $siteCodes.Count }
-
-    $localeParts = Split-NeoIPCLocale -Locale $OutputLocale
-    $language = $localeParts.Language
-    $qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Validation-Report' -Locale $OutputLocale
-    $qmdFileName = [System.IO.Path]::GetFileName($qmdFilePath)
-
-    # LC_ALL goes to the render's child processes for the duration of each render: the full locale where
-    # it names a territory (R's territory-specific resources), cleared where it does not. $null in the
-    # scoping hashtable removes the variable rather than leaving it present and empty.
-    $lcAllForLocale = if ($localeParts.Territory) { "${OutputLocale}.UTF-8" } else { $null }
 
     if ($isCombined) {
         # Combined mode: single report with no departmentFilter (covers all departments)

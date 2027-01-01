@@ -503,11 +503,26 @@ function Invoke-Rscript {
 .SYNOPSIS
 Split a locale code into its language and territory components.
 
+.DESCRIPTION
+The POSIX name for the locale's children (LC_ALL) is composed here and returned
+as the LcAll key, because the rule is one rule all report builders follow:
+language and territory joined with an underscore and '.UTF-8' appended, the
+territory in capitals; a tag of a bare language has no POSIX name, and its
+LcAll is null, which is what clears the variable for a builder. Only a language
+with an optional two-letter territory is accepted; a tag carrying more, a
+script or a modifier behind the territory or a territory of other than two
+letters, is refused, for no child process starts with a name composed from it.
+
 .PARAMETER Locale
-Locale code (e.g. 'de_AT', 'de', 'en_GB', 'en').
+Locale tag, two or three ASCII letters for the language with an optional
+two-letter territory behind an underscore or a hyphen
+(e.g. 'de_AT', 'de-AT', 'de', 'en_GB', 'en', 'fil_PH').
 
 .OUTPUTS
-Hashtable with keys: Language (always set), Territory (null when absent), Code (original input).
+Hashtable with keys: Language (always set, lower-cased), Territory (the two
+letters in capitals, null when absent, so a composed LC_ALL always takes its
+POSIX form), Code (original input), LcAll (the POSIX name described above,
+null for a bare language).
 #>
 function Split-NeoIPCLocale {
     [CmdletBinding()]
@@ -516,12 +531,126 @@ function Split-NeoIPCLocale {
         [string]$Locale
     )
 
-    $parts = $Locale -split '_', 2
-    return @{
-        Language  = $parts[0].ToLowerInvariant()
-        Territory = if ($parts.Count -gt 1) { $parts[1] } else { $null }
-        Code      = $Locale
+    if ($Locale -notmatch '^[A-Za-z]{2,3}([-_][A-Za-z]{2})?\z') {
+        throw ('Locale ''{0}'' is not a language with an optional two-letter territory. ' +
+            'Give a form such as ''de'', ''en-GB'', or ''de_AT''.') -f $Locale
     }
+
+    $parts = $Locale -split '[-_]', 2
+    $territory = if ($parts.Count -gt 1) { $parts[1].ToUpperInvariant() } else { $null }
+    $language = $parts[0].ToLowerInvariant()
+    $lcAll = if ($territory) { '{0}_{1}.UTF-8' -f $language, $territory } else { $null }
+    return @{
+        Language  = $language
+        Territory = $territory
+        Code      = $Locale
+        LcAll     = $lcAll
+    }
+}
+
+<#
+.SYNOPSIS
+Read the locales a caller asked for as one list.
+
+.DESCRIPTION
+Report builders take their locales as a list whose entries may also carry
+several tags joined with commas and may spell one tag in more than one way.
+This turns such a request into the list the build renders: every entry split
+on commas, every tag trimmed, lower-cased, and spelled with the underscore as
+its separator, and every repeat dropped, so one tag yields one report, one
+name, and one build-report entry whatever its spellings. A list in which no
+language is left, every entry empty or blank, is refused: a build of nothing
+must not end as a success. It reads no report source and decides no language
+the report has — the builder still refuses a language the report has no source
+for. Tags come back lower-cased; Split-NeoIPCLocale gives the territory its
+POSIX capitals from there.
+
+.PARAMETER Locale
+One or more locale tags, some entries carrying several of them joined with
+commas (e.g. @('DE_AT', 'de-at', 'en,de')).
+
+.OUTPUTS
+[string[]] The distinct tags, lower-cased, trimmed, and spelled with the
+underscore separator, in first-seen order.
+
+.EXAMPLE
+Resolve-NeoIPCLocaleList -Locale @('DE_AT', 'de-at', 'en,de')
+# 'de_at', 'en', 'de'
+#>
+function Resolve-NeoIPCLocaleList {
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [AllowEmptyString()]
+        [string[]]$Locale
+    )
+
+    $distinct = @(
+        $Locale |
+            ForEach-Object { $_ -split ',' } |
+            ForEach-Object { $_.Trim().ToLowerInvariant().Replace('-', '_') } |
+            Where-Object { $_ } |
+            Select-Object -Unique
+    )
+    if ($distinct.Count -eq 0) {
+        if ($Locale.Count -eq 0) {
+            throw 'No language was given; give at least one, such as ''en''.'
+        }
+        $given = ($Locale | ForEach-Object { "'$_'" }) -join ', '
+        throw ('The list of languages {0} names no language; give at least one, such as ''en''.' -f $given)
+    }
+    $distinct
+}
+
+<#
+.SYNOPSIS
+List the languages a report can be built in.
+
+.DESCRIPTION
+A report builds in English while its unsuffixed source stands, and in every
+further language whose suffixed source and own generated texts both stand;
+scripts/Invoke-Localization.ps1 -Update writes those texts into
+content.<language>/_sR.yaml beside the source, and only where the translation
+is complete enough for it to accept them. The builders' tab-completion offers
+these languages and Resolve-NeoIPCLocaleQmd refuses every other language to
+them, so what completion offers and what a build takes are one set read from
+one call.
+
+.PARAMETER ReportDirPath
+Directory containing the report's sources and the texts' directories.
+
+.PARAMETER BaseName
+Base name of the report (e.g. 'Partner-Report').
+
+.OUTPUTS
+[string[]] The language tags the report builds in, lower-cased and sorted.
+#>
+function Get-NeoIPCReportLanguages {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$ReportDirPath,
+
+        [Parameter(Mandatory)]
+        [string]$BaseName
+    )
+
+    $languages = @()
+    if (Test-Path -LiteralPath (Join-Path $ReportDirPath "$BaseName.qmd")) {
+        $languages += 'en'
+    }
+    foreach ($language in (Get-ChildItem -LiteralPath $ReportDirPath -File -Filter "$BaseName.*.qmd" |
+        ForEach-Object { ($_.BaseName -split '\.', 3)[1].ToLowerInvariant() })) {
+        # English is the unsuffixed master and Resolve-NeoIPCLocaleQmd maps it
+        # there alone, so a suffixed English source names no buildable language.
+        if ($language -ne 'en' -and
+            (Test-Path -LiteralPath (Join-Path $ReportDirPath "content.$language" '_sR.yaml'))) {
+            $languages += $language
+        }
+    }
+    return @($languages | Sort-Object -Unique)
 }
 
 <#
@@ -529,8 +658,17 @@ function Split-NeoIPCLocale {
 Resolve the localized QMD file for a report.
 
 .DESCRIPTION
-Looks for BaseName.Language.qmd first, falls back to BaseName.qmd.
-Throws if neither exists.
+Returns BaseName.Language.qmd for the locale's language, or BaseName.qmd for
+English. A language the report has no source for is refused, never answered
+with the English source: the file an ignored language would name still carries
+that language in its name, so its readers would take an English report for a
+translated one. The refusal names the languages the report builds in, the set
+Get-NeoIPCReportLanguages gives; where further sources stand whose texts are
+missing, it adds that scripts/Invoke-Localization.ps1 -Update writes those. A
+language whose own generated texts do not stand is refused for the same reason:
+the build would render English texts under that language's name, and the run
+named above is what writes those texts, and only where the translation is
+complete enough for it to accept them.
 
 .PARAMETER ReportDirPath
 Directory containing the QMD files.
@@ -539,7 +677,8 @@ Directory containing the QMD files.
 Base name of the report (e.g. 'Partner-Report').
 
 .PARAMETER Locale
-Locale or language code (e.g. 'en', 'de', 'de_AT').
+Locale or language code, with an underscore or a hyphen between the parts
+(e.g. 'en', 'de', 'de_AT', 'de-AT').
 #>
 function Resolve-NeoIPCLocaleQmd {
     [CmdletBinding()]
@@ -555,25 +694,44 @@ function Resolve-NeoIPCLocaleQmd {
     )
 
     $language = (Split-NeoIPCLocale -Locale $Locale).Language
+    $available = @(Get-NeoIPCReportLanguages -ReportDirPath $ReportDirPath -BaseName $BaseName)
 
-    if ($language -eq 'en') {
-        $qmdFilePath = Join-Path $ReportDirPath "$BaseName.qmd"
-    }
-    else {
-        $qmdFilePath = Join-Path $ReportDirPath "$BaseName.$language.qmd"
-    }
-
-    if (Test-Path -LiteralPath $qmdFilePath) {
-        return $qmdFilePath
+    if ($available -contains $language) {
+        if ($language -eq 'en') {
+            return Join-Path $ReportDirPath "$BaseName.qmd"
+        }
+        return Join-Path $ReportDirPath "$BaseName.$language.qmd"
     }
 
-    # Fallback to default (no language suffix)
-    $defaultQmdFilePath = Join-Path $ReportDirPath "$BaseName.qmd"
-    if (Test-Path -LiteralPath $defaultQmdFilePath) {
-        return $defaultQmdFilePath
+    if ($language -ne 'en' -and (Test-Path -LiteralPath (Join-Path $ReportDirPath "$BaseName.$language.qmd"))) {
+        # The source stands; its language's texts do not. The report's own
+        # translated strings reach the render from content.<language>/_sR.yaml,
+        # which only the po4a run of scripts/Invoke-Localization.ps1 -Update
+        # writes, and only once the translation is complete enough; without it
+        # the source answers in English while its name promises the language.
+        throw (('The {0} report has no texts in language ''{1}''. Run ' +
+            './scripts/Invoke-Localization.ps1 -Update to write them; where they ' +
+            'are still missing afterwards, the translation is not complete enough.') -f $BaseName, $language)
     }
 
-    throw "No QMD found for '$BaseName' in locale '$Locale'. Expected '$qmdFilePath' or '$defaultQmdFilePath'."
+    # The languages the report has are the ones it builds in, the set
+    # Get-NeoIPCReportLanguages gives and the builders' completion offers; the
+    # English master counts as en only while it stands. Where sources stand
+    # whose texts are missing, that run is what turns them buildable, and the
+    # reader of a short list on a fresh checkout is told so.
+    $quoted = ($available | ForEach-Object { "'$_'" }) -join ', '
+    $message = ('The {0} report has no source for language ''{1}'' (asked for as ''{2}''). ' +
+        'Languages the report has: {3}.') -f $BaseName, $language, $Locale, $quoted
+    $textlessSources = @(
+        Get-ChildItem -LiteralPath $ReportDirPath -File -Filter "$BaseName.*.qmd" |
+            ForEach-Object { ($_.BaseName -split '\.', 3)[1] } |
+            Where-Object { $available -notcontains $_ }
+    )
+    if ($textlessSources.Count -gt 0) {
+        $message += ' Some languages stand with their source but without their texts; ' +
+            './scripts/Invoke-Localization.ps1 -Update writes them.'
+    }
+    throw $message
 }
 
 <#

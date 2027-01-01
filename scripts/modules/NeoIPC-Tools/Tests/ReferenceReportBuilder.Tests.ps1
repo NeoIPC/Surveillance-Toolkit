@@ -345,6 +345,41 @@ public sealed class PromptChoiceAnswerHost : PSHost {
     # itself, not a hard-coded title a profile edit would move.
     $profilePath = Join-Path $PSScriptRoot '..' '..' '..' '..' 'reports/Reference-Report/_quarto-en.yml'
     $script:QuartoProfileTitle = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Yaml)['title']
+
+    # The builder requires the report's own generated texts in every non-English
+    # language it renders, which scripts/Invoke-Localization.ps1 -Update writes into
+    # content.<language>/_sR.yaml beside the source. This suite renders the report's
+    # translated sources, and the test job has no localization run; where the texts
+    # of a language do not stand, a stand-in goes at that generated path, and the
+    # AfterAll below removes exactly what this block wrote. Where the real files
+    # stand, this writes nothing and they stay untouched through the run.
+    $reportDir = Join-Path $ScriptsDir '..' 'reports' 'Reference-Report'
+    $script:StandInTexts = @()
+    $script:StandInTextDirs = @()
+    $languages = Get-ChildItem -LiteralPath $reportDir -File -Filter 'Reference-Report.*.qmd' |
+        ForEach-Object { ($_.BaseName -split '\.', 3)[1] }
+    foreach ($language in $languages) {
+        $textsDir = Join-Path $reportDir "content.$language"
+        $textsFile = Join-Path $textsDir '_sR.yaml'
+        if (Test-Path -LiteralPath $textsFile) { continue }
+        if (-not (Test-Path -LiteralPath $textsDir)) {
+            New-Item -ItemType Directory -Path $textsDir | Out-Null
+            $script:StandInTextDirs += $textsDir
+        }
+        Set-Content -LiteralPath $textsFile -Value '# Test stand-in for the report texts of this language, written by this suite in place of a run of scripts/Invoke-Localization.ps1.' -Encoding utf8NoBOM
+        $script:StandInTexts += $textsFile
+    }
+}
+
+AfterAll {
+    foreach ($textsFile in $script:StandInTexts) {
+        Remove-Item -LiteralPath $textsFile -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($textsDir in $script:StandInTextDirs) {
+        if ((Test-Path -LiteralPath $textsDir -PathType Container) -and (@(Get-ChildItem -LiteralPath $textsDir -Force).Count -eq 0)) {
+            Remove-Item -LiteralPath $textsDir -Force -Recurse -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 # Decided during discovery, so that it can gate -Skip: every build below runs the floor
@@ -838,14 +873,24 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
     }
 
     Context 'A build of two HTML locales' {
-        # `fr` exercises the fallback for a locale without a source document of its own.
+        # The second locale is a language the report itself has, which keeps the test true
+        # for any language set the report carries.
         # The stubbed Quarto command records the requested profile; it does not render that locale.
         BeforeAll {
             Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath "$QuartoLog.metafile" -ErrorAction SilentlyContinue
             $script:Out = Join-Path $TestDrive 'out-two-html-locales'
+
+            $sources = @(Get-ChildItem -LiteralPath (Join-Path $ScriptsDir '../reports/Reference-Report') -Filter 'Reference-Report.*.qmd' |
+                Sort-Object Name)
+            if ($sources.Count -eq 0) {
+                throw 'Reference-Report has no translated source, so the two-locale build has no second language to ask for.'
+            }
+            $script:SecondLocale = $sources[0].BaseName -replace '^Reference-Report\.', ''
+            # The builder renders every locale under its language's profile.
+            $script:SecondProfile = ($script:SecondLocale -split '[-_]')[0]
             $script:Result = & $InvokeBuilderScript $StubsDir $QuartoLog $RscriptLog $null (
-                "& $(& $Quote $BuilderPath) -DataFile $(& $Quote $Dataset5) -OutputDir $(& $Quote $Out) -OutputLocales @('en', 'fr') -OutputFormats 'html'`nexit `$LASTEXITCODE"
+                "& $(& $Quote $BuilderPath) -DataFile $(& $Quote $Dataset5) -OutputDir $(& $Quote $Out) -OutputLocales @('en', $(& $Quote $SecondLocale)) -OutputFormats 'html'`nexit `$LASTEXITCODE"
             )
         }
 
@@ -864,7 +909,7 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
                     Should -Be 1 -Because 'every HTML render, not only the English one, must embed its figures'
                 $profiles += $command[$command.IndexOf('--profile') + 1]
             }
-            $profiles | Sort-Object | Should -Be @('en', 'fr')
+            $profiles | Sort-Object | Should -Be (@('en', $SecondProfile) | Sort-Object)
         }
     }
 

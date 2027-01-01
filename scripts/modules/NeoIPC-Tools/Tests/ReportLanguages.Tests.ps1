@@ -98,6 +98,25 @@ Describe 'A build of a report in another language' {
         $script:ScriptsDir = Join-Path $script:RepoRoot 'scripts'
         $script:Signature = Join-Path $TestDrive 'signature.png'
         [System.IO.File]::WriteAllBytes($script:Signature, [byte[]](1, 2, 3))
+        # The builder takes a language only where its texts stand, which
+        # scripts/Invoke-Localization.ps1 -Update writes and the repository does
+        # not hold. This route renders, so the languages it asks for get a stand-in
+        # at that generated path; the AfterAll removes exactly what this block wrote.
+        $script:StandInTexts = @()
+        $script:StandInTextDirs = @()
+        foreach ($report in 'Partner-Certificate', 'Validation-Report', 'Patient-Data-Report') {
+            foreach ($language in 'de', 'uk') {
+                $textsDir = Join-Path $script:ReportsDir "$report/content.$language"
+                $textsFile = Join-Path $textsDir '_sR.yaml'
+                if (Test-Path -LiteralPath $textsFile) { continue }
+                if (-not (Test-Path -LiteralPath $textsDir)) {
+                    New-Item -ItemType Directory -Path $textsDir | Out-Null
+                    $script:StandInTextDirs += $textsDir
+                }
+                Set-Content -LiteralPath $textsFile -Value 'strings: {}' -Encoding utf8NoBOM
+                $script:StandInTexts += $textsFile
+            }
+        }
         # Stands in for the real program, which Invoke-QuartoRender calls from the module's scope.
         function global:quarto {
             param([Parameter(ValueFromRemainingArguments)] $Arguments)
@@ -108,6 +127,14 @@ Describe 'A build of a report in another language' {
     AfterAll {
         Remove-Item -Path 'Function:\quarto' -ErrorAction SilentlyContinue
         Remove-Variable -Name QuartoArgsLog -Scope Global -ErrorAction SilentlyContinue
+        foreach ($textsFile in $script:StandInTexts) {
+            Remove-Item -LiteralPath $textsFile -Force -ErrorAction SilentlyContinue
+        }
+        foreach ($textsDir in $script:StandInTextDirs) {
+            if ((Test-Path -LiteralPath $textsDir -PathType Container) -and (@(Get-ChildItem -LiteralPath $textsDir -Force).Count -eq 0)) {
+                Remove-Item -LiteralPath $textsDir -Force -Recurse -ErrorAction SilentlyContinue
+            }
+        }
     }
 
     # The report's title, its author, and its keywords stand in the language's profile alone. Quarto takes the
@@ -142,7 +169,11 @@ Describe 'A build of a report in another language' {
 }
 
 Describe 'The completion of the output language' {
-    It 'offers the languages of the report and nothing else: <Builder>' -ForEach @(
+    BeforeAll {
+        Import-Module -Name (Join-Path $PSScriptRoot '..') -Force
+    }
+
+    It 'offers the languages the report builds in and nothing else: <Builder>' -ForEach @(
         @{ Builder = 'Build-PartnerReport.ps1'; Parameter = 'OutputLocales'; Report = 'Partner-Report' }
         @{ Builder = 'Build-ReferenceReport.ps1'; Parameter = 'OutputLocales'; Report = 'Reference-Report' }
         @{ Builder = 'Build-ValidationReport.ps1'; Parameter = 'OutputLocale'; Report = 'Validation-Report' }
@@ -151,7 +182,10 @@ Describe 'The completion of the output language' {
     ) {
         $line = "& '{0}' -{1} " -f (Join-Path $script:RepoRoot 'scripts' $Builder), $Parameter
         $offered = [System.Management.Automation.CommandCompletion]::CompleteInput($line, $line.Length, $null)
-        $languages = Get-ReportLanguage $Report
+        # What completion offers and what the builder's refusal accepts are one set
+        # read from one call: the languages whose source and texts both stand.
+        $languages = Get-NeoIPCReportLanguages `
+            -ReportDirPath (Join-Path $script:ReportsDir $Report) -BaseName $Report
         $offered.CompletionMatches.CompletionText | Sort-Object | Should -Be ($languages | Sort-Object)
     }
 }

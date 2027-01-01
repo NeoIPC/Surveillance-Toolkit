@@ -63,6 +63,41 @@ BeforeAll {
             if ($lines[$i] -eq '-P') { $lines[$i + 1] }
         }
     }
+
+    # The builder requires the report's own generated texts in every non-English
+    # language it renders, which scripts/Invoke-Localization.ps1 -Update writes into
+    # content.<language>/_sR.yaml beside the source. This suite renders the report's
+    # translated sources, and the test job has no localization run; where the texts
+    # of a language do not stand, a stand-in goes at that generated path, and the
+    # AfterAll below removes exactly what this block wrote. Where the real files
+    # stand, this writes nothing and they stay untouched through the run.
+    $reportDir = Join-Path $ScriptsDir '..' 'reports' 'Partner-Report'
+    $script:StandInTexts = @()
+    $script:StandInTextDirs = @()
+    $languages = Get-ChildItem -LiteralPath $reportDir -File -Filter 'Partner-Report.*.qmd' |
+        ForEach-Object { ($_.BaseName -split '\.', 3)[1] }
+    foreach ($language in $languages) {
+        $textsDir = Join-Path $reportDir "content.$language"
+        $textsFile = Join-Path $textsDir '_sR.yaml'
+        if (Test-Path -LiteralPath $textsFile) { continue }
+        if (-not (Test-Path -LiteralPath $textsDir)) {
+            New-Item -ItemType Directory -Path $textsDir | Out-Null
+            $script:StandInTextDirs += $textsDir
+        }
+        Set-Content -LiteralPath $textsFile -Value '# Test stand-in for the report texts of this language, written by this suite in place of a run of scripts/Invoke-Localization.ps1.' -Encoding utf8NoBOM
+        $script:StandInTexts += $textsFile
+    }
+}
+
+AfterAll {
+    foreach ($textsFile in $script:StandInTexts) {
+        Remove-Item -LiteralPath $textsFile -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($textsDir in $script:StandInTextDirs) {
+        if ((Test-Path -LiteralPath $textsDir -PathType Container) -and (@(Get-ChildItem -LiteralPath $textsDir -Force).Count -eq 0)) {
+            Remove-Item -LiteralPath $textsDir -Force -Recurse -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 # Decided during discovery, so that it can gate -Skip: the builder decodes its data file in R.
@@ -168,11 +203,21 @@ if (length(args) > 2L) write(structure(
     }
 
     Context 'A build of two HTML locales' {
-        # `fr` exercises the fallback for a locale without a source document of its own.
+        # The second locale is a language the report itself has, which keeps the test true
+        # for any language set the report carries.
         # The stubbed Quarto command records the requested profile; it does not render that locale.
         BeforeAll {
             Remove-Item -LiteralPath $QuartoLog -ErrorAction SilentlyContinue
             $script:Out = Join-Path $TestDrive 'out-two-html-locales'
+
+            $sources = @(Get-ChildItem -LiteralPath (Join-Path $ScriptsDir '../reports/Partner-Report') -Filter 'Partner-Report.*.qmd' |
+                Sort-Object Name)
+            if ($sources.Count -eq 0) {
+                throw 'Partner-Report has no translated source, so the two-locale build has no second language to ask for.'
+            }
+            $script:SecondLocale = $sources[0].BaseName -replace '^Partner-Report\.', ''
+            # The builder renders every locale under its language's profile.
+            $script:SecondProfile = ($script:SecondLocale -split '[-_]')[0]
 
             # The runner script carries the locale array, which the native -File argument
             # list binds one token at a time and cannot express as an array.
@@ -180,7 +225,7 @@ if (length(args) > 2L) write(structure(
                 param([string]$Text)
                 "'" + ($Text -replace "'", "''") + "'"
             }
-            $runnerText = "& $(Format-RunnerText $BuilderPath) -DataFile $(Format-RunnerText $Dataset) -OutputDir $(Format-RunnerText $Out) -OutputLocales @('en', 'fr') -OutputFormats 'html'`nexit `$LASTEXITCODE"
+            $runnerText = "& $(Format-RunnerText $BuilderPath) -DataFile $(Format-RunnerText $Dataset) -OutputDir $(Format-RunnerText $Out) -OutputLocales @('en', '$($script:SecondLocale)') -OutputFormats 'html'`nexit `$LASTEXITCODE"
             $runnerPath = Join-Path $StubsDir 'two-html-locales-runner.ps1'
             [System.IO.File]::WriteAllText(
                 $runnerPath, $runnerText, (New-Object System.Text.UTF8Encoding $false))
@@ -202,7 +247,7 @@ if (length(args) > 2L) write(structure(
                     Should -Be 1 -Because 'every HTML render, not only the English one, must embed its figures'
                 $profiles += $command[$command.IndexOf('--profile') + 1]
             }
-            $profiles | Sort-Object | Should -Be @('en', 'fr')
+            $profiles | Sort-Object | Should -Be (@('en', $SecondProfile) | Sort-Object)
         }
     }
 

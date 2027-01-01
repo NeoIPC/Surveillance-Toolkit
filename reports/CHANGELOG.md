@@ -40,6 +40,30 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- A builder asked for a language its report has no source for, or for a language whose texts
+  `scripts/Invoke-Localization.ps1 -Update` has not written, now stops before any credential is asked
+  for, any output folder is created, anything is imported, or anything renders, and its error names the
+  languages the report builds in; where further sources stand whose texts are missing, it names the
+  run that writes them too. It used to write the report in English
+  instead, while the output file still carried the asked-for language in its name — readers took an
+  English report for a translated one. A locale tag other than a language with an optional two-letter
+  territory (de-AT or de_AT) is refused. Such a tag takes the source of its language and hands the
+  render's child processes the locale in its POSIX form, `de_AT.UTF-8`; the source pins its own
+  language's `LC_ALL`, so the territory reaches the output file's name and the children, not the
+  rendered report. The builders of a single language trim the spaces at the ends of the tag, and one
+  left empty meets the refusal of a list in which no language is left; its output file carries the tag
+  as typed. The Validation Report's completion offered the build variants `audit` and `minimal` among
+  the languages, which rendered the report in English under that variant's profile. Tab-completion in
+  the five builders now offers just the languages the report builds in — English and every language
+  whose source and generated texts both stand — the very set its builder takes; on a checkout where
+  the localization has not run, that is English alone.
+- The Partner Report and the Reference Report read their `-OutputLocales` under one rule: entries
+  may carry several tags joined with commas, a tag may be spelled in any case and with either
+  separator, and repeats collapse, so both build one report each for `de_at`, `en`, and `de` when
+  asked for `@('DE_AT','de-at','en,de')`. The Partner Report used to take every entry as one language
+  as typed, so the two spellings of one tag built that report twice and `'en,de'` was a single
+  language the report has no source for. Both now refuse a list in which no language is left,
+  such as `,` or `' , '`, instead of ending as a success that built nothing.
 - The text that Quarto writes itself, such as "Table 1", comes from the reports' own translations in every
   language, where Quarto's own leave some of it in English.
 - The Partner Certificate places the signature, the signatory, and the date by itself in every language, so

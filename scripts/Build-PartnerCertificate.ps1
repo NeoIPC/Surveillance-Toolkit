@@ -44,9 +44,15 @@
     renders a single certificate from the passed figures and reads no department list.
 
 .PARAMETER OutputLocale
-    Language the certificate renders in, by default English. The localized Quarto file is looked up by the
-    locale's language and falls back to the base one; a locale with a territory subtag (de_AT) additionally sets
-    the render child's LC_ALL to that locale's UTF-8 form. Tab-completion lists the locales the report ships.
+    Language the certificate renders in, by default English. Spaces at its ends are trimmed, and a value
+    left empty meets the refusal of a list in which no language is left. The localized Quarto file is
+    looked up by the locale's language; a language the report has no source for, or whose texts
+    scripts/Invoke-Localization.ps1 -Update has not written, stops the build before any credential is
+    asked for, anything is fetched, or anything renders, and the error names the languages the report has.
+    A tag with a territory subtag (de-AT or de_AT) takes the source of its language and hands the render
+    child LC_ALL de_AT.UTF-8, composed from the tag's parts; the source pins its own language's LC_ALL, so
+    the territory reaches the output file's name and the children, not the rendered certificate. The
+    output file's name carries the tag as typed. Tab-completion lists the languages the report builds in.
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the environment
@@ -142,10 +148,8 @@ param(
     [string]$HospitalName,
     [ArgumentCompleter({
         param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
-        @(
-            Get-ChildItem -LiteralPath "$PSScriptRoot/../reports/Partner-Certificate/" -File -Filter 'Partner-Certificate.*.qmd' |
-            Select-Object -ExpandProperty Name |
-            ForEach-Object { if($_ -match 'Partner-Certificate\.(.+)\.qmd') { $Matches[1] } }) + 'en' |
+        Import-Module (Join-Path $PSScriptRoot 'modules' 'NeoIPC-Tools') -Force -Verbose:$false
+        Get-NeoIPCReportLanguages -ReportDirPath (Join-Path $PSScriptRoot '..' 'reports' 'Partner-Certificate') -BaseName 'Partner-Certificate' |
             Where-Object { $_ -like "$wordToComplete*" } |
             Sort-Object
      })]
@@ -202,7 +206,23 @@ if ($signatureImage -isnot [System.IO.FileInfo]) {
 }
 $SignatureImagePath = Resolve-Path -LiteralPath $signatureImage.FullName -Relative -RelativeBasePath $reportDirPath
 
-# Resolve OutputDir BEFORE changing directory (it's relative to the caller's CWD)
+# The tag is trimmed as the list rule trims, and a value left empty meets the
+# refusal of a list in which no language is left.
+$OutputLocale = $OutputLocale.Trim()
+if (-not $OutputLocale) {
+    Resolve-NeoIPCLocaleList -Locale @($OutputLocale)
+}
+$localeParts = Split-NeoIPCLocale -Locale $OutputLocale
+$quartoFile = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Partner-Certificate' -Locale $OutputLocale
+
+# LC_ALL goes to the render's child processes for the duration of each render: the full locale where
+# the tag names a territory (R's territory-specific resources), cleared where it does not; the POSIX
+# name for it comes from Split-NeoIPCLocale.
+$lcAllForLocale = $localeParts.LcAll
+
+# Resolve OutputDir BEFORE changing directory (it's relative to the caller's
+# CWD) and behind every locale refusal, so a build the language refuses leaves
+# no output folder behind.
 if ($OutputDir) {
     $outputDirPath = Resolve-NeoIPCReportFolder -Path $OutputDir
     Initialize-NeoIPCReportFolder -Path $outputDirPath -Parameter '-OutputDir' -WhatIf:$WhatIfPreference
@@ -211,9 +231,6 @@ if ($OutputDir) {
     $outputDirPath = Join-Path $reportDirPath '_output'
     $outputDirExplicit = $false
 }
-
-$localeParts = Split-NeoIPCLocale -Locale $OutputLocale
-$quartoFile = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Partner-Certificate' -Locale $OutputLocale
 
 # After every refusal above, since it may ask for a user name and a password.
 $auth = Resolve-NeoIPCAuth -Token $Token -Scheme $Dhis2Scheme -Hostname $Dhis2Hostname -Port $Dhis2Port -ApiPath $Dhis2Path
@@ -273,11 +290,6 @@ $scriptTimestamp = [datetime]::UtcNow.ToString("yyyy-MM-dd_HHmmss'Z'", [culturei
 
 try {
     Set-Location -LiteralPath $reportDirPath
-
-    # LC_ALL goes to the render's child processes for the duration of each render: the full locale where
-    # it names a territory (R's territory-specific resources), cleared where it does not. $null in the
-    # scoping hashtable removes the variable rather than leaving it present and empty.
-    $lcAllForLocale = if ($localeParts.Territory) { "${OutputLocale}.UTF-8" } else { $null }
 
     if ($DepartmentCode) {
         $deptArgs = @{ Auth = $auth }

@@ -22,10 +22,16 @@ In DataFile mode (-DataFile), the script renders a formatted report from a pre-c
     output format.
 
 .PARAMETER OutputLocales
-    Languages the report renders in, by default English; every site renders once per locale. The localized
-    Quarto file is looked up by the locale's language and falls back to the base one; a locale with a
-    territory subtag (de_AT) additionally sets the children's LC_ALL to that locale's UTF-8 form.
-    Tab-completion lists the locales the report ships.
+    Languages the report renders in, by default English; every site renders once per locale. Entries may
+    also arrive comma-joined, are taken case-insensitively with the underscore and the hyphen spelled as
+    one, and repeats collapse. The localized Quarto file is looked up by the locale's language; a language
+    the report has no source for, or whose texts scripts/Invoke-Localization.ps1 -Update has not written,
+    stops the build before any credential is asked for, anything is fetched, or anything renders, and the
+    error names the languages the report has. A tag with a territory subtag (de-AT or de_AT) takes the
+    source of its language and hands the children LC_ALL de_AT.UTF-8, composed from the tag's parts; the
+    source pins its own language's LC_ALL, so the territory reaches the output file's name and the
+    children, not the rendered report. File names carry the tag folded to one lower-cased spelling
+    (de-AT and de_AT both name de_at). Tab-completion lists the languages the report builds in.
 
 .PARAMETER Token
     DHIS2 personal access token, or the path of a file whose first line holds one. When empty, the
@@ -189,10 +195,8 @@ param(
 
     [ArgumentCompleter({
         param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
-        @(
-            Get-ChildItem -LiteralPath "$PSScriptRoot/../reports/Partner-Report/" -File -Filter 'Partner-Report.*.qmd' |
-            Select-Object -ExpandProperty Name |
-            ForEach-Object { if ($_ -match 'Partner-Report\.(.+)\.qmd') { $Matches[1] } }) + 'en' |
+        Import-Module (Join-Path $PSScriptRoot 'modules' 'NeoIPC-Tools') -Force -Verbose:$false
+        Get-NeoIPCReportLanguages -ReportDirPath (Join-Path $PSScriptRoot '..' 'reports' 'Partner-Report') -BaseName 'Partner-Report' |
             Where-Object { $_ -like "$wordToComplete*" } |
             Sort-Object
     })]
@@ -457,13 +461,6 @@ if ($DataFile) {
     $resolvedDataFilePath = Resolve-Path -LiteralPath $absoluteDataFilePath -Relative -RelativeBasePath $reportDirPath
 }
 
-# Resolve OutputDir BEFORE changing directory (it's relative to the caller's CWD)
-$outputDirPath = $null
-if ($OutputDir) {
-    $outputDirPath = Resolve-NeoIPCReportFolder -Path $OutputDir
-    Initialize-NeoIPCReportFolder -Path $outputDirPath -Parameter '-OutputDir' -WhatIf:$WhatIfPreference
-}
-
 # Resolve ValidationExceptionFile BEFORE changing directory (relative to caller's CWD)
 $resolvedValidationExceptionFilePath = $null
 if ($ValidationExceptionFile) {
@@ -472,6 +469,35 @@ if ($ValidationExceptionFile) {
         throw "Validation exception file not found: $ValidationExceptionFile"
     }
     $resolvedValidationExceptionFilePath = Resolve-Path -LiteralPath $absolutePath -Relative -RelativeBasePath $reportDirPath
+}
+
+# One list from whatever the request was shaped like, ahead of every count, name,
+# and entry below: comma-joined entries are as many tags, and one tag named twice
+# renders one report, not one per spelling.
+$OutputLocales = Resolve-NeoIPCLocaleList -Locale $OutputLocales
+
+# A language a report has no source for is refused here, ahead of the auth that
+# may ask for a user name and a password and of every render. One entry per
+# asked-for locale: the language the render's --profile and the source choice
+# follow, the source file, and the POSIX LC_ALL name Split-NeoIPCLocale composed
+# for the tag, for the render's children.
+$localeMeta = [ordered]@{}
+foreach ($locale in $OutputLocales) {
+    $oneParts = Split-NeoIPCLocale -Locale $locale
+    $localeMeta[$locale] = @{
+        Language     = $oneParts.Language
+        QmdFilePath  = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Partner-Report' -Locale $locale
+        LcAll        = $oneParts.LcAll
+    }
+}
+
+# Resolve OutputDir BEFORE changing directory (it's relative to the caller's CWD)
+# and behind the locale refusals above, so a build the languages refuse leaves no
+# output folder behind.
+$outputDirPath = $null
+if ($OutputDir) {
+    $outputDirPath = Resolve-NeoIPCReportFolder -Path $OutputDir
+    Initialize-NeoIPCReportFolder -Path $outputDirPath -Parameter '-OutputDir' -WhatIf:$WhatIfPreference
 }
 
 # In DataFile mode no DHIS2 auth is needed, but we still scope LC_ALL.
@@ -695,16 +721,13 @@ if (inherits(x, 'neoipcr_bnch_ds')) {
             throw "Quarto checks failed: $($_.Exception.Message)"
         }
 
-        # Loop by locale and site
+        # Loop by locale and site. Each locale's parts, source, and LC_ALL were
+        # resolved in the pre-flight above, which refused a language the report
+        # has no source for before anything was fetched or rendered.
         foreach ($locale in $OutputLocales) {
-            $localeParts = Split-NeoIPCLocale -Locale $locale
-            $lang = $localeParts.Language
-            $qmdFilePath = Resolve-NeoIPCLocaleQmd -ReportDirPath $reportDirPath -BaseName 'Partner-Report' -Locale $locale
-
-            # LC_ALL goes to the render's child processes for the duration of each render: the full locale
-            # where it names a territory (R's territory-specific resources), cleared where it does not.
-            # $null in the scoping hashtable removes the variable rather than leaving it present and empty.
-            $lcAllForLocale = if ($localeParts.Territory) { "${locale}.UTF-8" } else { $null }
+            $lang = $localeMeta[$locale].Language
+            $qmdFilePath = $localeMeta[$locale].QmdFilePath
+            $lcAllForLocale = $localeMeta[$locale].LcAll
 
             foreach ($siteCode in $siteCodes) {
                 Write-Host "Generating partner report for $siteCode (locale: $locale)..."
