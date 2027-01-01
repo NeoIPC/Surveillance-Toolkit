@@ -177,8 +177,8 @@ cat(
   ""
 )
 
-# Problem details
-sortedDetails <- selected_details(report_problems) |>
+# Problem details: the explanations of the findings the list shows, and no other
+sortedDetails <- selected_details(problem_results) |>
   dplyr::mutate(filePath = sub("^en/", paste0(language, "/"), filePath))
 
 # po4a omits a localized problem-detail file whenever its translation falls
@@ -212,7 +212,7 @@ for (problem_detail_file in problem_detail_files) {
   cat(sep = "\n", knitr::knit_child(quiet = TRUE, text = readr::read_file(problem_detail_file)), "")
 }
 
-# Solutions: the ones the included details draw on, closed over the solutions
+# Solutions: the ones the included details point to, closed over the solutions
 # those cite in turn, in the catalogue's order. A solution po4a withheld for
 # want of translation falls back to English, as a detail does; resolving the
 # paths by glob dropped it silently and left every reference to it dangling.

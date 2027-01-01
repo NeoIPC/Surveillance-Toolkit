@@ -2,13 +2,14 @@
 # and the neoipcr rules they render stand on each other: a placeholder must be
 # a field the rule records or a label the formatter adds, a decoration must
 # read a recorded field, name a label map, and fill a placeholder a sentence
-# names, and a fallback must pair two recorded fields. `check_validation_rule_
-# contexts()` in `reports/common/helpers.R` holds these, and the report's
-# `_setup.qmd` calls it before the import, so a mismatch fails every render —
-# and this file, so it fails the suite without a render. Cases 2 to 7 stand
-# where a later edit of the tables or the catalogue could go wrong, cases 8
-# and 9 where `_setup.qmd` could stop making the call at all, and case 1 holds
-# today's sources through the same call.
+# names, a fallback must pair two recorded fields, and a finding's case must be
+# read from recorded fields. `check_validation_rule_contexts()` in
+# `reports/common/helpers.R` holds these, and the report's `_setup.qmd` calls
+# it before the import, so a mismatch fails every render — and this file, so it
+# fails the suite without a render. Cases 2 to 9 stand where a later edit of
+# the tables or the catalogue could go wrong, the last two where `_setup.qmd`
+# could stop making the call at all, and case 1 holds today's sources through
+# the same call.
 #
 #   Rscript reports/tests/run-report-tests.R
 
@@ -50,7 +51,7 @@ test_that("today's sentences, decorations, and fallbacks stand on the rules of t
     e <- install_validation_preflight()
     expect_no_error(in_report_dir(e$check_validation_rule_contexts(
       e$sR$problems, e$rule_ids, e$context_decorations, e$context_fallbacks,
-      e$label_maps(e$sR))))
+      e$label_maps(e$sR), e$case_fields)))
   })())
 })
 
@@ -62,7 +63,7 @@ test_that("a decoration reading a field the rule does not record fails", {
     expect_error(
       in_report_dir(e$check_validation_rule_contexts(
         e$sR$problems, e$rule_ids, broken,
-        e$context_fallbacks, e$label_maps(e$sR))),
+        e$context_fallbacks, e$label_maps(e$sR), e$case_fields)),
       class = "rlang_error",
       regexp = "The decoration of validation rule 19 reads the field")
   })())
@@ -76,7 +77,7 @@ test_that("a decoration naming no label map fails", {
     expect_error(
       in_report_dir(e$check_validation_rule_contexts(
         e$sR$problems, e$rule_ids, broken,
-        e$context_fallbacks, e$label_maps(e$sR))),
+        e$context_fallbacks, e$label_maps(e$sR), e$case_fields)),
       class = "rlang_error",
       regexp = "looks its labels up in `not_a_map`")
   })())
@@ -92,7 +93,7 @@ test_that("a label map left without a string for one of its values fails", {
     expect_error(
       in_report_dir(e$check_validation_rule_contexts(
         e$sR$problems, e$rule_ids, e$context_decorations,
-        e$context_fallbacks, maps)),
+        e$context_fallbacks, maps, e$case_fields)),
       class = "rlang_error",
       regexp = "The label map `devices` carries no label for the value")
   })())
@@ -110,7 +111,7 @@ test_that("a decoration filling a placeholder no sentence names fails", {
     expect_error(
       in_report_dir(e$check_validation_rule_contexts(
         e$sR$problems, e$rule_ids, broken,
-        e$context_fallbacks, e$label_maps(e$sR))),
+        e$context_fallbacks, e$label_maps(e$sR), e$case_fields)),
       class = "rlang_error",
       regexp = "fills the placeholder `sec_bsi_label_other`")
   })())
@@ -124,9 +125,45 @@ test_that("a fallback naming a field the rule does not record fails", {
     expect_error(
       in_report_dir(e$check_validation_rule_contexts(
         e$sR$problems, e$rule_ids, e$context_decorations,
-        broken, e$label_maps(e$sR))),
+        broken, e$label_maps(e$sR), e$case_fields)),
       class = "rlang_error",
       regexp = "The fallback of validation rule 52 reads field")
+  })())
+})
+
+test_that("a case read from a field the rule does not record fails", {
+  local((function() {
+    e <- install_validation_preflight()
+    broken <- e$case_fields
+    broken[["74"]] <- "not_recorded"
+    expect_error(
+      in_report_dir(e$check_validation_rule_contexts(
+        e$sR$problems, e$rule_ids, e$context_decorations,
+        e$context_fallbacks, e$label_maps(e$sR), broken)),
+      class = "rlang_error",
+      regexp = "The cases of validation rule 74 are read from field")
+  })())
+})
+
+test_that("the cases are read from the fields that the setup checks", {
+  # A finding_case() that read another field would get past the check above.
+  local((function() {
+    e <- install_validation_preflight()
+    for (rule in unique(e$problem_info$id)) {
+      fields <- neoipcr::validation_rule_context_fields()[[as.character(rule)]]
+      read <- character(0)
+      context <- new.env()
+      for (field in fields) local({
+        name <- field
+        makeActiveBinding(name, function() {
+          read <<- c(read, name)
+          invented_context_values()[[name]]
+        }, context)
+      })
+      e$finding_case(rule, context)
+      expect_true(all(read %in% e$case_fields[[as.character(rule)]]),
+                  label = sprintf("rule %d reads %s", rule, toString(unique(read))))
+    }
   })())
 })
 
@@ -139,7 +176,7 @@ test_that("a sentence naming a placeholder the rule neither records nor decorate
     expect_error(
       in_report_dir(e$check_validation_rule_contexts(
         broken$problems, e$rule_ids, e$context_decorations,
-        e$context_fallbacks, e$label_maps(broken))),
+        e$context_fallbacks, e$label_maps(broken), e$case_fields)),
       class = "rlang_error",
       regexp = "The sentence\\(s\\) of validation rule 19 name placeholder")
   })())
@@ -147,7 +184,7 @@ test_that("a sentence naming a placeholder the rule neither records nor decorate
 
 # The two cases below run the chunk `_setup.qmd` writes the calls into, as a
 # render evaluates it, in the preflight's scope: what they test is each call,
-# which cases 1 to 7 exercise through a direct one of their own. The chunk is
+# which the cases above exercise through a direct one of their own. The chunk is
 # matched on the call form rather than the function name, since the chunk's
 # comments name both checks too, and the `.chunk_options(` row a parseable
 # chunk label would make the written reader add is dropped before the

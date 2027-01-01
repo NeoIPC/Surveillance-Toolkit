@@ -1,131 +1,213 @@
 ```{r "Sorting and mapping of problems, problem details and solutions"}
-# Each rule cites one problem-detail section in its sentence (primaryDetail)
-# and draws on the sections in usedDetails, which the report includes when the
-# rule fired. The two are not derivable from each other: the day-of-life and
-# day-of-occurrence rules share the same pair of details but cite different
-# members of it.
-problem_info  <- tibble::tribble(
-  ~id, ~sortOrder, ~primaryDetail, ~usedDetails,
-  1L, 1L, 1L, 1L,
-  2L, 2L, 2L, 2L,
-  3L, 3L, 3L, 3L,
-  4L, 4L, 4L, c(3L,4L),
-  5L, 5L, 5L, 5L,
-  6L, 6L, 6L, 6L,
-  7L, 7L, 7L, 7L,
-  8L, 8L, 7L, 7L,
-  9L, 9L, 7L, 7L,
-  10L, 10L, 7L, 7L,
-  11L, 11L, 7L, 7L,
-  12L, 12L, 8L, c(3L,8L),
-  13L, 13L, 8L, c(3L,8L),
-  14L, 14L, 8L, c(3L,8L),
-  15L, 15L, 8L, c(3L,8L),
-  17L, 17L, 9L, c(3L,9L),
-  18L, 18L, 10L, 10L,
-  19L, 19L, 11L, 11L,
-  20L, 20L, 12L, 12L,
-  21L, 21L, 13L, 13L,
-  22L, 22L, 14L, 14L,
-  23L, 23L, 14L, 14L,
-  24L, 24L, 14L, 14L,
-  25L, 25L, 15L, 15L,
-  26L, 26L, 16L, 16L,
-  27L, 27L, 17L, c(17L,18L),
-  28L, 28L, 18L, c(17L,18L),
-  29L, 29L, 19L, c(3L,19L),
-  30L, 30L, 20L, c(3L,20L),
-  31L, 31L, 17L, c(17L,18L),
-  32L, 32L, 18L, c(17L,18L),
-  33L, 33L, 19L, c(3L,19L),
-  34L, 34L, 20L, c(3L,20L),
-  35L, 35L, 17L, c(17L,18L),
-  36L, 36L, 18L, c(17L,18L),
-  37L, 37L, 19L, c(3L,19L),
-  38L, 38L, 20L, c(3L,20L),
-  39L, 39L, 17L, c(17L,18L),
-  40L, 40L, 18L, c(17L,18L),
-  41L, 41L, 17L, c(17L,18L),
-  42L, 42L, 18L, c(17L,18L),
-  43L, 43L, 21L, 21L,
-  44L, 44L, 22L, 22L,
-  45L, 45L, 23L, 23L,
-  46L, 46L, 24L, 24L,
-  47L, 47L, 25L, 25L,
-  48L, 48L, 26L, c(3L,26L),
-  49L, 49L, 27L, 27L,
-  50L, 50L, 28L, 28L,
-  51L, 51L, 29L, 29L,
-  52L, 52L, 30L, c(10L,30L),
-  53L, 53L, 30L, c(10L,30L),
-  54L, 54L, 30L, c(10L,30L),
-  55L, 55L, 31L, 31L,
-  56L, 56L, 32L, 32L,
-  57L, 57L, 33L, 33L,
-  58L, 58L, 34L, 34L,
-  59L, 59L, 35L, 35L,
-  60L, 60L, 36L, 36L,
-  61L, 61L, 37L, 37L,
-  62L, 62L, 30L, c(10L,30L),
-  63L, 63L, 30L, c(10L,30L),
-  64L, 64L, 40L, 40L,
-  65L, 65L, 40L, 40L,
-  66L, 66L, 38L, 38L,
-  67L, 67L, 38L, 38L,
-  68L, 68L, 38L, 38L,
-  69L, 69L, 38L, 38L,
-  70L, 70L, 41L, 41L,
-  71L, 71L, 41L, 41L,
-  72L, 72L, 41L, 41L,
-  73L, 73L, 39L, 39L,
-  74L, 74L, 42L, 42L,
-  75L, 75L, 43L, 43L
-)
+# A finding is one problem: it has one sentence in the list, one explanation
+# that the sentence refers to, and the solutions that the explanation points
+# to. Nothing else prints for it. A rule whose findings are all the same
+# problem stands in the first table with its explanation (`detail`), and its
+# sentence is its `description` in the string resources.
+#
+# A rule whose findings can be different problems stands in the second table
+# instead, with a row for each case that finding_case() tells apart, and with
+# the key of the case's sentence in the string resources.
+problem_info <- dplyr::bind_rows(
+  tibble::tribble(
+    ~id, ~detail,
+    1L, 1L,
+    2L, 2L,
+    3L, 3L,
+    4L, 4L,
+    5L, 5L,
+    6L, 6L,
+    7L, 7L,
+    8L, 7L,
+    9L, 7L,
+    10L, 7L,
+    11L, 7L,
+    12L, 8L,
+    13L, 8L,
+    14L, 8L,
+    15L, 8L,
+    17L, 9L,
+    18L, 10L,
+    19L, 11L,
+    21L, 13L,
+    22L, 14L,
+    23L, 14L,
+    24L, 14L,
+    25L, 15L,
+    26L, 16L,
+    27L, 17L,
+    28L, 18L,
+    29L, 19L,
+    30L, 20L,
+    31L, 17L,
+    32L, 18L,
+    33L, 19L,
+    34L, 20L,
+    35L, 17L,
+    36L, 18L,
+    37L, 19L,
+    38L, 20L,
+    39L, 17L,
+    40L, 18L,
+    41L, 17L,
+    42L, 18L,
+    43L, 21L,
+    44L, 22L,
+    45L, 23L,
+    46L, 24L,
+    47L, 25L,
+    48L, 26L,
+    49L, 27L,
+    50L, 28L,
+    51L, 29L,
+    52L, 30L,
+    54L, 46L,
+    56L, 32L,
+    57L, 33L,
+    58L, 34L,
+    59L, 35L,
+    60L, 36L,
+    61L, 37L,
+    62L, 44L,
+    63L, 45L,
+    64L, 40L,
+    65L, 51L,
+    66L, 38L,
+    67L, 48L,
+    68L, 49L,
+    69L, 50L,
+    70L, 41L,
+    71L, 52L,
+    72L, 53L,
+    73L, 39L
+  ) |>
+    dplyr::mutate(case = "", sentence = "description"),
+  tibble::tribble(
+    ~id, ~case,                     ~detail, ~sentence,
+    20L, "primary_infection",       12L,     "description",
+    20L, "secondary_bsi",           12L,     "description_secondary_bsi",
+    53L, "antibiotic_days",         44L,     "description",
+    53L, "patient_days",            45L,     "description_patient_days",
+    55L, "agent_missing",           31L,     "description",
+    55L, "agent_unexpected",        47L,     "description_unexpected",
+    55L, "item_unanswered",         47L,     "description_unanswered",
+    74L, "day_count",               42L,     "description",
+    74L, "antibiotic_days",         54L,     "description",
+    75L, "answer",                  43L,     "description",
+    75L, "admission_type",          55L,     "description",
+    75L, "surveillance_end_reason", 56L,     "description",
+    75L, "infectious_agents",       57L,     "description"
+  )) |>
+  dplyr::arrange(.data$id)
+
+# The fields of a finding that finding_case() reads, by rule. The setup checks
+# that they are fields the rule records.
+case_fields <- list(
+  "20" = "secondary_bsi",
+  "53" = c("days", "ab_days"),
+  "55" = "sec_bsi",
+  "74" = "count",
+  "75" = "item")
+
+# The answers of rule 75 that hide the infectious agents of their form while
+# they are blank, so that the platform can delete the recorded ones.
+answers_before_agents <- c("nec_sec_bsi", "hap_sec_bsi", "ssi_sec_bsi",
+                           "hap_microbiological_test_result",
+                           "ssi_infection_type")
+
+# Which of its rule's problems a finding is, by the values the rule records
+# for it: the `case` of the finding's row in `problem_info`. An entry whose
+# days exceed both bounds of rule 53 is the problem of the antibiotic days,
+# the lower bound of the two.
+finding_case <- function(rule_id, context) {
+  value <- function(field) context[[field]][[1]]
+  switch(
+    as.character(rule_id),
+    "20" = if (isTRUE(value("secondary_bsi"))) "secondary_bsi" else "primary_infection",
+    "53" = if (isTRUE(value("days") > value("ab_days"))) "antibiotic_days" else "patient_days",
+    "55" = if (is.na(value("sec_bsi"))) "item_unanswered"
+      else if (value("sec_bsi") == "1") "agent_missing"
+      else "agent_unexpected",
+    "74" = if (value("count") == "ab_days") "antibiotic_days" else "day_count",
+    "75" = if (value("item") == "adm_type") "admission_type"
+      else if (value("item") == "end_reason") "surveillance_end_reason"
+      else if (value("item") %in% answers_before_agents) "infectious_agents"
+      else "answer",
+    "")
+}
+
+# The row of `problem_info` for a finding, which the sentence, its reference,
+# and the explanations the report includes are all read from.
+finding_info <- function(rule_id, context) {
+  info <- problem_info[problem_info$id == rule_id &
+                         problem_info$case == finding_case(rule_id, context), ]
+  if (nrow(info) != 1L)
+    rlang::abort(sprintf(
+      "A finding of validation rule %d leads to %d explanations and not to one.",
+      rule_id, nrow(info)))
+  info
+}
+
+# The explanations in the order their sections take.
 problem_detail_info <- tibble::tribble(
-  ~id, ~sortOrder, ~usedSolutions,
-  1L, 1L, c(1L,2L,3L),                             # The Patient Record Does Not Have an Enrolment
-  2L, 2L, c(1L,4L),                                # The Patient Record Has a Completed Surveillance End Form but the Enrolment Is Still Active
-  3L, 3L, c(1L,4L,5L,6L,7L,8L,9L,10L,11L,15L),     # The Admission Date in the Admission Form Differs From the Admission Date in the Enrolment
-  4L, 4L, c(1L,4L,5L,6L,7L,8L,9L,10L,11L,15L),     # The Date of the End of the Surveillance Is Earlier Than the Date of Admission in the Admission Form
-  5L, 5L, c(1L,4L,5L,8L,9L,10L,15L),                     # The Patient Record’s Admission Form Is Not Completed
-  6L, 6L, c(1L,4L,5L,8L,9L,10L,15L),               # The Patient Record Has a Completed Enrolment but the Surveillance End Form Is Not Completed
-  7L, 7L, c(8L,10L,15L),                           # The Patient Record Contains a Completed Patient Enrolment or Surveillance End Form, but an Event Form Is Not Completed
-  8L, 8L, c(1L,4L,5L,6L,7L,8L,9L,10L,11L,12L,15L), # The Patient Record Contains an Event Form With a Date That Is Not Within the Time Frame of a Documented Admission
-  9L,9L, c(1L,4L,5L,6L,7L,8L,9L,10L,11L,13L,15L),  # The Patient Record Contains an Enrolment Whose Time Interval Overlaps With That of Another Enrolment
-  10L, 10L, c(1L,4L,5L,8L,9L,10L,11L,15L),         # The Number of Patient Days Does Not Match the Calculated Value
-  11L, 11L, c(1L,4L,5L,7L,8L,9L,10L,12L,14L,15L),  # The Surgical Site Infection Did Not Occur During the Follow-Up Period of a Surgical Procedure
-  12L,12L, NULL,                                   # The Manually Entered Infectious Agent Cannot Be Assigned
-  13L,13L, c(1L,4L,5L,9L,10L,15L),                 # The Sum of All Antibiotic Substance Days Is Less Than the Total Number of Antibiotic Days
-  14L, 14L, c(1L,4L,5L,9L,10L,15L),                # The Surgical Procedure Has an Invalid ICHI Code
-  15L, 15L, c(1L,4L,5L,8L,9L,10L,14L,15L),         # The Patient Record Has a Completed Enrolment but no Surveillance End Form
-  16L, 16L, NULL,                                  # The Patient Record Has a Completed Enrolment but no Admission Form
-  17L, 17L, c(1L,4L,5L,8L,9L,10L,11L,15L,18L),     # The Day of Life Stored in the Form Does Not Match the Calculated Value
-  18L, 18L, c(1L,4L,5L,8L,9L,10L,11L,15L),         # The Day of Occurrence After Admission Stored in the Form Does Not Match the Calculated Value
-  19L, 19L, c(1L,5L,6L,7L,8L,9L,10L,12L,15L,18L),  # The Infection Occurred Within the First Three Days of Life
-  20L, 20L, c(1L,5L,6L,7L,8L,9L,10L,12L,15L),      # The Infection Occurred Before the Third Day of the Stay
-  21L, 21L, c(16L,1L,10L,14L,8L,4L),               # The Enrolment Has Been Active for More Than 120 Days and Has No Surveillance End Form
-  22L, 22L, c(16L,1L,10L,15L,8L,4L),               # The Enrolment Has Been Active for More Than 120 Days and Its Surveillance End Form Is Not Completed
-  23L, 23L, c(15L,9L,11L,13L,2L),                  # The Admission Occurred After Day of Life 120
-  24L, 24L, c(15L,9L,11L),                         # The Day of Life at Admission Is Missing or Implausible for a Transferred or Readmitted Infant
-  25L, 25L, c(15L,9L,11L,13L),                     # A Later Enrolment Is Recorded as an Admission From the Delivery Room or on the Day of Birth
-  26L, 26L, c(15L,9L,6L,13L),                      # The Enrolment Is Dated on or after the Patient's Recorded Death
-  27L, 27L, c(12L,7L),                             # The Same Type of Infection Was Recorded Again Within 14 Days
-  28L, 28L, c(15L,9L),                             # The Infection Is Recorded as Device-Associated but the Enrolment Has No Days of That Device
-  29L, 29L, c(15L,9L,11L),                         # A Cumulative Day Count Exceeds the Number of Patient Days
-  30L, 30L, c(15L,9L),                             # The Antibiotic Substance Entries Are Inconsistent
-  31L, 31L, c(15L,9L),                             # The Secondary Bloodstream Infection Item Disagrees With the Infectious Agents Recorded
-  32L, 32L, c(1L,17L),                             # Fewer Than Two Infants Recorded for a Multiple Birth
-  33L, 33L, c(1L,17L,2L),                          # The Patient Record Holds Neither a Birth Weight Nor a Gestational Age
-  34L, 34L, c(1L,17L),                             # The Gestational Age Is Recorded in a Format the Registration Form Does Not Accept
-  35L, 35L, c(15L,9L,8L,12L),                      # A Sepsis Form Without an Infectious Agent Does Not Meet the Definition of Clinical Sepsis
-  36L, 36L, c(15L,9L,8L,12L),                      # A Necrotizing Enterocolitis Form Meets Neither Definition
-  37L, 37L, c(15L,9L,8L,12L),                      # A Surgical Site Infection Form Does Not Meet the Definition of the Type It Records
-  38L, 38L, c(15L,9L,8L,12L),                      # The Codes of a Surgical Procedure Leave a Question Open
-  39L, 39L, c(1L,17L),                             # The Patient Record Lacks the Birth Weight
-  40L, 40L, NULL,                                  # A Record Stands Under a Department Other Than Its Stay's
-  41L, 41L, c(15L,9L,8L,12L),                      # The Record Cannot Say Which Operation Opened the Infected Site
-  42L, 42L, c(15L,9L,8L,4L),                       # A Day Count Is Missing From the Surveillance End Form
-  43L, 43L, c(15L,9L,8L,4L,11L)                    # A Compulsory Answer Is Missing From a Completed Form
+  ~id, ~sortOrder,
+   1L,  1L, # The Patient Record Does Not Have an Enrolment
+   2L,  2L, # The Patient Record Has a Completed Surveillance End Form but the Enrolment Is Still Active
+   3L,  3L, # The Admission Date in the Admission Form Differs From the Admission Date in the Enrolment
+   4L,  4L, # The Date of the End of the Surveillance Is Earlier Than the Date of Admission in the Admission Form
+   5L,  5L, # The Patient Record’s Admission Form Is Not Completed
+   6L,  6L, # The Patient Record Has a Completed Enrolment but the Surveillance End Form Is Not Completed
+   7L,  7L, # The Patient Record Contains a Completed Patient Enrolment or Surveillance End Form, but an Event Form Is Not Completed
+   8L,  8L, # The Patient Record Contains an Event Form With a Date That Is Not Within the Time Frame of a Documented Admission
+   9L,  9L, # The Patient Record Contains an Enrolment Whose Time Interval Overlaps With That of Another Enrolment
+  10L, 10L, # The Number of Patient Days Does Not Match the Calculated Value
+  11L, 11L, # The Surgical Site Infection Did Not Occur During the Follow-Up Period of a Surgical Procedure
+  12L, 12L, # The Manually Entered Infectious Agent Cannot Be Assigned
+  13L, 13L, # The Sum of All Antibiotic Substance Days Is Less Than the Total Number of Antibiotic Days
+  14L, 14L, # The Surgical Procedure Has an Invalid ICHI Code
+  15L, 15L, # The Patient Record Has a Completed Enrolment but no Surveillance End Form
+  16L, 16L, # The Patient Record Has a Completed Enrolment but no Admission Form
+  17L, 17L, # The Day of Life Stored in the Form Does Not Match the Calculated Value
+  18L, 18L, # The Day of Occurrence After Admission Stored in the Form Does Not Match the Calculated Value
+  19L, 19L, # The Infection Occurred Within the First Three Days of Life
+  20L, 20L, # The Infection Occurred Before the Third Day of the Stay
+  21L, 21L, # The Enrolment Has Been Active for More Than 120 Days and Has No Surveillance End Form
+  22L, 22L, # The Enrolment Has Been Active for More Than 120 Days and Its Surveillance End Form Is Not Completed
+  23L, 23L, # The Admission Occurred After Day of Life 120
+  24L, 24L, # The Day of Life at Admission Is Missing or Implausible for a Transferred or Readmitted Infant
+  25L, 25L, # A Later Enrolment Is Recorded as an Admission From the Delivery Room or on the Day of Birth
+  26L, 26L, # The Enrolment Is Dated on or after the Patient's Recorded Death
+  27L, 27L, # The Same Type of Infection Was Recorded Again Within 14 Days
+  28L, 28L, # The Infection Is Recorded as Device-Associated but the Enrolment Has No Days of That Device
+  29L, 29L, # A Cumulative Day Count Exceeds the Number of Patient Days
+  30L, 30L, # An Antibiotic Substance Entry Is Incomplete
+  44L, 31L, # An Antibiotic Substance Has More Days Than the Antibiotic Days
+  45L, 32L, # An Antibiotic Substance Has More Days Than the Patient Days
+  46L, 33L, # The Same Antibiotic Substance Is Recorded in Two Entries
+  31L, 34L, # No Infectious Agent Is Recorded for the Secondary Bloodstream Infection
+  47L, 35L, # Infectious Agents Are Recorded for a Secondary Bloodstream Infection That the Form Does Not Confirm
+  32L, 36L, # Fewer Than Two Infants Recorded for a Multiple Birth
+  33L, 37L, # The Patient Record Holds Neither a Birth Weight Nor a Gestational Age
+  34L, 38L, # The Gestational Age Is Recorded in a Format the Registration Form Does Not Accept
+  35L, 39L, # A Sepsis Form Without an Infectious Agent Does Not Meet the Definition of Clinical Sepsis
+  36L, 40L, # A Necrotizing Enterocolitis Form Meets Neither Definition
+  37L, 41L, # A Surgical Site Infection Form Does Not Meet the Definition of the Type It Records
+  40L, 42L, # A Form Belongs to Another Department Than the Enrolment
+  51L, 43L, # The Patient Record Belongs to a Department in Which the Patient Is Not Enrolled
+  38L, 44L, # The Wound Class Does Not Match the Operation
+  48L, 45L, # The Code of the Operation Itself Is Missing
+  49L, 46L, # A Code Does Not Tell Us Which Kind of Operation Was Done
+  50L, 47L, # A Percutaneous Drainage Is Recorded as a Surgical Procedure
+  41L, 48L, # An Earlier Operation Could Also Have Caused the Surgical Site Infection
+  52L, 49L, # Several Operations on the Same Day Could Have Caused the Surgical Site Infection
+  53L, 50L, # The Surgical Site Infection Cannot Be Assigned to an Operation
+  39L, 51L, # The Birth Weight Is Missing From the Patient Record
+  42L, 52L, # A Number of Days Is Missing From the Surveillance End Form
+  54L, 53L, # The Antibiotic Days Are Missing From the Surveillance End Form
+  43L, 54L, # A Compulsory Answer Is Missing From a Completed Form
+  55L, 55L, # The Admission Type Is Missing From the Admission Form
+  56L, 56L, # The Reason for the End of the Surveillance Is Missing
+  57L, 57L  # An Answer Is Missing on Which the Infectious Agents Depend
 )
 # The coded values a rule records that a sentence shows as a localized label:
 # the rule, the context field the code is read from, the placeholder the label
@@ -204,7 +286,7 @@ context_fallbacks <- tibble::tribble(
   63L,      "substance", "substance_code"
 )
 
-solution_info <-tibble::tribble(
+solution_info <- tibble::tribble(
   ~id, ~sortOrder,
    1L,  1L, # Opening the Tracked Entity Instance Dashboard of a Patient Record
   16L,  2L, # Listing the Patients With an Active Enrolment
@@ -221,27 +303,33 @@ solution_info <-tibble::tribble(
   14L, 13L, # Adding an Event Form
    8L, 14L, # Completing an Event Form
    9L, 15L, # Reopening a Closed Event Form to Make Changes
-  12L, 16L, # Deleting an Event Form
-  11L, 17L, # Updating Calculated Values in Event Forms
-  18L, 18L, # Correcting the Day of Life at Admission
-  19L, 19L  # Activating a Cancelled Enrolment
+  22L, 16L, # Entering a Missing Compulsory Answer
+  20L, 17L, # Removing an Antibiotic Substance Entry
+  21L, 18L, # Correcting the Codes of a Surgical Procedure
+  12L, 19L, # Deleting an Event Form
+  11L, 20L, # Updating Calculated Values in Event Forms
+  18L, 21L, # Correcting the Day of Life at Admission
+  19L, 22L  # Activating a Cancelled Enrolment
 )
 
-# The solutions a solution's text points at. A report that includes a
-# solution has to include the ones it cites, or the reader meets a reference
-# to a section that is not there. The references are Quarto cross-references
-# (`@sec-solution-N`), which no R parser reads, so they are collected with a
-# pattern; the ids are the same in every language, so the English sources are
-# read whatever language is rendered.
-solution_references <- function(ids) {
-  if (length(ids) == 0L)
+# The solutions that English texts point to, as the files name them. The
+# references are Quarto cross-references (`@sec-solution-N`), which no R
+# parser reads, so they are collected with a pattern; the ids are the same in
+# every language, so the English sources are read whatever language is
+# rendered.
+cited_solutions <- function(files) {
+  if (length(files) == 0L)
     return(integer())
-  text <- vapply(
-    paste0("en/_solution_", sprintf("%04d", ids), ".Rmd"),
-    readr::read_file, character(1))
+  text <- vapply(files, readr::read_file, character(1))
   refs <- unlist(regmatches(text, gregexpr("@sec-solution-[0-9]+", text)))
   unique(as.integer(sub("@sec-solution-", "", refs, fixed = TRUE)))
 }
+
+# The solutions the texts of the solutions `ids` point to. A report that
+# includes a solution has to include the ones it cites, or the reader meets a
+# reference to a section that is not there.
+solution_references <- function(ids)
+  cited_solutions(sprintf("en/_solution_%04d.Rmd", ids))
 
 # `ids` together with every solution reachable from them through the
 # references in their texts. An id the catalogue does not have is dropped,
@@ -258,26 +346,25 @@ close_solutions <- function(ids) {
   }
 }
 
-# The detail sections a report over `report_problems` includes: every detail a
-# fired rule draws on, in the order the sections take, as its English path, its
-# id, and the solutions it draws on. The path is written English because the
-# ids are the same in every language: the render swaps the prefix for the
-# report's language and falls back to this file where a translation is
-# withheld. `_content.qmd` prints it, and the report's tests hold these
-# sections to the cross-references the texts carry.
-selected_details <- function(report_problems) {
+# The explanations that a report over `findings` includes: for each finding,
+# given by its `rule_id` and its `context`, the one its sentence refers to, in
+# the order the sections take, as its id, its English path, and the solutions
+# its text points to. The path is written English because the ids are the same
+# in every language: the render swaps the prefix for the report's language and
+# falls back to this file where a translation is withheld. `_content.qmd`
+# prints them, and the report's tests hold these sections to the
+# cross-references the texts carry.
+selected_details <- function(findings) {
+  details <- purrr::map2_int(
+    findings$rule_id, findings$context,
+    \(rule_id, context) finding_info(rule_id, context)$detail)
   problem_detail_info |>
-    dplyr::semi_join(
-      problem_info |>
-        dplyr::filter(id %in% report_problems) |>
-        dplyr::select(usedDetails) |>
-        tidyr::unnest_longer(usedDetails),
-      dplyr::join_by(id == usedDetails)) |>
-    dplyr::arrange(sortOrder) |>
+    dplyr::filter(.data$id %in% details) |>
+    dplyr::arrange(.data$sortOrder) |>
     dplyr::mutate(
-      filePath = paste0("en/_problem_detail_", sprintf("%04d", id), ".Rmd"),
-      id = as.integer(sub("^en/_problem_detail_(\\d+)\\.Rmd$", "\\1", filePath))) |>
-    dplyr::select(id, filePath, usedSolutions) |>
-    dplyr::distinct()
+      id,
+      filePath = sprintf("en/_problem_detail_%04d.Rmd", .data$id),
+      usedSolutions = purrr::map(.data$filePath, cited_solutions),
+      .keep = "none")
 }
 ```

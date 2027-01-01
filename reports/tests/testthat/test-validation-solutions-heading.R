@@ -1,12 +1,11 @@
 # The Validation Report's assembler prints the problem details a run raised
 # and then the solutions those details cite. A problem whose detail cites no
-# solution (the mapping's empty `usedSolutions` rows stand for it) must not
-# leave the Solutions heading and its lead-in over an empty section. These
-# cases evaluate the assembler's own asis chunks: the catalogues come from
-# the report's _mapping.qmd, the texts from its language directory, and the
-# raised problems stand in for what neoipcr::validate() answers a render —
-# the chunks compute the displayed details and the closed solutions
-# themselves, over the real catalogues.
+# solution must not leave the Solutions heading and its lead-in over an empty
+# section. These cases evaluate the assembler's own asis chunks: the
+# catalogues come from the report's _mapping.qmd, the texts from its language
+# directory, and the raised problems stand in for what neoipcr::validate()
+# answers a render — the chunks compute the displayed details and the closed
+# solutions themselves, over the real catalogues.
 
 # Runs `code` in the report's directory with the mapping's catalogues and
 # functions in place, and leaves the global environment as it was.
@@ -45,46 +44,40 @@ with_mapping <- function(code) {
   code(content)
 }
 
-validation_section <- function(problem_ids) with_mapping(function(content) {
-  problems <<- dplyr::tibble(rule_id = as.integer(problem_ids))
-  report_problems <<- sort(unique(problems$rule_id))
-  lines <- readLines(content, warn = FALSE)
-  sep <- grep("^## -{4}", lines)
-  ends <- c(sep[-1L], length(lines) + 1L)
-  # The chunks carry their labels inline (`{r Write problems intro}`), which
-  # purl moves into the separator heading rather than a `#| label:` line.
-  chunk_labels <- sub("-+$", "", substring(lines[sep], 8L))
-  region_of <- function(label) {
-    hit <- which(chunk_labels == label)
-    if (length(hit) != 1L) {
-      rlang::abort(paste0("_content.qmd holds no labelled chunk `", label,
-                         "` for the harness to evaluate."))
-    }
-    lines[(sep[[hit]] + 1L):(ends[[hit]] - 1L)]
-  }
-  suppressWarnings(suppressMessages(capture.output({
-    eval(parse(text = paste(region_of("Write problems intro"),
-                            collapse = "\n")), envir = globalenv())
-    eval(parse(text = paste(region_of("Write problem details"),
-                            collapse = "\n")), envir = globalenv())
-  })))
-})
+# One invented finding for each of the rules.
+findings_of_rules <- function(rule_ids) invented_findings() |>
+  dplyr::filter(.data$rule_id %in% rule_ids) |>
+  dplyr::slice_head(n = 1L, by = "rule_id")
 
-test_that("a problem prints the solutions its text leads to and no other", {
-  # The mapping lists by hand what the texts cite. A solution listed beyond
-  # that, the deletion of a patient record at worst, prints beside a problem
-  # that nothing solves by it.
+validation_section <- function(rule_ids) {
+  # The findings are made before the directory is entered, as their paths are
+  # relative to the tests directory.
+  findings <- findings_of_rules(rule_ids)
   with_mapping(function(content) {
-    for (id in problem_detail_info$id) {
-      text <- readr::read_file(sprintf("en/_problem_detail_%04d.Rmd", id))
-      cited <- regmatches(text, gregexpr("@sec-solution-[0-9]+", text))[[1L]]
-      listed <- problem_detail_info$usedSolutions[[match(id, problem_detail_info$id)]]
-      expect_setequal(
-        close_solutions(listed),
-        close_solutions(as.integer(sub("@sec-solution-", "", cited, fixed = TRUE))))
+    problems <<- findings
+    problem_results <<- findings
+    lines <- readLines(content, warn = FALSE)
+    sep <- grep("^## -{4}", lines)
+    ends <- c(sep[-1L], length(lines) + 1L)
+    # The chunks carry their labels inline (`{r Write problems intro}`), which
+    # purl moves into the separator heading rather than a `#| label:` line.
+    chunk_labels <- sub("-+$", "", substring(lines[sep], 8L))
+    region_of <- function(label) {
+      hit <- which(chunk_labels == label)
+      if (length(hit) != 1L) {
+        rlang::abort(paste0("_content.qmd holds no labelled chunk `", label,
+                           "` for the harness to evaluate."))
+      }
+      lines[(sep[[hit]] + 1L):(ends[[hit]] - 1L)]
     }
+    suppressWarnings(suppressMessages(capture.output({
+      eval(parse(text = paste(region_of("Write problems intro"),
+                              collapse = "\n")), envir = globalenv())
+      eval(parse(text = paste(region_of("Write problem details"),
+                              collapse = "\n")), envir = globalenv())
+    })))
   })
-})
+}
 
 test_that("a raised problem whose detail cites no solution prints no Solutions heading", {
   section <- validation_section(20L)
@@ -117,10 +110,10 @@ test_that("the second detail citing no solution prints no Solutions heading eith
 test_that("the third detail citing no solution prints no Solutions heading either", {
   section <- validation_section(64L)
   expect_true(any(grepl(
-    "^### A Record Stands Under a Department Other Than Its Stay's",
+    "^### A Form Belongs to Another Department Than the Enrolment",
     section)))
   expect_false(any(grepl("^## Solutions", section)))
-  detail_at <- max(grep("^### A Record Stands Under a Department", section))
+  detail_at <- max(grep("^### A Form Belongs to Another Department", section))
   expect_false(any(grepl("\\newpage",
                          section[detail_at:length(section)], fixed = TRUE)))
 })
@@ -146,12 +139,13 @@ test_that("the details chunk prints exactly what selected_details() selects, in 
   # unique() would hide, fails the length.
   rules <- c(1L, 20L)
   section <- validation_section(rules)
+  findings <- findings_of_rules(rules)
   with_mapping(function(content) {
     anchors <- function(kind)
       as.integer(unlist(regmatches(
         section, gregexpr(sprintf("(?<=\\{#sec-%s-)[0-9]+(?=\\})", kind),
                          section, perl = TRUE))))
-    selected <- selected_details(sort(unique(rules)))
+    selected <- selected_details(findings)
     expect_identical(anchors("problem-details"), selected$id)
     solution_ids <- close_solutions(unlist(selected$usedSolutions))
     expect_identical(

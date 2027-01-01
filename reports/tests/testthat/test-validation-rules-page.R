@@ -169,9 +169,17 @@ test_that("the page says what each rule does with what it flags", {
   infection_sentence <- "This rule removes the flagged infection alone."
   patient_sentence <- paste0("This rule removes the whole patient record, ",
                              "with its admissions and forms.")
+  problem_info <- validation_rules_page_mapping(root = page_root)$problem_info
   for (id in names(severities)) {
     blocks <- strsplit(by[[id]][[1L]], "\n\n", fixed = TRUE)[[1L]]
-    expect_length(blocks, 4L)
+    # Several explanations stand as a list beneath a line of their own.
+    details <- unique(problem_info$detail[problem_info$id == as.integer(id)])
+    expect_length(blocks, if (length(details) == 1L) 4L else 5L)
+    last <- blocks[[length(blocks)]]
+    expect_setequal(
+      as.integer(unlist(regmatches(last, gregexpr(
+        "(?<=\\(#sec-problem-details-)[0-9]+(?=\\))", last, perl = TRUE)))),
+      details)
     expected_line <-
       if (identical(severities[[id]], "warning")) warning_sentence
       else if (as.integer(id) %in% infection_removal) infection_sentence

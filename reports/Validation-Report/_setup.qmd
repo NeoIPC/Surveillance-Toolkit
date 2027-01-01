@@ -66,14 +66,14 @@ warning_rule_ids <- local({
   as.integer(names(severities)[severities == "warning"])
 })
 
-# The decoration, the fallback, and the sentences of a rule stand or fail
-# together in check_validation_rule_contexts() in ../common/helpers.R, which
-# aborts naming the failed rule and its field, label map, or placeholder — a
-# value its map holds no string for names the map and the values instead. Its
-# direction 3 reads the sentences it is given, which is why the call passes
+# The decoration, the fallback, the cases, and the sentences of a rule stand or
+# fail together in check_validation_rule_contexts() in ../common/helpers.R,
+# which aborts naming the failed rule and its field, label map, or placeholder
+# — a value its map holds no string for names the map and the values instead.
+# Its direction 4 reads the sentences it is given, which is why the call passes
 # sR$problems.
 check_validation_rule_contexts(sR$problems, rule_ids, context_decorations,
-                               context_fallbacks, label_maps(sR))
+                               context_fallbacks, label_maps(sR), case_fields)
 ```
 
 ```{r Data Import}

@@ -111,11 +111,7 @@ multiple_problems_hint <- function(partner_code, patient_id) {
     sR$patient_problem_multiple_hint, support_link = support_link)
 }
 
-report_problems <- NULL
-
 if (exists("problem_results")) {
-  report_problems <- problem_results |> dplyr::pull("rule_id") |>
-    unique() |> sort()
   report_sites <- problem_results |> dplyr::pull("site_code") |>
     unique() |> sort()
   multiple_report_sites <- length(report_sites) > 1

@@ -751,21 +751,21 @@ get_tracker_capture_base <- function(public_base_url, connection_options) {
 #' The templates the Validation Report renders a validation rule's findings
 #' with
 #'
-#' Every rule's findings render with its `description`. Rule 20 has a second
-#' complete sentence for an infectious agent recorded as causing a secondary
-#' sepsis, and rule 55 one for a secondary-BSI item that was never answered.
-#' Rule 54 has two more, for a substance in two entries: of which an entry has
-#' no days, or whose two entries have the same days; its `description` is the
-#' case of different days, most likely one entry per treatment course.
-#' `select_template()` in the report's `_problem_text.qmd` chooses among them.
+#' Every rule has a `description`. A rule whose findings are of several cases
+#' that one sentence cannot say has a further complete sentence for each:
+#' rule 20 for an infectious agent recorded as causing a secondary sepsis,
+#' rule 53 for days above the patient days and not above the antibiotic days,
+#' and rule 55 for infectious agents beside an answer other than Yes and
+#' beside no answer. `problem_info` in the report's `_mapping.qmd` gives each
+#' case its sentence.
 #' @param rule_id A validation rule id
 #' @return The keys of the rule's templates in its entry under `problems` in
 #'   the Validation Report's string resources
 validation_rule_template_keys <- function(rule_id)
   c("description",
     if (rule_id == 20L) "description_secondary_bsi",
-    if (rule_id == 54L) c("description_days_missing", "description_same_days"),
-    if (rule_id == 55L) "description_unanswered")
+    if (rule_id == 53L) "description_patient_days",
+    if (rule_id == 55L) c("description_unexpected", "description_unanswered"))
 
 #' Check that the Validation Report's string resources carry sentences for
 #' exactly the validation rules neoipcr defines
@@ -827,7 +827,7 @@ check_validation_rule_texts <- function(sR, rule_ids) {
 #' formatter adds for the rule, as the `context_decorations` table in the
 #' Validation Report's `_mapping.qmd` names it; any other placeholder would
 #' fail inside the interpolation on the first finding that reaches the
-#' sentence. The checks run in three directions and read their arguments, the
+#' sentence. The checks run in four directions and read their arguments, the
 #' rules neoipcr declares, and — at the default of `source_sentences` — the
 #' English source file, but no surveillance data, so the report runs them
 #' before the import. Each aborts with an error naming the rule and the
@@ -839,7 +839,9 @@ check_validation_rule_texts <- function(sR, rule_ids) {
 #'    it (a mistyped key in `label_maps()` reads as nothing), or whose
 #'    placeholder none of the rule's sentences names.
 #' 2. A fallback naming a field the rule does not record.
-#' 3. A sentence naming a placeholder the rule neither records nor decorates.
+#' 3. A case read from a field the rule does not record, by which the finding
+#'    would get the explanation of another problem.
+#' 4. A sentence naming a placeholder the rule neither records nor decorates.
 #'
 #' Direction 1 reads `source_sentences`, the English source file's entries,
 #' rather than `sentences`: it guards the table itself, and a translation that
@@ -852,14 +854,16 @@ check_validation_rule_texts <- function(sR, rule_ids) {
 #' @param decorations The `context_decorations` table of `_mapping.qmd`
 #' @param fallbacks The `context_fallbacks` table of `_mapping.qmd`
 #' @param maps The label maps, as `label_maps()` in `_mapping.qmd` returns them
+#' @param case_fields The fields a finding's case is read from, by rule, as
+#'   `case_fields` in `_mapping.qmd` lists them
 #' @param source_sentences The rule entries under `problems` of the English
 #'   source file `content/_sR.yaml`, read with
 #'   [string_resource_handlers()] as the render reads it
 #' @return NULL, invisibly, when every placeholder the sentences name is
-#'   recorded or decorated, and every decoration and fallback stands on a
-#'   recorded field and a complete label map
+#'   recorded or decorated, every case is read from recorded fields, and every
+#'   decoration and fallback stands on a recorded field and a complete label map
 check_validation_rule_contexts <- function(sentences, rule_ids, decorations,
-                                           fallbacks, maps,
+                                           fallbacks, maps, case_fields,
                                            source_sentences = yaml::read_yaml(
                                              "content/_sR.yaml",
                                              handlers = string_resource_handlers())$problems) {
@@ -902,6 +906,13 @@ check_validation_rule_contexts <- function(sentences, rule_ids, decorations,
       rlang::abort(sprintf(
         "The fallback of validation rule %d reads field(s) the rule does not record: %s.",
         fallback$rule_id, paste(unrecorded, collapse = ", ")))
+  }
+  for (rule_id in names(case_fields)) {
+    unrecorded <- setdiff(case_fields[[rule_id]], context_fields[[rule_id]])
+    if (length(unrecorded) > 0L)
+      rlang::abort(sprintf(
+        "The cases of validation rule %s are read from field(s) the rule does not record: %s.",
+        rule_id, paste(unrecorded, collapse = ", ")))
   }
   for (rule_id in rule_ids) {
     entry <- sentences[[as.character(rule_id)]]

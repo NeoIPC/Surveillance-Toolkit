@@ -446,7 +446,7 @@ validation_rules_page_render <- function(root = ".") {
                             "severity")
   validation_rules_page_ids(known, sort(as.integer(names(problems))),
                             "sentence")
-  validation_rules_page_ids(known, sort(as.integer(mapping$problem_info$id)),
+  validation_rules_page_ids(known, sort(unique(mapping$problem_info$id)),
                             "mapping row")
   for (id in rule_ids) {
     # The sentence sits under the rule's name on the page; a missing one
@@ -471,16 +471,27 @@ validation_rules_page_render <- function(root = ".") {
   names(solution_files) <- mapping$solution_info$sortOrder
   solution_files <- solution_files[order(as.integer(names(solution_files)))]
 
-  detail_of <- function(id) {
-    detail <- suppressWarnings(as.integer(mapping$problem_info$primaryDetail[
-      match(as.integer(id), mapping$problem_info$id)]))
-    title <- titles[[sprintf("sec-problem-details-%d", detail)]]
-    if (length(detail) != 1L || is.na(detail) || is.null(title)) {
-      # sprintf would drop a null title silently, leaving the rule without its
-      # link into the explanations.
-      rlang::abort(sprintf("Rule %s names no problem detail of the page.", id))
+  details_of <- function(id) {
+    # A rule whose findings can be different problems has an explanation for
+    # each, in the order in which the explanations stand on the page.
+    details <- unique(mapping$problem_info$detail[
+      mapping$problem_info$id == as.integer(id)])
+    details <- details[order(match(details, mapping$problem_detail_info$id[
+      order(mapping$problem_detail_info$sortOrder)]))]
+    links <- vapply(details, function(detail) {
+      title <- titles[[sprintf("sec-problem-details-%d", detail)]]
+      if (is.null(title)) {
+        # sprintf would drop a null title silently, leaving the rule without
+        # its link into the explanations.
+        rlang::abort(sprintf("Rule %s names no problem detail of the page.", id))
+      }
+      sprintf("[%s](#sec-problem-details-%d)", title, detail)
+    }, character(1))
+    if (length(links) == 1L) {
+      return(paste("Explanation:", links))
     }
-    sprintf("Explanation: [%s](#sec-problem-details-%d)", title, detail)
+    c("Explanations, one for each problem that the rule can find:", "",
+      paste("-", links))
   }
 
   page <- c(
@@ -503,7 +514,7 @@ validation_rules_page_render <- function(root = ".") {
     page <- c(page,
       sprintf("### <a id=\"rule-%s\"></a>%s (%s)", id, names_map[[id]], id),
       "", problems[[id]]$summary, "", severity_lines[[id]], "",
-      detail_of(id), "")
+      details_of(id), "")
   }
   page <- c(page,
     "## Explanations",

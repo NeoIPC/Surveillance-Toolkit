@@ -81,47 +81,12 @@ name_context_substance <- function(context, list_names) {
   context
 }
 
-# The template one finding is rendered with: the rule's `description`, or
-# another complete sentence rather than one sentence with an optional
-# fragment — for rule 20 an infectious agent recorded as causing a secondary
-# sepsis, for rule 55 a secondary-BSI item that was never answered, which has
-# no answer a label could name, and for rule 54 what the two entries' days
-# say about a substance recorded twice (`rule_54_template()`). `_setup.qmd`
-# has checked that every rule carries the templates it renders with before
-# anything is composed.
-select_template <- function(rule_id, context, sR) {
-  key <- if (rule_id == 20L && isTRUE(context$secondary_bsi))
-    "description_secondary_bsi"
-  else if (rule_id == 54L)
-    rule_54_template(context)
-  else if (rule_id == 55L && is.na(context$sec_bsi[[1]]))
-    "description_unanswered"
-  else
-    "description"
-  sR$problems[[as.character(rule_id)]][[key]]
-}
-
-# Rule 54's sentence. An entry without days (rule 52 counts below one day as
-# none) leaves the courses unknown, so the plain sentence stands, whatever the
-# other entry holds. Equal days fit one course entered twice as well as two
-# courses of the same length; different days are most likely one entry per
-# course, the `description`. Two entries with days that, with the substance's
-# other entries, add up to more than the antibiotic days are not rule 54's
-# finding but rule 62's, an error.
-rule_54_template <- function(context) {
-  days  <- context$days[[1]]
-  other <- context$days_other[[1]]
-  if (is.na(days) || is.na(other) || days < 1L || other < 1L)
-    "description_days_missing"
-  else if (days == other)
-    "description_same_days"
-  else
-    "description"
-}
-
-# The problem-detail section a rule's finding refers the reader to.
-problem_primary_detail <- function(rule_id)
-  problem_info$primaryDetail[problem_info$id == rule_id]
+# The template one finding is rendered with: the sentence of the finding's case
+# (`problem_info` in `_mapping.qmd`), a complete one for each rather than one
+# sentence with an optional fragment. `_setup.qmd` has checked that every rule
+# carries the templates it renders with before anything is composed.
+select_template <- function(rule_id, context, sR)
+  sR$problems[[as.character(rule_id)]][[finding_info(rule_id, context)$sentence]]
 
 # The bullet for one finding: the rule's number, so that a request for an
 # exception can name it, and whether the rule is a warning, one of
@@ -139,7 +104,7 @@ problem_text <- function(rule_id, context, sR, warning_rule_ids = integer()) {
     c(list(select_template(rule_id, context, sR)), values))
   reference <- interpolate_translation(
     sR$see_problem_details,
-    reference = paste0("@sec-problem-details-", problem_primary_detail(rule_id)))
+    reference = paste0("@sec-problem-details-", finding_info(rule_id, context)$detail))
   label <- if (rule_id %in% warning_rule_ids)
     sR$problem_rule_label_warning
   else
