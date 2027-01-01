@@ -303,7 +303,7 @@ try {
 
             $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Partner-Certificate_${siteCode}.${OutputLocale}.pdf"
             $currentEntry = New-NeoIPCBuildStep -SiteCode $siteCode -OutputLocale $OutputLocale -OutputFormat 'pdf' -OutputFileName $outFileName -QmdFilePath $quartoFile
-            $quartoArgs = @('render', $quartoFile, '-P', "signatory:$(Format-QmdParamValue -Name signatory -Value $Signatory)", '-P', "signatureImagePath:$(Format-QmdParamValue -Name signatureImagePath -Value $SignatureImagePath)", '-P', "departmentCode:$(Format-QmdParamValue -Name departmentCode -Value $siteCode)", '-o', $outFileName)
+            $quartoArgs = @('render', $quartoFile, '--profile', $localeParts.Language, '-P', "signatory:$(Format-QmdParamValue -Name signatory -Value $Signatory)", '-P', "signatureImagePath:$(Format-QmdParamValue -Name signatureImagePath -Value $SignatureImagePath)", '-P', "departmentCode:$(Format-QmdParamValue -Name departmentCode -Value $siteCode)", '-o', $outFileName)
             if ($outputDirExplicit) { $quartoArgs += @('--output-dir', $outputDirPath) }
             if ($Dhis2Scheme) { $quartoArgs += @('-P', "dhis2Scheme:$(Format-QmdParamValue -Name dhis2Scheme -Value $Dhis2Scheme)") }
             if ($Dhis2Hostname) { $quartoArgs += @('-P', "dhis2Hostname:$(Format-QmdParamValue -Name dhis2Hostname -Value $Dhis2Hostname)") }
@@ -336,7 +336,7 @@ try {
 
         $outFileName = "${scriptTimestamp}_NeoIPC-Surveillance-Partner-Certificate_${HospitalName}.${OutputLocale}.pdf"
         $currentEntry = New-NeoIPCBuildStep -OutputLocale $OutputLocale -OutputFormat 'pdf' -OutputFileName $outFileName -QmdFilePath $quartoFile
-        $quartoArgs = @('render', $quartoFile, '-P', "signatory:$(Format-QmdParamValue -Name signatory -Value $Signatory)", '-P', "signatureImagePath:$(Format-QmdParamValue -Name signatureImagePath -Value $SignatureImagePath)", '-P', "startYear:$StartYear", '-P', "endYear:$EndYear", '-P', "nPatients:$NumberOfPatients", '-P', "hospitalName:$(Format-QmdParamValue -Name hospitalName -Value $HospitalName)", '-o', $outFileName)
+        $quartoArgs = @('render', $quartoFile, '--profile', $localeParts.Language, '-P', "signatory:$(Format-QmdParamValue -Name signatory -Value $Signatory)", '-P', "signatureImagePath:$(Format-QmdParamValue -Name signatureImagePath -Value $SignatureImagePath)", '-P', "startYear:$StartYear", '-P', "endYear:$EndYear", '-P', "nPatients:$NumberOfPatients", '-P', "hospitalName:$(Format-QmdParamValue -Name hospitalName -Value $HospitalName)", '-o', $outFileName)
         if ($outputDirExplicit) { $quartoArgs += @('--output-dir', $outputDirPath) }
         if ($Dhis2Scheme) { $quartoArgs += @('-P', "dhis2Scheme:$(Format-QmdParamValue -Name dhis2Scheme -Value $Dhis2Scheme)") }
         if ($Dhis2Hostname) { $quartoArgs += @('-P', "dhis2Hostname:$(Format-QmdParamValue -Name dhis2Hostname -Value $Dhis2Hostname)") }

@@ -42,4 +42,4 @@ filters:
   - "../filters/date-meta-now.lua"
 profile:
   group:
-    - [en, de]
+    - [en, de, el, es, et, fr, it, lt, nl, sv, uk]

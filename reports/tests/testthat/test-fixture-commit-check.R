@@ -1,6 +1,6 @@
 # The generators' guard reads the pointer file
 # reports/tests/fixtures/neoipcr-commit and refuses a checkout that is not
-# the commit it names, so a regeneration and the CI test step build from one
+# the commit it names, so a regeneration and the setup action build from one
 # tree. The file names exactly one commit: two named commits would let the
 # guard check out one tree while a reader took the other, so the guard
 # refuses the file itself before touching git.
@@ -47,6 +47,15 @@ test_that("the fixture-commit guard reads the pointer file as exactly one commit
     class = "reports_fixture_commit")
   # The guard lets git's own words through to the error stream, which only a
   # process of its own keeps out of the test's output.
+  # The pinned notice is git's own answer, so the case needs a git that
+  # answers; the other cases of this file that run git declare the same
+  # prerequisite skippable, and so does this one.
+  guard <- tempfile(pattern = "git-ok-")
+  dir.create(guard)
+  on.exit(.remove_tree(guard), add = TRUE)
+  probe <- suppressWarnings(system2(
+    "git", c("init", "-q", shQuote(guard)), stdout = TRUE, stderr = ""))
+  skip_if_not(.git_ok(probe), "git cannot initialize a test repository here")
   said <- file.path(temp, "said.txt")
   refused <- callr::r(function(tool, checkout, pointer_file, fix_dir) {
     source(tool)
@@ -139,7 +148,7 @@ test_that("the fixture-commit guard requires a commit a generator names directly
                class = "reports_fixture_commit")
 })
 
-# The CI reports-test step reads the pointer file through the guard's own
+# The setup action .github/actions/setup-r reads the pointer file through the guard's own
 # reader, so the rule below is the rule CI enforces; a file CI must refuse
 # would otherwise reach `git checkout` as folded comment or commit text.
 

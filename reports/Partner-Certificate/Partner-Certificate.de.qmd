@@ -1,5 +1,6 @@
 ---
 lang: de
+language: ../common/_language.yml
 params:
   startYear: NULL
   endYear: NULL
@@ -26,4 +27,5 @@ register_render_halt_guard()
 #| label: Initialise Locale
 Sys.setenv(LC_ALL = "de_DE.UTF-8")
 ```
+
 {{< include _content.qmd >}}

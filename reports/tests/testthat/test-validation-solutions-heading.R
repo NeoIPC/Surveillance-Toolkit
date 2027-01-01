@@ -130,3 +130,28 @@ test_that("raised problems with solutions still print the section and its texts"
     "^### Opening the Tracked Entity Instance Dashboard of a Patient Record",
     section)))
 })
+
+test_that("the details chunk prints exactly what selected_details() selects, in order", {
+  # Two rules at once, one whose details cite solutions and one whose detail
+  # cites none: the printed anchors must be the selection of both, in the
+  # tables' orders — none dropped because a second rule joined the selection,
+  # none borrowed from a rule outside it. A second print of one file, which
+  # unique() would hide, fails the length.
+  rules <- c(1L, 20L)
+  section <- validation_section(rules)
+  with_mapping(function(content) {
+    anchors <- function(kind)
+      as.integer(unlist(regmatches(
+        section, gregexpr(sprintf("(?<=\\{#sec-%s-)[0-9]+(?=\\})", kind),
+                         section, perl = TRUE))))
+    selected <- selected_details(sort(unique(rules)))
+    expect_identical(anchors("problem-details"), selected$id)
+    solution_ids <- close_solutions(unlist(selected$usedSolutions))
+    expect_identical(
+      anchors("solution"),
+      solution_info |>
+        dplyr::filter(id %in% solution_ids) |>
+        dplyr::arrange(sortOrder) |>
+        dplyr::pull(id))
+  })
+})

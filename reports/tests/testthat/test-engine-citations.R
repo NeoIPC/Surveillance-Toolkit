@@ -7,8 +7,8 @@
 
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
   rlang::abort(
-    paste0("neoipcr is required to look the cited functions up; the CI ",
-           "reports-test step installs the commit named in ",
+    paste0("neoipcr is required to look the cited functions up; the setup ",
+           "action .github/actions/setup-r installs the commit named in ",
            "reports/tests/fixtures/neoipcr-commit"),
     class = "neoipc_test_package_missing")
 }

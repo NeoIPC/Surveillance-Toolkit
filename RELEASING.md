@@ -5,9 +5,9 @@ has its own version file, its own tag stream, and its own GitHub Release stream:
 
 | Product | Tag prefix | Version file (source of truth) | Release assets |
 |---------|-----------|--------------------------------|----------------|
-| NeoIPC Core Surveillance Protocol | `protocol-v*` | `doc/protocol/VERSION` | `NeoIPC-Core-Protocol*.pdf`, `*.docx`, `NeoIPC-Core-Collection-Forms*.zip`, `compatibility.yml` |
+| NeoIPC Core Surveillance Protocol | `protocol-v*` | `doc/protocol/VERSION` | `NeoIPC-Core-Protocol*.pdf`, `NeoIPC-Core-Collection-Forms*.zip`, `compatibility.yml` |
 | NeoIPC DHIS2 Metadata Package | `metadata-v*` | `metadata/VERSION` | `metadata-package/*.json`, data-dictionary CSV/XLSX, `compatibility.yml` |
-| NeoIPC Surveillance Reports | `reports-v*` | `reports/VERSION` | `compatibility.yml` (render-ready sources ship in the tag's source archive) |
+| NeoIPC Surveillance Reports | `reports-v*` | `reports/VERSION` | `compatibility.yml` (the sources ship in the tag's source archive, which renders in English as it stands) |
 | NeoIPC Infectious Agent List | `infectious-agents-v*` | `metadata/common/infectious-agents/VERSION` | `NeoIPC-Infectious-Agents-<ver>.tar.gz` (canonical YAML + reporting classification + po4a-localized YAMLs of both + UID map + `LICENSE.md` and `README.md`) |
 | NeoIPC Antibiotics List | `antibiotics-v*` | `metadata/common/antibiotics/VERSION` | `NeoIPC-Antibiotics-<ver>.tar.gz` (substance/group/AWaRe/list-element CSVs + gettext translation catalogue + `LICENSE.md` and `README.md`) |
 
@@ -32,20 +32,14 @@ its release, the product release **fails** — you must bump the list, release i
 `compatibility.yml` first. This makes it impossible to ship a protocol/metadata release that
 incorporates unreleased list content.
 
-The content check tracks the committed source each list's consumers actually read. Those two consumers
-read different pathogen sources — the metadata package reads the canonical
-`NeoIPC-Infectious-Agents.yaml` + its UID map, and the protocol compiles the pathogen CSVs: the legacy
-concept and synonym tables (`NeoIPC-Pathogen-Concepts.csv`, `NeoIPC-Pathogen-Synonyms.csv`) plus the
-two only the protocol reads (`NeoIPC-Owned-Pathogen-Concepts.csv`, `ListElements.csv`) — so the
-infectious-agent check tracks both sources, and a change to either forces a list re-release before
-either product ships it. It tracks the reporting classification
-(`NeoIPC-Infectious-Agent-Reporting-Groups.yaml`) too, which the protocol prints after its list, with
-the types and record addresses of the members from the canonical YAML, and which the list's release
-bundles, so the version a product incorporates names one classification. For the antibiotics list it is the
+The content check tracks the committed source each list's consumers actually read. For the
+infectious-agent list these are the canonical `NeoIPC-Infectious-Agents.yaml`, which both products read,
+its UID map, which the metadata package takes every option's UID from, and the reporting classification
+(`NeoIPC-Infectious-Agent-Reporting-Groups.yaml`), which the protocol prints with its list. The frozen
+CSVs beside them are read by neither product. For the antibiotics list it is the
 antibiotics/groups/AWaRe/list-element CSVs.
-**Translations are out of scope** — the `.<lang>.csv` sidecars that the protocol's pathogen list reads
-and the `.po` catalogues that every other rendering of the lists is translated from both change independently
-of the list content, and requiring a list re-release for every translation update before any
+**Translations are out of scope** — the `.po` catalogues that the lists are translated from change
+independently of the list content, and requiring a list re-release for every translation update before any
 protocol/metadata release would be too strict.
 
 **Consequence — release order.** The very first protocol/metadata release requires the two lists to be
@@ -112,5 +106,7 @@ and metadata products for validation but publishes nothing.
   catalogue header to bring into step.
 - The **metadata** packages are **generated build artifacts**, never committed (see
   `metadata/dist/README.md`); they exist only as Release assets and CI build artifacts. The **reports**
-  product has **no** generated package: its render-ready sources ship in the tag's auto source archive
-  (a slimmer, render-ready bundle is deferred), alongside the attached `compatibility.yml`.
+  product has **no** generated package: its sources ship in the tag's auto source archive (a slimmer bundle is
+  deferred), alongside the attached `compatibility.yml`. The archive renders in English as it stands. For any
+  other language, `scripts/Invoke-Localization.ps1 -Update` writes the localized files first, which the
+  repository does not hold; it needs po4a, which the archive leaves out, being a Git submodule (`tools/po4a`).

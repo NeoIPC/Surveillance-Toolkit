@@ -103,3 +103,50 @@ test_that("the localized files override each other in the order of the layers", 
     "de", "DE", function(env)
       expect_identical(env$sR$months$january, "January"))
 })
+
+test_that("the first day of a month has the form that its language gives it", {
+  french <- list(date_format = "{day} {month} {year}",
+                 months = list(january = "janvier", march = "mars"))
+  ordinal <- list(first_day_of_month = "1er")
+  dates <- as.Date(c("2027-03-01", "2027-03-11", "2027-01-31", NA))
+  with_localized(
+    list("reports/common-basics.fr.yaml" = french,
+         "reports/common.fr.yaml" = ordinal), "fr", "FR",
+    function(env)
+      expect_identical(env$format_date_named(dates, env$sR),
+                       c("1er mars 2027", "11 mars 2027", "31 janvier 2027", NA)))
+  # A language that has its dates before the rest writes the day as English does.
+  with_localized(
+    list("reports/common-basics.fr.yaml" = french), "fr", "FR",
+    function(env)
+      expect_identical(env$format_date_named(dates[1L], env$sR), "1 mars 2027"))
+})
+
+test_that("a country prints under its name in the report's language, and the list in
+           the order of these names", {
+  german <- list(countryNames = list(
+    Austria = "\u00d6sterreich", SouthAfrica = "S\u00fcdafrika",
+    NorthMacedonia = "Nordmazedonien", "T\u00fcrkiye" = "T\u00fcrkei"))
+  # As an answer of DHIS2 gives them. One key has a letter beyond ASCII.
+  dhis2 <- jsonlite::fromJSON(
+    '["South Africa", "Austria", "Freedonia", "North Macedonia", "T\\u00fcrkiye"]')
+  with_localized(
+    list("reports/common.de.yaml" = german), "de", "DE", function(env) {
+      expect_identical(
+        env$country_names("North Macedonia", env$sR), "Nordmazedonien")
+      names <- env$country_names(dhis2, env$sR)
+      # A country that the string resources lack keeps the name it has in DHIS2.
+      expect_setequal(names, c(unlist(german, use.names = FALSE), "Freedonia"))
+      expect_identical(names, sort(names))
+      # Where the translation of one country is missing, the English name stands.
+      expect_identical(env$country_names("Greece", env$sR), "Greece")
+    })
+  with_localized(list(), "en", "GB", function(env) {
+    expect_identical(
+      env$country_names(dhis2, env$sR),
+      c("Austria", "Freedonia", "North Macedonia", "South Africa", "T\u00fcrkiye"))
+    # The list that a report's header prints.
+    countries <- data.frame(name = c("South Africa", "Austria"))
+    expect_identical(env$format_countries(countries), "Austria, South Africa")
+  })
+})

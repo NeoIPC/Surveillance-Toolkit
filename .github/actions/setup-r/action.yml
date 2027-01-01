@@ -64,7 +64,8 @@ runs:
           r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
           r-cran-testthat r-cran-rlang r-cran-ggplot2 r-cran-patchwork r-cran-sass \
           locales
-        # test-infectious-agent-rows.R skips its case under Turkish casing without this locale.
+        # test-infectious-agent-rows.R needs this locale: without Turkish casing in
+        # effect, the case fails on GitHub Actions and skips on every other platform.
         sudo locale-gen tr_TR.UTF-8
         mkdir -p "$(Rscript -e 'cat(path.expand(Sys.getenv("R_LIBS_USER")))')"
         # The library changes with Ubuntu's release and R's version, and the week
@@ -91,24 +92,92 @@ runs:
           paste0("https://packagemanager.posit.co/cran/__linux__/", ubuntu, "/latest"),
           "https://cran.r-project.org")
         # What still has to be installed for the packages to work: those of them
-        # that R does not load, and every requirement, down to the last one's,
-        # that is not installed. install.packages() copies a ready-made build
-        # without looking for its requirements, so a package can stand in the
+        # that R does not load — every package the walk reaches, not only the ones
+        # asked for, since a restored requirement that cannot load would otherwise
+        # only be seen when the caller's own use fails — and every requirement,
+        # down to the last one's, that is not installed or stands below the
+        # version its importer asks for. install.packages() copies a ready-made
+        # build without looking for its requirements, so a package can stand in the
         # library, at the right version, whose requirement no server delivered.
-        # Loading alone does not show it: a package that names a requirement
-        # only where it calls it loads without it and fails in use. A new R does
-        # the loading, so that this one keeps no earlier version loaded.
+        # Loading alone does not show it: a package that names a requirement only
+        # where it calls it loads without it and fails in use. And an installed
+        # copy older than the floor its importer sets loads, only to fail that
+        # importer's own checks: what has to be named then is that copy, not the
+        # asking package. A new R does the loading, so that this one keeps no
+        # earlier version loaded.
+        constraint_met <- function(pkg, entries) {
+          # Whether the installed copy of pkg answers all the constraint entries
+          # naming it, taken together. R's dependency reader leaves a version as
+          # text only where the specification begins with "r", which no numeric
+          # comparison answers; the package is then installed anew.
+          have <- tryCatch(packageVersion(pkg), error = function(e) NULL)
+          if (is.null(have)) {
+            return(FALSE)
+          }
+          all(vapply(entries, function(e) {
+            if (is.null(e$op)) return(TRUE)
+            if (!inherits(e$version, "package_version")) return(FALSE)
+            ver <- e$version
+            switch(e$op,
+                   "<"  = have < ver,
+                   "<=" = have <= ver,
+                   ">"  = have > ver,
+                   ">=" = have >= ver,
+                   "==" = have == ver,
+                   "="  = have == ver,
+                   "!=" = have != ver,
+                   FALSE)
+          }, logical(1)))
+        }
+        description_edges <- function(pkg) {
+          # An installed package's requirements as R's own dependency reader splits
+          # its DESCRIPTION's Depends and Imports fields, constraints included;
+          # tools:::.split_dependencies() is unexported, and no exported base R
+          # function reads those constraints. Every DESCRIPTION the walk reaches goes
+          # through that reader, and one it refuses stops the step naming the package:
+          # read wrong, a copy standing under its importer's floor would pass.
+          path <- system.file("DESCRIPTION", package = pkg)
+          if (!nzchar(path)) {
+            return(list())
+          }
+          dcf <- read.dcf(path)
+          entries <- list()
+          for (f in intersect(c("Depends", "Imports"), colnames(dcf))) {
+            parsed <- tryCatch(
+              tools:::.split_dependencies(dcf[1, f]),
+              error = function(e) stop(sprintf(
+                "reading the %s field of %s's DESCRIPTION with R's own dependency reader stopped; this step cannot evaluate that field's version constraints", f, pkg),
+                call. = FALSE))
+            entries <- c(entries, parsed)
+          }
+          entries
+        }
         missing_for <- function(packages) {
-          loads <- suppressWarnings(system2(
-            file.path(R.home("bin"), "Rscript"),
-            c("-e", shQuote("for (p in commandArgs(TRUE)) if (requireNamespace(p, quietly = TRUE)) cat(p, fill = TRUE)"),
-              packages),
-            stdout = TRUE, stderr = FALSE))
           installed <- installed.packages(noCache = TRUE)
           required <- unlist(tools::package_dependencies(
             packages, installed, which = c("Depends", "Imports"), recursive = TRUE),
             use.names = FALSE)
-          unique(c(setdiff(packages, loads), setdiff(required, rownames(installed))))
+          reach <- unique(c(packages, required))
+          loads <- suppressWarnings(system2(
+            file.path(R.home("bin"), "Rscript"),
+            c("-e", shQuote("for (p in commandArgs(TRUE)) if (requireNamespace(p, quietly = TRUE)) cat(p, fill = TRUE)"),
+              reach),
+            stdout = TRUE, stderr = FALSE))
+          edges <- list()
+          for (pkg in intersect(reach, rownames(installed))) {
+            edges <- c(edges, description_edges(pkg))
+          }
+          edge_names <- vapply(edges, function(e) e$name, character(1))
+          stale <- character()
+          for (name in setdiff(unique(edge_names), "R")) {
+            if (name %in% rownames(installed) && !constraint_met(name, edges[edge_names == name])) {
+              stale <- c(stale, name)
+            }
+          }
+          unique(c(setdiff(packages, loads),
+                   setdiff(required, rownames(installed)),
+                   setdiff(intersect(reach, rownames(installed)), loads),
+                   stale))
         }
         install_from_servers <- function(what, done, install_at,
                                          addresses = package_servers,
@@ -228,9 +297,30 @@ runs:
           addresses = pinned,
           rounds = 1L,
           must = FALSE)
+        # The round that installed gt asked the servers before the pinned 1.4.0
+        # stood, and what a newer gt needs can differ from what 1.4.0 needs; what
+        # only the pinned one asks for is installed here, over the same two
+        # servers. It stands above the version line on purpose: the version line
+        # behind it refuses a gt this round might have moved, it never touches
+        # gt itself, the version line still refuses a run the pin did not
+        # deliver, and a pinned gt whose requirements go unanswered still fails
+        # the check below by name.
+        # must stays off because a requirement a server delivered yet
+        # that still does not work is refused by the check below, which names it
+        # exactly. A restored library is checked here like an installed one, and
+        # the version alone passes a gt without one of its requirements.
+        if (length(setdiff(missing_for("gt"), "gt"))) {
+          install_from_servers(
+            "gt 1.4.0's requirements",
+            done = function() !length(setdiff(missing_for("gt"), "gt")),
+            # The setdiff keeps the pin: an unloaded gt stands in missing_for too,
+            # and installing what it names would pull the newest gt over the pinned
+            # one whenever gt lacks one of its requirements.
+            function(server) install.packages(setdiff(missing_for("gt"), "gt"), repos = server,
+                                              dependencies = NA, lib = lib, Ncpus = 4),
+            must = FALSE)
+        }
         stopifnot(identical(format(packageVersion("gt", lib.loc = lib)), "1.4.0"))
-        # The version alone passes a gt without one of its requirements. A
-        # restored library is checked here like an installed one.
         lacking <- missing_for("gt")
         if (length(lacking)) {
           stop("gt 1.4.0 stands, and these packages that it needs do not: ",
@@ -327,26 +417,9 @@ runs:
           need <- missing_for(deps)
           for (pkg in deps) {
             ent <- entries[vapply(entries, function(e) identical(e$name, pkg), logical(1))]
-            have <- tryCatch(packageVersion(pkg), error = function(e) NULL)
-            # Every constraint the package carries is evaluated, all
-            # entries of its name together; an entry whose version R's
-            # reader left as text is one this step will not evaluate,
-            # and the package is installed anew.
-            ok <- !is.null(have) && all(vapply(ent, function(e) {
-              if (is.null(e$op)) return(TRUE)
-              if (!inherits(e$version, "package_version")) return(FALSE)
-              ver <- e$version
-              switch(e$op,
-                     "<"  = have < ver,
-                     "<=" = have <= ver,
-                     ">"  = have > ver,
-                     ">=" = have >= ver,
-                     "==" = have == ver,
-                     "="  = have == ver,
-                     "!=" = have != ver,
-                     FALSE)
-            }, logical(1)))
-            if (!ok) need <- c(need, pkg)
+            if (!constraint_met(pkg, ent)) {
+              need <- c(need, pkg)
+            }
           }
           unique(need)
         }

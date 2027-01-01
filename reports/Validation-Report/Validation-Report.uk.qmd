@@ -1,0 +1,31 @@
+---
+lang: uk
+language: ../common/_language.yml
+params:
+  departmentFilter: NULL
+  rules: NULL
+  includeTestData: false
+  validationExceptionFile: NULL
+  applyValidationExceptions: true
+  includeUnusedValidationExceptions: false
+  validationExceptionFileUploadedAt: NULL
+  dhis2Scheme: NULL
+  dhis2Hostname: NULL
+  dhis2Port: NULL
+  dhis2Path: NULL
+  dhis2PublicBaseUrl: NULL
+---
+
+```{r}
+#| label: Halt the render when a chunk errors
+#| include: false
+source("../common/error-halt-guard.R")
+register_render_halt_guard()
+```
+
+```{r}
+#| label: Initialise Locale
+Sys.setenv(LC_ALL = "uk_UA.UTF-8")
+```
+
+{{< include _content.qmd >}}

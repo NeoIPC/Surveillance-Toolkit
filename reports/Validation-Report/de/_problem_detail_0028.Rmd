@@ -1,9 +1,0 @@
-### Die Infektion ist als Device-assoziiert erfasst, aber für die Patientenregistrierung sind keine Tage mit diesem Device angegeben {#sec-problem-details-28}
-
-Eine Sepsis wird als assoziiert mit einem zentralen oder peripheren Venenkatheter erfasst und eine Pneumonie als assoziiert mit invasiver oder nicht-invasiver Beatmung, wenn das Device am Tag der Infektion oder am Tag davor seit mindestens drei aufeinanderfolgenden Tagen vorhanden war.
-Im Surveillance-Ende-Formular der Patientenregistrierung wird gezählt, an wie vielen Tagen des Aufenthalts jedes dieser Devices vorhanden war. Eine Patientenregistrierung mit einer Device-assoziierten Infektion hat also mindestens einen Tag mit diesem Device.
-Diese Meldung erscheint im Validierungsbericht, wenn in einem Sepsis- oder Pneumonie-Formular eine Device-Assoziation angegeben ist, im abgeschlossenen Surveillance-Ende-Formular der Patientenregistrierung für dieses Device aber null Tage oder gar kein Wert eingetragen ist.
-
-Entweder ist die Device-Assoziation im Infektionsformular falsch, oder die Device-Tage im Surveillance-Ende-Formular sind es.
-
-Bitte prüfen Sie beide Formulare (siehe @sec-solution-15), öffnen Sie das falsche wieder zur Bearbeitung (siehe @sec-solution-9) und korrigieren Sie es: entweder die Device-Assoziation im Sepsis- oder Pneumonie-Formular oder die Device-Tage im Surveillance-Ende-Formular.

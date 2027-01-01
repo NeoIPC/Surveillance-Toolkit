@@ -8,6 +8,11 @@ common-basics.*.yaml
 list-names.*.yaml
 _language-*.yml
 content.*/
+# The sections of the Validation Report in every language but English, which po4a writes beside en/.
+Validation-Report/*/
+!Validation-Report/content/
+!Validation-Report/en/
+!Validation-Report/img/
 *.tex
 !before-body.tex
 !filters/*.tex

@@ -1,5 +1,6 @@
 ---
 lang: it
+language: ../common/_language.yml
 params:
   startYear: NULL
   endYear: NULL

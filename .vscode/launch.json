@@ -26,13 +26,6 @@
             "args": []
         },
         {
-            "name": "Build NeoIPC Core Protocol (docx)",
-            "type": "PowerShell",
-            "request": "launch",
-            "script": "& \"${workspaceFolder}/scripts/Build-NeoIPCCoreProtocol.ps1\" -Docx -InformationAction Continue -Verbose",
-            "args": []
-        },
-        {
             "name": "Clean up NeoIPC Core Protocol",
             "type": "PowerShell",
             "request": "launch",

@@ -284,8 +284,8 @@ So the answer differs **by content type**, along a line this project has already
 | keyed strings — form labels, figure text, glossary, DHIS2 metadata, app interface | strictly better; they are already keyed, and po4a is overhead |
 | document prose — the protocol | worse, unless something segments it: a po4a module for the format, prose kept in a format po4a already reads, or a conversion step |
 
-One incidental gain worth recording: Typst ships translations of its own generated text for **af, el, et
-and tr**, and for **he and ar** — four of the five target languages for which upstream Asciidoctor has no
+One incidental gain worth recording: Typst ships translations of its own generated text for **af, el, et,
+lt, and tr**, and for **he and ar** — five of the six target languages for which upstream Asciidoctor has no
 `attributes-<lang>.adoc` at all. Of the captions that this repository writes itself, described below, at
 most the Nepali ones would remain.
 
@@ -327,6 +327,10 @@ Two consequences that are not obvious from the switches:
   takes its order from one of them and its month from another, so a file that lacks a month prints dates in
   two languages. They stand apart from `reports/common.yaml`, whose shared threshold would keep a report's
   dates in English until most of its hundreds of strings are translated, however complete the report's own are.
+- **The profiles that hold a report's title carry `--keep 0`** (`_quarto-en.yml` of every report but the Reference
+  Report). Each holds a few strings, so a single one without a translation can take it below the threshold; Quarto
+  passes over a profile that has no file without a word, and the report prints without a title. The Reference
+  Report's profile keeps the threshold: its builder prints the English title where the profile is missing, and warns.
 
 ### The captions are translated outside this pipeline
 
@@ -338,9 +342,10 @@ but requires manual configuration for HTML/PDF output", which is why the selecto
 Two things about that set are worth knowing before a language is switched on.
 
 **Where Asciidoctor has a file of its own, ours is a copy of it**, byte for byte: `de`, `en`, `es`, `fr`, `it`,
-`tr`, and `uk`. `af`, `el`, `et`, and `ne` do not exist upstream, so theirs are written here, each marked as such in
-its first line. These texts are in no catalogue and on no Weblate component, so a correction to one is an ordinary
-change to its file. The Greek and Estonian ones take the words that the reports' catalogue has for the same captions.
+`nl`, `sv`, `tr`, and `uk`. `af`, `el`, `et`, `lt`, and `ne` do not exist upstream, so theirs are written here, each
+marked as such in its first line. These texts are in no catalogue and on no Weblate component, so a correction to one
+is an ordinary change to its file. The Greek, Estonian, and Lithuanian ones take the words that the reports' catalogue
+has for the same captions.
 
 **A missing file fails the build rather than falling back.** The selector is
 `ifdef::lang[include::attributes-{lang}.adoc[]]`, and an unresolved include is an error, on which the protocol build
@@ -348,6 +353,11 @@ stops. A language reaches the renderer as soon as its catalogue clears po4a's th
 alone could stop the build. `ProtocolCaptions.Tests.ps1` therefore asks for the file for every language that
 `po/documentation.po4a.cfg` names, however little of it is translated: a language that joins the configuration
 brings its captions along.
+
+**Ukrainian has a PDF theme of its own**, `doc/NeoIPC.uk.theme.yml`, which the document's header selects by `lang`.
+Its words contain an apostrophe (U+02BC) that the PDF's text font lacks, and a word that takes a letter from a fallback
+font can be torn at the end of a line. A language whose words need a letter that this font lacks needs such a theme too;
+one that merely uses a single sign from elsewhere does not.
 
 **The set of rendered cultures is asserted, not observed.** `Build-NeoIPCCoreProtocol.ps1` compares what
 it discovered against `po/documentation.po4a.cfg`, the one witness to where a translated source lives that
@@ -363,40 +373,31 @@ one that renders ten.
 The reports have a second generator of boilerplate: **Quarto itself**. The cross-reference prefixes
 ("Table 1"), the table-of-contents title and the callout titles are not strings in any report file and
 never reach the entries above; Quarto embeds them at render time from its own bundled language files,
-picked by the document's `lang`. It ships these files for most languages it supports but nothing usable
-for Afrikaans, Estonian, Nepali or Ukrainian, and its Ukrainian strings sit in `_language-ua.yml`, which a
-`lang: uk` document never applies — a variation is merged only where its name follows a `lang` subtag,
-and `ua` is a country, not a language. Those four languages therefore print English interface text while
-declaring another
-language.
+picked by the document's `lang`. Those files leave gaps: Quarto ships nothing usable for Afrikaans,
+Estonian, Nepali or Ukrainian (its Ukrainian strings sit in `_language-ua.yml`, which a `lang: uk`
+document never applies, since `ua` is a country and not a language), and in the files of other languages
+single texts are still English.
 
-The repository holds the English source of the strings of this kind **a report can print** in
+The repository therefore holds the English source of the strings of this kind **a report can print** in
 `reports/common/_language.yml`, values as Quarto's own base file has them, and an entry in
 `po/reports.po4a.cfg` runs them through the same pipeline: po4a writes one generated sibling
-`_language-<lang>.yml` per language that `[po4a_langs]` names, dash-suffixed because
-that is how Quarto resolves siblings of the file named by a `language:` key. `Build-LocaleReportSources.ps1`
-wires the wrapper front matter to `../common/_language.yml` — for the languages in its `$QuartoLanguageGap`
-and **only** for those. Any other key of Quarto's base file is left out of the master on purpose, since no
+`_language-<lang>.yml` for each language that `[po4a_langs]` names, dash-suffixed because
+that is how Quarto resolves siblings of the file named by a `language:` key.
+`Build-LocaleReportSources.ps1` names `../common/_language.yml` in the front matter of **every** localized
+report. Any other key of Quarto's base file is left out of the master on purpose, since no
 report prints it and Quarto's own English stands where one appears; the gate names every omission, so a key
 Quarto adds must be triaged rather than pass unremarked.
 
-Wiring only the languages Quarto lacks is not conservatism, it is the merge order. Quarto merges the named
-file's values **over its own translations** for the document's language, and the file's top-level values
-are English: a key the catalogue has not translated comes back as English, po4a falling back to the master.
-Wiring German today would therefore trade Quarto's existing translation for English on every key the German
-catalogue does not yet carry. The entry carries `--keep 0`, so po4a writes the sibling even at zero
-percent — an entirely untranslated sibling prints what no sibling would print, and a report of a gap
-language must not hinge on how far its translation has come. So `de`, `el`, `es`, `fr`, `it`, and `tr` keep
-Quarto's strings, and a language joins the wiring when its catalogue carries these keys complete, which is
-the point at which wiring stops losing anything. German, Spanish, French, and Italian already carry Quarto's
-own translations of `skip-to-content` and the two scrollable-region labels.
+**A language joins the reports only once its catalogue carries these keys**, as it does the rest of the
+reports' texts. Quarto merges the named file's values **over its own translations** for the document's
+language, and the file's top-level values are English: a key that the catalogue has not translated prints
+in English, even where Quarto has a translation of its own. The entry carries `--keep 0`, so po4a writes the
+sibling however little of it is translated.
 
-The gap list and reality are asserted, not observed. `QuartoInterfaceTexts.Tests.ps1` compares the file's
+`QuartoInterfaceTexts.Tests.ps1` compares the file's
 keys and values against the base language file of the installed Quarto — every omission by name, so a key
-Quarto adds or rewords fails until the file or the omissions list triages it — and compares
-`$QuartoLanguageGap` against the language files of the installed Quarto, so a language Quarto adds later
-must leave the list, where a kept wiring would beat Quarto's new translation with English, and a language
-Quarto drops must enter it. Every check that needs Quarto skips, visibly, without one — the toolkit's
+Quarto adds or rewords fails until the file or the omissions list triages it. Every check that needs Quarto
+skips, visibly, without one — the toolkit's
 build ships no Quarto, so there they always skip. The same gate compares the po4a
 entry's key list with the file's own keys, which is what po4a's YAML module extracts, since
 `Update-Po4aYamlKeys.ps1` keeps that list for `[type: yaml]` masters and nothing else would for this
@@ -404,11 +405,7 @@ entry. And one check builds for real rather than comparing files: it generates a
 po4a from this tracked master with an invented stub catalogue, and renders a small document through a real
 Quarto with it, because a generated file Quarto refuses stops every language — one bad file named by
 `language:` is read before any document builds, and po4a's YAML module writes an empty master value as a
-key without one. A wired wrapper whose sibling po4a has not yet written stays renderable — the file whose
-absence breaks a render is the one named by `language:`, and that one is tracked; the wrapper simply
-renders English until its sibling exists, which needs the language in `[po4a_langs]`.
-Ukrainian is named in the entry as the wiring for its future edition but stands outside `[po4a_langs]`,
-so po4a never attempts its sibling; a wired Ukrainian wrapper renders English until its edition joins the
-translated languages, which is why the gate fails only if a **committed** wrapper wires a language
-`[po4a_langs]` omits — a gap language with no wrapper, like Ukrainian today, is the entry's pre-wiring
-and is inert, not broken.
+key without one. A localized report whose sibling po4a has not yet written stays renderable — the file whose
+absence breaks a render is the one named by `language:`, and that one is tracked; the report simply prints
+these texts in English. `ReportLanguages.Tests.ps1` holds the languages of the reports to `[po4a_langs]`, so
+that no report names a sibling that po4a never writes.

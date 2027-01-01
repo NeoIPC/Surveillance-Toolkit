@@ -2,7 +2,7 @@ project:
   output-dir: _output
 profile:
   group:
-    - [en, de, el, es, et, it]
+    - [en, de, el, es, et, fr, it, lt, nl, sv, uk]
 date-meta: now
 alwaysTrue: true
 echo: false

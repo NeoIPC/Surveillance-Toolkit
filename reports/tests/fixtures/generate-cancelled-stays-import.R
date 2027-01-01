@@ -41,7 +41,7 @@
 #   Rscript <Surveillance-Toolkit>/reports/tests/fixtures/generate-cancelled-stays-import.R
 #
 # The commit check below is the same one `generate-datasets.R` runs, so the
-# regeneration and the CI reports-test step build against one tree. The
+# regeneration and the reports' R test suite build against one tree. The
 # helper `helper-dhis2-mock.R` is neoipcr's testthat helper, sourced from the
 # checkout's `tests/testthat` directory; the fixture paths it reads resolve
 # against the working directory, so this runs from the checkout's root, and

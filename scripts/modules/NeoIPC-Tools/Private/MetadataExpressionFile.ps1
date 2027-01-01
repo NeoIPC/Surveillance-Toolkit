@@ -129,6 +129,7 @@ function Write-NeoIPCMetadataExpressionFiles {
         # a -WhatIf preview treat one of the siblings as unreferenced.
         [System.Collections.Generic.HashSet[string]]$ExpressionPathsOut
     )
+    $resolvedDirectory = Resolve-NeoIPCFileSystemPath -Path $Directory -Noun 'metadata directory'
     $ruleSeg = Get-NeoIPCMetadataExpressionRuleSegmentMap -RuleRows $Rows['programRules']
     foreach ($type in @($Rows.Keys)) {
         if (-not $script:NeoIPCMetadataExpressionColumns[$type]) { continue }
@@ -146,7 +147,7 @@ function Write-NeoIPCMetadataExpressionFiles {
                 # walk, and an empty collection is falsey.
                 if ($null -ne $ExpressionPathsOut) { [void]$ExpressionPathsOut.Add($rel) }
                 if ($CollectOnly) { $row[$col] = $rel; continue }
-                $abs = Join-Path $Directory ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+                $abs = Join-Path $resolvedDirectory ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
                 $sub = Split-Path -Parent $abs
                 if (-not (Test-Path -LiteralPath $sub)) { New-Item -ItemType Directory -Path $sub -Force | Out-Null }
                 # Emit a conforming text file — trailing whitespace stripped, exactly one closing newline —
@@ -178,6 +179,7 @@ function Read-NeoIPCMetadataExpressionFiles {
     # inline expression still reads. Fails loud on a referenced-but-missing file (a broken reference).
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Rows, [Parameter(Mandatory)][string]$Directory)
+    $resolvedDirectory = Resolve-NeoIPCFileSystemPath -Path $Directory -Noun 'metadata directory' -Existing
     foreach ($type in @($Rows.Keys)) {
         if (-not $script:NeoIPCMetadataExpressionColumns[$type]) { continue }
         $cols = $script:NeoIPCMetadataExpressionColumns[$type]
@@ -186,7 +188,7 @@ function Read-NeoIPCMetadataExpressionFiles {
                 if (-not $row.Contains($col)) { continue }
                 $val = [string]$row[$col]
                 if (-not $script:NeoIPCMetadataExpressionRefPattern.IsMatch($val)) { continue }
-                $abs = Join-Path $Directory ($val -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+                $abs = Join-Path $resolvedDirectory ($val -replace '/', [System.IO.Path]::DirectorySeparatorChar)
                 if (-not (Test-Path -LiteralPath $abs)) { throw "Expression file referenced by $type '$([string]$row['id'])' column '$col' not found: '$val'." }
                 # TrimEnd mirrors the write side, which strips trailing whitespace and appends exactly one
                 # newline so the file conforms to the text contract like every other committed file. The

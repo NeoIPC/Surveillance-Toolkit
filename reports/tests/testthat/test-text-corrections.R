@@ -28,9 +28,9 @@ content_file <- function(report, name) {
 # The po4a translation targets of the Validation Report's language
 # directories: their English masters carry the rules below, and a target
 # only changes when the pipeline regenerates it from Weblate's translations.
-# The two-letter directory names are the reports' translation languages.
+# Their names are the languages' two-letter codes, as that of the masters is `en`.
 translation_target <- function(path) {
-  grepl("(^|/)Validation-Report/(af|de|el|es|et|fr|it|ne|tr)/", path)
+  grepl("(^|/)Validation-Report/(?!en/)[a-z]{2}/", path, perl = TRUE)
 }
 
 # Every string of the table blocks, the report's headings and the two

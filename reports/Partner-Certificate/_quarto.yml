@@ -2,7 +2,7 @@ project:
   output-dir: _output
 profile:
   group:
-    - [en, de, it]
+    - [en, de, el, es, et, fr, it, lt, nl, sv, uk]
 echo: false
 # The PDF holds its images. Quarto copies those in the report's folder into the
 # output folder all the same, the scan of a person's signature among them.
@@ -36,9 +36,7 @@ format:
     fontsize: 12pt
     papersize: a4paper
     # The bottom margin keeps the emblem in the footer clear of the strip along the
-    # paper's edge that office printers leave blank. The signature, the signatory's
-    # name, and the date stand in _content.qmd at their distance to the footer, so
-    # they move with it.
+    # paper's edge that office printers leave blank.
     geometry:
       - top=15mm
       - bottom=25mm
@@ -50,7 +48,6 @@ format:
       # template sets each header include on a line of its own.
       text: |-
         \usepackage{microtype}
-        \usepackage[absolute,overlay]{textpos}
         \usepackage{float}
         \usepackage{placeins}
         \usepackage{graphicx}

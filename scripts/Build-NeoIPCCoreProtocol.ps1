@@ -10,10 +10,9 @@
     Each generated input is produced only when its own sources are newer than the output, so a rebuild
     after editing one list does not regenerate everything:
 
-    - the antibiotics list, localized from its gettext catalogue, and the infectious-agents list, localized
-      from the CSV translations beside its frozen CSVs;
-    - the definitions of the reporting groups, from the reporting classification and the infectious-agent
-      list, localized from the list's gettext catalogue;
+    - the antibiotics list, localized from its gettext catalogue;
+    - the list of infectious agents and the definitions of the reporting groups, both from the canonical
+      infectious-agent list and the reporting classification, localized from the list's gettext catalogue;
     - the collection sheets, derived from the canonical metadata;
     - the drawn figures, whose hand-maintained skeletons are localized by measurement.
 
@@ -38,8 +37,6 @@ param(
     [switch]$Html,
     [Parameter(ParameterSetName = 'Build')]
     [switch]$Pdf,
-    [Parameter(ParameterSetName = 'Build')]
-    [switch]$Docx,
     [Parameter(Mandatory, ParameterSetName = 'Clean')]
     [switch]$Clean
     )
@@ -48,7 +45,7 @@ Import-Module -Name (Join-Path -Resolve -Path $PSScriptRoot -ChildPath 'modules'
 $toolsModuleDir = Join-Path -Resolve -Path $PSScriptRoot -ChildPath 'modules' -AdditionalChildPath 'NeoIPC-Tools'
 Import-Module -Name $toolsModuleDir -Force -Verbose:$false
 
-if ($Clean -or $Html -or $Pdf -or $Docx) { $All = $false } else { $All = $true }
+if ($Clean -or $Html -or $Pdf) { $All = $false } else { $All = $true }
 
 $workspaceFolder = Join-Path -Resolve -Path $PSScriptRoot -ChildPath '..'
 $metadataFolder =  Join-Path -Resolve -Path $workspaceFolder -ChildPath 'metadata'
@@ -74,7 +71,6 @@ $infectiousAgentsFileName = 'NeoIPC-Infectious-Agents.adoc'
 $reportingGroupsFileName = 'NeoIPC-Infectious-Agent-Reporting-Groups.adoc'
 $antibioticsFileName = 'NeoIPC-Antibiotics.adoc'
 $protocolFileName = 'NeoIPC-Core-Protocol.adoc'
-$docBookFileName = [System.IO.Path]::ChangeExtension($protocolFileName, 'xml')
 
 $discoveredCultures = $null -eq $TargetCultures
 if ($discoveredCultures) {
@@ -151,7 +147,6 @@ if ($Clean) {
         Get-LocalisedPath $protocolDir $antibioticsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         Get-LocalisedPath $protocolDir $infectiousAgentsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         Get-LocalisedPath $protocolDir $reportingGroupsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
-        Get-LocalisedPath $protocolDir $docBookFileName $_ | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         # Everything in a culture's image directory is generated or copied there, so all of it goes.
         Get-ChildItem -Path (Get-LocalisedPath $protocolDir 'img' $_ -Subdirectory) -File -ErrorAction SilentlyContinue |
             Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
@@ -302,42 +297,31 @@ foreach ($targetCulture in $targetCultures)
         $lines = New-AntibioticsList -TargetCulture $targetCulture -MetadataPath $metadataFolder -AsciiDoc
         [System.IO.File]::WriteAllText($antibioticsListFile, (($lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
     }
-    $infectiousAgentsListFile = Get-LocalisedPath $protocolDir $infectiousAgentsFileName $targetCulture -Subdirectory
-    # New-PathogenList reads the two frozen CSVs, the list elements, and the NeoIPC-owned concepts, the first three
-    # with the culture's translation sidecar where there is one, which Get-LocalisedPath -All yields for a named
-    # culture (for the invariant one, it yields the base file again, which only repeats an input); and it assembles
-    # the list by code, so the module is an input too, as for the antibiotics list above.
-    $infectiousAgentsListInputs = @(
-        (Join-Path $infectiousAgentsDir 'NeoIPC-Pathogen-Concepts.csv')
-        (Join-Path $infectiousAgentsDir 'NeoIPC-Pathogen-Synonyms.csv')
-        (Join-Path $infectiousAgentsDir 'ListElements.csv')
-        (Join-Path $infectiousAgentsDir 'NeoIPC-Owned-Pathogen-Concepts.csv')
-        (Join-Path -Path $PSScriptRoot -ChildPath 'modules' -AdditionalChildPath 'NeoIPC-BuildTools', 'NeoIPC-BuildTools.psm1')
-    ) + @(foreach ($name in 'NeoIPC-Pathogen-Concepts.csv', 'NeoIPC-Pathogen-Synonyms.csv', 'ListElements.csv') {
-            Get-LocalisedPath $infectiousAgentsDir $name $targetCulture -All -Existing
-        })
-    Build-Target $infectiousAgentsListFile $infectiousAgentsListInputs {
-        Write-Verbose "Generating list of infectious agents"
-        $lines = New-PathogenList -TargetCulture $targetCulture -MetadataPath $metadataFolder -AsciiDoc
-        [System.IO.File]::WriteAllText($infectiousAgentsListFile, (($lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
-    }
-    $reportingGroupsFile = Get-LocalisedPath $protocolDir $reportingGroupsFileName $targetCulture -Subdirectory
-    # The generator's helpers are spread over NeoIPC-Tools, so every source file of the module is an input.
-    $reportingGroupsInputs = @(
+    # The list of infectious agents and the definitions of its reporting groups, from the same files. The generators'
+    # helpers are spread over NeoIPC-Tools, so every source file of the module is an input.
+    $infectiousAgentsInputs = @(
         (Join-Path $infectiousAgentsDir 'NeoIPC-Infectious-Agent-Reporting-Groups.yaml')
         (Join-Path $infectiousAgentsDir 'NeoIPC-Infectious-Agents.yaml')
         (Join-Path $toolsModuleDir 'NeoIPC-Tools.psm1')
         Get-ChildItem -Path (Join-Path $toolsModuleDir 'Private'), (Join-Path $toolsModuleDir 'Public') -Filter '*.ps1' -File | Select-Object -ExpandProperty FullName
     ) + @(Get-LocalisedPath $poDir 'infectious_agents.po' $targetCulture -All -Existing)
-    Build-Target $reportingGroupsFile $reportingGroupsInputs {
-        Write-Verbose "Generating the definitions of the reporting groups"
-        $built = Build-NeoIPCReportingGroupDefinition -OutputPath $reportingGroupsFile -TargetCulture $targetCulture
-        if ($targetCulture.Name) {
-            # Every label the document shows in English, named, so that no localized protocol passes for more
-            # translated than it is. A translation identical to the English label is a translation.
-            Write-Host ("Reporting groups for '{0}': {1} labels translated as in English, {2} left in English for want of a translation{3}" -f
-                $targetCulture.Name, $built.IdenticalLabels.Count, $built.UntranslatedLabels.Count,
-                ($built.UntranslatedLabels ? ": '$($built.UntranslatedLabels -join "', '")'" : ''))
+    foreach ($fragment in @(
+            @{ Name = 'List of infectious agents'; File = $infectiousAgentsFileName; Command = 'Build-NeoIPCInfectiousAgentList' }
+            @{ Name = 'Reporting groups'; File = $reportingGroupsFileName; Command = 'Build-NeoIPCReportingGroupDefinition' }
+        )) {
+        $fragmentFile = Get-LocalisedPath $protocolDir $fragment.File $targetCulture -Subdirectory
+        Build-Target $fragmentFile $infectiousAgentsInputs {
+            Write-Verbose "Generating '$($fragment.File)'"
+            $built = & $fragment.Command -OutputPath $fragmentFile -TargetCulture $targetCulture
+            if ($targetCulture.Name) {
+                # Every label of the list's catalogue that the fragment shows in English, named, so that no localized
+                # protocol passes for more translated than it is. A translation identical to the English label is a
+                # translation. The headings and the words for the assumed pathogenicity are strings of the protocol's
+                # own catalogue, as its text is.
+                Write-Host ("{0} for '{1}': {2} labels translated as in English, {3} left in English for want of a translation{4}" -f
+                    $fragment.Name, $targetCulture.Name, $built.IdenticalLabels.Count, $built.UntranslatedLabels.Count,
+                    ($built.UntranslatedLabels ? ": '$($built.UntranslatedLabels -join "', '")'" : ''))
+            }
         }
     }
     # The seven collection sheets, derived from the canonical metadata rather than transformed from a
@@ -369,7 +353,8 @@ foreach ($targetCulture in $targetCultures)
         $sheetGenerator
     ) + @(Get-ChildItem -Path $figuresDir -Filter '*.svg' -File | Select-Object -ExpandProperty FullName) +
         @(Get-LocalisedPath $commonDir 'figure-strings.yaml' $targetCulture -All -Existing) +
-        @(Get-LocalisedPath $poDir 'metadata.po' $targetCulture -All -Existing)
+        @(Get-LocalisedPath $poDir 'metadata.po' $targetCulture -All -Existing) +
+        @(Get-LocalisedPath $poDir 'glossary.po' $targetCulture -All -Existing)
     Build-Target (Join-Path $cultureImgDir 'NeoIPC-Core-Master-Sheet.svg') $sheetInputs {
         Write-Verbose "Generating the data collection sheets"
         $sheetArgs = @('--out', $cultureImgDir, '--format', 'svg')
@@ -510,26 +495,17 @@ foreach ($targetCulture in $targetCultures)
             }
         }
     }
-    if ($All -or $Docx -or ($Pdf -and $targetCulture.TextInfo.IsRightToLeft)) {
-        $att = $attributes.Clone()
-        $att['backend-docbook5'] = $true
-        $docbookFile = Get-LocalisedPath $protocolDir $docBookFileName $targetCulture
-        Build-Target $docbookFile (@($protocolFile)+@(Export-AsciiDocReferences $protocolFile $att -BaseDirectory $protocolDir)) {
-            Write-Verbose "Generating DocBook xml"
-            asciidoctor @cultureArgs -a $revNumberArg -a $revRemark -a $revDate -b docbook -v --failure-level=INFO -D $protocolDir -o $([System.IO.Path]::GetFileName($docbookFile)) $protocolFile
-            if (-not $?) { exit 1 }
-        }
-    }
     if ($All -or $Pdf) {
         if ($targetCulture.TextInfo.IsRightToLeft) {
-            # ToDo: Build pdf via the DocBook toolchain
+            # Asciidoctor PDF sets text from left to right alone, so a PDF of such a language would be wrong.
+            Write-Host "No PDF for '$($targetCulture.Name)': Asciidoctor PDF cannot set a right-to-left script."
         } else {
             $att = $attributes.Clone()
             $att['backend-pdf'] = $true
             $outputFile = Get-LocalisedPath $artifactsFolder 'NeoIPC-Core-Protocol.pdf' $targetCulture
             Build-Target $outputFile (@($protocolFile)+@(Export-AsciiDocReferences $protocolFile $att -BaseDirectory $protocolDir)) {
                 Write-Information "Generating PDF"
-                # No --failure-level here, unlike the two Asciidoctor backends above -- and not at any
+                # No --failure-level here, unlike the HTML backend above -- and not at any
                 # value, which is the part worth reading before "fixing" this by setting WARN instead.
                 # Asciidoctor PDF emits NOTHING at INFO: it has zero logger.info sites and two
                 # logger.info? guards, both wrapping logger.WARN calls (the AFM encoding fallback and
@@ -547,22 +523,26 @@ foreach ($targetCulture in $targetCultures)
                 #
                 # -v stays. Only the gate was wrong; those same warnings are how the font substitution
                 # was found at all, and they are worth reading in the log without failing the build.
+                #
+                # One of them does fail it, read out of the output below: a character of the text that no
+                # font of the theme has. It is never a false alarm, since the PDF prints an empty box
+                # there, and it is easy to bring in, since a translation can use a character that no other
+                # language does.
                 if ($IsWindows) {
                     Write-Warning "Asciidoctor Mathematical is not supported on Windows. The STEM expressions will not be converted in your pdf output."
-                    asciidoctor-pdf @cultureArgs -a compress -a $revNumberArg -a $revRemark -a $revDate -v -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile
+                    asciidoctor-pdf @cultureArgs -a compress -a $revNumberArg -a $revRemark -a $revDate -v -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile 2>&1 | Tee-Object -Variable pdfMessages | Out-Host
                 } else {
-                    asciidoctor-pdf @cultureArgs -a compress -a $revNumberArg -a $revRemark -a $revDate -a mathematical-format=svg -r asciidoctor-mathematical -v -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile
+                    asciidoctor-pdf @cultureArgs -a compress -a $revNumberArg -a $revRemark -a $revDate -a mathematical-format=svg -r asciidoctor-mathematical -v -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile 2>&1 | Tee-Object -Variable pdfMessages | Out-Host
                 }
-                if (-not $?) { exit 1 }
+                if ($LASTEXITCODE -ne 0) { exit 1 }
+                $missing = @($pdfMessages | Get-MissingPdfCharacter)
+                if ($missing) {
+                    # Without the file, or the next run would take it for up to date and pass.
+                    Remove-Item -LiteralPath $outputFile
+                    Write-Error -ErrorAction Continue "The PDF prints an empty box for $(($missing | ForEach-Object { "$($_.Character) ($($_.CodePoint))" }) -join ', '): no font of doc/NeoIPC.theme.yml has the character. Add a font that has it to 'fallbacks' there, or write the text without it."
+                    exit 1
+                }
             }
-        }
-    }
-    if ($All -or $Docx) {
-        $outputFile = Get-LocalisedPath $artifactsFolder 'NeoIPC-Core-Protocol.docx' $targetCulture
-        Build-Target $outputFile $docbookFile {
-            Write-Information "Generating Open XML for Microsoft Word (docx)"
-            pandoc --from=docbook --to=docx --toc --number-sections --reference-doc=$(Resolve-Path "$docDir/reference.docx" -Relative) --resource-path=$(Resolve-Path $protocolDir -Relative) --fail-if-warnings --output=$outputFile $(Resolve-Path $docbookFile -Relative)
-            if (-not $?) { exit 1 }
         }
     }
 }

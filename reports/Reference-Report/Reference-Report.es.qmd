@@ -1,5 +1,6 @@
 ---
 lang: es
+language: ../common/_language.yml
 params:
   referenceDataFile: NULL
   citationTitle: NULL

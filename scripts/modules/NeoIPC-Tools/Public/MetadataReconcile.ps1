@@ -119,8 +119,13 @@ function Update-NeoIPCMetadataDirectory {
         [string]$PoDirectory,
         [switch]$Apply
     )
+    # Resolved before anything is read or asked: the reads below anchor a relative path at the process's
+    # working directory, and a directory on a drive of another provider must be refused outright.
+    $resolvedDirectory = $null
+    $resolvedDirectory = Resolve-NeoIPCFileSystemPath -Path $MetadataDirectory -Noun 'metadata directory'
     if (-not (Test-Path -LiteralPath $ExportPath)) { throw "Export not found: '$ExportPath'." }
-    if (-not (Test-Path -LiteralPath $MetadataDirectory)) { throw "Metadata directory not found: '$MetadataDirectory'." }
+    if (-not $resolvedDirectory -or -not (Test-Path -LiteralPath $resolvedDirectory)) { throw "Metadata directory not found: '$MetadataDirectory'." }
+    $MetadataDirectory = $resolvedDirectory
 
     # Report-only-by-source guard set: types that must never be auto-written even if they surface in the core diff.
     # organisationUnits + users are EXCLUDED types the comparator already skips (org-unit instances are authored real

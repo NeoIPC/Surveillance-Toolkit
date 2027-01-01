@@ -68,8 +68,14 @@ if (nrow(problems) > 0) {
 ```{r Write problems}
 #| output: asis
 
-header <- function(text, level, numbered = FALSE) 
-  paste0(c(rep("#", level), " ", text, (if(!numbered) " {.unnumbered}"), "\n"), collapse = "")
+# In the PDF, no page ends between a heading and what stands under it. The fourth
+# and fifth levels are paragraphs of their own there, after which LaTeX, unlike
+# after a heading of a higher level, lets a page end.
+header <- function(text, level, numbered = FALSE)
+  paste0(c(rep("#", level), " ", text, (if(!numbered) " {.unnumbered}"), "\n",
+           if (knitr::is_latex_output())
+             "\n```{=latex}\n\\par\\nobreak\\csname @afterheading\\endcsname\n```\n"),
+         collapse = "")
 
 event_problem_header_prefix <- function(type) {
   switch(

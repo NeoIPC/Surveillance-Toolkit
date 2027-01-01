@@ -14,8 +14,8 @@ if (!requireNamespace("gt", quietly = TRUE)) {
 
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
   # The withheld case below marks its base dataset through the engine, as
-  # every withheld case does; the CI reports-test step installs the commit
-  # named in reports/tests/fixtures/neoipcr-commit.
+  # every withheld case does; the setup action .github/actions/setup-r installs
+  # the commit named in reports/tests/fixtures/neoipcr-commit.
   stop("neoipcr is required to mark the withheld fixture this file's blood-culture case uses")
 }
 

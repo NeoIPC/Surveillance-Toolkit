@@ -1,0 +1,59 @@
+---
+lang: sv
+language: ../common/_language.yml
+params:
+  partnerDataFile: NULL
+  referenceDataFile: NULL
+  overallReferenceDataFile: NULL
+  unitCodes: NULL
+  reportingPeriodFrom: NULL
+  reportingPeriodTo: NULL
+  birthWeightFrom: NULL
+  birthWeightTo: NULL
+  gestationWeeksFrom: NULL
+  gestationWeeksTo: NULL
+  includeNonCorePatients: NULL
+  validationExceptionFile: NULL
+  includeTestData: false
+  dhis2Scheme: NULL
+  dhis2Hostname: NULL
+  dhis2Port: NULL
+  dhis2Path: NULL
+  includeConfidenceIntervals: "rate"
+  includeIntroductionTexts: true
+  includeMethodsTexts: true
+  includeOutlierInterpretation: false
+  includeValidationSummaryTable: true
+  includeBirthWeightFigure: true
+  includeGestationalAgeFigure: true
+  includeIncidenceDensityTable: true
+  includeDeviceAssociatedIncidenceDensityTable: true
+  includeAgentPerInfectionRateTable: true
+  includeInfectiousAgentSpeciesTable: false
+  includeInfectiousAgentDetectionRateTable: true
+  includeRiskDensityRateTable: true
+  includeAntibioticUtilisationTable: true
+  includeSurgicalProcedureRateTable: true
+  includeSsiRateTable: true
+  includeSsiRateGroupsAndStrata: false
+  includeResistantPathogenInfectionRateTable: false
+  includeOrganismResistanceRateTable: false
+  includeAntibioticResistanceTestRateTable: false
+  includeSecondaryBsiRateTable: true
+  infectiousAgentRows: "groups"
+subtitle: '`r paste0(params$unitCodes, collapse = ", ")`'
+---
+
+```{r}
+#| label: Halt the render when a chunk errors
+#| include: false
+source("../common/error-halt-guard.R")
+register_render_halt_guard()
+```
+
+```{r}
+#| label: Make sure the locale is initialised correctly
+Sys.setenv(LC_ALL = "sv_SE.UTF-8")
+```
+
+{{< include _content.qmd >}}

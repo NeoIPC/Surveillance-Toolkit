@@ -819,6 +819,104 @@ check_validation_rule_texts <- function(sR, rule_ids) {
   invisible(NULL)
 }
 
+#' Check the Validation Report's rule sentences against the context the
+#' formatter gives them
+#'
+#' A placeholder in a rule's sentence must be a field the rule records, as
+#' `neoipcr::validation_rule_context_fields()` declares them, or a label the
+#' formatter adds for the rule, as the `context_decorations` table in the
+#' Validation Report's `_mapping.qmd` names it; any other placeholder would
+#' fail inside the interpolation on the first finding that reaches the
+#' sentence. The checks run in three directions and read their arguments, the
+#' rules neoipcr declares, and — at the default of `source_sentences` — the
+#' English source file, but no surveillance data, so the report runs them
+#' before the import. Each aborts with an error naming the rule and the
+#' placeholder, field, or label map concerned — except the refusal of a value
+#' its label map holds no string for, which names the map and the values:
+#'
+#' 1. A decoration whose field the rule does not record, whose label map is
+#'    not in `maps`, whose map carries a value with no single string behind
+#'    it (a mistyped key in `label_maps()` reads as nothing), or whose
+#'    placeholder none of the rule's sentences names.
+#' 2. A fallback naming a field the rule does not record.
+#' 3. A sentence naming a placeholder the rule neither records nor decorates.
+#'
+#' Direction 1 reads `source_sentences`, the English source file's entries,
+#' rather than `sentences`: it guards the table itself, and a translation that
+#' words a sentence without the label still renders, since an unused value is
+#' simply not interpolated.
+#' @param sentences The `problems` sub-list of the report's string resources
+#'   (the rule entries themselves), as [get_string_resources()] resolves them
+#' @param rule_ids The validation rule ids, as `neoipcr::validation_rule_ids()`
+#'   lists them
+#' @param decorations The `context_decorations` table of `_mapping.qmd`
+#' @param fallbacks The `context_fallbacks` table of `_mapping.qmd`
+#' @param maps The label maps, as `label_maps()` in `_mapping.qmd` returns them
+#' @param source_sentences The rule entries under `problems` of the English
+#'   source file `content/_sR.yaml`, read with
+#'   [string_resource_handlers()] as the render reads it
+#' @return NULL, invisibly, when every placeholder the sentences name is
+#'   recorded or decorated, and every decoration and fallback stands on a
+#'   recorded field and a complete label map
+check_validation_rule_contexts <- function(sentences, rule_ids, decorations,
+                                           fallbacks, maps,
+                                           source_sentences = yaml::read_yaml(
+                                             "content/_sR.yaml",
+                                             handlers = string_resource_handlers())$problems) {
+  context_fields <- neoipcr::validation_rule_context_fields()
+  # The brace placeholders of a sentence. The pattern is warranted here: this
+  # scans placeholders in strings a gettext or YAML read has already parsed.
+  placeholders <- function(text)
+    unique(gsub("[{}]", "", unlist(regmatches(text, gregexpr("\\{[^{}]+\\}", text)))))
+  for (i in seq_len(nrow(decorations))) {
+    decoration <- decorations[i, ]
+    if (!decoration$field %in% context_fields[[as.character(decoration$rule_id)]])
+      rlang::abort(sprintf(
+        "The decoration of validation rule %d reads the field `%s`, which the rule does not record.",
+        decoration$rule_id, decoration$field))
+    if (!is.list(maps[[decoration$labels]]))
+      rlang::abort(sprintf(
+        "The decoration of validation rule %d looks its labels up in `%s`, which is not one of the label maps.",
+        decoration$rule_id, decoration$labels))
+    unlabelled <- names(Filter(
+      function(label) !(is.character(label) && length(label) == 1L), maps[[decoration$labels]]))
+    if (length(unlabelled) > 0L)
+      rlang::abort(sprintf(
+        "The label map `%s` carries no label for the value(s) %s.",
+        decoration$labels, paste(unlabelled, collapse = ", ")))
+    named_by <- placeholders(unlist(
+      source_sentences[[as.character(decoration$rule_id)]][
+        validation_rule_template_keys(decoration$rule_id)]))
+    if (!decoration$placeholder %in% named_by)
+      rlang::abort(sprintf(
+        "The decoration of validation rule %d fills the placeholder `%s`, which none of the rule's sentences names.",
+        decoration$rule_id, decoration$placeholder))
+  }
+  # A fallback replaces one recorded field by another, so both must be fields
+  # the rule records.
+  for (i in seq_len(nrow(fallbacks))) {
+    fallback <- fallbacks[i, ]
+    unrecorded <- setdiff(c(fallback$field, fallback$fallback),
+                          context_fields[[as.character(fallback$rule_id)]])
+    if (length(unrecorded) > 0L)
+      rlang::abort(sprintf(
+        "The fallback of validation rule %d reads field(s) the rule does not record: %s.",
+        fallback$rule_id, paste(unrecorded, collapse = ", ")))
+  }
+  for (rule_id in rule_ids) {
+    entry <- sentences[[as.character(rule_id)]]
+    stray <- setdiff(
+      placeholders(unlist(entry[validation_rule_template_keys(rule_id)])),
+      c(context_fields[[as.character(rule_id)]],
+        decorations$placeholder[decorations$rule_id == rule_id]))
+    if (length(stray) > 0L)
+      rlang::abort(sprintf(
+        "The sentence(s) of validation rule %d name placeholder(s) the rule does not record: %s.",
+        rule_id, paste(stray, collapse = ", ")))
+  }
+  invisible(NULL)
+}
+
 #' The labels of the record kinds that neoipcr's validation and reconciliation
 #' summaries count
 #'
@@ -1326,6 +1424,19 @@ escape_markdown <- function(x)
 format_integer <- function(x, big_mark = sR$digit_group_separator)
   dplyr::if_else(x < 10000, format(as.integer(x), big.mark = ""), format(as.integer(x), big.mark = big_mark))
 
+#' The names of countries in the report's language, in its alphabetical order
+#'
+#' A country without an entry in `countryNames` of `common.yaml` keeps the name
+#' that DHIS2 gives its organisation unit.
+#' @param names The countries' names in DHIS2, in English
+#' @param sR String resources
+#' @return The names, sorted by the collation of the session, which each
+#'   report's setup sets to its language
+country_names <- function(names, sR) {
+  translated <- unlist(sR$countryNames)[gsub("\\s+", "", names)]
+  sort(dplyr::coalesce(unname(translated), names))
+}
+
 #' Format countries grouped by World Bank class
 #' @param countries Tibble with displayName and optionally wb_class_name
 #' @param include_wb_class Whether to include WB class ("no", "pseudo", "full")
@@ -1338,7 +1449,6 @@ format_countries <- function(countries) {
   # Group by WB class and format
   if("wb_class" %in% rlang::names2(countries)) {
     formatted <- countries |>
-      dplyr::arrange(.data$wb_class, .data$name) |>
       dplyr::mutate(
         wb_class_label = dplyr::if_else(
           is.na(.data$wb_class) | !nzchar(trimws(.data$wb_class)),
@@ -1352,15 +1462,7 @@ format_countries <- function(countries) {
       ) |>
       dplyr::group_by(.data$wb_class_label) |>
       dplyr::summarise(
-        # Fall back to the raw org-unit name when a country has no
-        # `countryNames` entry, so an unlisted country shows its own name
-        # rather than "NA". Curated/localised names can still be added to
-        # `common.yaml` `countryNames`; this only guards the gaps.
-        country_list = paste(
-          dplyr::coalesce(
-            unname((sR$countryNames |> unlist())[gsub("\\s+", "", .data$name)]),
-            .data$name),
-          collapse = "*, *"),
+        country_list = paste(country_names(.data$name, sR), collapse = "*, *"),
         .groups = "drop")|>
       dplyr::mutate(
         formatted = paste0(.data$wb_class_label, ": *", .data$country_list, "*")
@@ -1368,10 +1470,7 @@ format_countries <- function(countries) {
       dplyr::pull("formatted") |>
       paste(collapse = "; ")
   } else {
-    formatted <- countries |>
-      dplyr::arrange(.data$name) |>
-      dplyr::pull("name") |>
-      paste(collapse = ", ")
+    formatted <- paste(country_names(countries$name, sR), collapse = ", ")
   }
 
   return(formatted)
@@ -1465,7 +1564,8 @@ with_document_title <- function(text, title, latex = knitr::is_latex_output()) {
 #' No report prints the locale's `%x`, whose two-digit year and ambiguous
 #' day-or-month order a reader cannot resolve. The order of the parts and
 #' the month names are string resources, so each language sets its own form
-#' through Weblate; English reads "2 December 2026".
+#' through Weblate; English reads "2 December 2026". The first day of a month
+#' has a form of its own, `first_day_of_month`, which French writes "1er".
 #'
 #' Where a language writes the day with a full stop, as German does in
 #' "2. Dezember 2026", a no-break space follows it. With an ordinary space, a
@@ -1482,7 +1582,8 @@ format_date_named <- function(d, sR) {
     if (is.na(d[i])) return(NA_character_)
     date <- as.character(interpolate_translation(
       sR$date_format,
-      day = as.character(parts$mday[i]),
+      day = if (parts$mday[i] == 1L) sR$first_day_of_month
+            else as.character(parts$mday[i]),
       month = sR$months[[months[parts$mon[i] + 1L]]],
       year = as.character(parts$year[i] + 1900L)))
     sub("^([0-9]+[.]) ", "\\1\u00a0", date)

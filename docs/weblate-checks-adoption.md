@@ -40,7 +40,7 @@ cross-reference anchor**. Coverage: 160 of 686 documentation source strings carr
 strings, all from `Output-Header.adoc` / `Output-Footer.adoc` — the taxonomy entries carry none, so
 component scope is safe there.
 
-It finds real, shipping defects — see *Defects this survey found* below.
+It finds real defects — see *Defects that these checks catch* below.
 
 Prerequisite before enabling it on infectious agents: the three Creative-Commons licence strings from
 `Output-Footer.adoc` need per-string `ignore-asciidoc-markup`. Translators deliberately localised the deed
@@ -373,40 +373,19 @@ The generator's own measurement stays regardless. Weblate cannot know a cell's w
 feed-forward for the translator and the build gate remains the backstop — the one that actually refuses
 to publish a sheet whose text does not fit.
 
-## Defects this survey found
+## Defects that these checks catch
 
-These are not configuration; they are broken translations that are shipping. They are fixed **through
-Weblate**, because the catalogues are Weblate-owned.
+Each of these has stood in the catalogues, and each breaks the document without a word. No finished translation
+in `po/` holds one of them. A new one is corrected **on Weblate**, because the catalogues are Weblate's.
 
-**Translated cross-reference anchors — about ten, in German and Spanish.** Five German `<<xref>>` ids
-(`<<bsi-spezifischen Daten_cvc>>`, `<<bsi-spezifische-daten_pvc>>`, `<<bsi-spezifischen Daten_pvc>>`,
-`<<pneumonie-spezifischen-daten_inv>>`, `<<pneumonie-spezifische-daten_niv>>`), one Spanish
-(`<<neumonia-specific-data_inv>>`), one `xref:` pointing at an anchor that does not exist, one dropped
-`xref:patient-progress-chart[]`, and `footnote:` rendered as `Fußnote:` / `nota:`. Each silently breaks a
-cross-reference in the rendered protocol.
-
-Confirmed genuine rather than a language convention: when this was surveyed, every `[[anchor]]`
-definition was translated in German with its id carried through unchanged, and none of the German xref
-targets existed as an anchor anywhere — so the ids in those references were invented rather than
-translated from something real.
-
-That survey ran before the protocol gained its explicit short-anchor scheme, and the anchor half of it
-has since been overtaken: **every** id was rewritten in that pass, so a count taken against the current
-template measures the new scheme rather than the surveyed one. The finding it supports is unaffected —
-five German references still point at targets that exist in no language, which is exactly the defect
-`asciidoc-text` is being enabled to catch, and the reason the scheme was made explicit in the first
-place. Re-derive the anchor counts from `po/documentation.pot` rather than quoting the numbers above;
-the coverage figures earlier in this document have been re-measured against the current template.
-
-**Merge-conflict markers in translated text — fifteen strings.** German (3) and Spanish (12)
-`documentation` entries contain raw po4a/`msgcat` conflict text in the `msgstr`, e.g.
-`#-#-#-#-#  NeoIPC-Core-Protocol.de.adoc:169 (type Block title)  #-#-#-#-#`. **The three German ones are
-not fuzzy**, so they are shippable. They also account for roughly 40 % of the project's entire current
-check noise — fixing them improves every other measurement before a single flag is set.
-
-**Dropped Markdown links and inline R spans — four.** Spanish and Italian both dropped a link from the
-Reference-Report introduction; German dropped the inline R span from two table-introduction paragraphs,
-silently removing computed content from the rendered report.
+- **A translated cross-reference target.** An id is the same in every language, so `<<bsi-spezifischen Daten_cvc>>`
+  points at nothing, as does an `xref:` whose target was translated; `footnote:` rendered as `Fußnote:` prints as
+  text. `asciidoc-text` catches them.
+- **Merge-conflict text in a translation**, which po4a and `msgcat` leave where they join two catalogues, such as
+  `#-#-#-#-#  NeoIPC-Core-Protocol.de.adoc:169 (type Block title)  #-#-#-#-#`.
+- **A dropped inline R span.** The report then lacks the number or the name that the span computes.
+  `scripts/Test-PoPlaceholders.ps1` refuses it.
+- **A dropped Markdown link.** `md-link` reports it on Weblate, and nothing in the repository refuses it.
 
 ## What stays in the repository's own gate
 
@@ -420,15 +399,12 @@ Weblate cannot express these, so `scripts/Test-PoPlaceholders.ps1` remains neces
 - Anything requiring real logic. Custom checks need a Python class registered server-side, which a hosted
   instance cannot accept.
 
-It runs in CI as the `po-placeholders` job, **report-only** for now: the committed catalogues already carry
-violations, and every one of them sits in a Weblate-owned `.po` that the ownership gate forbids changing in
-a pull request, so a blocking gate would fail every pull request over defects only Weblate can fix. Run the
-script for the current count rather than quoting one — it moves with every drain. Dropping `-ReportOnly`
-from the job is the whole of the change that makes it blocking, and the right moment is once the findings
-below are fixed through Weblate. The switch waives the violation count and nothing else: a run that matched
-no files, or a catalogue it could not parse, still fails. That is deliberate — waiving the failure with the
-workflow's own `continue-on-error` would have waived those too, and a gate reporting success having
-inspected nothing is the failure shape this repository has already been bitten by.
+It runs in CI as the `po-placeholders` job, which refuses a pull request in whose tree a translation violates
+one of these rules, Weblate's own pull requests included, so a drain does not bring such a translation to `main`.
+Every catalogue but the antibiotics' and the PowerShell messages' is Weblate's, and the ownership gate forbids
+changing it in another pull request, so a violation is corrected on Weblate. For a run by hand, `-ReportOnly`
+waives the count of violations and nothing else: a run that matched no files, or a catalogue it could not parse,
+still fails.
 
 `scripts/check-translated-code.py` asks the narrower question that has to block: whether a translation holds
 **code, markup, or an address that its English does not hold**. It runs in CI as the `translated-code` job, on

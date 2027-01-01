@@ -5,6 +5,11 @@
 #| echo: false
 #| output: asis
 
+# LaTeX that Pandoc passes on as it stands, as a block of its own.
+latex_block <- function(...) {
+  paste(c("", "```{=latex}", ..., "```", ""), collapse = "\n")
+}
+
 cat(
   # The funding statement wraps beside the EU emblem the inner footer holds:
   # the whole block is indented past the emblem, so where a line breaks is the
@@ -17,7 +22,8 @@ cat(
     "\\cfoot*{\\parbox[b][1.01cm][c]{\\linewidth}{\\raggedright\\leftskip=1.63cm\\relax ",
     sR$content[1],
     "}}"),
-  "\\selectlanguage{british}",
+  # English is hyphenated as in Britain; every other language is the document's own.
+  if (localeObj$language == "en") "\\selectlanguage{british}",
   "",
   "\\begin{center}",
   "\\vspace*{-1.25\\baselineskip}",
@@ -36,15 +42,16 @@ cat(
     patient_count = paste0('**', format(data$nPatients), '**')
   ),
   "",
-  # The offset of each language is measured for a footer 5 mm further down.
-  paste0("\\vspace*{\\dimexpr ", sR$signature_offset, "\\baselineskip-5mm\\relax}"),
-  "\\begin{textblock*}{10cm}(12cm,25.5cm)",
-  paste0(data$signatory,"\\\\"),
-  paste0(sR$content[6],"\\\\"),
-  "\\end{textblock*}",
-  "\\begin{textblock*}{10cm}(2.5cm,25.5cm)",
-  paste(sR$content[7], format_date_named(Sys.Date(), sR)),
-  "\\end{textblock*}",
+  # The signature, the signatory, and the date stand together at the foot of the
+  # page, in the flow of the text: a longer text above them takes from the space
+  # between, and a line that wraps moves the block up, so that neither can print
+  # over the other in any language. The space beneath the block is what gives way
+  # last. The parts in Markdown stand between raw blocks, since Pandoc reads no
+  # Markdown inside a LaTeX environment.
+  latex_block(
+    "\\vfill",
+    "\\noindent\\begin{minipage}{\\linewidth}",
+    "\\hspace*{9cm}\\begin{minipage}{7cm}"),
   # A double quote in the alt text would close `fig-alt="` early and make Pandoc
   # abandon the whole attribute block — losing fig-align as well as the alt, and
   # emitting the braces as literal text. Not reachable from the English source,
@@ -55,8 +62,20 @@ cat(
     "![](",
     if (.Platform$OS.type == "windows")
       chartr("\\", "/", data$signatureImagePath) else data$signatureImagePath,
-    '){fig-align="right" fig-alt="',
+    '){fig-align="left" fig-alt="',
     gsub('"', "", sR$signature_alt, fixed = TRUE), '"}'),
+  latex_block(
+    "\\end{minipage}\\par\\vspace{2mm}",
+    "\\begin{minipage}[t]{8.5cm}\\raggedright"),
+  paste(sR$content[7], format_date_named(Sys.Date(), sR)),
+  latex_block(
+    "\\end{minipage}\\hspace*{0.5cm}\\begin{minipage}[t]{7cm}\\raggedright"),
+  paste0(escape_markdown(data$signatory), "\\"),
+  sR$content[6],
+  latex_block(
+    "\\end{minipage}",
+    "\\end{minipage}",
+    "\\vspace*{9mm minus 9mm}"),
   sep = "\n"
 )
 ```

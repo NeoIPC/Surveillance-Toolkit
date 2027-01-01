@@ -107,11 +107,38 @@ test_that("each report's closing section prints every source the directory names
       expect_false(is.na(block),
                    label = paste0(report, ": source `", s$id, "` prints by name"))
       fields <- c("url", "licence", "licence_url", "terms", "note", "disclaimer",
-                  "copyright_label", "copyright_url", "citation")
+                  "copyright_url", "citation")
       for (field in intersect(fields, names(s))) {
         expect_match(block, s[[field]], fixed = TRUE,
                      info = paste(report, s$id, field))
       }
+    }
+  }
+})
+
+test_that("what the report says of a source in its own words prints in its language", {
+  english <- run_section_chunk()
+  other <- run_section_chunk(language = "de", strings = \(strings) {
+    for (part in c("remarks", "termsPage")) {
+      strings$sourcesAttributions[[part]] <- lapply(
+        strings$sourcesAttributions[[part]], \(text) paste("\u00dc", text))
+    }
+    strings
+  })
+  # Every entry with a page of its terms has the text of the link to it.
+  expect_setequal(
+    names(section_strings$termsPage),
+    names(Filter(\(s) !is.null(s$copyright_url), sources_directory)))
+  for (part in c("remarks", "termsPage")) {
+    for (id in names(section_strings[[part]])) {
+      name <- sources_directory[[id]]$name
+      text <- section_strings[[part]][[id]]
+      line <- if (part == "remarks") text else
+        paste0("[", text, "](", sources_directory[[id]]$copyright_url, ")")
+      expect_match(section_block(english, name), paste0("\n  - ", line),
+                   fixed = TRUE, info = id)
+      expect_match(section_block(other, name), paste("\u00dc", text),
+                   fixed = TRUE, info = id)
     }
   }
 })
@@ -335,7 +362,7 @@ test_that("the entry of the ATC/DDD index speaks of a translation where a group'
   section <- section_block(
     run_section_chunk(language = "de", translated = "antibiotic_groups"), atc$name)
   # It stands beneath the terms, of whose material the names are none.
-  expect_match(section, paste0(trimws(atc$terms), "\n  - ", note), fixed = TRUE)
+  expect_match(section, paste0(section_strings$remarks$atc, "\n  - ", note), fixed = TRUE)
   expect_no_match(run_section_chunk(), note, fixed = TRUE)
   expect_no_match(run_section_chunk(language = "de", translated = "infectious_agents"),
                   note, fixed = TRUE)

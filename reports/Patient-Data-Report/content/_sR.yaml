@@ -75,8 +75,6 @@ sex:
   female: "Female"
   male: "Male"
   undetermined: "Undetermined"
-subtitle: "NeoIPC Surveillance — GDPR Art. 15(3) Data Export"
 surveillance_end_reason:
   discharge_or_transfer: "Discharge/Transfer"
   death: "Death"
-title: "Patient Data Report"

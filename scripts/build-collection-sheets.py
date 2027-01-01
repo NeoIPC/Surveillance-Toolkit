@@ -26,12 +26,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import itertools
 import math
 import re
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field as dc_field, replace
 from pathlib import Path
 
@@ -183,6 +184,10 @@ RIGHT_TO_LEFT = frozenset({"ar", "arc", "ckb", "dv", "fa", "he", "ks", "ku", "ps
 # language written in a script Noto Sans does not carry means adding its file to common/fonts and a line
 # here. See common/fonts/README.md.
 SCRIPT_FONTS = {"ne": "NotoSansDevanagari", "he": "NotoSansHebrew"}
+
+# The languages whose hyphenation patterns TeX names after more than the language: German by the spelling
+# of 1996, Greek by the single accent. Every other file is named by the language alone.
+HYPHENATION = {"de": "de-1996", "el": "el-monoton"}
 
 # Mathematical symbols, in every language, as the LAST face in the stack -- reached only for a character
 # neither the Latin face nor the language's own script face carries.
@@ -672,13 +677,11 @@ class LayoutRules:
 def load_localized(path: Path, language: str | None) -> dict[str, str]:
     """A YAML string resource, taking the localized sibling its pipeline writes when there is one.
 
-    Two files arrive this way and neither is looked up in the metadata catalogue. The figure text is
-    extracted from common/figure-strings.yaml into the documentation catalogue, and po4a writes the
-    translation back as a sibling YAML; the glossary is extracted by its own generator into its own
-    component and written back the same way. So a translation arrives as a file, not as a msgctxt. An
-    earlier version keyed the figure text `sheetStrings/<key>`, a context that appears in no catalogue in
-    this repository, so every localized run silently emitted English chrome while looking like it had
-    tried.
+    The figure text arrives this way: it is extracted from common/figure-strings.yaml into the
+    documentation catalogue, where an entry carries no key, and po4a writes the translation back as a
+    sibling YAML. So its translation arrives as a file, not as a msgctxt. The glossary does not: its
+    catalogue names each term by its key and is read like the metadata's, so no other tool has to have run
+    first for a term to print in the language.
 
     **The localized file is laid OVER the English one rather than replacing it**, which is the cascade
     every other string resource here uses: a level supplies only the keys it overrides. Replacing it makes
@@ -800,6 +803,94 @@ class Face:
         return self._font
 
 
+class Hyphenator:
+    """Where a word of one language may divide: at the join of a compound, or by TeX's patterns.
+
+    **The patterns** are the ones with which TeX and babel hyphenate the language, and the algorithm is
+    Liang's. A pattern is a run of letters with digits between them, and a digit gives its place a weight
+    for or against a division. Of all patterns that occur in a word the highest digit counts at each
+    place, and an odd one permits a division there.
+
+    **The joins** come from the words of the texts the figures are made of, since a compound should divide
+    between its parts and the patterns know letters rather than parts: they offer `resistenska-tegori` for
+    the Swedish `resistenskategori`. A place is a join where the rest of the word is a word of these texts
+    by itself, and what stands before it is one too or the patterns permit a division there. The second
+    half of that rule is what keeps a grammatical ending that is also a word from passing for a part.
+    """
+
+    # The shortest piece on either side of a division, in letters. TeX allows two in most languages, which
+    # is made for running text; a line of two or three letters in a box of a form reads as a mistake.
+    SHORTEST = 4
+
+    WORD = re.compile(r"[^\W\d_]+")
+
+    def __init__(self, path: Path, texts: Iterable[str] = ()):
+        self.words = {word.lower() for text in texts for word in self.WORD.findall(text.replace(SOFT_HYPHEN, ""))}
+        # Read with regular expressions because the format has no parser outside TeX itself. The files hold
+        # comments and the two calls \patterns{...} and \hyphenation{...}, whose arguments are bare words.
+        source = re.sub(r"%.*", "", path.read_text(encoding="utf-8"))
+        words = {name: " ".join(re.findall(rf"\\{name}\s*\{{([^}}]*)\}}", source)).split()
+                 for name in ("patterns", "hyphenation")}
+        self.patterns: dict[str, list[int]] = {}
+        for pattern in words["patterns"]:
+            weights = [0]
+            for ch in pattern:
+                if ch.isdigit():
+                    weights[-1] = int(ch)
+                else:
+                    weights.append(0)
+            self.patterns[re.sub(r"\d", "", pattern)] = weights
+        if not self.patterns:
+            raise ValueError(f"{path} holds no hyphenation patterns")
+        self.longest = max(map(len, self.patterns))
+        self.exceptions = {word.replace("-", ""): word.split("-") for word in words["hyphenation"]}
+
+    def mark(self, text: str, joins_only: bool = False) -> str:
+        """The text with a soft hyphen at every place where one of its words may divide."""
+        def marked(match: re.Match[str]) -> str:
+            word = match[0]
+            joins, patterns = self._places(word)
+            places = joins if joins_only else joins | patterns
+            return "".join((SOFT_HYPHEN if place in places else "") + ch for place, ch in enumerate(word))
+        return self.WORD.sub(marked, text)
+
+    def _places(self, word: str) -> tuple[set[int], set[int]]:
+        """The joins of a word and the places its language's patterns permit, as counts of letters."""
+        lower = word.lower()
+        if len(lower) != len(word):
+            return set(), set()         # a capital whose small form has two characters, such as İ
+        inside = range(self.SHORTEST, len(word) - self.SHORTEST + 1)
+        if lower in self.exceptions:
+            permitted = set(itertools.accumulate(map(len, self.exceptions[lower])))
+        else:
+            bounded = f".{lower}."
+            weights = [0] * (len(bounded) + 1)
+            for start in range(len(bounded)):
+                for end in range(start + 1, min(start + self.longest, len(bounded)) + 1):
+                    for offset, weight in enumerate(self.patterns.get(bounded[start:end], ())):
+                        weights[start + offset] = max(weights[start + offset], weight)
+            # A weight stands before the character of its index, and the dot in front shifts it by one.
+            permitted = {index - 1 for index, weight in enumerate(weights) if weight % 2}
+        joins = {place for place in inside if lower[place:] in self.words
+                 and (place in permitted or lower[:place] in self.words)}
+        return joins, permitted & set(inside)
+
+
+def divided_words(lines: list[str], hyphenated: set[str]) -> list[str]:
+    """The words that the patterns divided in these finished lines, each with the hyphen in its place.
+
+    Laying a form out tries columns that it does not keep, so a word handed to the hyphenator need not be
+    divided in the result: a line that ends in the first piece of such a word is what tells.
+    """
+    found = []
+    for line in lines:
+        piece = line.rsplit(" ", 1)[-1].removesuffix(HYPHEN)
+        if piece and line.endswith(HYPHEN):
+            found += [f"{piece}{HYPHEN}{word[len(piece):]}".rstrip(".,;:)") for word in sorted(hyphenated)
+                      if word.startswith(piece) and len(word) > len(piece)][:1]
+    return found
+
+
 class Typeface:
     """The faces a sheet may draw from, in the order they are preferred.
 
@@ -815,8 +906,12 @@ class Typeface:
     same two.
     """
 
-    def __init__(self, faces: list[Face], language: str = "en"):
+    def __init__(self, faces: list[Face], language: str = "en", hyphenator: Hyphenator | None = None):
         self.faces = faces
+        # Where a word without a mark of its translator may divide, or None where no word may. The words
+        # that needed it are kept, so that a run can name the ones it divided.
+        self.hyphenator = hyphenator
+        self.hyphenated: set[str] = set()
         # The language the OUTPUT declares, passed to the shaper because a font may apply a feature keyed
         # on it. Noto Sans Devanagari does: `ड्रेनबाट पिप बग्नु` draws 7 % wider under `ne` than under `en`
         # -- and identically under `hi`, which is the same script, so this is a language system in the
@@ -886,6 +981,17 @@ class Typeface:
         """
         return next((face for face in self.faces if face.has(ch)), self.primary)
 
+    def sole_face(self, text: str) -> Face | None:
+        """The face that draws the whole of this text, where that is not the first one; None otherwise.
+
+        prawn-svg takes the first family a list names and draws every character of the run from it, with
+        no fallback per character. A run that belongs to one later face, such as a lone summation sign,
+        is therefore an empty box in the protocol's PDF unless that face is named first for it. A run
+        that mixes faces has no order that would serve it.
+        """
+        drawing = self._drawing(text)
+        return drawing[0] if len(drawing) == 1 and drawing[0] is not self.primary else None
+
     def missing(self, text: str) -> set[str]:
         """Characters no face in the stack can draw. A space is nobody's glyph and never missing."""
         return {ch for ch in text
@@ -936,14 +1042,14 @@ class Typeface:
         return runs
 
     def wrap(self, text: str, size: int, max_width: int) -> list[str]:
-        """Greedy wrap on whitespace, and inside a word wherever the translator allowed one.
+        """Greedy wrap on whitespace, and inside a word where it may divide.
 
-        A soft hyphen (U+00AD) in the source marks a place the word may break. It is the translator's
-        call because it is a fact about their language rather than about this layout -- where
-        `Gestations{shy}alter` may split is something they know and a pattern file only guesses at. No
-        dependency, no per-language dictionary, and no licence to clear.
+        A soft hyphen (U+00AD) in the source marks a place the word may break, and a word that carries one
+        breaks nowhere else: the translator knows where `Gestations{shy}alter` may split, and a pattern
+        file only guesses at it. A word without a mark breaks where the language's patterns allow it, and
+        only if it is wider than the whole line and the typeface was given a hyphenator.
 
-        The renderer never sees one. Every soft hyphen is stripped, and a REAL hyphen is written only at
+        The renderer never sees a soft hyphen. Every soft hyphen is stripped, and a REAL hyphen is written only at
         the point a break actually happens, which is possible because this emits explicit lines rather
         than asking the renderer to wrap. So it does not matter whether prawn-svg honours U+00AD -- a
         question that would otherwise decide whether the text came out with stray hyphens in it.
@@ -957,6 +1063,9 @@ class Typeface:
         # it breaks at exactly the joins a non-breaking space exists to prevent -- an operator from its
         # number, a value from its unit. Empty pieces from runs of spaces are dropped here instead.
         for word in (w for w in text.split(" ") if w):
+            if self.hyphenator and SOFT_HYPHEN not in word and self.width(word, size) > max_width:
+                self.hyphenated.add(word)
+                word = self._hyphenate(word, size, max_width)
             candidate = f"{current} {word}".strip()
             if current and self.width(candidate, size) > max_width:
                 lines.append(current.replace(SOFT_HYPHEN, ""))
@@ -978,6 +1087,13 @@ class Typeface:
         if current:
             lines.append(current.replace(SOFT_HYPHEN, ""))
         return lines or [""]
+
+    def _hyphenate(self, word: str, size: int, max_width: int) -> str:
+        """The word marked at the joins of its parts, or, where a part is too wide, wherever it may divide."""
+        assert self.hyphenator is not None
+        *starts, last = self.hyphenator.mark(word, joins_only=True).split(SOFT_HYPHEN)
+        fits = all(self.width(piece, size) <= max_width for piece in [*(start + HYPHEN for start in starts), last])
+        return self.hyphenator.mark(word, joins_only=fits)
 
     def _break_at_soft_hyphen(self, text: str, size: int, max_width: int) -> tuple[str, int] | None:
         """The longest prefix ending at a permitted break that still fits once its hyphen is added.
@@ -2589,6 +2705,9 @@ def _quoted(text: str) -> str:
 
 def svg_document(form: Sheet | Chart, shapes: list[Shape], composer: Composer) -> str:
     """The screen figure, inlined into the protocol so its text stays real text."""
+    # The later faces that draw a whole run by themselves, each with a class that names it first.
+    sole = {face.family for shape in shapes
+            if isinstance(shape, Text) and (face := composer.face_of(shape.style).sole_face(shape.text))}
     head = [
         '<svg version="1.1" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" '
         'xmlns:xlink="http://www.w3.org/1999/xlink" role="img" xml:lang="%s">'
@@ -2609,6 +2728,8 @@ def svg_document(form: Sheet | Chart, shapes: list[Shape], composer: Composer) -
             _css_families(composer.face),
             " direction: rtl; text-anchor: end;" if composer.rtl else "",
         ),
+        *(f"    .{_face_class(family)} {{ font-family: {_css_families(composer.face, first=family)}; }}"
+          for family in composer.face.families if family in sole),
         *(f"    .{name} {{ {_css_text(style)} }}" for name, style in STYLES.items()),
         *(f"    .{kind} {{ {_css_shape(kind, ink)} }}" for kind, ink in INKS.items()),
         # The inlined logo's paths carry these classes, and the same two fills as attributes. The rule
@@ -2619,11 +2740,17 @@ def svg_document(form: Sheet | Chart, shapes: list[Shape], composer: Composer) -
         "    .brand-orange { fill: %s; }" % BRAND_ORANGE,
         "  </style>",
     ] + composer.logo.definition(form.slug)
-    return "\n".join(head + [_svg_shape(shape, form.slug) for shape in shapes] + ["</svg>", ""])
+    return "\n".join(head + [_svg_shape(shape, form.slug, composer) for shape in shapes] + ["</svg>", ""])
 
 
-def _css_families(face: Typeface) -> str:
-    return ", ".join(f"'{family}'" for family in face.families)
+def _css_families(face: Typeface, first: str | None = None) -> str:
+    """The families in the order they are preferred, with `first` moved to the front where it is given."""
+    return ", ".join(f"'{family}'" for family in sorted(face.families, key=lambda name: name != first))
+
+
+def _face_class(family: str) -> str:
+    """The class of a run that this family draws alone: `Noto Sans Math` is `noto-sans-math`."""
+    return family.lower().replace(" ", "-")
 
 
 def _css_text(style: Style) -> str:
@@ -2651,14 +2778,16 @@ def _css_shape(kind: str, ink: Ink) -> str:
     return "; ".join(parts) + ";"
 
 
-def _svg_shape(shape: Shape, prefix: str) -> str:
+def _svg_shape(shape: Shape, prefix: str, composer: Composer) -> str:
     match shape:
         case Text():
+            sole = composer.face_of(shape.style).sole_face(shape.text)
+            classes = f"{shape.style} {_face_class(sole.family)}" if sole else shape.style
             # A rotation about the run's own anchor, which is the one transform on a sheet. `matrix` is
             # what the house style bars -- it is unreadable and stands in for coordinates somebody could
             # have written down; a named rotate about a stated point is neither.
             turn = f' transform="rotate({shape.angle} {shape.x} {shape.y})"' if shape.angle else ""
-            return (f'  <text{_svg_id(shape.ident, prefix)} class="{shape.style}" x="{shape.x}" '
+            return (f'  <text{_svg_id(shape.ident, prefix)} class="{classes}" x="{shape.x}" '
                     f'y="{shape.y}"{turn}>{_esc(shape.text)}</text>')
         case Line():
             return (f'  <line class="{shape.kind}" x1="{shape.x1}" y1="{shape.y1}" '
@@ -3089,8 +3218,9 @@ def _set_label(label: "ET.Element", group: "ET.Element", sheet: Stylesheet, chro
     if len(lines) > capacity or widest > fit.width:
         raise Overflow(
             f"{_describe(group)}: {text!r} needs {len(lines)} line(s) of "
-            f"{widest:.0f} in a box holding {capacity} of {fit.width}. Widen the box in the skeleton, or "
-            f"mark where the word may divide with a soft hyphen."
+            f"{widest:.0f} in a box holding {capacity} of {fit.width}. Shorten the text, widen the box in "
+            f"the skeleton, or mark with a soft hyphen where a word may divide that the language's "
+            f"hyphenation patterns leave whole."
         )
     missing = typeface.missing(text)
     if missing:
@@ -3330,6 +3460,9 @@ def main(argv: list[str] | None = None) -> int:
     repo = Path(__file__).resolve().parent.parent
     parser.add_argument("--metadata", type=Path, default=repo / "metadata" / "common")
     parser.add_argument("--fonts", type=Path, default=repo / "common" / "fonts")
+    parser.add_argument("--hyphenation", type=Path, default=repo / "common" / "hyphenation",
+                        help="TeX's hyphenation patterns, a file hyph-<language>.tex for each language. A "
+                        "language without one divides no word that its translator has not marked.")
     parser.add_argument("--strings", type=Path, default=repo / "common" / "figure-strings.yaml")
     parser.add_argument("--glossary", type=Path, default=repo / "glossary.yaml")
     parser.add_argument("--layout", type=Path, default=repo / "common" / "sheet-layout.yaml")
@@ -3377,8 +3510,10 @@ def main(argv: list[str] | None = None) -> int:
     if po_path is not None and not po_path.exists():
         return _fail(f"no catalogue at {po_path}; --language must name a culture the metadata catalogue has")
     catalogue = Catalogue(po_path, drafts=args.include_drafts)
+    terms_path = args.po / f"glossary.{args.language}.po"
+    terms = Catalogue(terms_path if args.language and terms_path.exists() else None, drafts=args.include_drafts)
     chrome = load_localized(args.strings, args.language)
-    glossary = load_localized(args.glossary, args.language)
+    glossary = {key: terms.get(key, term) for key, term in load_localized(args.glossary, None).items()}
     rules = LayoutRules(args.layout)
     logo = Logo(args.logo)
 
@@ -3395,6 +3530,14 @@ def main(argv: list[str] | None = None) -> int:
                                   for stem in stems], args.language or "en")
         for bold in (False, True) for italic in (False, True)
     }
+    # The same stacks with the language's hyphenation, tried only for what fits in no other way. The
+    # answer column is chosen by what fits, so with the patterns at hand from the start a sheet that needs
+    # no division would take a narrower column and divide words for it.
+    attempts = [faces]
+    patterns = args.hyphenation / f"hyph-{HYPHENATION.get(args.language, args.language)}.tex"
+    if args.language and patterns.is_file():
+        hyphenator = Hyphenator(patterns, [*catalogue.entries.values(), *chrome.values(), *glossary.values()])
+        attempts.append({variant: Typeface(face.faces, face.language, hyphenator) for variant, face in faces.items()})
 
     meta = Metadata(args.metadata)
     rules.validate(meta)
@@ -3418,7 +3561,11 @@ def main(argv: list[str] | None = None) -> int:
             return _fail(f"no stage with code {args.sheet}")
 
     args.out.mkdir(parents=True, exist_ok=True)
-    written, drawn_figures, failures = [], [], []
+    written, drawn_figures, failures, divided = [], [], [], []
+
+    def note_divisions(name: str, lines: list[str], stacks: dict[tuple[bool, bool], Typeface]) -> None:
+        words = divided_words(lines, set().union(*(face.hyphenated for face in stacks.values())))
+        divided.extend(f"{name}: {word}" for word in words)
 
     # The badges are drawn here rather than in a tool of their own because they need exactly what this
     # generator has and nothing else does: the glossary term, the language's casing, and a face to measure
@@ -3436,24 +3583,36 @@ def main(argv: list[str] | None = None) -> int:
     # The drawn figures, for the same reason the badges are here: they need this generator's faces, its
     # measurement and its chrome, and nothing else in the repository has all three.
     for skeleton in sorted(args.figures.glob("*.svg")) if args.figures.is_dir() else []:
-        try:
-            drawn = localize_figure(skeleton.read_text(encoding="utf-8"), chrome, glossary, faces,
-                                    args.language, failures)
-        except Overflow as overflow:
-            failures.append(f"{skeleton.name}: {overflow}")
-            continue
-        (args.out / skeleton.name).write_text(drawn, encoding="utf-8", newline="\n")
-        drawn_figures.append(skeleton.name)
+        refusals = []
+        for stacks in attempts:
+            problems: list[str] = []
+            try:
+                drawn = localize_figure(skeleton.read_text(encoding="utf-8"), chrome, glossary, stacks,
+                                        args.language, problems)
+            except Overflow as overflow:
+                refusals.append(overflow)
+                continue
+            failures.extend(problems)
+            (args.out / skeleton.name).write_text(drawn, encoding="utf-8", newline="\n")
+            drawn_figures.append(skeleton.name)
+            note_divisions(skeleton.name, [span.text or "" for span in ET.fromstring(drawn).iter(f"{_SVG}tspan")], stacks)
+            break
+        else:
+            failures.append(f"{skeleton.name}: {refusals[-1]}")
 
     for form, lay_out, page, stem_name in forms:
-        composer, body, failure = best_layout(
-            form,
-            # `page` is bound here rather than captured, so each form is measured against its own
-            # orientation instead of whichever one the loop happened to end on.
-            lambda width, page=page: Composer(faces, chrome, glossary, rules, logo, args.language,
-                                              width, page, preview=args.preview),
-            lay_out,
-        )
+        for stacks in attempts:
+            composer, body, failure = best_layout(
+                form,
+                # `page` and `stacks` are bound here rather than captured, so each form is measured against
+                # its own orientation and faces instead of whichever ones the loop happened to end on.
+                lambda width, page=page, stacks=stacks: Composer(
+                    stacks, chrome, glossary, rules, logo, args.language, width, page, preview=args.preview),
+                lay_out,
+            )
+            if failure is None:
+                note_divisions(stem_name, [shape.text for shape in body if isinstance(shape, Text)], stacks)
+                break
         if failure is not None:
             failures.append(str(failure))
             # Reviewing a form that does not fit is the only way to decide WHAT to cut, so the file can
@@ -3495,11 +3654,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {target} (answer column {column:.1f} mm, {spare:.1f} mm spare)")
     for target in drawn_figures:
         print(f"wrote {target} (drawn figure)")
-    if catalogue.drafted:
+    for word in divided:
+        # The patterns know the letters of a word and not its parts, so a compound can come out divided
+        # in the middle of one. Whoever reads the language sees it at a glance, if they are told to look.
+        print(f"note: divided by the hyphenation patterns, no translator having marked the word: {word}")
+    if drafted := catalogue.drafted + terms.drafted:
         # Said on every run that used one, because nothing in the artifact shows it. A form drawn partly
         # from drafts is finished-looking and is not finished, and the person holding it is the only one
         # who can tell the difference -- so they have to be told.
-        print(f"note: {catalogue.drafted} label(s) came from translations no reviewer has confirmed; "
+        print(f"note: {drafted} label(s) came from translations no reviewer has confirmed; "
               f"these forms are for review, not for publication")
     return 1 if failures else 0
 
