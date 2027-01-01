@@ -38,7 +38,8 @@ invented_context_values <- function() {
 # each finding. Rule 53's are an entry above the antibiotic days, one above the
 # patient days alone, one above both, one on a form without an answer for the
 # antibiotic days, and two on a form with 0 of them, one of these above the
-# patient days as well. Rules 70 to 72 have one operation and several.
+# patient days as well. Rules 70 and 72 have one operation and several, rule 71
+# several alone, since it reports the operations of one day together.
 invented_case_values <- function() {
   operations <- list(
     list(procedure_description = "First operation", procedure_code = "KBF.JK.AA"),
@@ -80,7 +81,7 @@ invented_case_values <- function() {
       list(sec_bsi = "-1", organisms = 1L),
       list(sec_bsi = NA_character_, organisms = 1L)),
     "62" = list(list(ab_days = 6L), list(ab_days = 0L)),
-    "70" = operations, "71" = operations, "72" = operations,
+    "70" = operations, "71" = operations[2], "72" = operations,
     "74" = lapply(counts, \(count) list(count = count)),
     "75" = lapply(names(labels$compulsory_answers), \(item) list(item = item)))
 }
