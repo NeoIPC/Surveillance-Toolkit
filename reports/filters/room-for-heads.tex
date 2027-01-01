@@ -16,13 +16,14 @@
 % gap behind it. Its column keeps so much of what the narrower gaps give that the
 % figure comes no closer to the next column than without the sharing, or reaches
 % into the gap no more: then the gap stays behind it that stands behind every cell.
-% Only where a word of a head would stay divided for it does it come closer, by no
-% more than the word needs, and a third of \tabcolsep stays between the two at the
-% least, or what there was if that was less.
+% Only where every head gets its room by it does it come closer, by no more than the
+% heads need, and a third of \tabcolsep stays between the two at the least, or what
+% there was if that was less.
 %
-% Where even that is not enough, the heads share what there is, and LaTeX divides
-% the words that still have no room. A head such as "sepsis/BSI" divides after
-% its slash where the whole has no room, and only there.
+% Where even that is not enough, the figures keep their distance, the heads share
+% what there is, and LaTeX divides the words that still have no room. A head such
+% as "sepsis/BSI" divides after its slash where the whole has no room, and only
+% there.
 %
 % A table in which LaTeX divides no head keeps its widths to the point, such as
 % one with a head of a single letter and a mark, which reaches into the gap. A word
@@ -205,6 +206,8 @@
       return math.min(over,
         math.max(0, behind * side - math.max(0, behind * gap - over - least)))
     end
+    % gt leaves no gap before the first column.
+    local function given() return (2 * count - 1) * side end
     local function wanted()
       local sum = 0
       for i = 1, count do sum = sum + math.max(columns[i].lack, held(i)) end
@@ -215,18 +218,18 @@
       local from, to = 0, math.floor(gap / 2)
       while from < to do
         side = math.floor((from + to) / 2)
-        if spare + 2 * side * count < wanted() then from = side + 1 else to = side end
+        if spare + given() < wanted() then from = side + 1 else to = side end
       end
       side = from
-      return spare + 2 * side * count + words >= wanted()
+      return spare + given() + words >= wanted()
     end
     local from, to = gap / 3, 2 * gap
     for _ = 1, 16 do
       local middle = (from + to) / 2
       if suffices(middle) then from = middle else to = middle end
     end
-    suffices(from)
-    local taken = 2 * side * count
+    if not suffices(from) then suffices(2 * gap) end
+    local taken = given()
     local share = spare > 0 and math.min(1, math.max(0, wanted() - taken) / spare) or 0
     for i = 1, count do
       local of = columns[i]

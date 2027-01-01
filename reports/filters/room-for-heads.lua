@@ -177,16 +177,17 @@ function RawBlock(el)
 
   body = divide_at_dashes(body)
 
-  -- What the columns print beneath their heads says how much room each can give.
+  -- What the columns print beneath their heads says how much room each can give. A
+  -- cell over several columns has the room of them all and says nothing of one.
   measured[#measured + 1] = "\\neoipcroomcells{%"
   for _, row in ipairs(rows_of(body)) do
-    local cells = cells_of(row)
-    if #cells == #shares and not row:find("\\multicolumn", 1, true) then
-      for column, cell in ipairs(cells) do
-        if has_text(cell) then
-          measured[#measured + 1] = "\\neoipcroomcell{" .. column .. "}{" .. cell .. "}"
-        end
+    local column = 1
+    for _, cell in ipairs(cells_of(row)) do
+      local count, content = span_of(cell)
+      if count == 1 and column <= #shares and has_text(content) then
+        measured[#measured + 1] = "\\neoipcroomcell{" .. column .. "}{" .. content .. "}"
       end
+      column = column + count
     end
   end
   measured[#measured + 1] = "}\\neoipcroomend"

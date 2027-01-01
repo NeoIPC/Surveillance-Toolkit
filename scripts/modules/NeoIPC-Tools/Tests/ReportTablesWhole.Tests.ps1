@@ -417,16 +417,18 @@ Describe 'A table in LaTeX' {
         $after | Should -Be $before
     }
 
-    It 'has nothing of its measured notes in the structure of a tagged PDF' {
-        $notes = 'First note.\par Second note.\par'
+    It 'measures its notes without a trace in the counters and in the structure of a tagged PDF' {
+        $notes = 'First note.\stepcounter{test}\par Second note.\par'
         $elements = foreach ($measured in '', "\neoipcmeasurenotes $notes \neoipcnotesmeasured ") {
             $name = $measured ? 'measured' : 'plain'
-            $source = "\DocumentMetadata{uncompress,tagging=on,lang=en}`n\documentclass{article}`n" +
-                [System.IO.File]::ReadAllText($script:Piece) + "`n\begin{document}`nText.\par $measured$notes`n\end{document}"
+            $source = "\DocumentMetadata{uncompress,tagging=on,lang=en}`n\documentclass{article}`n\newcounter{test}`n" +
+                [System.IO.File]::ReadAllText($script:Piece) +
+                "`n\begin{document}`nText.\par $measured$notes`n\typeout{COUNT \arabic{test}.}\end{document}"
             [System.IO.File]::WriteAllText((Join-Path $TestDrive "$name.tex"), $source)
             Push-Location $TestDrive
             try { $said = & lualatex -interaction=nonstopmode "$name.tex" 2>&1 | Out-String } finally { Pop-Location }
             $LASTEXITCODE | Should -Be 0 -Because $said
+            $said | Should -Match 'COUNT 1\.' -Because "the notes are $name"
             $pdf = [System.Text.Encoding]::Latin1.GetString([System.IO.File]::ReadAllBytes((Join-Path $TestDrive "$name.pdf")))
             [regex]::Matches($pdf, '/Type */StructElem').Count
         }

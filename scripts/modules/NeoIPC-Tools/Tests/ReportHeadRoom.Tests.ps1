@@ -73,8 +73,8 @@ BeforeAll {
             Row = , @("${deep}Pilze Koagulasenegative", '12', "1000,$('1234567890' * 5)1") }
         # Every other column is as wide as its widest line, but for a little.
         @{ Name = 'gaps'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
-            Head = '', 'Gepoolte', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
-            Row = , @('Bakterien', '12', '100,1234', '100,1234', '100,1234', '100,1234', '100,1234', '100,1234') }
+            Head = '', 'Zusammengefasst', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , (@('Bakterien', '12') + @('100,12345') * 6) }
         # So much is wanting that the names have to go on two lines.
         @{ Name = 'names'; Share = 0.42, 0.08, 0.25, 0.25; Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl'
             Row = , @("${name}Gramnegative Stäbchen, nicht Klebsiella", '12', '1000,1234567890123456', '1000,1234567890123456') }
@@ -86,17 +86,24 @@ BeforeAll {
             Row = , @("${deep}Pilze Koagulasenegative", '12', "1000,$('1234567890' * 2)123", "1000,$('1234567890' * 2)123") }
         @{ Name = 'tied'; Share = 0.30, 0.08, 0.31, 0.31; Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl'
             Row = , @('Stamm~12~der~Gruppe~B', '12', "1000,$('1234567890' * 2)12", "1000,$('1234567890' * 2)12") }
-        # Figures that reach into the gap behind their columns: three of them, which can keep their distance, so many
-        # that they cannot, should the head have its room, and a head that has none even so.
+        # Figures that reach into the gap behind their columns: three of them, which can keep their distance, three in
+        # a row with a cell over two columns, one in the last column, so many that they cannot keep it, should the head
+        # have its room, and a head that would have it only with the figures closer than they may come.
         @{ Name = 'reach'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
             Head = '', 'Zusammengefasst', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
             Row = , (@('Bakterien', '12') + @('(10,0–100,0)') * 3 + @('100,1234') * 3) }
+        @{ Name = 'spanned'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
+            Head = '', 'Zusammengefasst', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = (@('Bakterien') + @('100,1234') * 7), (@('Summe', '12') + @('(10,0–100,0)') * 3 + '100,1234' + '\multicolumn{2}{r}{1 und 2}') }
+        @{ Name = 'last'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
+            Head = '', 'Zusammengefasst', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , (@('Bakterien', '12') + @('100,12345') * 5 + '(10,0–10,0)') }
         @{ Name = 'closer'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
             Head = '', 'Zusammengefasst', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
-            Row = , (@('Bakterien', '12') + @('(10,0–100,0)') * 6) }
+            Row = , (@('Bakterien', '12') + @('(10,0–100,0)') * 5 + '100,12345') }
         @{ Name = 'least'; Share = 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12
-            Head = '', 'Lebensversicherungsgesellschaft', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
-            Row = , (@('Bakterien', '12') + @('(10,0–100,0)') * 6) }
+            Head = '', 'Wundinfektionsrate', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl', 'Zahl'
+            Row = , (@('Bakterien', '12') + @('(10,0–100,0)') * 5 + '100,12345') }
         # No width of a page is enough for these.
         @{ Name = 'toolong'; Share = 0.20, 0.20, 0.20, 0.20, 0.20
             Head = '', 'Donaudampfschiffahrtsgesellschaft', 'Rindfleischetikettierungsgesetz', 'Lebensversicherungsgesellschaft', 'Verkehrsinfrastrukturfinanzierung'
@@ -238,7 +245,7 @@ Describe 'The head of a column' {
     It 'is divided inside a word without the filter, and whole with it: <Word>' -ForEach @(
         @{ Name = 'spare'; Word = 'Nekrotisierende' }
         @{ Name = 'spare'; Word = 'Enterokolitis' }
-        @{ Name = 'gaps'; Word = 'Gepoolte' }
+        @{ Name = 'gaps'; Word = 'Zusammengefasst' }
         @{ Name = 'names'; Word = 'Wundinfektionsrate' }
         @{ Name = 'over'; Word = 'Referenzdatensatz' }
         @{ Name = 'across'; Word = 'Enterokolitis' }
@@ -270,6 +277,9 @@ Describe 'The head of a column' {
     }
 
     It 'takes it from the gaps next, so that every line stays as it was' {
+        $script:With.Gaps.spare | Should -Be $script:Without.Gaps.spare -Because 'the others have enough to spare there'
+        $script:With.Gaps.gaps | Should -BeLessThan $script:Without.Gaps.gaps
+        $script:With.Gaps.gaps | Should -BeGreaterThan ($script:Without.Gaps.gaps / 2)
         $script:With.Lines.gaps.Where({ $_.Text -match '^\d|Bakterien|Zahl' }).Text |
             Should -Be $script:Without.Lines.gaps.Where({ $_.Text -match '^\d|Bakterien|Zahl' }).Text
         # The text of a column without a line to spare is as wide as before, or by a fraction of a point less.
@@ -309,26 +319,42 @@ Describe 'The head of a column' {
         $script:With.Lines.hanging.Text | Should -Contain 'Enterokolitis'
     }
 
-    It 'brings no figure that reaches into a gap closer to the next column, unless its word needs it' {
+    It 'brings no figure that reaches into a gap closer to the next column, unless its word has room by it' {
+        # The least that stands behind the figures of a table: a gap on each side of two columns, or the one behind the
+        # last column.
         $space = {
-            param($Run, $Table)
-            # All but the last column, which has no other one behind it.
-            $figures = $Run.Lines[$Table].Where({ $_.Text -match '^\(10' }) | Select-Object -First ($Table -eq 'reach' ? 3 : 5)
-            $figures | ForEach-Object { 2 * $Run.Gaps[$Table] - $_.Over } | Measure-Object -Minimum | ForEach-Object Minimum
+            param($Run, $Table, [int]$First = 5, [int]$Gaps = 2)
+            $Run.Lines[$Table].Where({ $_.Text -match '^\(10' }) | Select-Object -First $First |
+                ForEach-Object { $Gaps * $Run.Gaps[$Table] - $_.Over } | Measure-Object -Minimum | ForEach-Object Minimum
         }
-        foreach ($table in 'reach', 'closer') {
+        foreach ($table in 'reach', 'spanned', 'last', 'closer') {
             $script:Without.Lines[$table].Text | Should -Not -Contain 'Zusammengefasst'
             $script:With.Lines[$table].Text | Should -Contain 'Zusammengefasst'
             $script:With.Gaps[$table] | Should -BeLessThan $script:Without.Gaps[$table] -Because 'the figures have to keep something of it'
         }
-        & $space $script:With 'reach' | Should -BeGreaterThan ((& $space $script:Without 'reach') - 1000)
+        # As far apart as before, and no column keeps more than that takes.
+        foreach ($case in @{ Table = 'reach'; First = 3 }, @{ Table = 'spanned'; First = 3 }, @{ Table = 'last'; Gaps = 1 }) {
+            $before, $after = foreach ($run in $script:Without, $script:With) { & $space $run @case }
+            [math]::Abs($after - $before) | Should -BeLessThan 2000 -Because $case.Table
+        }
+        # Closer where the head has its room by it, and a third of what stands on each side of a column always stays.
         & $space $script:With 'closer' | Should -BeLessThan (& $space $script:Without 'closer')
-        # A third of what stands on each side of a column always stays.
-        $third = $script:Without.Gaps.least / 3
-        & $space $script:With 'closer' | Should -BeGreaterThan $third
-        & $space $script:With 'least' | Should -BeGreaterThan $third
-        # LaTeX sets a line that has no room up to a fiftieth narrower, which for these figures is a point.
-        & $space $script:With 'least' | Should -BeLessThan ($third + 1.2 * 65536)
+        & $space $script:With 'closer' | Should -BeGreaterThan ($script:Without.Gaps.closer / 3)
+        # No closer where it would have to be less for that.
+        $script:With.Lines.least.Text | Should -Not -Contain 'Wundinfektionsrate'
+        & $space $script:With 'least' | Should -BeGreaterThan ((& $space $script:Without 'least') - 2000)
+    }
+
+    It 'leaves a table as wide as it was' {
+        foreach ($table in 'spare', 'gaps', 'reach', 'closer', 'least') {
+            $before, $after = foreach ($run in $script:Without, $script:With) {
+                # The cells of the last row, and the gaps between them: gt leaves none before the first column.
+                $columns = ($script:Tables | Where-Object Name -EQ $table).Share.Count
+                $heads = $run.Lines[$table].Where({ $_.Text -cmatch '^(Bakterien|12|\(1|1)' }) | Select-Object -First $columns
+                ($heads | Measure-Object Width -Sum).Sum + (2 * $columns - 1) * $run.Gaps[$table]
+            }
+            [math]::Abs($after - $before) | Should -BeLessThan 20000 -Because $table
+        }
     }
 
     It 'is measured without a trace: a counter that a cell or a head over columns moves moves once for each' {
