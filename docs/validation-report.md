@@ -51,8 +51,9 @@ solution only where one of its findings needs it:
 
 Rules share an explanation where they check the same thing on different forms or find the same blank
 answer. `reports/tests/testthat/test-validation-one-problem.R` holds all of this over one invented finding
-for every rule and case. Its table of expected titles is written by hand, since nothing else shows when
-two explanations are exchanged in `problem_info`.
+for every rule and case. Its tables of expected titles and expected sentences are written by hand, since
+nothing else shows when two explanations or two sentences are exchanged in `problem_info` or the string
+resources.
 
 ## Rendering a finding
 
@@ -295,7 +296,7 @@ rule 62, whose sentences the string resources carry.
    existing one explains the very same problem, and registering them in `problem_detail_info` /
    `solution_info` ([One finding, one problem](#one-finding-one-problem)). Give the rule's fields and
    cases invented values in `reports/tests/testthat/helper-validation-case-findings.R`, and the rule its
-   lines among the expected titles of `test-validation-one-problem.R`. List the new
+   lines among the expected titles and sentences of `test-validation-one-problem.R`. List the new
    files in `po/reports.po4a.cfg`, regenerate the YAML key list with `scripts/Update-Po4aYamlKeys.ps1`, run
    `scripts/Invoke-Localization.ps1 -Update -NonInteractive` and commit the `.pot`.
 3. Declare the neoipcr release the report now needs in `reports/compatibility.yml`.

@@ -977,13 +977,18 @@ This message appears in the validation report when one of the counts exceeds the
 Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)), reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)) and correct the count.
 If the number of patient days is wrong instead, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.
 Please correct the wrong date (see [Changing the Admission Date](#sec-solution-6) for the admission date and [Changing the Date of an Event in an Event Form](#sec-solution-7) for the surveillance end date) and check the other counts against the new number of patient days.
+Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
 
 ### <a id="sec-problem-details-30"></a>An Antibiotic Substance Entry Has No Days
 
 On the surveillance end form, each antibiotic substance is recorded together with the number of days on which the infant received it.
 If this message appears in the validation report, an entry has a substance, but its days are missing or 0.
 
-Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)), reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)), and enter the days.
+Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)).
+If its antibiotic days are 0, note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.
+Then reopen the form if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)).
+If the antibiotic days are wrong, correct them first, and enter every antibiotic substance again that is missing.
+Then enter the missing days.
 If the infant did not receive this substance, remove the entry instead (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
 Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
 
@@ -994,7 +999,7 @@ If this message appears in the validation report, an entry has days, but the sub
 
 Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)) and note all antibiotic substances and their days, because the platform can delete the entries that follow as soon as the form is open for editing.
 Then reopen the form if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)), and enter the missing substance before you change anything else.
-If the entry should not be there at all, use it for the next substance from your notes instead.
+If the entry should not be there at all, use it for the next substance from your notes instead. If there is no next substance, clear its days, and if the form then holds no substance at all, enter 0 as the antibiotic days.
 Check the entries that follow, and enter again what is missing.
 Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
 
@@ -1005,7 +1010,7 @@ If this message appears in the validation report, the surveillance end form hold
 
 Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)) and note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.
 Then reopen the form if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)).
-If the infant received antibiotics, enter the antibiotic days before you change anything else, and enter every antibiotic substance again that is missing.
+If the infant received antibiotics, enter the antibiotic days before you change anything else, and enter every antibiotic substance again that is missing. Use one entry for each substance, with the days of all its courses of treatment added up.
 If the infant received no antibiotics, make sure that no antibiotic substance is left on the form.
 Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
 
@@ -1038,7 +1043,8 @@ So an infant cannot have received a single substance on more days than that.
 If this message appears in the validation report, the same substance stands in several entries, and their days together are more than the antibiotic days.
 
 Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)), reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)), and correct the antibiotic days if they are wrong.
-Then enter the days of all courses of treatment with this substance in its entry with the lowest number, and remove its other entries (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
+If they are right, the days of the entries are wrong, for example because the same course of treatment was entered twice.
+Then add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
 
 ### <a id="sec-problem-details-61"></a>The Entries of an Antibiotic Substance Together Have More Days Than the Patient Days
 
@@ -1047,7 +1053,8 @@ If this message appears in the validation report, the same substance stands in s
 
 Please check the admission date and the surveillance end date first, because the platform calculates the patient days from them.
 If one of them is wrong, correct it (see [Changing the Admission Date](#sec-solution-6) for the admission date and [Changing the Date of an Event in an Event Form](#sec-solution-7) for the surveillance end date).
-Then enter the days of all courses of treatment with this substance in its entry with the lowest number, and remove its other entries (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
+If both are right, the days of the entries are wrong, for example because the same course of treatment was entered twice.
+Then add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
 
 ### <a id="sec-problem-details-46"></a>The Same Antibiotic Substance Is Recorded in Two Entries
 
@@ -1167,9 +1174,11 @@ If the code is wrong instead, correct it (see [Correcting the Codes of a Surgica
 ### <a id="sec-problem-details-63"></a>The Main Procedure Code Is Missing
 
 The main procedure code tells us which operation was done.
-If this message appears in the validation report, the surgical procedure form has no such code, and we cannot compare the operation with similar ones.
+If this message appears in the validation report, the surgical procedure form has no such code.
+If the form holds no other code either, we cannot compare the operation with similar ones.
 
 Please find the code of the main operation and enter it (see [Correcting the Codes of a Surgical Procedure](#sec-solution-21)).
+If it stands in a field 'Side procedure code (ICHI)', move it to the field 'Main procedure code (ICHI)'.
 
 ### <a id="sec-problem-details-48"></a>The Code of the Operation Itself Is Missing
 
@@ -1293,7 +1302,8 @@ The question 'Infection involves...' on the surgical site infection form asks ho
 If this message appears in the validation report, the answer is missing.
 The platform can then delete the answer to 'Organism(s) identified from...' and the recorded infectious agents as soon as the form is open for editing.
 
-Please open the form (see [Opening an Event Form](#sec-solution-15)) and note this answer and the infectious agents with their resistances. The form does not always show all of them, so please have the microbiological findings at hand as well.
+Please open the form (see [Opening an Event Form](#sec-solution-15)) and note the infectious agents that it shows, with their resistances.
+It does not always show all of them, and it does not show the answer to 'Organism(s) identified from...' while the type of the infection is missing, so please have the microbiological findings at hand as well.
 Then enter the missing answer (see [Entering a Missing Compulsory Answer](#sec-solution-22)).
 Check 'Organism(s) identified from...' and the infectious agents before you complete the form, and enter again what is missing.
 
@@ -1444,6 +1454,8 @@ First, you must open the event whose date you want to change in the Tracked Enti
 To change the date of an event, it must be open for editing.
 If the event is grey in the timeline and has the status 'Completed', it must first be reopened for editing (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)).
 Once the event is open for editing (indicated by the yellow colour and the status 'Open' in the timeline), select the date field (see [The field for the date of an event in the Tracked Entity Instance Dashboard](#fig-change-event-date); depending on the form it may be called 'Admission date', 'Infection date', 'Procedure date' or 'Surveillance end date') and enter the correct date using the dialogue that appears or the keyboard.
+
+If you reopened the event for this, complete it again (see [Completing an Event Form](#sec-solution-8)).
 
 <a id="fig-change-event-date"></a>
 ![The field for the date of an event in the Tracked Entity Instance Dashboard](../reports/Validation-Report/img/fig-change-event-date.png)

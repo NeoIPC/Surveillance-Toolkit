@@ -77,6 +77,10 @@ test_that("a report with one finding prints the explanation its sentence refers 
       expect_setequal(
         shown$solutions,
         close_solutions(cited_solutions(sprintf("en/_problem_detail_%04d.Rmd", cited))))
+      # Whatever the printed texts refer to is printed with them.
+      referred <- regmatches(shown$text, gregexpr("(?<=@sec-solution-)[0-9]+", shown$text, perl = TRUE))
+      expect_identical(setdiff(as.integer(unlist(referred)), shown$solutions), integer(0),
+                       label = paste("what is missing for", label_of(finding)))
     }
   })
 })
@@ -182,15 +186,132 @@ expected_titles <- function() tibble::tribble(
                           "ssi_infection_present"),
     "A Compulsory Answer Is Missing")
 
+# What the sentence of each rule's finding says, in the same way: a phrase that
+# no other sentence holds, where " ... " stands for what the finding fills in.
+# Two sentences exchanged in the string resources or in the mapping are an
+# error that the explanation beside them does not show.
+expected_sentences <- function() tibble::tribble(
+  ~rule_id, ~when, ~phrase,
+  1L, NULL, "does not have an enrolment",
+  2L, NULL, "the enrolment is still active",
+  3L, NULL, "differs from the admission date in the enrolment",
+  4L, NULL, "is earlier than the date of admission on the admission form",
+  5L, NULL, "admission form is not completed",
+  6L, NULL, "a completed enrolment but the surveillance end form is not completed",
+  7L, NULL, "but a sepsis form is not completed",
+  8L, NULL, "but a necrotizing enterocolitis form is not completed",
+  9L, NULL, "but a pneumonia form is not completed",
+  10L, NULL, "but a surgical procedure form is not completed",
+  11L, NULL, "but a surgical site infection form is not completed",
+  12L, NULL, "contains a sepsis form with an infection date",
+  13L, NULL, "contains a necrotizing enterocolitis form with an infection date",
+  14L, NULL, "contains a pneumonia form with an infection date",
+  15L, NULL, "contains a surgical procedure form with a procedure date",
+  17L, NULL, "overlaps with that of another enrolment",
+  18L, \(x) is.na(x$patient_days), "is missing from the surveillance end form",
+  18L, \(x) !is.na(x$patient_days), "The number of patient days ... does not match the calculated value",
+  19L, NULL, "did not occur during the follow-up period",
+  20L, \(x) x$name %in% c(NA, " ") && !x$secondary_bsi,
+    "Infectious agent 1 is recorded as 'Not listed', but its name is missing",
+  20L, \(x) x$name %in% c(NA, " ") && x$secondary_bsi,
+    "causing a secondary bloodstream infection is recorded as 'Not listed', but its name is missing",
+  20L, \(x) !x$name %in% c(NA, " ") && !x$secondary_bsi, "manually entered as infectious agent 1 (",
+  20L, \(x) !x$name %in% c(NA, " ") && x$secondary_bsi,
+    "manually entered as infectious agent 1 causing a secondary bloodstream infection (",
+  21L, NULL, "is less than the total number of antibiotic days",
+  22L, NULL, "as the main procedure code",
+  23L, NULL, "as the first side procedure code",
+  24L, NULL, "as the second side procedure code",
+  25L, NULL, "but no surveillance end form",
+  26L, NULL, "but no admission form",
+  27L, NULL, "day of life stored in the sepsis form",
+  28L, NULL, "after admission stored in the sepsis form",
+  29L, NULL, "The sepsis occurred on day of life",
+  30L, NULL, "The sepsis occurred on day ... of the stay",
+  31L, NULL, "day of life stored in the pneumonia form",
+  32L, NULL, "after admission stored in the pneumonia form",
+  33L, NULL, "The pneumonia occurred on day of life",
+  34L, NULL, "The pneumonia occurred on day ... of the stay",
+  35L, NULL, "day of life stored in the necrotizing enterocolitis form",
+  36L, NULL, "after admission stored in the necrotizing enterocolitis form",
+  37L, NULL, "The necrotizing enterocolitis occurred on day of life",
+  38L, NULL, "The necrotizing enterocolitis occurred on day ... of the stay",
+  39L, NULL, "day of life stored in the surgical procedure form",
+  40L, NULL, "after admission stored in the surgical procedure form",
+  41L, NULL, "day of life stored in the surgical site infection form",
+  42L, NULL, "after admission stored in the surgical site infection form",
+  43L, NULL, "and has no surveillance end form",
+  44L, NULL, "and its surveillance end form is not completed",
+  45L, NULL, "after day of life 120",
+  46L, NULL, "records a transfer or readmission after the day of birth",
+  47L, NULL, "but the patient has an earlier enrolment dated",
+  48L, NULL, "death was recorded on",
+  49L, NULL, "lie fewer than the 14 days",
+  50L, NULL, "-associated, but the ... days on the enrolment's surveillance end form",
+  51L, NULL, "exceeds the number of patient days",
+  52L, \(x) is.na(x$substance_code), "has days ... but no substance",
+  52L, \(x) !is.na(x$substance_code), "has no days",
+  53L, \(x) x$ab_days %in% c(0L, 6L), "has more days ... than the antibiotic days",
+  53L, \(x) x$ab_days %in% c(35L, NA), "has more days ... than the patient days",
+  54L, NULL, "is recorded in entry ... and in entry",
+  55L, \(x) x$sec_bsi %in% "1", "but no infectious agent is recorded for it",
+  55L, \(x) x$sec_bsi %in% c("0", "-1"), "the question about it is answered with",
+  55L, \(x) is.na(x$sec_bsi), "the question about it is not answered",
+  56L, NULL, "recorded as part of a multiple birth",
+  57L, NULL, "holds neither a birth weight nor a gestational age",
+  58L, NULL, "not in the format the registration form requires",
+  59L, NULL, "The completed sepsis form meets neither",
+  60L, NULL, "on the completed necrotizing enterocolitis form meet neither",
+  61L, NULL, "do not meet the definition of the type of infection it records",
+  62L, NULL, "together have more days ... than the antibiotic days",
+  63L, NULL, "together have more days ... than the patient days",
+  64L, NULL, "The form belongs to another department",
+  65L, NULL, "belongs to a department in which the patient is not enrolled",
+  66L, NULL, "is recorded with wound class I",
+  67L, NULL, "only says how the site of the operation was reached",
+  68L, NULL, "does not tell us which kind of operation was done",
+  69L, NULL, "holds the code of a percutaneous drainage",
+  70L, NULL, "could also have been caused by an earlier operation",
+  71L, NULL, "Several operations on the same day could have caused",
+  72L, NULL, "cannot be assigned to an operation",
+  73L, NULL, "does not hold a birth weight",
+  74L, NULL, "does not state the number of",
+  75L, NULL, "The completed form leaves the field")
+
+# The number of the one line of such a table that a finding belongs to.
+line_for <- function(expected, finding) {
+  fits <- Filter(
+    \(line) is.null(expected$when[[line]]) || all(expected$when[[line]](finding$context[[1]])),
+    which(expected$rule_id == finding$rule_id))
+  expect_identical(length(fits), 1L, label = paste("the lines for", label_of(finding)))
+  fits
+}
+
+test_that("each finding is told in the sentence of its own problem", {
+  with_validation_report(function(findings, printed) {
+    expected <- expected_sentences()
+    phrases <- unique(expected$phrase)
+    patterns <- paste0("\\Q", gsub(" ... ", " \\E.*\\Q ", phrases, fixed = TRUE), "\\E")
+    used <- logical(nrow(expected))
+    for (i in seq_len(nrow(findings))) {
+      finding <- findings[i, ]
+      line <- line_for(expected, finding)
+      used[line] <- TRUE
+      bullet <- problem_text(finding$rule_id, finding$context[[1]], sR)
+      held <- phrases[vapply(patterns, grepl, NA, x = bullet, perl = TRUE)]
+      expect_identical(held, expected$phrase[[line]], label = label_of(finding))
+    }
+    expect_true(all(used))
+  })
+})
+
 test_that("each finding prints the explanation of its own problem", {
   with_validation_report(function(findings, printed) {
     expected <- expected_titles()
     used <- logical(nrow(expected))
     for (i in seq_len(nrow(findings))) {
       finding <- findings[i, ]
-      fits <- which(expected$rule_id == finding$rule_id & vapply(
-        expected$when, \(when) is.null(when) || isTRUE(all(when(finding$context[[1]]))), NA))
-      expect_identical(length(fits), 1L, label = paste("the lines for", label_of(finding)))
+      fits <- line_for(expected, finding)
       used[fits] <- TRUE
       titles <- grep("\\{#sec-problem-details-[0-9]+\\}$",
                      strsplit(printed(finding)$text, "\n", fixed = TRUE)[[1]], value = TRUE)

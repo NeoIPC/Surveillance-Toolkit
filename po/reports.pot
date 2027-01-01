@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2027-01-01 09:16+0100\n"
+"POT-Creation-Date: 2027-01-01 09:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -9225,12 +9225,13 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0029.Rmd:11
+#: reports/Validation-Report/en/_problem_detail_0029.Rmd:12
 #, markdown-text, no-wrap
 msgid ""
 "Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9) and correct the count.\n"
 "If the number of patient days is wrong instead, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.\n"
 "Please correct the wrong date (see @sec-solution-6 for the admission date and @sec-solution-7 for the surveillance end date) and check the other counts against the new number of patient days.\n"
+"Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
 
 #. type: Title ###
@@ -9248,10 +9249,14 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0030.Rmd:8
+#: reports/Validation-Report/en/_problem_detail_0030.Rmd:12
 #, markdown-text, no-wrap
 msgid ""
-"Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and enter the days.\n"
+"Please open the surveillance end form (see @sec-solution-15).\n"
+"If its antibiotic days are 0, note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.\n"
+"Then reopen the form if it is completed (see @sec-solution-9).\n"
+"If the antibiotic days are wrong, correct them first, and enter every antibiotic substance again that is missing.\n"
+"Then enter the missing days.\n"
 "If the infant did not receive this substance, remove the entry instead (see @sec-solution-20).\n"
 "Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
@@ -9942,7 +9947,7 @@ msgstr ""
 msgid ""
 "Please open the surveillance end form (see @sec-solution-15) and note all antibiotic substances and their days, because the platform can delete the entries that follow as soon as the form is open for editing.\n"
 "Then reopen the form if it is completed (see @sec-solution-9), and enter the missing substance before you change anything else.\n"
-"If the entry should not be there at all, use it for the next substance from your notes instead.\n"
+"If the entry should not be there at all, use it for the next substance from your notes instead. If there is no next substance, clear its days, and if the form then holds no substance at all, enter 0 as the antibiotic days.\n"
 "Check the entries that follow, and enter again what is missing.\n"
 "Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
@@ -9967,7 +9972,7 @@ msgstr ""
 msgid ""
 "Please open the surveillance end form (see @sec-solution-15) and note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.\n"
 "Then reopen the form if it is completed (see @sec-solution-9).\n"
-"If the infant received antibiotics, enter the antibiotic days before you change anything else, and enter every antibiotic substance again that is missing.\n"
+"If the infant received antibiotics, enter the antibiotic days before you change anything else, and enter every antibiotic substance again that is missing. Use one entry for each substance, with the days of all its courses of treatment added up.\n"
 "If the infant received no antibiotics, make sure that no antibiotic substance is left on the form.\n"
 "Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
@@ -9988,11 +9993,12 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0060.Rmd:8
+#: reports/Validation-Report/en/_problem_detail_0060.Rmd:9
 #, markdown-text, no-wrap
 msgid ""
 "Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and correct the antibiotic days if they are wrong.\n"
-"Then enter the days of all courses of treatment with this substance in its entry with the lowest number, and remove its other entries (see @sec-solution-20).\n"
+"If they are right, the days of the entries are wrong, for example because the same course of treatment was entered twice.\n"
+"Then add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see @sec-solution-20).\n"
 msgstr ""
 
 #. type: Title ###
@@ -10010,12 +10016,13 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0061.Rmd:8
+#: reports/Validation-Report/en/_problem_detail_0061.Rmd:9
 #, markdown-text, no-wrap
 msgid ""
 "Please check the admission date and the surveillance end date first, because the platform calculates the patient days from them.\n"
 "If one of them is wrong, correct it (see @sec-solution-6 for the admission date and @sec-solution-7 for the surveillance end date).\n"
-"Then enter the days of all courses of treatment with this substance in its entry with the lowest number, and remove its other entries (see @sec-solution-20).\n"
+"If both are right, the days of the entries are wrong, for example because the same course of treatment was entered twice.\n"
+"Then add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see @sec-solution-20).\n"
 msgstr ""
 
 #. type: Title ###
@@ -10034,10 +10041,11 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0062.Rmd:9
+#: reports/Validation-Report/en/_problem_detail_0062.Rmd:10
 #, markdown-text, no-wrap
 msgid ""
-"Please open the form (see @sec-solution-15) and note this answer and the infectious agents with their resistances. The form does not always show all of them, so please have the microbiological findings at hand as well.\n"
+"Please open the form (see @sec-solution-15) and note the infectious agents that it shows, with their resistances.\n"
+"It does not always show all of them, and it does not show the answer to 'Organism(s) identified from...' while the type of the infection is missing, so please have the microbiological findings at hand as well.\n"
 "Then enter the missing answer (see @sec-solution-22).\n"
 "Check 'Organism(s) identified from...' and the infectious agents before you complete the form, and enter again what is missing.\n"
 msgstr ""
@@ -10049,17 +10057,20 @@ msgid "The Main Procedure Code Is Missing {#sec-problem-details-63}"
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0063.Rmd:5
+#: reports/Validation-Report/en/_problem_detail_0063.Rmd:6
 #, markdown-text, no-wrap
 msgid ""
 "The main procedure code tells us which operation was done.\n"
-"If this message appears in the validation report, the surgical procedure form has no such code, and we cannot compare the operation with similar ones.\n"
+"If this message appears in the validation report, the surgical procedure form has no such code.\n"
+"If the form holds no other code either, we cannot compare the operation with similar ones.\n"
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0063.Rmd:6
+#: reports/Validation-Report/en/_problem_detail_0063.Rmd:8
 #, markdown-text, no-wrap
-msgid "Please find the code of the main operation and enter it (see @sec-solution-21).\n"
+msgid ""
+"Please find the code of the main operation and enter it (see @sec-solution-21).\n"
+"If it stands in a field 'Side procedure code (ICHI)', move it to the field 'Main procedure code (ICHI)'.\n"
 msgstr ""
 
 #. type: Title ###
@@ -10329,7 +10340,13 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_solution_0007.Rmd:13
+#: reports/Validation-Report/en/_solution_0007.Rmd:14
+#, markdown-text, no-wrap
+msgid "If you reopened the event for this, complete it again (see @sec-solution-8).\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_solution_0007.Rmd:15
 #, markdown-text, no-wrap
 msgid "![The field for the date of an event in the Tracked Entity Instance Dashboard](img/fig-change-event-date.png){#fig-change-event-date fig-alt=\"A screenshot of the Tracked Entity Instance Dashboard, in which the field for the event date is highlighted\"}\n"
 msgstr ""

@@ -437,6 +437,9 @@ declared <- list(
   "Validation-Report/_problem_text.qmd in problem_text(): interpolate_translation passed as a value" = list(
     unchecked = paste("do.call() fills a rule's sentence from its finding's context fields, and the",
                       "report's setup holds every template to neoipcr's context fields before it renders")),
+  "Validation-Report/_problem_text.qmd in list_context(): interpolate_translation passed as a value" = list(
+    unchecked = paste("do.call() fills each item of a list in a rule's sentence from a row of the finding's",
+                      "context, and the report's setup holds every item to neoipcr's context fields as well")),
   "common/helpers.R in get_string_resources(): sR <-" = list(
     unchecked = "it builds the string resources in layers, and the check builds its own with this function"),
   "common/helpers.R in get_string_resources(): sR[[variant]] <-" = list(
