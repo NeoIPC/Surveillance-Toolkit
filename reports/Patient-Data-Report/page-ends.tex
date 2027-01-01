@@ -26,7 +26,9 @@
 % gives it back. LaTeX writes the penalty \@secpenalty above every heading that has no
 % other one directly above it. The last such place becomes the page's end, unless more
 % than a quarter of a page follows it, or more than a page has room for above the first
-% row.
+% row. The space above the heading counts for that, though it is gone at the top of a
+% page, so that a heading also stays behind above a first row that only just fits on a
+% page with it. The report prints no row of that height.
 \newsavebox\neoipc@page
 \directlua{
   local function height_of(n)

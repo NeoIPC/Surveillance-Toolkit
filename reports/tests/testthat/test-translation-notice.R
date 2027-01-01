@@ -240,13 +240,15 @@ test_that("every report declares the notice under its own name, and three of the
       expect_false(any(prints), info = report)
       next
     }
-    # Nothing of the report stands behind it, neither a call nor a text.
+    # Nothing of the report stands behind it, neither a call nor a text, and its
+    # chunk prints it as text and not as the output of code.
     expect_identical(which(prints), length(content), info = report)
     lines <- Filter(nzchar, readLines(report_path(report, "_content.qmd"),
                                       encoding = "UTF-8"))
-    expect_identical(utils::tail(lines, 1L), "```", info = report)
-    expect_match(utils::tail(lines, 2L)[[1L]], "print_translation_notice(",
-                 fixed = TRUE, info = report)
+    expect_identical(
+      utils::tail(lines, 3L),
+      c("#| output: asis", "print_translation_notice(report_translation)", "```"),
+      info = report)
     printed <- utils::capture.output(eval(content[[length(content)]], env))
     expect_long_form_once(printed)
   }
