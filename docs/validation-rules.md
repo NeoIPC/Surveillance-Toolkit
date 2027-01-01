@@ -1046,6 +1046,8 @@ Please open the surveillance end form (see [Opening an Event Form](#sec-solution
 If they are right, the days of the entries are wrong, for example because the same course of treatment was entered twice.
 Then add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
 
+Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
+
 ### <a id="sec-problem-details-61"></a>The Entries of an Antibiotic Substance Together Have More Days Than the Patient Days
 
 An infant can receive an antibiotic only on a day of its stay, so the days of a substance cannot exceed the patient days.

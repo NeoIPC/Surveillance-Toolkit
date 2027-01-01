@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2027-01-01 10:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -10227,12 +10227,19 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: reports/Validation-Report/en/_problem_detail_0060.Rmd:9
+#: reports/Validation-Report/en/_problem_detail_0060.Rmd:10
 #, markdown-text, no-wrap
 msgid ""
 "Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and correct the antibiotic days if they are wrong.\n"
 "If they are right, the days of the entries are wrong, for example because the same course of treatment was entered twice.\n"
 "Then add up the days of all courses of treatment with this substance, counting each day only once, enter the sum in its entry with the lowest number, and remove its other entries (see @sec-solution-20).\n"
+msgstr ""
+
+#. type: Plain text
+#: reports/Validation-Report/en/_problem_detail_0060.Rmd:11
+#: reports/Validation-Report/en/_solution_0020.Rmd:19
+#, markdown-text, no-wrap
+msgid "Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
 
 #. type: Title ###
@@ -10968,12 +10975,6 @@ msgstr ""
 #: reports/Validation-Report/en/_solution_0020.Rmd:18
 #, markdown-text, no-wrap
 msgid "Clear the substance and the days of the last entry.\n"
-msgstr ""
-
-#. type: Plain text
-#: reports/Validation-Report/en/_solution_0020.Rmd:19
-#, markdown-text, no-wrap
-msgid "Then complete the form again (see @sec-solution-8).\n"
 msgstr ""
 
 #. type: Title ###
