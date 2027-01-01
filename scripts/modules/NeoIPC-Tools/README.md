@@ -878,7 +878,7 @@ Find-NeoIPCUnresolvedOptionValue -Auth $auth -Hostname neoipc.example.org -Error
       is not completed,
    3. holds in `storedBy` another account than that of its creator
       (`createdBy`), unless `-AcceptClearedStoredBy` is given,
-   4. holds a `storedBy` and no creator, or
+   4. holds a `storedBy` and no username of its creator to compare it with, or
    5. has an assigned user (`assignedUser`), since DHIS2 clears `storedBy` and
       the assigned user on any update;
 6. when DHIS2's validation (`importMode=VALIDATE`) refuses any change, under
@@ -940,13 +940,15 @@ So it differs from `createdBy` in every event that one person created and anothe
 completed, and the rewrite loses that account; `completedBy`, which stays,
 usually names it as well. A run therefore refuses such an event unless
 `-AcceptClearedStoredBy` is given, and where `completedBy` names another
-account, only a backup from before the run then keeps it. Before the question, a
-line says how many events hold a `storedBy`, and in how many it is not the
-creator's. By DHIS2's source the same update clears two more fields, which its
-API does not show: the date of a synchronization between servers, and the
-messages linked to the event. Neither holds anything in an event of
-`NEOIPC_CORE`: the synchronization marks events of programs without registration
-alone, and no release from 2.31 to 2.40 links a message to an event.
+account, only a backup from before the run then keeps it. The command neither
+makes nor checks one, so make sure first that it exists and can be restored.
+Before the question, a line says how many events hold a `storedBy`, and in how
+many it is not the creator's. By DHIS2's source the same update clears two more
+fields, which its API does not show: the date of a synchronization between
+servers, and the messages linked to the event. Neither holds anything in an
+event of `NEOIPC_CORE`: the synchronization marks events of programs without
+registration alone, and no release from 2.31 to 2.40 links a message to an
+event.
 
 **Outcomes.** One `NeoIPC.RecordedOptionCodeChange` per value: `Event`,
 `OrgUnit`, `DataElement`, `OldCode`, `NewCode`, and `Done`, which `-WhatIf` and

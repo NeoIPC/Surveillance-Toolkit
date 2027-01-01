@@ -50,9 +50,9 @@ $script:NeoIPCEventUpdateFields = @('event', 'program', 'programStage', 'enrollm
 # storedBy to the account of the request, unless the request names another (ProgramStageInstanceUpdatePreProcessor), and
 # Tracker Capture sends one without storedBy when it completes or reopens an event or saves its due date. So storedBy is
 # the account of the event's last full save, and Update-NeoIPCRecordedOptionCode refuses an event in which it is not the
-# creator's unless the caller accepts that loss. It always refuses one that has a storedBy and no creator, and one with
-# an assigned user. DHIS2's API shows neither of the other two fields, and neither holds anything in an event of
-# NEOIPC_CORE: EventSynchronization alone sets lastSynchronized, on events of programs without registration
+# creator's unless the caller accepts that loss. It always refuses one that has a storedBy and no username of its
+# creator, and one with an assigned user. DHIS2's API shows neither of the other two fields, and neither holds anything in
+# an event of NEOIPC_CORE: EventSynchronization alone sets lastSynchronized, on events of programs without registration
 # (AbstractEventService.getAnonymousEventsForSync:510), and no code of 2.31 to 2.40 fills an event's messageConversations.
 $script:NeoIPCEventClearedField = 'storedBy'
 
@@ -591,8 +591,8 @@ function Get-NeoIPCEventSnapshot {
 function Get-NeoIPCEventClearedProblem {
     # What an update by 2.40.12's import would lose of an event read by Get-NeoIPCEventSnapshot, since the import clears
     # both fields on every update ($script:NeoIPCEventClearedField): 'StoredBy' when storedBy is another account than the
-    # one that createdBy names, 'OnlyStoredBy' when createdBy names none beside it, and 'AssignedUser' when a user is
-    # assigned to it. 2.40.12 answers a read of an event without an assigned user with an empty one
+    # one that createdBy names, 'OnlyStoredBy' when createdBy has no username that it could be compared with, whether or not
+    # it has a UID, and 'AssignedUser' when a user is assigned to it. 2.40.12 answers a read of an event without an assigned user with an empty one
     # (EventMapper.buildUserInfo), so the user's own fields decide.
     [CmdletBinding()]
     [OutputType([string[]])]

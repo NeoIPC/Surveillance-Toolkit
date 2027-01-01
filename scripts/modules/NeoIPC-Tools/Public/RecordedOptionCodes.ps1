@@ -247,7 +247,8 @@ A run:
           on any update of an event that is not completed,
        c. holds in storedBy another account than that of its creator (createdBy), since DHIS2 clears storedBy on any
           update, unless -AcceptClearedStoredBy is given,
-       d. holds a storedBy and no creator, so that no other field would say who entered it, or
+       d. holds a storedBy and no username of its creator, so that the two accounts cannot be compared and storedBy may
+          be the only word on who entered it, or
        e. has an assigned user, whom DHIS2 clears on such an update;
      and returns nothing, after a line to the host, when there is nothing to rewrite;
   6. has DHIS2 validate every change without writing it (importMode=VALIDATE), 100 events per request, and stops,
@@ -343,8 +344,10 @@ NEOIPC_CORE, such as NEOIPC_SURVEILLANCE_END_AB_SUBST_01 to NEOIPC_SURVEILLANCE_
 
 .PARAMETER AcceptClearedStoredBy
 Rewrites the events as well in which storedBy is another account than that of the creator, and so accepts that DHIS2
-loses the account of their last full save. Only a backup of the instance from before the run keeps it, and completedBy
-where it names the same account. An event that holds a storedBy and no creator is refused all the same.
+loses the account of their last full save. completedBy keeps it where it names the same account; elsewhere it cannot be
+had from the event afterwards. So make sure, before you give this switch, that a backup of the instance from before the
+run exists and can be restored: the command neither makes one nor checks it, with or without a question. An event that
+holds a storedBy and no username of its creator is refused all the same.
 
 .PARAMETER AllowUnverifiedVersion
 Writes on a DHIS2 release the cmdlet is not verified on, after a warning. The update relies on DHIS2 behaviour read in
@@ -519,10 +522,10 @@ function Update-NeoIPCRecordedOptionCode {
                     "$($cleared.Count) of the events to rewrite $(if ($cleared.Count -eq 1) { 'is' } else { 'are' }) not completed but $(if ($cleared.Count -eq 1) { 'holds' } else { 'hold' }) a completion date (completedAt) or user (completedBy), which DHIS2 would clear on any update of an event that is not completed:`n$(@($cleared | ForEach-Object { "  $_" }) -join "`n")"
                 }
                 if ($unaccepted.Count -gt 0) {
-                    "$($unaccepted.Count) of the events to rewrite $(if ($unaccepted.Count -eq 1) { 'holds' } else { 'hold' }) in storedBy another account than that of the creator (createdBy). DHIS2 would clear storedBy on any update, and with it the account of the event's last full save, such as its completion; createdBy stays. -AcceptClearedStoredBy accepts that loss, and then only the backup, and completedBy where it names the same account, keep it:`n$(@($unaccepted | ForEach-Object { "  $_" }) -join "`n")"
+                    "$($unaccepted.Count) of the events to rewrite $(if ($unaccepted.Count -eq 1) { 'holds' } else { 'hold' }) in storedBy another account than that of the creator (createdBy). DHIS2 would clear storedBy on any update, and with it the account of the event's last full save, such as its completion; createdBy stays. -AcceptClearedStoredBy accepts that loss. completedBy then keeps the account where it names the same one, and elsewhere only a backup from before the run does, which this command neither makes nor checks:`n$(@($unaccepted | ForEach-Object { "  $_" }) -join "`n")"
                 }
                 if ($unnamed.Count -gt 0) {
-                    "$($unnamed.Count) of the events to rewrite $(if ($unnamed.Count -eq 1) { 'holds' } else { 'hold' }) a storedBy and no creator (createdBy). DHIS2 would clear storedBy on any update, and with it who entered the event:`n$(@($unnamed | ForEach-Object { "  $_" }) -join "`n")"
+                    "$($unnamed.Count) of the events to rewrite $(if ($unnamed.Count -eq 1) { 'holds' } else { 'hold' }) a storedBy and no username of its creator (createdBy), so that the two accounts cannot be compared. DHIS2 would clear storedBy on any update, which may be the only word on who entered the event:`n$(@($unnamed | ForEach-Object { "  $_" }) -join "`n")"
                 }
                 if ($assigned.Count -gt 0) {
                     "$($assigned.Count) of the events to rewrite $(if ($assigned.Count -eq 1) { 'has' } else { 'have' }) an assigned user (assignedUser), whom DHIS2 would clear on this update:`n$(@($assigned | ForEach-Object { "  $_" }) -join "`n")"
@@ -537,7 +540,7 @@ function Update-NeoIPCRecordedOptionCode {
         $stored = @($plan | Where-Object { -not [string]::IsNullOrEmpty([string]$_.Snapshot[$script:NeoIPCEventClearedField]) }).Count
         if ($stored -gt 0) {
             $loss = if ($others.Count -eq 0) { 'createdBy names the same account in each and stays.' }
-            else { "createdBy stays. In $($others.Count) of them it names another account than storedBy, which then only the backup keeps, and completedBy where it names the same account, as -AcceptClearedStoredBy accepts." }
+            else { "createdBy stays. In $($others.Count) of them it names another account than storedBy, whose loss -AcceptClearedStoredBy accepts. completedBy keeps it where it names the same account. Elsewhere the event does not say it any more, so go on only with a backup from before this run that you know can be restored: this command neither makes one nor checks it." }
             Write-Host "On ${target}, DHIS2 clears an event's storedBy, the account of its last full save, on every update. $stored of the $($plan.Count) events to rewrite $(if ($stored -eq 1) { 'holds' } else { 'hold' }) one; $loss"
         }
         $size = $script:NeoIPCRecordedOptionCodeUpdateChunkSize

@@ -1193,7 +1193,7 @@ InModuleScope 'NeoIPC-Tools' {
                 $e.EventStoredBy | Should -BeExactly $StoredBy -Because 'the fake clears it with a write, as DHIS2 does'
                 $e.CreatedBy, $e.CompletedBy | Should -Be @('other.user', 'entry.user')
                 @($run.Host | Where-Object { $_ -like '*storedBy*' }) | Should -Be @(
-                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account of its last full save, on every update. 2 of the 2 events to rewrite hold one; createdBy stays. In 1 of them it names another account than storedBy, which then only the backup keeps, and completedBy where it names the same account, as -AcceptClearedStoredBy accepts.")
+                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account of its last full save, on every update. 2 of the 2 events to rewrite hold one; createdBy stays. In 1 of them it names another account than storedBy, whose loss -AcceptClearedStoredBy accepts. completedBy keeps it where it names the same account. Elsewhere the event does not say it any more, so go on only with a backup from before this run that you know can be restored: this command neither makes one nor checks it.")
                 $run.Host -join "`n" | Should -Not -Match '(?i)(entry|other)\.user' -Because 'an account names a person'
             }
 
@@ -1483,9 +1483,10 @@ InModuleScope 'NeoIPC-Tools' {
             # 2.40.12 maps the two fields of a user one by one (EventMapper.buildUserInfo), so an assigned user can come
             # with its uid alone.
             It 'refuses every event of which DHIS2 would clear <What>, before any import, under -WhatIf <WhatIf> and -AcceptClearedStoredBy <Accept>' -ForEach @(
-                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*storedBy and no creator*who entered the event*'; WhatIf = $false; Accept = $false }
-                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*storedBy and no creator*who entered the event*'; WhatIf = $true; Accept = $false }
-                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*storedBy and no creator*who entered the event*'; WhatIf = $false; Accept = $true }
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*no username of its creator*cannot be compared*only word on who entered the event*'; WhatIf = $false; Accept = $false }
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*no username of its creator*cannot be compared*only word on who entered the event*'; WhatIf = $true; Accept = $false }
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*no username of its creator*cannot be compared*only word on who entered the event*'; WhatIf = $false; Accept = $true }
+                @{ What = 'an account that cannot be compared with a creator named by the uid alone'; Edit = { param($E) $E.Other['createdBy'] = [ordered]@{ uid = 'UsEntry0001' } }; Reason = '*no username of its creator*cannot be compared*'; WhatIf = $false; Accept = $true }
                 @{ What = 'an account other than its creator'; Edit = { param($E) $E.CreatedBy = 'other.user' }; Reason = '*another account than that of the creator*last full save*createdBy stays*-AcceptClearedStoredBy*'; WhatIf = $false; Accept = $false }
                 @{ What = 'an account other than its creator'; Edit = { param($E) $E.CreatedBy = 'other.user' }; Reason = '*another account than that of the creator*last full save*createdBy stays*-AcceptClearedStoredBy*'; WhatIf = $true; Accept = $false }
                 @{ What = 'an account that differs from its creator in letter case alone'; Edit = { param($E) $E.CreatedBy = 'Entry.User' }; Reason = '*another account than that of the creator*'; WhatIf = $false; Accept = $false }
