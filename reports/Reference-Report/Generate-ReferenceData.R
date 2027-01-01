@@ -166,6 +166,16 @@ findSevenZip <- function() {
   sevenZip
 }
 
+# Some installations stand 7-Zip in a batch file. Such a file can only be
+# started through cmd, and cmd reads a password with a percent sign, a
+# quotation mark, a caret, or a line break, a path with two percent signs,
+# and a backslash at the end otherwise than as typed. The refusals below and
+# the quoting in backupReferenceDataset() are for that case alone; a real
+# program is started directly, with no shell in between.
+sevenZipStandsAsBatchFile <- function(sevenZip) {
+  grepl("[.](cmd|bat)$", tolower(sevenZip))
+}
+
 # The import as the archive takes it, without what someone typed. Anything can
 # stand in a description, a name included, and in a code or a gestational age
 # that has not the form of one. No figure reads any of it: such a code of a
@@ -214,7 +224,6 @@ withoutFreeText <- function(data) {
 }
 
 backupReferenceDataset <- function(data, backupPath, password, sevenZip) {
-  timeoutSeconds <- 60
   json <- jsonlite::serializeJSON(
     withoutFreeText(data),
     pretty = FALSE
@@ -235,53 +244,123 @@ backupReferenceDataset <- function(data, backupPath, password, sevenZip) {
   if (verbosity == "quiet") {
     args <- c(args, "-bso0", "-bse0", "-bd")
   }
-  escapePosixArg <- function(value) {
-    if (value == "") {
-      "''"
-    } else {
-      paste0("'", gsub("'", "'\\''", value, fixed = TRUE), "'")
-    }
-  }
-  escapeCmdArg <- function(value) {
-    escaped <- gsub("\"", "\\\"", value)
-    escaped <- gsub("\\^", "^^", escaped)
-    escaped <- gsub("&", "^&", escaped, fixed = TRUE)
-    escaped <- gsub("\\|", "^|", escaped)
-    escaped <- gsub("<", "^<", escaped, fixed = TRUE)
-    escaped <- gsub(">", "^>", escaped, fixed = TRUE)
-    paste0("\"", escaped, "\"")
-  }
-  if (.Platform$OS.type == "windows") {
-    escapedArgs <- vapply(args, escapeCmdArg, character(1))
+  # The archive always reaches 7-Zip over a pipe the script writes itself; no
+  # shell parses its bytes, so no time limit stands on the wait for the child:
+  # a 7-Zip that works is given as long as it needs. cmd comes in only where
+  # 7-Zip itself stands as a batch file, the one way such a file is started.
+  # There every argument goes over cmd's parsing twice, into the batch file and
+  # again from its %*; quoted, everything the refusals below leave stands that
+  # course unchanged. A caret escape would survive the quotes and reach 7-Zip
+  # as a literal caret, so the arguments are quoted and never escaped.
+  if (sevenZipStandsAsBatchFile(sevenZip)) {
     command <- paste0(
-      "cmd /s /c \"\"",
-      sevenZip,
-      "\" ",
-      paste(escapedArgs, collapse = " "),
-      "\""
+      "\"", sevenZip, "\" ",
+      paste(paste0("\"", args, "\""), collapse = " ")
+    )
+    child <- processx::process$new(
+      "cmd.exe",
+      c("/s", "/c", paste0("\"", command, "\"")),
+      windows_verbatim_args = TRUE,
+      stdin = "|",
+      stdout = "",
+      stderr = ""
     )
   } else {
-    escapedArgs <- vapply(args, escapePosixArg, character(1))
-    command <- paste(
-      escapePosixArg(sevenZip),
-      paste(escapedArgs, collapse = " ")
+    child <- processx::process$new(
+      sevenZip,
+      args,
+      stdin = "|",
+      stdout = "",
+      stderr = ""
     )
   }
-  con <- pipe(command, "wb")
-  on.exit(
-    if (!is.null(con)) {
-      close(con)
+  # However this function ends, the child is ended with it: a 7-Zip that still
+  # waits for input must not survive the script.
+  on.exit(child$kill(), add = TRUE)
+  # One call to write_input() hands over only what the pipe takes and returns
+  # the bytes that were not written: on Linux the child's input is a socket
+  # pair whose buffers hold only a few hundred thousand bytes, so a large
+  # import always leaves a rest there, while Windows tends to take the whole
+  # vector at once. The write therefore repeats with the rest. A call that
+  # wrote nothing gives a live child a moment to take more; a dead one is
+  # noticed at once, and the wait below reports its exit status.
+  wrote <- TRUE
+  rest <- charToRaw(json)
+  while (length(rest) > 0L && wrote) {
+    left <- tryCatch(
+      child$write_input(rest),
+      error = function(condition) {
+        rest
+      }
+    )
+    left <- if (is.null(left)) raw() else left
+    if (length(left) == length(rest)) {
+      if (child$is_alive()) {
+        Sys.sleep(0.01)
+      } else {
+        wrote <- FALSE
+      }
+    }
+    rest <- left
+  }
+  if (!wrote) {
+    message("the archive could not be written to 7-Zip.")
+  }
+  # 7-Zip ends the archive only when its input ends; the end must be sent even
+  # where the write failed, or the wait below is endless. The close of a pipe
+  # whose reader is gone can fail itself; the child is then ended here, which
+  # ends the wait too.
+  closed <- tryCatch(
+    {
+      processx::processx_conn_close(child$get_input_connection())
+      TRUE
     },
-    add = TRUE
+    error = function(condition) {
+      FALSE
+    }
   )
-  setTimeLimit(elapsed = timeoutSeconds, transient = TRUE)
-  on.exit(setTimeLimit(elapsed = Inf, transient = FALSE), add = TRUE)
-  writeBin(charToRaw(json), con)
-  flush(con)
-  status <- close(con)
-  con <- NULL
-  if (!is.null(status) && status != 0) {
-    rlang::abort(paste0("7z backup failed with exit code: ", status))
+  if (!closed) {
+    message("the end of the archive could not be handed to 7-Zip.")
+    child$kill()
+  }
+  # The write failed or not, the child has said what it thinks of the task: its
+  # exit code is what the reader needs, never the message of the call that
+  # choked on the dead pipe.
+  child$wait()
+  status <- child$get_exit_status()
+  if (is.null(status) || is.na(status)) {
+    rlang::abort("7z backup ended with no exit status to read.")
+  }
+  if (!wrote || status != 0) {
+    # A 7-Zip that ends with 0 ended well on what it did get; where the write
+    # stopped early, it is the missing data that failed the backup, and the
+    # exit code of an otherwise sound run says nothing a reader needs.
+    reason <- if (!wrote && status == 0L) {
+      paste0(
+        "7z backup did not hand the whole dataset to 7-Zip, which ended ",
+        "with exit code: 0"
+      )
+    } else {
+      paste0("7z backup failed with exit code: ", status)
+    }
+    head <- if (file.exists(backupPath) && !dir.exists(backupPath)) {
+      readBin(backupPath, what = "raw", n = 6L)
+    } else {
+      raw()
+    }
+    # A 7-Zip that dies mid-write leaves its signature and a stub behind, and
+    # a reader who only sees a file at the path would count that a backup.
+    if (length(head) == 6L &&
+        identical(as.integer(head),
+                  as.integer(c(0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C)))) {
+      reason <- paste0(
+        reason,
+        "; the file at the backup path is not a whole archive, only what",
+        " 7-Zip left there. A backup is an archive that opens with its",
+        " password."
+      )
+    }
+    rlang::abort(reason)
   }
   if (!file.exists(backupPath)) {
     rlang::abort(paste0("7z backup did not create archive: ", backupPath))
@@ -390,10 +469,21 @@ if (!is.null(backupDataset)) {
   if (startsWith(backupDataset, "-")) {
     backupDataset <- file.path(".", backupDataset)
   }
-  if (.Platform$OS.type == "windows" && grepl("%.+%", backupDataset)) {
+  sevenZip <- findSevenZip()
+  if (!requireNamespace("processx", quietly = TRUE)) {
     rlang::abort(paste(
-      "On Windows, the path of --backup-dataset cannot contain two percent",
-      "signs (%), since cmd can put an environment variable's value there."
+      "The backup of the dataset needs the R package processx,",
+      "which hands the archive to 7-Zip."
+    ))
+  }
+  # Everything the data step rules out for a shell's sake is ruled out only
+  # for a batch file's shell: a real program is started directly, and these
+  # values reach it as typed.
+  if (sevenZipStandsAsBatchFile(sevenZip) && grepl("%.+%", backupDataset)) {
+    rlang::abort(paste(
+      "On Windows, when 7-Zip stands as a batch file, the path of",
+      "--backup-dataset cannot contain two percent signs (%), since cmd can",
+      "put an environment variable's value there."
     ))
   }
   if (file.exists(backupDataset) && !dir.exists(backupDataset)) {
@@ -410,14 +500,25 @@ if (!is.null(backupDataset)) {
       "in the environment variable NEOIPC_BACKUP_PASSWORD."
     ))
   }
-  # The command line of cmd, which starts 7-Zip on Windows, changes a password
-  # with one of these, and the archive would not open with the one given.
-  if (.Platform$OS.type == "windows" &&
-      grepl("[\"%\r\n]|\\\\$", backupPassword)) {
-    rlang::abort(paste(
-      "On Windows, the password of the archive cannot contain a quotation mark",
-      "(\"), a percent sign (%), or a line break, or end in a backslash (\\)."
-    ))
+  if (.Platform$OS.type == "windows") {
+    if (sevenZipStandsAsBatchFile(sevenZip)) {
+      # The command line of cmd changes a password with one of these, and the
+      # archive would not open with the one given; the caret, which later
+      # parsing layers take in pairs, is among them.
+      if (grepl("[\"%^\r\n]|\\\\$", backupPassword)) {
+        rlang::abort(paste(
+          "On Windows, when 7-Zip stands as a batch file, the password of the",
+          "archive cannot contain a quotation mark (\"), a percent sign (%),",
+          "a caret (^), or a line break, or end in a backslash (\\)."
+        ))
+      }
+    } else if (grepl("\"", backupPassword, fixed = TRUE)) {
+      rlang::abort(paste(
+        "On Windows, 7-Zip reads a quotation mark (\") in its command line as",
+        "a quoting character of its own, so the password of the archive",
+        "cannot contain one."
+      ))
+    }
   }
 }
 # Every file is written after the import, so a path that cannot take its file
@@ -449,7 +550,6 @@ for (path in c(vapply(editionTwins, `[[`, character(1), "path"),
     logWarn("The empty file '{probe}' stays: its folder lets nothing be deleted.")
   }
 }
-sevenZip <- if (!is.null(backupDataset)) findSevenZip()
 
 # A calculation that carries no withheld index at all has marked nothing, and
 # the dataset it writes is the one the upload takes and the audit reads, both of

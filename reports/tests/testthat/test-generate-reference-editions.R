@@ -68,7 +68,10 @@ writeLines(
     "      stop('no space left on the stand-in disk')",
     "    }, envir = globalenv())",
     "  }",
-    "  surgery <- data.frame(procedure_description = 'typed by somebody')",
+    "  # A backup longer than a pipe holds is the subject of its own test; the",
+"  # rows scale the stand-in import on command.",
+"  rows <- max(1L, as.integer(Sys.getenv('NEOIPC_EDITION_FAKE_BACKUP_ROWS', '1')))",
+"  surgery <- data.frame(procedure_description = rep('typed by somebody', rows))",
     "  structure(list(dataset_options = dataset_options, surgeryData = surgery),",
     "            class = 'neoipcr_ds')",
     "}",
@@ -199,7 +202,7 @@ if (!is.null(legacy_install_status) && legacy_install_status != 0) {
 generator_script <- report_path("Reference-Report", "Generate-ReferenceData.R")
 
 run_generator <- function(spec_args, import_marker = NULL,
-                          engine_lib = fake_engine_lib) {
+                          engine_lib = fake_engine_lib, timeout = 60) {
   old_libs <- Sys.getenv("R_LIBS", unset = NA_character_)
   old_dev <- Sys.getenv("NEOIPCR_DEV_PATH", unset = NA_character_)
   old_marker <- Sys.getenv("NEOIPC_EDITION_FAKE_IMPORT_MARKER",
@@ -245,7 +248,7 @@ run_generator <- function(spec_args, import_marker = NULL,
     args = c("--no-restore", "--no-save", "--no-init-file",
              "--no-environ", "--no-site-file",
              shQuote(generator_script), shQuote(spec_args)),
-    stdout = TRUE, stderr = TRUE, timeout = 60
+    stdout = TRUE, stderr = TRUE, timeout = timeout
   ))
   # A non-zero exit always arrives as the status attribute; a success carries
   # no attribute at all, on every platform, so read that as zero.
@@ -521,7 +524,7 @@ test_that("the archive takes the import, less its free text, under the password 
   local_seven_zip()
   run_dir <- withr::local_tempdir()
   archive <- file.path(run_dir, "a.7z")
-  passwords <- c("a password", "a&b|c<d>e^f!g'h,i;j=k\\l")
+  passwords <- c("a password", "a&b|c<d>e!g'h,i;j=k\\l")
   if (.Platform$OS.type == "unix") {
     passwords <- c(passwords, "a\"b", "50%HOME%", "end\\")
   }
@@ -538,6 +541,170 @@ test_that("the archive takes the import, less its free text, under the password 
     expect_identical(held$surgeryData$procedure_description, NA_character_)
     unlink(archive)
   }
+})
+
+# A stand-in for a 7-Zip that fails on the way: it writes the signature and
+# some bytes where the archive would stand, says what it cannot do, and ends
+# with status 2 before it reads its input.
+local_dying_seven_zip <- function(env = parent.frame()) {
+  folder <- withr::local_tempdir(.local_envir = env)
+  script <- file.path(folder, "stand-in.R")
+  writeLines(c(
+    "args <- commandArgs(trailingOnly = TRUE)",
+    "path <- grep('[.]7z$', args, value = TRUE)[[1]]",
+    "# 7-Zip knows no home folder, but R's own functions would take one.",
+    "if (startsWith(path, '~')) path <- file.path('.', path)",
+    "writeBin(c(as.raw(c(55, 122, 188, 175, 39, 28)), as.raw(rep(0, 26))), path)",
+    "message('cannot open the archive: the folder cannot be found')",
+    "quit(status = 2)"
+  ), script)
+  rscript <- file.path(R.home("bin"), "Rscript")
+  if (.Platform$OS.type == "windows") {
+    writeLines(paste0("@\"", rscript, "\" --vanilla \"", script, "\" %*"),
+               file.path(folder, "7z.cmd"))
+  } else {
+    writeLines(c("#!/bin/sh", paste("exec", shQuote(rscript), "--vanilla",
+                                    shQuote(script), "\"$@\"")),
+               file.path(folder, "7z"))
+    Sys.chmod(file.path(folder, "7z"), "755")
+  }
+  withr::local_path(folder, action = "prefix", .local_envir = env)
+}
+
+# The real program, not a test's stand-in: what reaches 7-Zip's own parser is
+# the question these tests ask. The stand-ins are batch files, which Windows
+# starts through cmd; these tests are for the program started directly, and
+# cmd is nothing they ask about.
+real_seven_zip <- function() {
+  if (.Platform$OS.type == "windows") {
+    found <- Sys.which("7z")
+    if (nzchar(found) && grepl("[.]exe$", found, ignore.case = TRUE)) {
+      return(normalizePath(found))
+    }
+    for (root in c(Sys.getenv("ProgramW6432"), Sys.getenv("ProgramFiles"),
+                   Sys.getenv("ProgramFiles(x86)"))) {
+      candidate <- file.path(root, "7-Zip", "7z.exe")
+      if (nzchar(root) && file.exists(candidate)) {
+        return(normalizePath(candidate))
+      }
+    }
+  } else {
+    found <- Sys.which("7z")
+    if (nzchar(found)) {
+      return(found)
+    }
+  }
+  NULL
+}
+
+test_that("a 7-Zip that ends with an error ends the backup, and says what its
+           half-written archive is", {
+  local_dying_seven_zip()
+  run_dir <- withr::local_tempdir()
+  # The import stands far above what a pipe holds: a 7-Zip that stops reading
+  # leaves a writer sitting mid-archive, so the child and its status are what
+  # the step must hold on to.
+  withr::local_envvar(NEOIPC_BACKUP_PASSWORD = "a password",
+                      NEOIPC_EDITION_FAKE_BACKUP_ROWS = 12000L)
+  run <- run_generator(
+    c("--file", file.path(run_dir, "a.json"),
+      "--backup-dataset", file.path(run_dir, "a.7z")),
+    timeout = 25)
+  expect_false(identical(run$status, 0L))
+  output <- paste(run$output, collapse = "\n")
+  expect_match(output, "cannot open the archive", fixed = TRUE)
+  expect_match(output, "7z backup failed with exit code: 2", fixed = TRUE)
+  expect_match(output, "not a whole archive", fixed = TRUE)
+})
+
+test_that("the whole import reaches a 7-Zip that reads as usual, far above
+           what one pipe holds", {
+  local_seven_zip()
+  run_dir <- withr::local_tempdir()
+  archive <- file.path(run_dir, "a.7z")
+  # Far above what a pipe holds: on Linux one write of a few hundred thousand
+  # bytes leaves a rest there, so only the whole import in the stand-in's
+  # file proves the write repeated with what was left. On Windows the single
+  # write takes all, and this test guards the repetition from losing or
+  # repeating bytes of its own.
+  rows <- 57000L
+  withr::local_envvar(NEOIPC_BACKUP_PASSWORD = "a password",
+                      NEOIPC_EDITION_FAKE_BACKUP_ROWS = rows)
+  run <- run_generator(
+    c("--file", file.path(run_dir, "a.json"), "--backup-dataset", archive),
+    timeout = 60)
+  expect_identical(run$status, 0L, info = paste(run$output, collapse = "\n"))
+  received <- readLines(archive)
+  held <- jsonlite::unserializeJSON(received[[length(received)]])
+  expect_identical(nrow(held$surgeryData), rows)
+})
+
+test_that("the archive opens with every kind of password that reaches 7-Zip as
+           typed", {
+  sevenZip <- real_seven_zip()
+  skip_if(is.null(sevenZip), "no real 7-Zip stands on this computer")
+  run_dir <- withr::local_tempdir()
+  passwords <- c(
+    "a password", "50%OS%NOW%", "end\\", "with\nfeed", "with\rcarriage",
+    "a&b|c<d>e^f!g'h,i;j=k", "Ü", "ł", "й", "\U0001F600",
+    "Üłй\U0001F600 mixed 50%OS% end\\ with\r\n"
+  )
+  for (index in seq_along(passwords)) {
+    password <- passwords[[index]]
+    archive <- file.path(run_dir, paste0("a", index, ".7z"))
+    withr::local_envvar(NEOIPC_BACKUP_PASSWORD = password)
+    run <- run_generator(c("--file", file.path(run_dir, paste0("a", index, ".json")),
+                           "--backup-dataset", archive))
+    expect_identical(run$status, 0L,
+                     info = paste(password, paste(run$output, collapse = "\n"),
+                                  sep = "\n"))
+    expect_true(file.exists(archive), info = password)
+    # It opens with the password as typed, and with no other.
+    opened <- processx::run(sevenZip,
+                            c("t", "-y", paste0("-p", password), archive),
+                            error_on_status = FALSE)
+    expect_identical(opened$status, 0L, info = password)
+    refused <- processx::run(sevenZip,
+                             c("t", "-y", "-pNotTheTypedPassword1!", archive),
+                             error_on_status = FALSE)
+    expect_identical(refused$status, 2L, info = password)
+  }
+})
+
+test_that("an archive path with two percent signs stands where it was named", {
+  sevenZip <- real_seven_zip()
+  skip_if(is.null(sevenZip), "no real 7-Zip stands on this computer")
+  skip_if_not(.Platform$OS.type == "windows",
+              "only Windows handed such a path to cmd, which expands it")
+  run_dir <- withr::local_tempdir()
+  folder <- file.path(run_dir, "%OS%NOW%")
+  dir.create(folder)
+  archive <- file.path(folder, "a.7z")
+  withr::local_envvar(NEOIPC_BACKUP_PASSWORD = "a password")
+  run <- run_generator(c("--file", file.path(run_dir, "a.json"),
+                         "--backup-dataset", archive))
+  expect_identical(run$status, 0L, info = paste(run$output, collapse = "\n"))
+  expect_true(file.exists(archive))
+  expect_false(dir.exists(file.path(run_dir, "Windows_NT")))
+})
+
+test_that("a quotation mark in the password stays refused for the real 7-Zip
+           too", {
+  skip_if_not(.Platform$OS.type == "windows")
+  skip_if(is.null(real_seven_zip()), "no real 7-Zip stands on this computer")
+  run_dir <- withr::local_tempdir()
+  withr::local_envvar(NEOIPC_BACKUP_PASSWORD = "typed\"here")
+  run <- run_generator(
+    c("--file", file.path(run_dir, "a.json"),
+      "--backup-dataset", file.path(run_dir, "a.7z")),
+    import_marker = file.path(run_dir, "imports.log"))
+  expect_false(identical(run$status, 0L))
+  output <- paste(run$output, collapse = "\n")
+  # The sentence of the direct start, not the batch file's: a real 7-Zip
+  # stands in front of these runs.
+  expect_match(output, "reads a quotation mark", fixed = TRUE)
+  expect_no_match(output, "typed", fixed = TRUE)
+  expect_length(list.files(run_dir, recursive = TRUE), 0L)
 })
 
 test_that("an archive in the home folder stands where its path was checked", {
@@ -601,6 +768,7 @@ test_that("a password that the archive would not have ends the run before the
     passwords[["quotation mark"]] <- c(
       "typed\"here", "typed%here", "typed\\", "typed\rhere", "typed\nhere",
       "typed\r\n")
+    passwords[["caret"]] <- "typed^here"
   }
   for (message in names(passwords)) {
     for (password in passwords[[message]]) {

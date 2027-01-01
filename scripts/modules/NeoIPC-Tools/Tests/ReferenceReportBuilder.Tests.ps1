@@ -2351,14 +2351,51 @@ for (spec in strsplit(commandArgs(trailingOnly = TRUE), "|", fixed = TRUE)) {
             }
         }
 
+        It 'gives <What> to the data child as typed' -ForEach @(
+            @{ What = 'an answer with a percent sign'; Answer = 'typed%here' }
+            @{ What = 'an answer with a line break'; Answer = "typed`r`nhere" }
+            @{ What = 'an answer that ends in a backslash'; Answer = 'typedhere\' }
+        ) {
+            # The data step now starts 7-Zip without cmd, so these signs, which cmd used
+            # to change, end nothing; the assertion here is only that the builder hands
+            # what was typed to the data child unchanged, on every platform, as its
+            # sibling test of the plain answer already proves cross-platform. What 7-Zip
+            # makes of them, the reports' R tests prove against a real one.
+            $slug = ($What -replace '[^A-Za-z0-9]+', '-').ToLowerInvariant()
+            $seenLog = Join-Path $TestDrive "backup-password-seen-$slug.txt"
+            ${env:NEOIPC_FAKE_RSCRIPT_BACKUP_LOG} = $seenLog
+            ${env:NEOIPC_FAKE_RSCRIPT_BACKUP_EXPECT} = $Answer
+            try {
+                $build = & $BuildWithBackup "out-backup-through-$slug" "-BackupDir '$TestDrive/archive-through-$slug'" $Answer
+                $build.Result.Thrown | Should -BeNullOrEmpty
+                $build.Result.Errors | Should -BeNullOrEmpty
+                $build.Report.status | Should -BeExactly 'success'
+                (Get-Content -LiteralPath $seenLog -First 1) | Should -BeExactly 'expected' -Because 'the child must receive the answer as typed'
+            } finally {
+                foreach ($name in 'NEOIPC_FAKE_RSCRIPT_BACKUP_LOG', 'NEOIPC_FAKE_RSCRIPT_BACKUP_EXPECT') {
+                    [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
+                }
+            }
+        }
+
+        It 'writes the archive into a folder whose path has two percent signs' {
+            # Only cmd expanded such a path, and the data step starts a real 7-Zip
+            # without cmd; where 7-Zip stands as a batch file, the data step still
+            # refuses the path, which the reports' R tests cover.
+            $build = & $BuildWithBackup 'out-backup-percent-signs' "-BackupDir '$TestDrive/NeoIPC%20Backup%202026'"
+            $build.Result.Thrown | Should -BeNullOrEmpty
+            $build.Result.Errors | Should -BeNullOrEmpty
+            $build.Report.status | Should -BeExactly 'success'
+            $archive = @(Get-ChildItem -LiteralPath (Join-Path $TestDrive 'NeoIPC%20Backup%202026') -Filter '*.dataset.json.7z')
+            $archive | Should -HaveCount 1
+            $build.Report.backup.filePath | Should -Be $archive[0].FullName
+        }
+
         It 'refuses <What> for its password before any child runs' -ForEach @(
             @{ What = 'an empty answer'; Answer = ''; Message = 'needs a password.' }
             @{ What = 'an answer of blanks'; Answer = " `t "; Message = 'needs a password.' }
             if ($IsWindows) {
                 @{ What = 'an answer with a quotation mark'; Answer = 'typed"here'; Message = 'cannot contain a quotation mark (")' }
-                @{ What = 'an answer with a percent sign'; Answer = 'typed%here'; Message = 'a percent sign (%)' }
-                @{ What = 'an answer with a line break'; Answer = "typed`r`nhere"; Message = 'or a line break' }
-                @{ What = 'an answer that ends in a backslash'; Answer = 'typedhere\'; Message = 'or end in a backslash (\)' }
             }
         ) {
             $build = & $BuildWithBackup 'out-no-password' "-BackupDir '$TestDrive/archive-no-password'" $Answer
@@ -2374,7 +2411,6 @@ for (spec in strsplit(commandArgs(trailingOnly = TRUE), "|", fixed = TRUE)) {
             @{ What = 'a folder in the output directory'; Arguments = @('-BackupDataset', '-BackupDir', 'TESTDRIVE/out-backup-refused/archive'); Message = 'lies in the output directory' }
             @{ What = 'a folder without an archive'; Arguments = @('-BackupDir', 'TESTDRIVE/archive'); Message = 'which this build does not write' }
             if ($IsWindows) {
-                @{ What = 'a folder whose path has two percent signs'; Arguments = @('-BackupDataset', '-BackupDir', 'TESTDRIVE/NeoIPC%20Backup%202026'); Message = 'Name another folder with -BackupDir' }
                 @{ What = 'a folder in the output directory whose path has another root'; Arguments = @('-BackupDataset', '-BackupDir', '\\?\TESTDRIVE\out-backup-refused\spelled'); Message = 'lies in the output directory' }
             }
         ) {

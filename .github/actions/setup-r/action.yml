@@ -49,7 +49,10 @@ runs:
       # is absent testthat would skip those tests green rather than fail them, and a gate that
       # skips is a gate that never ran.
       # The reports' tests need testthat 3.1.5 at the floor: expect_no_error() first stands
-      # there, and the withheld-figure guard test reads it.
+      # there, and the withheld-figure guard test reads it. processx joins the list for the
+      # backup of the patients' records: the data step hands the archive to 7-Zip through it,
+      # and the reports' R tests read the round trip of a password through that same hand, so
+      # a runner without the package could not run those tests at all.
       shell: bash
       run: |
         # libssl-dev is the build requirement of openssl, which httr2 and ids
@@ -62,7 +65,7 @@ runs:
           libuv1-dev libcurl4-openssl-dev libssl-dev \
           r-cran-glue r-cran-yaml r-cran-stringr \
           r-cran-knitr r-cran-tibble r-cran-dplyr r-cran-tidyr r-cran-purrr r-cran-lubridate r-cran-jsonlite \
-          r-cran-testthat r-cran-rlang r-cran-ggplot2 r-cran-patchwork r-cran-sass \
+          r-cran-testthat r-cran-rlang r-cran-processx r-cran-ggplot2 r-cran-patchwork r-cran-sass \
           locales
         # test-infectious-agent-rows.R needs this locale: without Turkish casing in
         # effect, the case fails on GitHub Actions and skips on every other platform.
@@ -327,7 +330,7 @@ runs:
                paste(lacking, collapse = ", "), ".", call. = FALSE)
         }
         EOF
-        Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "tidyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
+        Rscript -e 'cat(R.version.string, "\n"); for (p in c("glue", "yaml", "stringr", "knitr", "tibble", "dplyr", "tidyr", "purrr", "lubridate", "jsonlite", "testthat", "rlang", "processx", "gt")) cat(p, as.character(packageVersion(p)), "\n")'
 
     - name: Install neoipcr for the tests that load it
       # The reports' tests need neoipcr loaded and fail rather than skip

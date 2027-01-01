@@ -160,13 +160,13 @@
     for the backup password at a hidden prompt, clears any value the environment already carried before
     asking, and hands what it read to the data child in the NEOIPC_BACKUP_PASSWORD environment variable; an
     ambient value of that variable is not used. An empty password, or one of blanks alone, ends the build
-    before the import, and so does, on Windows, one with a quotation mark, a percent sign, a line break, or
-    a backslash at its end, none of which reaches 7-Zip as typed. Online set.
+    before the import, and so does, on Windows, one with a quotation mark, which 7-Zip reads as a quoting
+    character of its own command line and would not return as typed. Online set.
 
 .PARAMETER BackupDir
     The folder for the archive of -BackupDataset, created when it does not exist yet. It must lie outside the
-    output directory, from which the reports are published, and on Windows, its path must not contain two
-    percent signs. The path resolves as that of -OutputDir does. Online set.
+    output directory, from which the reports are published. The path resolves as that of -OutputDir does.
+    Online set.
 
 .PARAMETER HideIntroductionTexts
     Leave the sections' introduction texts out of the rendered report.
@@ -619,10 +619,6 @@ if ($BackupDataset) {
     if (-not $backupDirPath) {
         throw "-BackupDataset writes the records of every patient of the import, which do not belong in the output directory, from which the reports are published. Name a folder for the archive with -BackupDir."
     }
-    # The data step refuses it too, but only after the password was typed.
-    if ($IsWindows -and $backupDirPath -match '%.+%') {
-        throw "On Windows, the path of the archive's folder, '$backupDirPath', cannot contain two percent signs (%), since cmd can put an environment variable's value there. Name another folder with -BackupDir."
-    }
 }
 
 $privateDirs = [ordered]@{ '-UnwithheldTwinDir' = $twinDirPath; '-BackupDir' = $backupDirPath }
@@ -851,10 +847,11 @@ if (-not $isDataFileMode -and $BackupDataset -and [string]::IsNullOrWhiteSpace($
     if ([string]::IsNullOrWhiteSpace($backupPassword)) {
         throw 'The archive of -BackupDataset needs a password.'
     }
-    # The command line of cmd, by which the data step starts 7-Zip on Windows, changes a password
-    # with one of these, and the archive would not open with the one that was typed.
-    if ($IsWindows -and $backupPassword -match '["%\r\n]|\\$') {
-        throw 'On Windows, the password of the archive cannot contain a quotation mark ("), a percent sign (%), or a line break, or end in a backslash (\).'
+    # The data step starts 7-Zip without a shell, and 7-Zip itself reads a quotation mark in its
+    # command line as a quoting character of its own: such a password would not return from the
+    # archive as it was typed. The data step refuses it again, where it knows which 7-Zip it has.
+    if ($IsWindows -and $backupPassword.Contains('"')) {
+        throw 'On Windows, 7-Zip reads a quotation mark (") in its command line as a quoting character of its own, so the password of the archive cannot contain a quotation mark (").'
     }
 }
 
