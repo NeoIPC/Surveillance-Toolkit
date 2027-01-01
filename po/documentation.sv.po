@@ -3,11 +3,12 @@
 # This file is distributed under the Creative Commons Attribution 4.0 International license
 #
 # Brar Piening <brar@users.noreply.hosted.weblate.org>, 2026.
+# Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>, 2027.
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-27 21:23+0100\n"
-"PO-Revision-Date: 2026-12-28 20:22+0000\n"
+"POT-Creation-Date: 2026-12-29 15:03+0100\n"
+"PO-Revision-Date: 2027-01-01 12:22+0000\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/neoipc/neoipc-core-surveillance-protocol/sv/>\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
@@ -25,7 +26,7 @@ msgstr "Infektionsövervakning inom neonatalvården: Kärnmodul för barn med my
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:7
 #, no-wrap
 msgid "Licensing and attribution"
-msgstr "Licens och erkännande"
+msgstr "Licensiering och källangivelse"
 
 #. type: #sec-licence
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:10
@@ -233,7 +234,7 @@ msgstr "Patientinformation"
 #. type: #sec-mgmt-patient-information
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:100
 msgid "Healthcare information is among the most private categories of information about humans in most cultures and should be handled with special care.  When information that can lead to the identification of an individual patient is stored or transmitted, this should generally happen in a way that no unauthorized third party can access it.  While this is usually very clear for typical human identifiers like the combination of family name, given name, and birth date, in the case of neonates even a very rare birth weight or gestational age may lead to the identification of an individual patient if combined with enough other information like birth date or the hospital the patient is treated in.  Think about this special phenomenon whenever you publish data or information that results from your surveillance-related activities or transmit it to a system that is not approved by your hospital.  This may even apply to an externally maintained NeoIPC surveillance software if there are no contracts that govern the data processing and ownership."
-msgstr "Uppgifter om hälsa och vård hör i de flesta kulturer till de mest privata uppgifterna om en människa och ska hanteras med särskild omsorg. När information som kan leda till att en enskild patient identifieras lagras eller överförs bör det i regel ske så att ingen obehörig tredje part kan komma åt den. För typiska personidentifierare, såsom kombinationen av efternamn, förnamn och födelsedatum, är detta oftast självklart. Men när det gäller nyfödda kan till och med en mycket ovanlig födelsevikt eller gestationsålder leda till att en enskild patient identifieras, om den kombineras med tillräckligt mycket annan information, t.ex. födelsedatum eller det sjukhus där patienten vårdas. Tänk på detta särskilda fenomen varje gång du publicerar data eller information från ditt övervakningsarbete eller överför den till ett system som inte är godkänt av ditt sjukhus. Det kan även gälla en externt förvaltad övervakningsprogramvara från NeoIPC, om det inte finns några avtal som reglerar databehandlingen och äganderätten till data."
+msgstr "Uppgifter om hälsa och vård hör i de flesta kulturer till de mest integritetskänsliga uppgifterna om en människa och ska hanteras med särskild omsorg. När information som kan leda till att en enskild patient identifieras lagras eller överförs bör det i regel ske så att ingen obehörig tredje part kan komma åt den. För typiska personidentifierare, såsom kombinationen av efternamn, förnamn och födelsedatum, är detta oftast självklart. Men när det gäller nyfödda kan till och med en mycket ovanlig födelsevikt eller gestationsålder leda till att en enskild patient identifieras, om den kombineras med tillräckligt mycket annan information, t.ex. födelsedatum eller det sjukhus där patienten vårdas. Tänk på detta särskilda fenomen varje gång du publicerar data eller information från ditt övervakningsarbete eller överför den till ett system som inte är godkänt av ditt sjukhus. Det kan även gälla en externt förvaltad övervakningsprogramvara från NeoIPC, om det inte finns några avtal som reglerar databehandlingen och äganderätten till data."
 
 #. type: Title ====
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:102
@@ -254,12 +255,12 @@ msgstr "Eftersom övervakning är ett verktyg för självvärdering kan den inte
 #. type: #sec-mgmt-hospital-information
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:112
 msgid "Since there is no easy solution for these problems NeoIPC will not disclose the identity of individual participating hospitals and make sure that publications and reports will not contain information that may lead to the identification of an individual hospital."
-msgstr "Eftersom det inte finns någon enkel lösning på dessa problem röjer NeoIPC inte enskilda deltagande sjukhus identitet och ser till att publikationer och rapporter inte innehåller information som kan leda till att ett enskilt sjukhus identifieras."
+msgstr "Eftersom det inte finns någon enkel lösning på dessa problem röjer NeoIPC inte identiteten hos enskilda deltagande sjukhus och ser till att publikationer och rapporter inte innehåller information som kan leda till att ett enskilt sjukhus identifieras."
 
 #. type: #sec-mgmt-hospital-information
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:114
 msgid "When publishing data yourself or as a regional network you should carefully consider the potential effects of including hospital-level information and do so in close coordination with your stakeholders."
-msgstr "När du själv eller ni som regionalt nätverk publicerar data bör ni noga överväga vilka följder det kan få att ta med information på sjukhusnivå och göra det i nära samråd med era intressenter."
+msgstr "När du publicerar data på egen hand eller som del av ett regionalt nätverk bör du noga överväga vilka följder det kan få att ta med information på sjukhusnivå och göra det i nära samråd med dina intressenter."
 
 #. type: Title ===
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:116
@@ -321,7 +322,7 @@ msgstr "Datainsamling"
 #. type: #sec-collect
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:138
 msgid "The primary aim of the methods used by NeoIPC surveillance system is to support internal quality assurance standards, to make valid statements about the frequency of healthcare-associated infections in eligible infants during their inpatient stay and to promote implementation of IPC strategies in a neonatal department."
-msgstr "Det främsta syftet med metoderna i NeoIPC:s övervakningssystem är att stödja interna standarder för kvalitetssäkring, att ge giltiga uppgifter om hur ofta vårdrelaterade infektioner förekommer under slutenvårdstiden hos barn som uppfyller inklusionskriterierna och att främja införandet av IPC-strategier på en neonatalavdelning."
+msgstr "Det främsta syftet med metoderna i NeoIPC:s övervakningssystem är att stödja interna standarder för kvalitetssäkring, att ge ett tillförlitligt underlag för att bedöma hur ofta vårdrelaterade infektioner förekommer under slutenvårdstiden hos barn som uppfyller inklusionskriterierna och att främja införandet av IPC-strategier på en neonatalavdelning."
 
 #. type: #sec-collect
 #: doc/protocol/NeoIPC-Core-Protocol.adoc:144
@@ -3261,87 +3262,107 @@ msgid "_Names and taxonomy of the infectious agents compiled from NHSN, LPSN, Lo
 msgstr "_Smittämnenas namn och taxonomi har sammanställts från NHSN, LPSN, LoRN, MycoBank och ICTV; rapporteringsgrupperna följer ECDC:s kategorier, med belägg från litteraturen och BacDive – se <<sec-licence>>._"
 
 #. type: Attribute :agents-group-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1061
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1059
 msgid "Group"
 msgstr "Grupp"
 
 #. type: Attribute :agents-group-above-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1063
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1061
 msgid "Group Above"
 msgstr "Överordnad grupp"
 
 #. type: Attribute :agents-ecdc-category-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1065
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1063
 msgid "ECDC Category"
 msgstr "ECDC-kategori"
 
 #. type: Attribute :agents-definition-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1067
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1065
 msgid "Definition (Evidence)"
 msgstr "Definition (belägg)"
 
 #. type: Attribute :agents-evidence-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1069
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1067
 msgid "Evidence"
 msgstr "Belägg"
 
 #. type: Attribute :agents-name-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1071
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1069
 msgid "Name"
 msgstr "Namn"
 
 #. type: Attribute :agents-type-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1073
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1071
 msgid "Type"
 msgstr "Typ"
 
+#. type: Attribute :agents-assumed-pathogenicity-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1073
+msgid "Assumed Pathogenicity"
+msgstr "Antagen patogenicitet"
+
+#. type: Attribute :agents-common-commensal-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1075
+msgid "Common commensal"
+msgstr "Vanlig kommensal"
+
+#. type: Attribute :agents-recognized-pathogen-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1077
+msgid "Recognized pathogen"
+msgstr "Erkänd patogen"
+
+#. type: Attribute :agents-recorded-resistances-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1079
+msgid "Recorded Resistances"
+msgstr "Registrerade resistenser"
+
 #. type: Title ===
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1076
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1084
 #, no-wrap
 msgid "Reporting Groups"
 msgstr "Rapporteringsgrupper"
 
 #. type: #sec-agent-groups
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1080
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1088
 msgid "The reports of the NeoIPC Surveillance sort the infectious agents into groups.  The groups follow the categories of Annex 1 of the https://doi.org/10.2900/7455254[HAI-Net ICU protocol] of the European Centre for Disease Prevention and Control (ECDC), its protocol for the surveillance of healthcare-associated infections in intensive care units, and divide some of these categories further."
 msgstr "Rapporterna från NeoIPC Surveillance delar in smittämnena i grupper. Grupperna följer kategorierna i bilaga 1 till https://doi.org/10.2900/7455254[HAI-Net ICU-protokollet] från Europeiska centrumet för förebyggande och kontroll av sjukdomar (ECDC), dess protokoll för övervakning av vårdrelaterade infektioner på intensivvårdsavdelningar, och delar in några av dessa kategorier ytterligare."
 
 #. type: #sec-agent-groups
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1086
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1094
 msgid "The table _<<tbl-agent-groups>>_ defines the groups and names the ECDC category that the figures of each are compared with.  The table _<<tbl-agent-group-members>>_ lists the members of each group that is not divided further.  An infectious agent that is not listed itself belongs to the group of the nearest listed taxon or group of infectious agents above it, and a synonym belongs to the group of the current name.  An infectious agent recorded as not listed or as unidentifiable belongs to no group.  The evidence is cited by its digital object identifier (DOI), which begins with \"10.\", or by its PubMed identifier (PMID)."
 msgstr "Tabellen _<<tbl-agent-groups>>_ definierar grupperna och anger den ECDC-kategori som siffrorna för varje grupp jämförs med. Tabellen _<<tbl-agent-group-members>>_ listar medlemmarna i varje grupp som inte är indelad ytterligare. Ett smittämne som inte självt finns i listan hör till samma grupp som närmast överordnade taxon eller grupp av smittämnen i listan, och en synonym hör till samma grupp som det gällande namnet. Ett smittämne som har registrerats som ”finns inte i listan” eller ”kan inte identifieras” hör inte till någon grupp. Beläggen anges med sin digitala objektidentifierare (DOI), som börjar med ”10.”, eller med sin PubMed-identifierare (PMID)."
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1087
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1095
 #, no-wrap
 msgid "Reporting groups of the infectious agents"
 msgstr "Rapporteringsgrupper för smittämnena"
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1091
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1099
 #, no-wrap
 msgid "Members of the reporting groups"
 msgstr "Rapporteringsgruppernas medlemmar"
 
 #. type: Title ===
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1096
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1104
 #, no-wrap
 msgid "Gram Reaction and Oxygen Requirement of the Bacteria"
 msgstr "Bakteriernas gramreaktion och syrekrav"
 
 #. type: #sec-agent-attributes
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1101
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1109
 msgid "Independently of its group, every bacterium is assigned a Gram reaction and an oxygen requirement.  A bacterium that is not listed itself takes those of the nearest listed taxon or group of infectious agents above it, and a synonym takes those of the current name.  An oxygen requirement is given as not determined where no single value describes the bacteria concerned or where the sources state none."
 msgstr "Oberoende av sin grupp tilldelas varje bakterie en gramreaktion och ett syrekrav. En bakterie som inte själv finns i listan får samma värden som närmast överordnade taxon eller grupp av smittämnen i listan, och en synonym får samma värden som det gällande namnet. Syrekravet anges som ej fastställt när inget enskilt värde beskriver bakterierna i fråga eller när källorna inte anger något."
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1102
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1110
 #, no-wrap
 msgid "Gram reaction of the bacteria"
 msgstr "Bakteriernas gramreaktion"
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1106
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1114
 #, no-wrap
 msgid "Oxygen requirement of the bacteria"
 msgstr "Bakteriernas syrekrav"
@@ -3939,7 +3960,7 @@ msgstr "Kan inkluderas"
 #: common/figure-strings.yaml:1
 #, no-wrap
 msgid "Gestational age < 32 weeks?"
-msgstr "Gestations­ålder < 32 veckor?"
+msgstr "Gestationsålder < 32 veckor?"
 
 #. type: Hash Value: decision_ineligible
 #: common/figure-strings.yaml:1
@@ -3999,7 +4020,7 @@ msgstr "Patientnamn"
 #: common/figure-strings.yaml:1
 #, no-wrap
 msgid "These fields serve to unambiguously identify the patient within the hospital. They are not part of the NeoIPC surveillance dataset and must not be transmitted to the data collection platform."
-msgstr "Dessa fält används för att entydigt identifiera patienten på sjukhuset. De ingår inte i datasetet för NeoIPC Surveillance och får inte skickas till data­insamlings­plattformen."
+msgstr "Dessa fält används för att entydigt identifiera patienten på sjukhuset. De ingår inte i datasetet för NeoIPC Surveillance och får inte skickas till datainsamlingsplattformen."
 
 #. type: Hash Value: preview_description
 #: common/figure-strings.yaml:1
@@ -4029,7 +4050,7 @@ msgstr "{mrsa}/{vre}/{gcr3}"
 #: common/figure-strings.yaml:1
 #, no-wrap
 msgid "Mark the resistance category appropriate to the isolated organism and answer for that one."
-msgstr "Markera den resistens­kategori som gäller för den isolerade mikro­organismen och svara för den."
+msgstr "Markera den resistenskategori som gäller för den isolerade mikroorganismen och svara för den."
 
 #. type: Hash Value: section_patient
 #: common/figure-strings.yaml:1
@@ -4059,4 +4080,4 @@ msgstr "NeoIPC-projektet, på https://neoipc.org, med Europeiska unionens flagga
 #: common/figure-strings.yaml:1
 #, no-wrap
 msgid "days"
-msgstr "dygn"
+msgstr "dagar"
