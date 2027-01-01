@@ -5,4 +5,4 @@ Without it, we have to assume that the stay began on the day of birth. An infect
 
 Please open the admission form (see @sec-solution-15) and note the day of life at admission, because the platform sets it to 1 as soon as the form is open for editing.
 Then enter the admission type (see @sec-solution-22). If the infant was transferred or readmitted after the day of birth, enter the day of life at admission again as well.
-Finally, update the day of life in the other forms of the enrolment (see @sec-solution-11).
+If the day of life at admission is now another one than before, update the day of life in the other forms of the enrolment, too (see @sec-solution-11).

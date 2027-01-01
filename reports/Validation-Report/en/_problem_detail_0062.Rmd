@@ -1,0 +1,9 @@
+### The Type of the Surgical Site Infection Is Missing {#sec-problem-details-62}
+
+The question 'Infection involves...' on the surgical site infection form asks how deep the infection reaches.
+If this message appears in the validation report, the answer is missing.
+The platform can then delete the answer to 'Organism(s) identified from...' and the recorded infectious agents as soon as the form is open for editing.
+
+Please open the form (see @sec-solution-15) and note this answer and the infectious agents with their resistances. The form does not always show all of them, so please have the microbiological findings at hand as well.
+Then enter the missing answer (see @sec-solution-22).
+Check 'Organism(s) identified from...' and the infectious agents before you complete the form, and enter again what is missing.

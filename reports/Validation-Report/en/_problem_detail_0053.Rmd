@@ -1,10 +1,10 @@
 ### The Surgical Site Infection Cannot Be Assigned to an Operation {#sec-problem-details-53}
 
 We assign every surgical site infection to the operation after which it occurred.
-If this message appears in the validation report, there is a surgical procedure form with a suitable date, which the message names, but we cannot assign the infection to it.
+If this message appears in the validation report, the dates of one or more surgical procedure forms, which the message names, would fit, but we cannot assign the infection to any of them.
 The infection is then missing from the surgical site infection rate.
 
-Please open the surgical procedure form (see @sec-solution-15) and check
+Please open each of these surgical procedure forms (see @sec-solution-15) and check
 
 * whether its codes describe the operation that was done (see @sec-solution-21),
 * whether its date is right (see @sec-solution-7), and

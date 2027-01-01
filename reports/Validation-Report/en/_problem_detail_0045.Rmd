@@ -1,11 +1,10 @@
-### An Antibiotic Substance Has More Days Than the Patient Days {#sec-problem-details-45}
+### An Antibiotic Substance Entry Has More Days Than the Patient Days {#sec-problem-details-45}
 
 An infant can receive an antibiotic only on a day of its stay, so the days of a substance cannot exceed the patient days.
-If this message appears in the validation report, a substance has more days than the patient days. If the substance stands in several entries, we have added up their days.
+If this message appears in the validation report, an antibiotic substance entry has more days than the patient days.
 
-Either the days of the substance are too high or the patient days are too low.
+Please check the days of the substance first.
+If they are wrong, open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), correct them, and complete the form again (see @sec-solution-8).
 
-Please open the surveillance end form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and correct the days of the substance.
-If the same course of treatment was entered twice, remove one of the two entries (see @sec-solution-20).
-If the patient days are wrong instead, update them (see @sec-solution-11).
-Then complete the form again (see @sec-solution-8).
+If they are right, the admission date or the surveillance end date is wrong, because the platform calculates the patient days from them.
+Please correct the wrong date (see @sec-solution-6 for the admission date and @sec-solution-7 for the surveillance end date).

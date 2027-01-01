@@ -1,7 +1,10 @@
 ### A Percutaneous Drainage Is Recorded as a Surgical Procedure {#sec-problem-details-50}
 
-A drainage of the abdomen through the skin (percutaneous drainage) is not a surgical procedure and does not belong on a surgical procedure form.
+A drainage of the abdomen through the skin (percutaneous drainage) is not a surgical procedure.
 If this message appears in the validation report, a surgical procedure form holds the code of such a drainage.
 
-If the abdomen was opened for the drainage, please replace the code with that of the open operation (see @sec-solution-21).
-If the drainage was done through the skin and the form describes no other operation, please delete the form (see @sec-solution-12).
+What to do depends on what was done:
+
+* If the abdomen was opened for the drainage, please replace the code with that of the open operation (see @sec-solution-21).
+* If the drainage was done through the skin and the form also describes another operation, please keep the form and remove only the code of the drainage (see @sec-solution-21).
+* If the drainage was done through the skin and nothing else, please delete the form (see @sec-solution-12).

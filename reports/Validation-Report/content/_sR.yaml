@@ -1061,15 +1061,18 @@ problems:
     summary: A cumulative day count on the surveillance end form exceeds the number of patient days.
   "52":
     # Translators:
-    # `{index}` is replaced by the number of the antibiotic substance entry on the surveillance end
-    # form, a whole number from 1 to 9; `{substance}` by the substance's name from the NeoIPC list
-    # of antimicrobial substances, or its code where the list has no name for it, or by the wording
-    # for a missing value ("not available") where no substance was entered; and `{days}` by the days
-    # entered for it, a whole number, or the wording for a missing value ("not available") where
-    # none were entered. Keep all three as written.
+    # The sentence for an entry without days. `{index}` is replaced by the number of the antibiotic
+    # substance entry on the surveillance end form, a whole number from 1 to 9, and `{substance}` by
+    # the substance's name from the NeoIPC list of antimicrobial substances, or its code where the
+    # list has no name for it. Keep both as written.
     description: >-
-      Antibiotic substance entry {index} is incomplete: the substance is
-      {substance} and its days are {days}.
+      Antibiotic substance entry {index} ({substance}) has no days.
+    # Translators:
+    # The sentence for an entry without a substance. `{index}` is replaced by the number of the
+    # antibiotic substance entry on the surveillance end form, a whole number from 1 to 9, and
+    # `{days}` by the days entered for it, a whole number. Keep both as written.
+    description_substance_missing: >-
+      Antibiotic substance entry {index} has days ({days}), but no substance.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1347,14 +1350,13 @@ problems:
     summary: A percutaneous drainage of the abdomen is recorded as a surgical procedure.
   "70":
     # Translators:
-    # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
-    # its ICHI code, each exactly as it was entered on the form and untranslated;
-    # `{procedure_description}` is the wording for a missing value ("not available") where none was
-    # entered. The message names an earlier operation than the one to which the infection is assigned.
-    # Keep both as written.
+    # `{procedures}` is replaced by the earlier operations, one or more, each in the form of the
+    # string `procedure_in_sentence` and joined as the language joins a list. Keep it as written, and
+    # word the sentence so that it reads with one operation and with several.
     description: >-
-      An earlier operation ('{procedure_description}', code
-      '{procedure_code}') could also have caused this surgical site infection.
+      This surgical site infection could also have been caused by an earlier
+      operation:
+      {procedures}.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1363,14 +1365,12 @@ problems:
     summary: An earlier operation could also have caused a surgical site infection.
   "71":
     # Translators:
-    # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
-    # its ICHI code, each exactly as it was entered on the form and untranslated;
-    # `{procedure_description}` is the wording for a missing value ("not available") where none was
-    # entered. The message names one of the procedures of the shared date. Keep both as written.
+    # `{procedures}` is replaced by the operations of the day, two or more, each in the form of the
+    # string `procedure_in_sentence` and joined as the language joins a list. Keep it as written.
     description: >-
-      Several operations on the same day, among them
-      '{procedure_description}' (code '{procedure_code}'), could have caused
-      this surgical site infection.
+      Several operations on the same day could have caused this surgical site
+      infection:
+      {procedures}.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1379,15 +1379,13 @@ problems:
     summary: Several operations on the same day could have caused a surgical site infection.
   "72":
     # Translators:
-    # `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by
-    # its ICHI code, each exactly as it was entered on the form and untranslated; each of the two is
-    # the wording for a missing value ("not available") where the form carries none, a description or
-    # a code. The message names a surgical procedure form whose date fits the infection. Keep both as
-    # written.
+    # `{procedures}` is replaced by the surgical procedure forms whose dates fit the infection, one or
+    # more, each in the form of the string `procedure_in_sentence` and joined as the language joins a
+    # list. Keep it as written, and word the sentence so that it reads with one form and with several.
     description: >-
       This surgical site infection cannot be assigned to an operation, although
-      the date of the surgical procedure '{procedure_description}' (code
-      '{procedure_code}') would fit.
+      the date of a surgical procedure would fit:
+      {procedures}.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -1429,6 +1427,13 @@ problems:
     # rule's checkbox on its Validation Report form. The app shows it as typed, so type your
     # language's own apostrophe and quotation marks.
     summary: A completed form leaves a compulsory answer blank that the analyses use.
+# Translators:
+# One surgical procedure inside a sentence of the list, such as "'Laparotomy' (code 'KBA.LA.AA')".
+# `{procedure_description}` is replaced by the procedure's description and `{procedure_code}` by its
+# ICHI code, each exactly as it was entered on the form and untranslated; each of the two is the
+# wording for a missing value ("not available") where the form carries none. Keep both as written, in
+# your language's own quotation marks.
+procedure_in_sentence: "'{procedure_description}' (code '{procedure_code}')"
 ssi_problem_header_prefix: Surgical Site Infection event with the infection date
 ssi_types:
   superficial_incisional: superficial incisional SSI

@@ -1,0 +1,10 @@
+### Antibiotic Substances Are Recorded Although the Antibiotic Days Are 0 {#sec-problem-details-59}
+
+If an infant received an antibiotic, the antibiotic days are at least 1.
+If this message appears in the validation report, the surveillance end form holds an antibiotic substance, but the antibiotic days are 0.
+
+Please open the surveillance end form (see @sec-solution-15) and note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.
+Then reopen the form if it is completed (see @sec-solution-9).
+If the infant received antibiotics, enter the antibiotic days before you change anything else, and enter every antibiotic substance again that is missing.
+If the infant received no antibiotics, make sure that no antibiotic substance is left on the form.
+Then complete the form again (see @sec-solution-8).

@@ -1,0 +1,10 @@
+### An Antibiotic Substance Entry Has No Substance {#sec-problem-details-58}
+
+On the surveillance end form, each antibiotic substance is recorded together with the number of days on which the infant received it.
+If this message appears in the validation report, an entry has days, but the substance is missing.
+
+Please open the surveillance end form (see @sec-solution-15) and note all antibiotic substances and their days, because the platform can delete the entries that follow as soon as the form is open for editing.
+Then reopen the form if it is completed (see @sec-solution-9), and enter the missing substance before you change anything else.
+If the entry should not be there at all, use it for the next substance from your notes instead.
+Check the entries that follow, and enter again what is missing.
+Then complete the form again (see @sec-solution-8).
