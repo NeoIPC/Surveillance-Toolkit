@@ -7,9 +7,9 @@
 
 Da das Aufnahmedatum in der NeoIPC-Surveillance-Plattform zweimal erfasst und für eine Vielzahl von internen Berechnungen verwendet wird, ist eine nachträgliche Korrektur leider mitunter eine komplexe Prozedur.
 
-Zunächst einmal müssen Sie sicherstellen, dass Sie sowohl in der Patientenregistrierung als auch im Aufnahmeformular dasselbe Aufnahmedatum verwenden. Siehe dazu auch @sec-problem-details-3.
-Das bedeutet, dass nachträgliche Änderungen ggf. auch in beiden Formularen erfolgen müssen.
-Je nachdem, ob Sie das Aufnahmedatum in der Patientenregistrierung, im Aufnahmeformular oder in beidem ändern müssen, müssen Sie evtl. zusätzlich noch weitere Schritte durchführen, damit die internen Berechnungen aktualisiert werden.
+First of all, you must ensure that you use the same admission date in both the enrolment and the admission form.
+This means that any subsequent changes may also have to be made in both forms.
+Depending on whether you need to change the admission date in the patient enrolment, in the admission form, or in both, you may need to take additional steps to update the internal calculations.
 
 In jedem Fall müssen Sie zunächst das Tracked Entity Instance Dashboard der betreffenden Patientenakte (siehe @sec-solution-1) und evtl. auch die entsprechende Patientenregistrierung (siehe @sec-solution-10) öffnen.
 
@@ -22,8 +22,8 @@ Nachdem Sie das Aufnahmedatum im Aufnahmeformular geändert (siehe @sec-solution
 
 #### Ändern des Aufnahmedatums in der Patientenregistrierung {#sec-solution-6-2}
 
-Um das Aufnahmedatum in der Patientenregistrierung zu ändern, wählen Sie das Feld „Aufnahmedatum“ aus, geben Sie über den erscheinenden Dialog oder die Tastatur das korrekte Aufnahmedatum ein und bestätigen Sie die Änderung im erscheinenden Warnungs-Dialog (siehe @fig-warning-enrolment-admission-date).
-Anschließend müssen Sie unbedingt die berechneten Werte in allen bereits eingegebenen Ereignis-Formularen aktualisieren (siehe @sec-solution-11) und evtl. auch noch das Aufnahmedatum im Aufnahmeformular korrigieren (siehe @sec-solution-6-1).
+To change the admission date in the enrolment, select the ‘Admission date’ field, enter the correct admission date using the dialogue that appears or the keyboard and confirm the change in the warning dialogue that appears.
+Afterwards, you must update the calculated values in all event forms that have already been entered (see @sec-solution-11) and possibly also correct the admission date in the admission form (see @sec-solution-6-1).
 
 ::: {.callout-important}
 ## Aktualisierung berechneter Werte nach Änderung des Aufnahmedatums in der Patientenregistrierung

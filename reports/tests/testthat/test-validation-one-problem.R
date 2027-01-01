@@ -101,15 +101,21 @@ test_that("a report with every finding prints each explanation once", {
 })
 
 test_that("no explanation and no solution points to an explanation or another text's figure, which the report may not have", {
-  for (file in list.files(report_path("Validation-Report", "en"),
-                          "^_(problem_detail|solution)_[0-9]+\\.Rmd$", full.names = TRUE)) {
-    text <- readr::read_file(file)
-    expect_no_match(text, "@sec-problem-details-", fixed = TRUE, info = basename(file))
+  # A translation that the localization wrote before its English changed would
+  # still hold the old references, so every language in the tree is read.
+  languages <- list.files(report_path("Validation-Report"), "^[a-z]{2}$")
+  expect_true(all(c("de", "en") %in% languages))
+  files <- unlist(lapply(languages, \(language) file.path(
+    language, list.files(report_path("Validation-Report", language),
+                         "^_(problem_detail|solution)_[0-9]+\\.Rmd$"))))
+  for (file in files) {
+    text <- readr::read_file(report_path("Validation-Report", file))
+    expect_no_match(text, "@sec-problem-details-", fixed = TRUE, info = file)
     named <- function(pattern)
       unique(regmatches(text, gregexpr(pattern, text, perl = TRUE))[[1L]])
     elsewhere <- setdiff(named("(?<=@)fig-[a-z0-9-]+"), named("(?<=\\{#)fig-[a-z0-9-]+"))
     expect_identical(elsewhere, character(0),
-                     label = paste0("the figures of other texts that ", basename(file), " points to"))
+                     label = paste0("the figures of other texts that ", file, " points to"))
   }
 })
 

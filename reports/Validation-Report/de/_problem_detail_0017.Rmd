@@ -6,6 +6,6 @@ Wenn diese Fehlermeldung im Validierungsbericht erscheint, haben wir festgestell
 
 Bitte aktualisieren Sie den Wert für den Lebenstag im Formular (siehe @sec-solution-11).
 
-Wenn gleichzeitig die Fehlermeldung erscheint, dass der gespeicherte Aufenthaltstag zum Zeitpunkt des Ereignisses nicht mit dem berechneten Wert übereinstimmt, was in der Mehrzahl der Fälle gegeben ist (siehe @sec-problem-details-18), müssen Sie die in @sec-solution-11 angegebene Prozedur nur einmal ausführen, um beide Werte zu aktualisieren.
+If at the same time the error message appears that the stored day of occurrence after admission does not match the calculated value, which is the majority of cases, you only need to perform the procedure described in @sec-solution-11 once to update both values.
 
 Ist der im Aufnahmeformular erfasste Lebenstag zum Zeitpunkt der Aufnahme selbst falsch, korrigieren Sie bitte zuerst diesen (siehe @sec-solution-18).

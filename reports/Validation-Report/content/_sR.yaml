@@ -1114,7 +1114,8 @@ problems:
     # reads with every number. Keep all five as written.
     description: >-
       The antibiotic substance {substance} is recorded in entry {index} (days:
-      {days}) and in entry {index_other} (days: {days_other}).
+      {days}) and in entry {index_other} (days:
+      {days_other}).
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
