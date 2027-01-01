@@ -1174,8 +1174,24 @@ InModuleScope 'NeoIPC-Tools' {
                 (Get-FakeEvent 'EvEnd000005').EventStoredBy | Should -BeNullOrEmpty -Because 'the fake clears it, as DHIS2 does'
                 (Get-FakeEvent 'EvEnd000005').CreatedBy | Should -BeExactly 'entry.user'
                 @($run.Host | Where-Object { $_ -like '*storedBy*' }) | Should -Be @(
-                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account that stored it, on every update. 1 of the 2 events to rewrite holds one; createdBy names the same account in each and stays.")
+                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account of its last full save, on every update. 1 of the 2 events to rewrite holds one; createdBy names the same account in each and stays.")
                 $run.Host -join "`n" | Should -Not -BeLike '*entry.user*' -Because 'an account names a person'
+            }
+
+            # One person creates an event and another completes it, which sets storedBy to the second (2.40.12
+            # ProgramStageInstanceUpdatePreProcessor).
+            It 'rewrites an event whose storedBy is not its creator''s when the caller accepts that loss, and says before the question how many there are' {
+                (Get-FakeEvent 'EvEnd000005').CreatedBy = 'other.user'
+                $run = Invoke-Update @{ AcceptClearedStoredBy = $true } -AllowStop
+                $run.Stop | Should -BeNullOrEmpty
+                @($run.Results | ForEach-Object { "$($_.Event) $($_.Done)" }) | Should -Be @('EvEnd000002 True', 'EvEnd000005 True')
+                $e = Get-FakeEvent 'EvEnd000005'
+                $e.Values['DeSubst0001'] | Should -BeExactly 'DOX'
+                $e.EventStoredBy | Should -BeNullOrEmpty -Because 'the fake clears it, as DHIS2 does'
+                $e.CreatedBy, $e.CompletedBy | Should -Be @('other.user', 'entry.user')
+                @($run.Host | Where-Object { $_ -like '*storedBy*' }) | Should -Be @(
+                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account of its last full save, on every update. 2 of the 2 events to rewrite hold one; createdBy stays. In 1 of them it names another account, so the one in storedBy is lost but for the backup, as -AcceptClearedStoredBy accepts.")
+                $run.Host -join "`n" | Should -Not -Match '(?i)(entry|other)\.user' -Because 'an account names a person'
             }
 
             It 'says nothing of storedBy when no event to rewrite holds one, whoever created it' {
@@ -1461,18 +1477,24 @@ InModuleScope 'NeoIPC-Tools' {
                 (Get-FakeEvent 'EvEnd000007').Status | Should -BeExactly 'VISITED'
             }
 
-            It 'refuses every event of which DHIS2 would clear <What>, before any import, under -WhatIf <WhatIf>' -ForEach @(
-                @{ What = 'the only word on who stored it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*storedBy*createdBy*'; WhatIf = $false }
-                @{ What = 'the only word on who stored it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*storedBy*createdBy*'; WhatIf = $true }
-                @{ What = 'an account other than its creator'; Edit = { param($E) $E.CreatedBy = 'other.user' }; Reason = '*storedBy*createdBy*'; WhatIf = $false }
-                @{ What = 'an account that differs from its creator in letter case alone'; Edit = { param($E) $E.CreatedBy = 'Entry.User' }; Reason = '*storedBy*createdBy*'; WhatIf = $false }
-                @{ What = 'the assigned user'; Edit = { param($E) $E.AssignedUser = 'other.user' }; Reason = '*assignedUser*'; WhatIf = $false }
-                @{ What = 'the assigned user'; Edit = { param($E) $E.AssignedUser = 'other.user' }; Reason = '*assignedUser*'; WhatIf = $true }
+            # 2.40.12 maps the two fields of a user one by one (EventMapper.buildUserInfo), so an assigned user can come
+            # with its uid alone.
+            It 'refuses every event of which DHIS2 would clear <What>, before any import, under -WhatIf <WhatIf> and -AcceptClearedStoredBy <Accept>' -ForEach @(
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*storedBy and no creator*who entered the event*'; WhatIf = $false; Accept = $false }
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*storedBy and no creator*who entered the event*'; WhatIf = $true; Accept = $false }
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*storedBy and no creator*who entered the event*'; WhatIf = $false; Accept = $true }
+                @{ What = 'an account other than its creator'; Edit = { param($E) $E.CreatedBy = 'other.user' }; Reason = '*another account than that of the creator*last full save*createdBy stays*-AcceptClearedStoredBy*'; WhatIf = $false; Accept = $false }
+                @{ What = 'an account other than its creator'; Edit = { param($E) $E.CreatedBy = 'other.user' }; Reason = '*another account than that of the creator*last full save*createdBy stays*-AcceptClearedStoredBy*'; WhatIf = $true; Accept = $false }
+                @{ What = 'an account that differs from its creator in letter case alone'; Edit = { param($E) $E.CreatedBy = 'Entry.User' }; Reason = '*another account than that of the creator*'; WhatIf = $false; Accept = $false }
+                @{ What = 'the assigned user'; Edit = { param($E) $E.AssignedUser = 'other.user' }; Reason = '*assignedUser*'; WhatIf = $false; Accept = $false }
+                @{ What = 'the assigned user'; Edit = { param($E) $E.AssignedUser = 'other.user' }; Reason = '*assignedUser*'; WhatIf = $true; Accept = $false }
+                @{ What = 'the assigned user'; Edit = { param($E) $E.AssignedUser = 'other.user' }; Reason = '*assignedUser*'; WhatIf = $false; Accept = $true }
+                @{ What = 'an assigned user that DHIS2 names by its uid alone'; Edit = { param($E) $E.Other['assignedUser'] = [ordered]@{ uid = 'UsAssign001' } }; Reason = '*assignedUser*'; WhatIf = $false; Accept = $false }
             ) {
                 $e = Get-FakeEvent 'EvEnd000005'
                 & $Edit $e
                 $was = $e.EventStoredBy, $e.CreatedBy, $e.AssignedUser
-                $run = Invoke-Update @{ WhatIf = $WhatIf } -AllowStop
+                $run = Invoke-Update @{ WhatIf = $WhatIf; AcceptClearedStoredBy = $Accept } -AllowStop
                 $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeRefused*'
                 $message = $run.Stop.Exception.Message
                 $message | Should -BeLike $Reason
@@ -1658,6 +1680,19 @@ InModuleScope 'NeoIPC-Tools' {
                 $message | Should -Not -BeLike '*shows each as the rewrite should have left it*'
             }
 
+            # The event still holds its old code, but something has cleared its storedBy, as only an update does.
+            It 'does not call an event untouched, or the write open, when only its storedBy is gone after a request without an answer' {
+                $script:Fake.LoseCommitAnswer = $true
+                $null = $script:Fake.KeepValueOnCommit.Add('EvEnd000005')
+                $script:Fake.EditOnCommit['EvEnd000005'] = { param($E) $E.EventStoredBy = $null }
+                $run = Invoke-Update -AllowStop
+                $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
+                $message = $run.Stop.Exception.Message
+                $message | Should -BeLike '*1 of 2 values were rewritten and read back*Reading its events back found*EvEnd000005: the value of the data element DeSubst0001 is "Doxycilin", not the new code "DOX"*Settle by hand*'
+                $message | Should -Not -BeLike '*DHIS2 may still be writing them*'
+                $message | Should -Not -BeLike '*nothing was written of them*'
+            }
+
             It 'has an event settled by hand that could not be read back, also when nothing else is open' {
                 $null = $script:Fake.FailReadAfterCommit.Add('EvEnd000005')
                 $run = Invoke-Update -AllowStop
@@ -1797,6 +1832,18 @@ InModuleScope 'NeoIPC-Tools' {
                 }
             }
 
+            # Before a request the run's own update has cleared nothing yet, so a storedBy that is gone is somebody else's
+            # update, also where the caller accepts the loss.
+            It 'stops before the request of an event whose storedBy has gone since step 5''s read, writing nothing of it, under -AcceptClearedStoredBy <Accept>' -ForEach @(@{ Accept = $false }, @{ Accept = $true }) {
+                $script:NeoIPCRecordedOptionCodeUpdateChunkSize = 1
+                $script:Fake.EditOnValidate['EvEnd000005'] = { param($E) $E.EventStoredBy = $null }
+                $run = Invoke-Update @{ AcceptClearedStoredBy = $Accept } -AllowStop
+                $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
+                $run.Stop.Exception.Message | Should -BeLike '*1 of 2 values were rewritten and read back*nothing of that request was written*EvEnd000005: its storedBy changed from an account to none*'
+                @(Get-FakePost 'COMMIT' | ForEach-Object { $_.Events[0]['event'] }) | Should -Be @('EvEnd000002') -Because 'the run stops before the request of the changed event'
+                (Get-FakeEvent 'EvEnd000005').Values['DeSubst0001'] | Should -BeExactly 'Doxycilin'
+            }
+
             It 'stops before the request of an event that cannot be read again, writing nothing of it' {
                 $script:NeoIPCRecordedOptionCodeUpdateChunkSize = 1
                 $script:Fake.EditOnValidate['EvEnd000005'] = { param($E) $E.Deleted = $true }
@@ -1829,7 +1876,7 @@ InModuleScope 'NeoIPC-Tools' {
         Context 'its surface' {
             It 'documents every parameter' {
                 $help = Get-Help Update-NeoIPCRecordedOptionCode -Full
-                foreach ($name in 'Auth', 'Hostname', 'Scheme', 'Port', 'CodeMap', 'DataElementCode', 'AllowUnverifiedVersion', 'WhatIf', 'Confirm') {
+                foreach ($name in 'Auth', 'Hostname', 'Scheme', 'Port', 'CodeMap', 'DataElementCode', 'AcceptClearedStoredBy', 'AllowUnverifiedVersion', 'WhatIf', 'Confirm') {
                     ($help.parameters.parameter | Where-Object name -EQ $name).description.Text | Should -Not -BeNullOrEmpty -Because "-$name needs help"
                 }
             }

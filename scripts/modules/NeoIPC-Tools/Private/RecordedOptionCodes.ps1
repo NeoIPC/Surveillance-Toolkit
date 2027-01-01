@@ -45,9 +45,13 @@ $script:NeoIPCEventUpdateFields = @('event', 'program', 'programStage', 'enrollm
 # (ProgramStageInstanceMapper: ignoreByDefault). The mapping leaves out what the payload then sets, and four fields
 # beside: storedBy, assignedUser, the date of a synchronization between servers (lastSynchronized), and the messages
 # that DHIS2 linked to the event (messageConversations). The converter sets storedBy on a new event alone (210), and the
-# assigned user only where the program stage enables one (251-257). The mapping keeps createdBy, so storedBy is lost
-# without a loss where both name the same account; Update-NeoIPCRecordedOptionCode refuses an event in which they do not,
-# and one with an assigned user. DHIS2's API shows neither of the other two fields.
+# assigned user only where the program stage enables one (251-257). The mapping keeps createdBy, so nothing is lost with
+# storedBy where both name the same account. They differ on ordinary events: an update through the older api/events sets
+# storedBy to the account of the request, unless the request names another (ProgramStageInstanceUpdatePreProcessor), and
+# Tracker Capture sends one without storedBy when it completes or reopens an event or saves its due date. So storedBy is
+# the account of the event's last full save, and Update-NeoIPCRecordedOptionCode refuses an event in which it is not the
+# creator's unless the caller accepts that loss. It always refuses one that has a storedBy and no creator, and one with
+# an assigned user. DHIS2's API shows neither of the other two fields.
 $script:NeoIPCEventClearedField = 'storedBy'
 
 # The fields read of an event or of one of its values that name an account, and so mostly a person: a message says that
@@ -57,7 +61,9 @@ $script:NeoIPCEventAccountFields = @('storedBy', 'createdBy', 'assignedUser', 'c
 # What an update reads of an event, before the update to build it and after it to check what DHIS2 stored: the echoed
 # fields, the event's other stored fields, and every data value. The event's updatedAt and updatedBy are not read, since
 # every update changes them. Nor are the users DHIS2 stores as the creator and last editor of each value (createdBy and
-# updatedBy), which an update leaves as they are by the source of 2.40.12 (EventPersister.handleDataValues), so the
+# updatedBy), which an update leaves as they are by the source of 2.40.12 (EventPersister.handleDataValues), the event's
+# notes, which the mapping keeps (ProgramStageInstanceMapper: comments) and the converter only adds to, and its
+# relationships, which its stored form maps without a cascade (ProgramStageInstance.hbm.xml: relationshipItems), so the
 # comparison does not cover them.
 # 2.40.12's list read of events leaves createdAtClient and updatedAtClient out (dxf2 JdbcEventStore.getEvents sets
 # neither), while its read of one event fills them (dxf2 AbstractEventService.getEvent:582-585), so an event is read
@@ -582,16 +588,19 @@ function Get-NeoIPCEventSnapshot {
 
 function Get-NeoIPCEventClearedProblem {
     # What an update by 2.40.12's import would lose of an event read by Get-NeoIPCEventSnapshot, since the import clears
-    # both fields on every update ($script:NeoIPCEventClearedField): 'StoredBy' when the account that stored the event is
-    # not the one that createdBy names, and 'AssignedUser' when a user is assigned to it. 2.40.12 answers a read of an
-    # event without an assigned user with an empty one (EventMapper.buildUserInfo), so the user's own fields decide.
+    # both fields on every update ($script:NeoIPCEventClearedField): 'StoredBy' when storedBy is another account than the
+    # one that createdBy names, 'OnlyStoredBy' when createdBy names none beside it, and 'AssignedUser' when a user is
+    # assigned to it. 2.40.12 answers a read of an event without an assigned user with an empty one
+    # (EventMapper.buildUserInfo), so the user's own fields decide.
     [CmdletBinding()]
     [OutputType([string[]])]
     param([Parameter(Mandatory)][System.Collections.IDictionary]$Snapshot)
     $name = { param($User, [string[]]$Field) if ($User -is [System.Collections.IDictionary]) { foreach ($f in $Field) { if ($User[$f]) { [string]$User[$f] } } } else { [string]$User } }
     $storedBy = [string]$Snapshot[$script:NeoIPCEventClearedField]
+    $createdBy = [string](& $name $Snapshot['createdBy'] 'username')
     $problems = @(
-        if ($storedBy -and $storedBy -cne [string](& $name $Snapshot['createdBy'] 'username')) { 'StoredBy' }
+        if ($storedBy -and -not $createdBy) { 'OnlyStoredBy' }
+        elseif ($storedBy -and $storedBy -cne $createdBy) { 'StoredBy' }
         if (@(& $name $Snapshot['assignedUser'] 'uid', 'username' | Where-Object { $_ }).Count -gt 0) { 'AssignedUser' }
     )
     , [string[]]$problems

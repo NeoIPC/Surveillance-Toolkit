@@ -237,16 +237,18 @@ A run:
      since the deployment has then not changed it yet and the rewrite would come too early;
   5. reads every event of the stages that hold the data elements, in every org unit, completely, as
      Find-NeoIPCUnresolvedOptionValue reads them, then each event that holds an old code once more by itself, with
-     every field that DHIS2's API shows of it but the times and users that every update sets and the users it holds as
-     the creator and last editor of each value (createdBy, updatedBy), which an update leaves as they are by DHIS2's
-     source; plans one change per value to rewrite; stops before any import request (POST api/tracker), naming each
-     event and what DHIS2 would change, when an event to rewrite
+     every field that DHIS2's API shows of it, except the times and users that every update sets, and except what an
+     update leaves as it is by DHIS2's source: the users it holds as the creator and last editor of each value
+     (createdBy, updatedBy), the event's notes, and its relationships; plans one change per value to rewrite; stops
+     before any import request (POST api/tracker), naming each event and what DHIS2 would change, when an event to
+     rewrite
        a. is stored as VISITED, which DHIS2 turns into ACTIVE on any update,
        b. is not completed but holds a completion date (completedAt) or user (completedBy), both of which DHIS2 clears
           on any update of an event that is not completed,
-       c. was stored by an account (storedBy) that is not the one DHIS2 holds as its creator (createdBy), since DHIS2
-          clears storedBy on any update, or
-       d. has an assigned user, whom DHIS2 clears on such an update;
+       c. holds in storedBy another account than that of its creator (createdBy), since DHIS2 clears storedBy on any
+          update, unless -AcceptClearedStoredBy is given,
+       d. holds a storedBy and no creator, so that no other field would say who entered it, or
+       e. has an assigned user, whom DHIS2 clears on such an update;
      and returns nothing, after a line to the host, when there is nothing to rewrite;
   6. has DHIS2 validate every change without writing it (importMode=VALIDATE), 100 events per request, and stops,
      naming every refusal of every request, before any write; it shows every warning of the validation as a PowerShell
@@ -261,10 +263,14 @@ A run:
      step 5 is as it was, except for the event's storedBy, which DHIS2 has cleared.
 
 Every rewrite costs the event its storedBy: DHIS2 2.40.12 clears it on every update of an event through its tracker
-import, whatever the request holds. Who entered the event stays known, since a run rewrites only events in which
-createdBy names the same account, and createdBy stays; a line to the host says before the question how many events hold
-a storedBy. By DHIS2's source the same update clears two more fields, which its API does not show, so that a run cannot
-name them: the date of a synchronization between servers, and the messages that DHIS2 linked to the event.
+import, whatever the request holds. Who created the event stays known, since createdBy stays. storedBy holds the account
+of the event's last full save: Tracker Capture sets it when somebody completes or reopens the event or saves its due
+date, but not when somebody enters a value. So it differs from createdBy in every event that one person created and
+another completed, and the rewrite loses that account; completedBy, which stays, usually names it as well. A run
+therefore refuses such an event unless -AcceptClearedStoredBy is given. A line to the host says before the question how
+many events hold a storedBy, and in how many it is not the creator's. By DHIS2's source the same update clears two more
+fields, which its API does not show, so that a run cannot name them: the date of a synchronization between servers, and
+the messages that DHIS2 linked to the event.
 
 DHIS2 2.40.12 evaluates none of NEOIPC_CORE's program rules in an import, and its answer does not say so. So the
 validation finds no event that breaks a rule, and such an event is rewritten like any other; what it breaks stays as it
@@ -333,6 +339,11 @@ element's option set, and no old code may be one any more.
 The codes of the data elements whose values to rewrite, each a data element with an option set in a stage of
 NEOIPC_CORE, such as NEOIPC_SURVEILLANCE_END_AB_SUBST_01 to NEOIPC_SURVEILLANCE_END_AB_SUBST_09.
 
+.PARAMETER AcceptClearedStoredBy
+Rewrites the events as well in which storedBy is another account than that of the creator, and so accepts that DHIS2
+loses the account of their last full save. Only a backup of the instance from before the run keeps it. An event that
+holds a storedBy and no creator is refused all the same.
+
 .PARAMETER AllowUnverifiedVersion
 Writes on a DHIS2 release the cmdlet is not verified on, after a warning. The update relies on DHIS2 behaviour read in
 the source of 2.40.12; runs against local instances of it with synthetic records also rewrote every old code and
@@ -371,6 +382,7 @@ function Update-NeoIPCRecordedOptionCode {
         [Nullable[int]]$Port = $null,
         [Parameter(Mandatory)][System.Collections.IDictionary]$CodeMap,
         [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string[]]$DataElementCode,
+        [switch]$AcceptClearedStoredBy,
         [switch]$AllowUnverifiedVersion
     )
 
@@ -447,6 +459,7 @@ function Update-NeoIPCRecordedOptionCode {
         $steps = [System.Collections.Generic.List[object]]::new()
         $visited = [System.Collections.Generic.List[string]]::new()
         $cleared = [System.Collections.Generic.List[string]]::new()
+        $others = [System.Collections.Generic.List[string]]::new()
         $unnamed = [System.Collections.Generic.List[string]]::new()
         $assigned = [System.Collections.Generic.List[string]]::new()
         foreach ($id in $snapshots.Keys) {
@@ -476,7 +489,7 @@ function Update-NeoIPCRecordedOptionCode {
             # user of every event it updates whose status is not COMPLETED (EventTrackerConverterService.from,
             # 244-247). It clears storedBy and the assigned user of every event it updates
             # ($script:NeoIPCEventClearedField). Every event that would lose something by it is named before any import,
-            # without the accounts ($script:NeoIPCEventAccountFields).
+            # without the accounts ($script:NeoIPCEventAccountFields), but for a storedBy whose loss the caller accepts.
             $status = [string]$snapshot['status']
             $completion = @(foreach ($field in 'completedAt', 'completedBy') {
                     if ([string]::IsNullOrEmpty([string]$snapshot[$field])) { continue }
@@ -486,14 +499,16 @@ function Update-NeoIPCRecordedOptionCode {
             if ($status -ceq 'VISITED') { $visited.Add($id); $refused = $true }
             if ($status -cne 'COMPLETED' -and $completion.Count -gt 0) { $cleared.Add("$id ($status; $($completion -join ', '))"); $refused = $true }
             $lost = Get-NeoIPCEventClearedProblem -Snapshot $snapshot
-            if ($lost -ccontains 'StoredBy') { $unnamed.Add($id); $refused = $true }
+            if ($lost -ccontains 'StoredBy') { $others.Add($id); if (-not $AcceptClearedStoredBy) { $refused = $true } }
+            if ($lost -ccontains 'OnlyStoredBy') { $unnamed.Add($id); $refused = $true }
             if ($lost -ccontains 'AssignedUser') { $assigned.Add($id); $refused = $true }
             if ($refused) { continue }
             $plan.Add([pscustomobject]@{ Id = $id; Snapshot = $snapshot; NewValue = $newValue; Steps = $eventSteps.ToArray()
                     Payload = (New-NeoIPCEventUpdatePayload -Snapshot $snapshot -NewValue $newValue) })
             $steps.AddRange($eventSteps)
         }
-        if ($visited.Count -gt 0 -or $cleared.Count -gt 0 -or $unnamed.Count -gt 0 -or $assigned.Count -gt 0) {
+        $unaccepted = @(if (-not $AcceptClearedStoredBy) { $others })
+        if ($visited.Count -gt 0 -or $cleared.Count -gt 0 -or $unaccepted.Count -gt 0 -or $unnamed.Count -gt 0 -or $assigned.Count -gt 0) {
             $reasons = @(
                 if ($visited.Count -gt 0) {
                     "$($visited.Count) of the events to rewrite $(if ($visited.Count -eq 1) { 'is' } else { 'are' }) stored as VISITED, which DHIS2 would store as ACTIVE on any update, so the rewrite would change their status:`n$(@($visited | ForEach-Object { "  $_" }) -join "`n")"
@@ -501,8 +516,11 @@ function Update-NeoIPCRecordedOptionCode {
                 if ($cleared.Count -gt 0) {
                     "$($cleared.Count) of the events to rewrite $(if ($cleared.Count -eq 1) { 'is' } else { 'are' }) not completed but $(if ($cleared.Count -eq 1) { 'holds' } else { 'hold' }) a completion date (completedAt) or user (completedBy), which DHIS2 would clear on any update of an event that is not completed:`n$(@($cleared | ForEach-Object { "  $_" }) -join "`n")"
                 }
+                if ($unaccepted.Count -gt 0) {
+                    "$($unaccepted.Count) of the events to rewrite $(if ($unaccepted.Count -eq 1) { 'holds' } else { 'hold' }) in storedBy another account than that of the creator (createdBy). DHIS2 would clear storedBy on any update, and with it the account of the event's last full save, such as its completion; createdBy stays. -AcceptClearedStoredBy accepts that loss, and then only the backup keeps the account:`n$(@($unaccepted | ForEach-Object { "  $_" }) -join "`n")"
+                }
                 if ($unnamed.Count -gt 0) {
-                    "$($unnamed.Count) of the events to rewrite $(if ($unnamed.Count -eq 1) { 'was' } else { 'were' }) stored by an account (storedBy) that DHIS2 does not also hold as the creator (createdBy). DHIS2 would clear storedBy on any update, and with it who entered the event:`n$(@($unnamed | ForEach-Object { "  $_" }) -join "`n")"
+                    "$($unnamed.Count) of the events to rewrite $(if ($unnamed.Count -eq 1) { 'holds' } else { 'hold' }) a storedBy and no creator (createdBy). DHIS2 would clear storedBy on any update, and with it who entered the event:`n$(@($unnamed | ForEach-Object { "  $_" }) -join "`n")"
                 }
                 if ($assigned.Count -gt 0) {
                     "$($assigned.Count) of the events to rewrite $(if ($assigned.Count -eq 1) { 'has' } else { 'have' }) an assigned user (assignedUser), whom DHIS2 would clear on this update:`n$(@($assigned | ForEach-Object { "  $_" }) -join "`n")"
@@ -516,7 +534,9 @@ function Update-NeoIPCRecordedOptionCode {
         }
         $stored = @($plan | Where-Object { -not [string]::IsNullOrEmpty([string]$_.Snapshot[$script:NeoIPCEventClearedField]) }).Count
         if ($stored -gt 0) {
-            Write-Host "On ${target}, DHIS2 clears an event's storedBy, the account that stored it, on every update. $stored of the $($plan.Count) events to rewrite $(if ($stored -eq 1) { 'holds' } else { 'hold' }) one; createdBy names the same account in each and stays."
+            $loss = if ($others.Count -eq 0) { 'createdBy names the same account in each and stays.' }
+            else { "createdBy stays. In $($others.Count) of them it names another account, so the one in storedBy is lost but for the backup, as -AcceptClearedStoredBy accepts." }
+            Write-Host "On ${target}, DHIS2 clears an event's storedBy, the account of its last full save, on every update. $stored of the $($plan.Count) events to rewrite $(if ($stored -eq 1) { 'holds' } else { 'hold' }) one; $loss"
         }
         $size = $script:NeoIPCRecordedOptionCodeUpdateChunkSize
         $chunks = [System.Collections.Generic.List[object[]]]::new()
