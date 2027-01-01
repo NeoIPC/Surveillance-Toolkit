@@ -81,17 +81,17 @@ income_groups_translated <- function() {
   !setequal(unlist(sR$worldBankClassNames), unlist(english))
 }
 # Whether the report prints something of the AWaRe classification in a translation:
-# a substance's name in the table of antibiotic use, or a category's in the table of
-# risk factors. That covers the Partner Report and the Reference Report. The Patient
-# Data Report and the Validation Report name substances as well, but print nothing of
-# the classification, of which a substance's name alone is no translation.
+# a category's name, which both tables that use the classification print, that of
+# antibiotic use in the note on its column of letters, or a substance's name in the
+# table of antibiotic use. That covers the Partner Report and the Reference Report.
+# The Patient Data Report and the Validation Report name substances as well, but print
+# nothing of the classification, of which a substance's name alone is no translation.
 aware_translated <- function() {
   categories <- c("access", "watch", "reserve")
   english <- yaml::read_yaml("../../glossary.yaml")[categories]
-  ("tbl-antibiotic-utilization" %in% source_places$aware &&
-     names_translated[["antibiotics"]]) ||
-    ("tbl-risk-density-rates" %in% source_places$aware &&
-       !identical(unlist(sR[categories]), unlist(english)))
+  !identical(unlist(sR[categories]), unlist(english)) ||
+    ("tbl-antibiotic-utilization" %in% source_places$aware &&
+       names_translated[["antibiotics"]])
 }
 source_entry <- function(id) {
   if (id == "neoipc_list") return(agent_list_entry())

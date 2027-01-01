@@ -412,19 +412,25 @@ test_that("the AWaRe entry has WHO's statement where the report prints the class
   once <- aware(places = only(use), translated = "antibiotics")
   expect_length(gregexpr(english, once, fixed = TRUE)[[1L]], 1L)
   expect_match(once, english, fixed = TRUE)
-  # The categories in the table of risk factors, too.
+  # The categories, too, in the table of risk factors or beneath the table of
+  # antibiotic use, also where no substance in it has a translated name.
   spanish <- function(strings) {
     strings$watch <- "Precaución"
     in_german(strings)
   }
-  expect_match(aware(places = only(risk), strings = spanish), german, fixed = TRUE)
+  for (table in c(risk, use)) {
+    expect_match(aware(places = only(table), strings = spanish),
+                 paste0("\n  - ", english, "\n  - ", german, "\n"), fixed = TRUE,
+                 info = table)
+  }
   # Nothing where the report prints the classification in English: a language that
   # keeps the categories' names, and a substance's name in a table that is not there.
   for (section in list(
     aware(places = only(risk), strings = in_german),
+    aware(places = only(use), strings = in_german),
+    aware(places = only(c(risk, use)), strings = in_german),
     aware(places = only(risk), translated = "antibiotics", strings = in_german),
-    aware(places = only(use), translated = "antibiotic_groups", strings = in_german),
-    aware(places = only(use), strings = spanish))) {
+    aware(places = only(use), translated = "antibiotic_groups", strings = in_german))) {
     expect_no_match(section, english, fixed = TRUE)
     expect_no_match(section, german, fixed = TRUE)
   }
