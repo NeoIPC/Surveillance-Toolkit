@@ -5,5 +5,5 @@ If this message appears in the validation report, the surgical procedure is reco
 
 Either the wound class or the code is wrong.
 
-Please open the surgical procedure form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), correct the wound class, and complete the form again (see @sec-solution-8).
-If the code is wrong instead, correct it (see @sec-solution-21).
+If the wound class is wrong, open the surgical procedure form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), correct the wound class, and complete the form again (see @sec-solution-8).
+If the code is wrong, correct it (see @sec-solution-21).

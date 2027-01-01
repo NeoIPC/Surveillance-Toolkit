@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2027-01-01 18:44+0100\n"
+"POT-Creation-Date: 2027-01-01 19:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -9573,9 +9573,9 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "Please open the surveillance end form (see @sec-solution-15).\n"
-"If its antibiotic days are 0, note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.\n"
+"If its antibiotic days are 0 or missing, note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.\n"
 "Then reopen the form if it is completed (see @sec-solution-9).\n"
-"If the antibiotic days are wrong, correct them first, and enter every antibiotic substance again that is missing.\n"
+"If the antibiotic days are wrong or missing, enter the right number first, and enter every antibiotic substance again that is missing.\n"
 "Then enter the missing days.\n"
 "If the infant did not receive this substance, remove the entry instead (see @sec-solution-20).\n"
 "Then complete the form again (see @sec-solution-8).\n"
@@ -9776,8 +9776,8 @@ msgstr ""
 #: reports/Validation-Report/en/_problem_detail_0038.Rmd:9
 #, markdown-text, no-wrap
 msgid ""
-"Please open the surgical procedure form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), correct the wound class, and complete the form again (see @sec-solution-8).\n"
-"If the code is wrong instead, correct it (see @sec-solution-21).\n"
+"If the wound class is wrong, open the surgical procedure form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), correct the wound class, and complete the form again (see @sec-solution-8).\n"
+"If the code is wrong, correct it (see @sec-solution-21).\n"
 msgstr ""
 
 #. type: Title ###
@@ -10724,7 +10724,7 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "If you want to change information in an event form that has already been completed and is protected from changes, you must first incomplete it.\n"
-"If the enrolment has already been completed, it must also be reopened for editing before the event form can be incompleted (see @sec-solution-5).\n"
+"If the enrolment has already been completed, it must also be reopened for editing before the event form can be incompleted (see @sec-solution-5). In that case, complete the enrolment again once you have completed the event form (see @sec-solution-4).\n"
 msgstr ""
 
 #. type: Plain text

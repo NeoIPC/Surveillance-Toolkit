@@ -6,7 +6,7 @@
 ### Incompleting a Completed Event Form to Make Changes {#sec-solution-9}
 
 If you want to change information in an event form that has already been completed and is protected from changes, you must first incomplete it.
-If the enrolment has already been completed, it must also be reopened for editing before the event form can be incompleted (see @sec-solution-5).
+If the enrolment has already been completed, it must also be reopened for editing before the event form can be incompleted (see @sec-solution-5). In that case, complete the enrolment again once you have completed the event form (see @sec-solution-4).
 
 Before you do so, look for compulsory answers that the form leaves blank, and make sure that you can give all of them: a reopened form can only be completed with every compulsory answer, and a form that remains open after the end of surveillance takes the patient out of the analyses.
 While such an answer is blank, the platform can also delete or change other values as soon as the form is open for editing.

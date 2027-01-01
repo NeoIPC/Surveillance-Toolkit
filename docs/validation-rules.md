@@ -987,9 +987,9 @@ On the surveillance end form, each antibiotic substance is recorded together wit
 If this message appears in the validation report, an entry has a substance, but its days are missing or 0.
 
 Please open the surveillance end form (see [Opening an Event Form](#sec-solution-15)).
-If its antibiotic days are 0, note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.
+If its antibiotic days are 0 or missing, note all antibiotic substances and their days, because the platform can delete them as soon as the form is open for editing.
 Then reopen the form if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)).
-If the antibiotic days are wrong, correct them first, and enter every antibiotic substance again that is missing.
+If the antibiotic days are wrong or missing, enter the right number first, and enter every antibiotic substance again that is missing.
 Then enter the missing days.
 If the infant did not receive this substance, remove the entry instead (see [Removing an Antibiotic Substance Entry](#sec-solution-20)).
 Then complete the form again (see [Completing an Event Form](#sec-solution-8)).
@@ -1174,8 +1174,8 @@ If this message appears in the validation report, the surgical procedure is reco
 
 Either the wound class or the code is wrong.
 
-Please open the surgical procedure form (see [Opening an Event Form](#sec-solution-15)), reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)), correct the wound class, and complete the form again (see [Completing an Event Form](#sec-solution-8)).
-If the code is wrong instead, correct it (see [Correcting the Codes of a Surgical Procedure](#sec-solution-21)).
+If the wound class is wrong, open the surgical procedure form (see [Opening an Event Form](#sec-solution-15)), reopen it for editing if it is completed (see [Incompleting a Completed Event Form to Make Changes](#sec-solution-9)), correct the wound class, and complete the form again (see [Completing an Event Form](#sec-solution-8)).
+If the code is wrong, correct it (see [Correcting the Codes of a Surgical Procedure](#sec-solution-21)).
 
 ### <a id="sec-problem-details-63"></a>The Main Procedure Code Is Missing
 
@@ -1508,7 +1508,7 @@ Then click on the 'Complete' button, which is usually located at the bottom left
 ### <a id="sec-solution-9"></a>Incompleting a Completed Event Form to Make Changes
 
 If you want to change information in an event form that has already been completed and is protected from changes, you must first incomplete it.
-If the enrolment has already been completed, it must also be reopened for editing before the event form can be incompleted (see [Reopening a Closed Enrolment to Make Changes](#sec-solution-5)).
+If the enrolment has already been completed, it must also be reopened for editing before the event form can be incompleted (see [Reopening a Closed Enrolment to Make Changes](#sec-solution-5)). In that case, complete the enrolment again once you have completed the event form (see [Completing an Enrolment](#sec-solution-4)).
 
 Before you do so, look for compulsory answers that the form leaves blank, and make sure that you can give all of them: a reopened form can only be completed with every compulsory answer, and a form that remains open after the end of surveillance takes the patient out of the analyses.
 While such an answer is blank, the platform can also delete or change other values as soon as the form is open for editing.
