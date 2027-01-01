@@ -21,7 +21,7 @@
 #>
 
 BeforeDiscovery {
-    $script:Headings = 'a heading', 'a heading and a line', 'two headings', 'a paragraph''s heading'
+    $script:Headings = 'a heading of level 2', 'a heading of level 3', 'a heading and a line', 'two headings', 'a paragraph''s heading'
 }
 
 BeforeAll {
@@ -33,14 +33,19 @@ BeforeAll {
     # own by an empty box.
     $script:Above = [ordered]@{
         'nothing'                = ''
-        'a heading'              = '\subsection{\marked{heading}Heading}'
+        'a heading of level 2'   = '\subsection{\marked{heading}Heading}'
+        'a heading of level 3'   = '\subsubsection{\marked{heading}Heading}'
         'a heading and a line'   = '\subsection{\marked{heading}Heading}A line.\par'
         'two headings'           = '\subsection{\marked{heading}Heading}\subsubsection{\marked{heading}Heading}'
         'a paragraph''s heading' = '\paragraph{\marked{heading}Heading}\mbox{}\par'
     }
     # The heights of the text above that, in points, on a page 700 pt high: from one that leaves the whole table its
     # room to one that leaves no line.
-    $script:Places = @(foreach ($name in $script:Above.Keys) { foreach ($height in 540..690) { @{ Above = $name; Height = $height } } })
+    $script:Places = @(
+        foreach ($name in $script:Above.Keys) { foreach ($height in 540..690) { @{ Above = $name; Height = $height; First = 0 } } }
+        # A first row that is higher than a page, and one that leaves the heading no room above it on one.
+        foreach ($first in 720, 650) { foreach ($height in 10, 300, 640) { @{ Above = 'a heading of level 2'; Height = $height; First = $first } } }
+    )
 
     # The pages of the text, the headings, the heads, and the rows of each table.
     function script:Get-PartPage {
@@ -65,7 +70,8 @@ BeforeAll {
                 '\endhead'
                 '\bottomrule\noalign{}'
                 '\endlastfoot'
-                @('\marked{row}Row & x \\') * 4
+                "\marked{row}Row & \rule{0pt}{$($script:Places[$number].First)pt}x \\"
+                @('\marked{row}Row & x \\') * 3
                 '\end{longtable}'
             }
             '\end{document}'
@@ -82,7 +88,7 @@ BeforeAll {
         $log = [System.IO.File]::ReadAllText((Join-Path $TestDrive "$name.log"))
         $found = foreach ($place in $script:Places) {
             [pscustomobject]@{
-                Above = $place.Above; Height = $place.Height
+                Above = $place.Above; Height = $place.Height; First = $place.First
                 text = [System.Collections.Generic.List[int]]::new(); heading = [System.Collections.Generic.List[int]]::new()
                 head = [System.Collections.Generic.List[int]]::new(); row = [System.Collections.Generic.List[int]]::new()
             }
@@ -130,13 +136,24 @@ Describe 'The end of a page of the Patient Data Report' {
 
     It 'leaves no heading behind: <_>' -ForEach $script:Headings {
         $above = $_
-        Find-LoneHeading $script:Without.Where({ $_.Above -eq $above }) |
+        Find-LoneHeading $script:Without.Where({ $_.Above -eq $above -and -not $_.First }) |
             Should -Not -BeNullOrEmpty -Because 'the piece has nothing to do otherwise'
-        Find-LoneHeading $script:With.Where({ $_.Above -eq $above }) | Should -BeNullOrEmpty
+        Find-LoneHeading $script:With.Where({ $_.Above -eq $above -and -not $_.First }) | Should -BeNullOrEmpty
+    }
+
+    It 'leaves a heading with its text where no page has room for it and the first row' {
+        $high = @($script:With.Where({ $_.First }))
+        $high | Should -HaveCount 6
+        foreach ($place in $high) {
+            $because = "a first row of $($place.First) pt beneath a text of $($place.Height) pt"
+            $place.heading | Should -Be $place.text -Because $because
+            $place.row[0] | Should -BeGreaterThan $place.text[0] -Because $because
+        }
     }
 
     It 'moves a heading only where the first row beneath it would go to the next page' {
         foreach ($number in 0..($script:With.Count - 1)) {
+            if ($script:With[$number].First) { continue }
             $with = $script:With[$number]
             $without = $script:Without[$number]
             if ($with.heading.Count -and $with.heading[0] -ne $with.text[0]) {

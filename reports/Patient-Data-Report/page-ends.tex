@@ -24,8 +24,9 @@
 %
 % TeX has the page in its hands already, so an output routine of this place alone
 % gives it back. LaTeX writes the penalty \@secpenalty above every heading that has no
-% other one directly above it. The last such place, unless more than a quarter of a
-% page follows it, becomes the page's end.
+% other one directly above it. The last such place becomes the page's end, unless more
+% than a quarter of a page follows it, or more than a page has room for above the first
+% row.
 \newsavebox\neoipc@page
 \directlua{
   local function height_of(n)
@@ -55,15 +56,16 @@
     end
   end
 }
-\newcommand*\neoipc@take@heading@along{%
+% #1 is the height of the table down to its first row, with its foot.
+\newcommand*\neoipc@take@heading@along[1]{%
   \begingroup
     \vbadness\@M \vfuzz\maxdimen \holdinginserts\@ne
     % What the box holds comes first, so that no part of a page can be lost.
     \output{\global\setbox\neoipc@page\vbox{\unvbox\neoipc@page\unvbox\@cclv}}%
     \penalty-\@M
   \endgroup
-  \directlua{neoipc_end_above_heading(\number\neoipc@page,
-    \number\@secpenalty, \number\dimexpr.25\textheight\relax)}%
+  \directlua{neoipc_end_above_heading(\number\neoipc@page, \number\@secpenalty,
+    math.min(\number\dimexpr.25\textheight\relax, \number\dimexpr\textheight-#1\relax))}%
   \unvbox\neoipc@page}
 \let\neoipc@start@table\LT@start
 \def\LT@start{%
@@ -71,11 +73,12 @@
   % Where the page has no room for the heading itself, TeX ends it here, above that.
   \endgraf\penalty\z@
   \ifdim\pagegoal<\maxdimen
-    \ifdim\dimexpr\pagetotal+\pagedepth+\LTpre
-        +\ht\ifvoid\LT@firsthead\LT@head\else\LT@firsthead\fi
-        +\dp\ifvoid\LT@firsthead\LT@head\else\LT@firsthead\fi
-        +\directlua{neoipc_first_row()}+\ht\LT@foot\relax>\pagegoal
-      \neoipc@take@heading@along
+    \dimen@\dimexpr\LTpre
+      +\ht\ifvoid\LT@firsthead\LT@head\else\LT@firsthead\fi
+      +\dp\ifvoid\LT@firsthead\LT@head\else\LT@firsthead\fi
+      +\directlua{neoipc_first_row()}+\ht\LT@foot\relax
+    \ifdim\dimexpr\pagetotal+\pagedepth+\dimen@\relax>\pagegoal
+      \neoipc@take@heading@along\dimen@
     \fi
   \fi
   \neoipc@start@table}

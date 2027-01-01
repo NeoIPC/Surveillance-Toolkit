@@ -192,3 +192,62 @@ test_that("the Partner Report ends with the notice, and has none in English", {
   expect_identical(utils::tail(lines, 2L), c("* * *", notice_lines(lines)))
   expect_no_match(knit()$text, "Unofficial translation|translation-notice")
 })
+
+# The calls of a report's file, in the order in which the render makes them. The
+# options of a chunk that need what the render has are no matter here.
+calls_of <- function(report, file) {
+  withr::local_options(show.error.messages = FALSE)
+  code <- withr::local_tempfile(fileext = ".R")
+  knitr::purl(report_path(report, file), output = code, quiet = TRUE)
+  as.list(parse(code, keep.source = FALSE, encoding = "UTF-8"))
+}
+names_any <- function(call, names) any(names %in% all.names(call))
+
+# Three of the reports read DHIS2 and cannot be knitted here, so these are the
+# calls of each report's own files that make its notice, declare it, and print it.
+test_that("every report declares the notice under its own name, and three of them end with it", {
+  reports <- dirname(list.files(report_path(), "^_setup[.]qmd$", recursive = TRUE))
+  ending <- c("Partner-Report", "Patient-Data-Report", "Validation-Report")
+  expect_setequal(reports, c(ending, "Partner-Certificate", "Reference-Report"))
+  hooks <- knitr::knit_hooks$get()
+  withr::defer(knitr::knit_hooks$restore(hooks))
+  for (report in reports) {
+    knitr::knit_hooks$restore(hooks)
+    setup <- Filter(
+      function(call) names_any(call, c("translation_notice",
+                                       "declare_translation_notice")),
+      calls_of(report, "_setup.qmd"))
+    content <- calls_of(report, "_content.qmd")
+    prints <- vapply(content, names_any, logical(1), "print_translation_notice")
+    env <- notice_functions()
+    env$sR <- notice_strings
+    env$language <- "de"
+    env$localeObj <- list(language = "de")
+    made_for <- character(0)
+    make <- env$translation_notice
+    env$translation_notice <- function(sR, language, report) {
+      made_for <<- c(made_for, report)
+      make(sR, language, report, settings_path)
+    }
+    withr::with_dir(report_path(report), for (call in setup) eval(call, env))
+    expect_identical(made_for, report)
+    knitted <- list(text = knitr::knit_hooks$get("document")("Text"))
+    matter <- report_parts(knitted)$front_matter
+    expect_match(matter$subject, "Unofficial translation", fixed = TRUE,
+                 info = report)
+    expect_true(matter$`translation-notice`, info = report)
+    if (!report %in% ending) {
+      expect_false(any(prints), info = report)
+      next
+    }
+    # Nothing of the report stands behind it, neither a call nor a text.
+    expect_identical(which(prints), length(content), info = report)
+    lines <- Filter(nzchar, readLines(report_path(report, "_content.qmd"),
+                                      encoding = "UTF-8"))
+    expect_identical(utils::tail(lines, 1L), "```", info = report)
+    expect_match(utils::tail(lines, 2L)[[1L]], "print_translation_notice(",
+                 fixed = TRUE, info = report)
+    printed <- utils::capture.output(eval(content[[length(content)]], env))
+    expect_long_form_once(printed)
+  }
+})

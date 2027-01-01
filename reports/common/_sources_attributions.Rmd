@@ -82,7 +82,9 @@ income_groups_translated <- function() {
 }
 # Whether the report prints something of the AWaRe classification in a translation:
 # a substance's name in the table of antibiotic use, or a category's in the table of
-# risk factors.
+# risk factors. That covers the Partner Report and the Reference Report. The Patient
+# Data Report and the Validation Report name substances as well, but print nothing of
+# the classification, of which a substance's name alone is no translation.
 aware_translated <- function() {
   categories <- c("access", "watch", "reserve")
   english <- yaml::read_yaml("../../glossary.yaml")[categories]
