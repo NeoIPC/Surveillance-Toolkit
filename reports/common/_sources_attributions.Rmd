@@ -4,11 +4,12 @@
 # Reads the fixed source entries in ../common/_sources.yaml (a non-cascade, non-po4a
 # file, so its third-party names, citations, URLs, and licence terms are never sent to
 # translators) and prints each verbatim. The translatable words come from sR: the
-# section's intro, the three subsection headings, the sentence on what the report uses
-# a source for, the entry of the NeoIPC list, the "Licence" label, and the notes on the
-# names that the report translates. A source states no licence or terms where its directory
-# states none, and then its linked citation alone carries the attribution; no licence
-# is invented. A source stands here only where the report prints something of it,
+# section's intro, the three subsection headings, the sentences on what the report uses
+# a source for and on its terms, the entry of the NeoIPC list, the "Licence" label, and
+# the notes on the names that the report translates. A source states no licence or terms
+# where its directory states none, and then its linked citation alone carries the
+# attribution; no licence is invented. A source stands here only where the report prints
+# something of it,
 # which the report's setup reads off its own tables and pages with
 # `places_of_sources()` and hands in as `source_places`, beside the release of the
 # NeoIPC list, `infectious_agents_release`, NULL where the datasets name none, and
@@ -31,9 +32,10 @@ link_or_text <- function(text, url) {
 
 # One source as a bullet: its name linked to its page, then a nested item with what
 # the report uses it for and one for each field it carries — the licence under the
-# translatable label, then its terms, note, disclaimer, copyright link and citation in
-# that source's own words.
+# translatable label, then its terms, what the report says of them, its note,
+# disclaimer, the link to the page of its terms, and its citation.
 source_block <- function(s, used_for) {
+  own_words <- sR$sourcesAttributions
   lines <- paste0("* ", link_or_text(s$name, s$url))
   add <- function(value) lines[length(lines) + 1L] <<- paste0("  - ", value)
   add(used_for)
@@ -48,10 +50,11 @@ source_block <- function(s, used_for) {
       else paste0("[", s$licence, "](", s$licence_url, ")")))
   }
   if (!is.null(s$terms)) add(s$terms)
+  if (!is.null(own_words$remarks[[s$id]])) add(own_words$remarks[[s$id]])
   if (!is.null(s$note)) add(s$note)
   if (!is.null(s$disclaimer)) add(s$disclaimer)
   if (!is.null(s$copyright_url)) {
-    add(link_or_text(s$copyright_label, s$copyright_url))
+    add(link_or_text(own_words$termsPage[[s$id]], s$copyright_url))
   }
   if (!is.null(s$citation)) add(s$citation)
   paste(paste(lines, collapse = "\n"), "\n\n", sep = "")
@@ -61,6 +64,7 @@ source_block <- function(s, used_for) {
 # own sources.
 agent_list_entry <- function() {
   list(
+    id = "neoipc_list",
     name = if (is.null(infectious_agents_release))
       sR$sourcesAttributions$agentList else
         interpolate_translation(sR$sourcesAttributions$agentListRelease,

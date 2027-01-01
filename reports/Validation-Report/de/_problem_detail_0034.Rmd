@@ -1,8 +1,0 @@
-### Das Gestationsalter ist in einem Format erfasst, das vom Registrierungsformular nicht angenommen wird {#sec-problem-details-34}
-
-Die Patientenakte enthält das Gestationsalter bei der Geburt in vollendeten Wochen und Tagen, und zwar in dem Format, das im Registrierungsformular als Beispiel steht: zwei Ziffern für die vollendeten Wochen (20 bis 49), ein Pluszeichen und eine Ziffer für die zusätzlichen Tage (0 bis 6), zum Beispiel 25+4 für 25 Wochen und 4 Tage.
-Nur aus einem Gestationsalter in diesem Format berechnet die Plattform den Wert im Feld „Schwangerschaftstage gesamt“, auf dem der Einschluss in das Kernmodul und die Auswertungen nach Gestationsalter beruhen.
-Das Registrierungsformular weist deshalb jedes andere Format zurück. Ein Gestationsalter in einem anderen Format kann nur am Formular vorbei auf die Plattform gelangt sein, etwa durch einen Import oder zu einer Zeit, als es diese Prüfung noch nicht gab.
-Diese Meldung erscheint im Validierungsbericht, wenn eine Patientenakte ein Gestationsalter in einem anderen Format enthält, zum Beispiel mit einem Leerzeichen, ohne Pluszeichen, mit nur einer Ziffer für die Wochen oder mit mehr als sechs Tagen.
-
-Bitte öffnen Sie das Dashboard der Patientenakte (siehe @sec-solution-1) und bearbeiten Sie das Profil (siehe @sec-solution-17): Geben Sie das Gestationsalter in dem oben beschriebenen Format ein. Die Plattform berechnet daraus dann den Wert im Feld „Schwangerschaftstage gesamt“.

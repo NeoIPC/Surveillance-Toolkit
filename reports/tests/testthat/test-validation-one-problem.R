@@ -350,9 +350,10 @@ test_that("a report with every finding prints each explanation once", {
 
 test_that("no explanation and no solution points to an explanation or another text's figure, which the report may not have", {
   # A translation that the localization wrote before its English changed would
-  # still hold the old references, so every language in the tree is read.
+  # still hold the old references, so every language in the tree is read: the
+  # English, and those that a localization run has written here.
   languages <- list.files(report_path("Validation-Report"), "^[a-z]{2}$")
-  expect_true(all(c("de", "en") %in% languages))
+  expect_true("en" %in% languages)
   files <- unlist(lapply(languages, \(language) file.path(
     language, list.files(report_path("Validation-Report", language),
                          "^_(problem_detail|solution)_[0-9]+\\.Rmd$"))))

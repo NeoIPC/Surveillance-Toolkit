@@ -1,5 +1,6 @@
 ---
 lang: de
+language: ../common/_language.yml
 params:
   patientId: NULL
   departmentCode: NULL

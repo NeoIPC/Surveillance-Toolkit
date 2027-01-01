@@ -18,8 +18,8 @@
     any extra front matter (e.g. Partner-Report's top-level `subtitle:`) and the
     document body are preserved verbatim. Only four things change:
       * the `lang:` value           -> the target locale
-      * a `language:` reference     -> added for languages Quarto has no translations
-                                       for, wiring reports/common/_language.yml
+      * a `language:` reference     -> added, naming reports/common/_language.yml, whose
+                                       translations hold the text that Quarto writes itself
       * the params block            -> annotation comments and blank lines stripped
       * the LC_ALL in the setup chunk -> the locale's POSIX locale
 
@@ -68,21 +68,17 @@ $LcAllByLanguage = @{
     el = 'el_GR.UTF-8'
     es = 'es_ES.UTF-8'
     et = 'et_EE.UTF-8'
+    fr = 'fr_FR.UTF-8'
     it = 'it_IT.UTF-8'
+    lt = 'lt_LT.UTF-8'
+    nl = 'nl_NL.UTF-8'
+    sv = 'sv_SE.UTF-8'
+    uk = 'uk_UA.UTF-8'
 }
 
-# Languages Quarto has no translations for, so the wrapper must carry its own language
-# file: Quarto merges the file named by `language:` over its bundled defaults, and it
-# ships no `_language-<lang>.yml` for these. The list MUST stay in sync with Quarto:
-# QuartoInterfaceTexts.Tests.ps1 compares it against the language files of the Quarto in
-# use. po4a writes a generated sibling for the gap languages its [po4a_langs] names
-# (po/reports.po4a.cfg); a target for a language that line omits is inert, and the same
-# test fails if a committed wrapper ever wires one.
-$QuartoLanguageGap = @('af', 'et', 'ne', 'uk')
-
-# Reports whose wrappers are generated: those with a locale profile group
-# whose master .qmd carries the annotated params block.
-$reports = @('Partner-Report', 'Reference-Report', 'Validation-Report')
+# Reports whose wrappers are generated: every report, each with a locale profile
+# group of its own.
+$reports = @('Partner-Report', 'Reference-Report', 'Validation-Report', 'Partner-Certificate', 'Patient-Data-Report')
 
 # Reads the locale group — the first `- [..]` flow sequence under
 # `profile: > group:` — from a report's _quarto.yml.
@@ -113,12 +109,17 @@ function Get-MasterLang {
 }
 
 # In-place transform of the master into a per-locale wrapper.
+#
+# Each wrapper names the reports' own language file. Quarto's bundled translations cover
+# some languages not at all and leave single texts of the others in English, and which ones
+# changes with Quarto's version, while a language joins a report's locale group only once
+# its catalogue is complete, these texts included. po4a writes the translations beside the
+# file for each language that its [po4a_langs] names (po/reports.po4a.cfg).
 function Build-LocaleQmd {
     param(
         [Parameter(Mandatory)] [string] $MasterText,
         [Parameter(Mandatory)] [string] $Locale,
-        [Parameter(Mandatory)] [string] $LcAll,
-        [Parameter(Mandatory)] [string[]] $QuartoLanguageGap
+        [Parameter(Mandatory)] [string] $LcAll
     )
     $out = [System.Collections.Generic.List[string]]::new()
     $dash = 0
@@ -138,9 +139,7 @@ function Build-LocaleQmd {
         if ($inFrontMatter) {
             if ($line -match '^lang:\s*') {
                 $out.Add("lang: $Locale")
-                if ($QuartoLanguageGap -contains ($Locale -split '[-_]')[0]) {
-                    $out.Add('language: ../common/_language.yml')
-                }
+                $out.Add('language: ../common/_language.yml')
                 continue
             }
             if ($line -match '^params:\s*$') { $inParams = $true; $out.Add($line); continue }
@@ -190,8 +189,7 @@ foreach ($report in $reports) {
         if (-not $LcAllByLanguage.ContainsKey($loc)) {
             throw "No LC_ALL mapping for locale '$loc' ($report). Add it to `$LcAllByLanguage and ensure the Docker image generates it."
         }
-        $content = Build-LocaleQmd -MasterText $masterText -Locale $loc -LcAll $LcAllByLanguage[$loc] `
-                                   -QuartoLanguageGap $QuartoLanguageGap
+        $content = Build-LocaleQmd -MasterText $masterText -Locale $loc -LcAll $LcAllByLanguage[$loc]
         $outPath = Join-Path $reportDir "$report.$loc.qmd"
 
         if ($Check) {

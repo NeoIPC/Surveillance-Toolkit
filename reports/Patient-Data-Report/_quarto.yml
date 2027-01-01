@@ -46,14 +46,15 @@ format:
         \usepackage{graphicx}
         \usepackage{scrlayer-scrpage}
         % Both page styles set the page number in the centre of the footer
-        % by default; clearing them leaves the outer edge as its one place,
-        % which the starred \ofoot* fills on the plain page style as well.
+        % by default; clearing them leaves the outer edge as its one place.
+        % The starred commands fill the plain page style as well, which the
+        % first page has on account of its title.
         \clearpairofpagestyles
         \ModifyLayer[addvoffset=-.6ex]{scrheadings.foot.above.line}
         \ModifyLayer[addvoffset=-.6ex]{plain.scrheadings.foot.above.line}
-        \ihead{\includegraphics[width=4cm]{../logos/NeoIPC-Logo-Horizontal.pdf}}
+        \ihead*{\includegraphics[width=4cm]{../logos/NeoIPC-Logo-Horizontal.pdf}}
         \ofoot*{\pagemark}
     classoption: [footsepline=true, plainfootsepline=true]
 profile:
   group:
-    - [en, de]
+    - [en, de, el, es, et, fr, it, lt, nl, sv, uk]

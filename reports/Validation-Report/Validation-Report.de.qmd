@@ -1,5 +1,6 @@
 ---
 lang: de
+language: ../common/_language.yml
 params:
   departmentFilter: NULL
   rules: NULL

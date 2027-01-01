@@ -1,0 +1,25 @@
+---
+lang: it
+language: ../common/_language.yml
+params:
+  patientId: NULL
+  departmentCode: NULL
+  dhis2Scheme: NULL
+  dhis2Hostname: NULL
+  dhis2Port: NULL
+  dhis2Path: NULL
+---
+
+```{r}
+#| label: Halt the render when a chunk errors
+#| include: false
+source("../common/error-halt-guard.R")
+register_render_halt_guard()
+```
+
+```{r}
+#| label: Initialise Locale
+Sys.setenv(LC_ALL = "it_IT.UTF-8")
+```
+
+{{< include _content.qmd >}}

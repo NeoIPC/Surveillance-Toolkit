@@ -15,6 +15,14 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Added
 
+- All five reports come in German, Greek, Spanish, Estonian, French, Italian, Lithuanian, Dutch, Swedish,
+  and Ukrainian. Nearly all of these translations are by machine, and no expert has reviewed any language in
+  full yet, so check them before you give out a report in one of these languages.
+- The reports name each country of the NeoIPC Surveillance in their own language, and list the countries in
+  the alphabetical order of that language.
+- What the reports say of their sources' terms in "Sources and Attributions" is translated. The names,
+  citations, and licences of the sources stay as the sources give them.
+- A printed date can give the first day of a month a form of its own, as French does in "1er mars 2027".
 - The Reference Report can be built as a review copy, for readers who see it
   before it is published (`Build-ReferenceReport.ps1 -ReviewCopy`). The head of
   every page of the PDF says so, with the day of the build, that the figures are
@@ -54,6 +62,26 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   of a surgical procedure, and enter a missing compulsory answer. The public
   page of the validation rules (`docs/validation-rules.md`) names every
   explanation of a rule.
+- The text that Quarto writes itself, such as "Table 1", comes from the reports' own translations in every
+  language, where Quarto's own leave some of it in English.
+- The Partner Certificate places the signature, the signatory, and the date by itself in every language, so
+  the string resource `signature_offset` is gone. The signatory's line wraps where it is long.
+- The Patient Data Report has a title of its own: the browser's tab and the file's properties show it, where
+  the tab showed the file's name.
+- The localized section files of the Validation Report are no longer committed for German, as they are for no
+  other language: `scripts/Invoke-Localization.ps1 -Update` writes them all.
+
+### Fixed
+
+- `Build-PartnerCertificate.ps1 -OutputLocale` prints the certificate's heading in the language asked for, and
+  no longer in English, and so do the author and the keywords in the file's properties.
+- The Partner Certificate is hyphenated by the rules of its language, and no longer by those of English.
+- The Patient Data Report prints "N/A", in its own language, where a record holds no value, and no longer "NA".
+- Straight quotation marks that a report's code writes come out as Dutch, French, Turkish, Hebrew, Afrikaans,
+  and Nepali write them.
+- In the Validation Report's PDF, no heading of a patient, a stay, or an event stands alone at the end of a page.
+- A report whose title, author, or keywords are translated only in part keeps its title: what lacks a translation
+  prints in English.
 
 ## [0.4.0-alpha] - 2026-12-30
 

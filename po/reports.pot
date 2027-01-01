@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2027-01-01 09:54+0100\n"
+"POT-Creation-Date: 2026-12-30 13:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -733,10 +733,76 @@ msgstr ""
 msgid "tested infections with the infectious agent"
 msgstr ""
 
+#. type: Hash Value: countryNames Albania
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Albania"
+msgstr ""
+
+#. type: Hash Value: countryNames Argentina
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Argentina"
+msgstr ""
+
+#. type: Hash Value: countryNames Austria
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Austria"
+msgstr ""
+
+#. type: Hash Value: countryNames Belgium
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Belgium"
+msgstr ""
+
+#. type: Hash Value: countryNames Bulgaria
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Bulgaria"
+msgstr ""
+
+#. type: Hash Value: countryNames Croatia
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Croatia"
+msgstr ""
+
+#. type: Hash Value: countryNames Cyprus
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Cyprus"
+msgstr ""
+
+#. type: Hash Value: countryNames Czechia
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Czechia"
+msgstr ""
+
+#. type: Hash Value: countryNames Denmark
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Denmark"
+msgstr ""
+
 #. type: Hash Value: countryNames Estonia
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Estonia"
+msgstr ""
+
+#. type: Hash Value: countryNames Finland
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Finland"
+msgstr ""
+
+#. type: Hash Value: countryNames France
+#: reports/common.yaml:1
+#, no-wrap
+msgid "France"
 msgstr ""
 
 #. type: Hash Value: countryNames Germany
@@ -751,10 +817,124 @@ msgstr ""
 msgid "Greece"
 msgstr ""
 
+#. type: Hash Value: countryNames Hungary
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Hungary"
+msgstr ""
+
+#. type: Hash Value: countryNames Iceland
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Iceland"
+msgstr ""
+
+#. type: Hash Value: countryNames Ireland
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Ireland"
+msgstr ""
+
 #. type: Hash Value: countryNames Italy
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Italy"
+msgstr ""
+
+#. type: Hash Value: countryNames Latvia
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Latvia"
+msgstr ""
+
+#. type: Hash Value: countryNames Liechtenstein
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Liechtenstein"
+msgstr ""
+
+#. type: Hash Value: countryNames Lithuania
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Lithuania"
+msgstr ""
+
+#. type: Hash Value: countryNames Luxembourg
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Luxembourg"
+msgstr ""
+
+#. type: Hash Value: countryNames Malta
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Malta"
+msgstr ""
+
+#. type: Hash Value: countryNames Montenegro
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Montenegro"
+msgstr ""
+
+#. type: Hash Value: countryNames Nepal
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Nepal"
+msgstr ""
+
+#. type: Hash Value: countryNames Netherlands
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Netherlands"
+msgstr ""
+
+#. type: Hash Value: countryNames NorthMacedonia
+#: reports/common.yaml:1
+#, no-wrap
+msgid "North Macedonia"
+msgstr ""
+
+#. type: Hash Value: countryNames Norway
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Norway"
+msgstr ""
+
+#. type: Hash Value: countryNames Poland
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Poland"
+msgstr ""
+
+#. type: Hash Value: countryNames Portugal
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Portugal"
+msgstr ""
+
+#. type: Hash Value: countryNames Romania
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Romania"
+msgstr ""
+
+#. type: Hash Value: countryNames Serbia
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Serbia"
+msgstr ""
+
+#. type: Hash Value: countryNames Slovakia
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Slovakia"
+msgstr ""
+
+#. type: Hash Value: countryNames Slovenia
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Slovenia"
 msgstr ""
 
 #. type: Hash Value: countryNames SouthAfrica
@@ -769,10 +949,28 @@ msgstr ""
 msgid "Spain"
 msgstr ""
 
+#. type: Hash Value: countryNames Sweden
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Sweden"
+msgstr ""
+
 #. type: Hash Value: countryNames Switzerland
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Switzerland"
+msgstr ""
+
+#. type: Hash Value: countryNames Türkiye
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Türkiye"
+msgstr ""
+
+#. type: Hash Value: countryNames Ukraine
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Ukraine"
 msgstr ""
 
 #. type: Hash Value: countryNames UnitedKingdom
@@ -1109,6 +1307,12 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "This figure prints only where at least 10 patients carry this measurement: over fewer, its density curve would peak at each infant’s own value and show no distribution."
+msgstr ""
+
+#. type: Hash Value: first_day_of_month
+#: reports/common.yaml:1
+#, no-wrap
+msgid "1"
 msgstr ""
 
 #. type: Hash Value: gramm_abbreviation
@@ -1973,6 +2177,42 @@ msgstr ""
 #: reports/common.yaml:1
 #, no-wrap
 msgid "Sources of Other Classifications"
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions remarks atc
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Reproduced for the NeoIPC Surveillance's non-commercial use, with attribution."
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions remarks ictv
+#: reports/common.yaml:1
+#, no-wrap
+msgid "The ontology's viruses follow the Master Species List and Virus Metadata Resource named below; names and rank labels are not subject to copyright."
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions remarks lorn
+#: reports/common.yaml:1
+#, no-wrap
+msgid "LPSN carries the list; the page of a name on it says whether the name is the one to be applied to its taxon or a synonym of that name."
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions remarks mycobank
+#: reports/common.yaml:1
+#, no-wrap
+msgid "Used with the MycoBank curators' approval, on condition that the source is credited."
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions termsPage atc
+#: reports/common.yaml:1
+#, no-wrap
+msgid "ATC/DDD index copyright and disclaimer"
+msgstr ""
+
+#. type: Hash Value: sourcesAttributions termsPage lpsn
+#: reports/common.yaml:1
+#, no-wrap
+msgid "LPSN's copyright and terms of use"
 msgstr ""
 
 #. type: Hash Value: sourcesAttributions translationCatalogue
@@ -6036,6 +6276,18 @@ msgstr ""
 msgid "A secondary bloodstream infection is a BSI that is seeded from a site-specific infection (pneumonia, NEC, or SSI) at another body site. @tbl-secondary-bsi-rates shows how often one follows each of these infections. High rates of secondary BSI are a reason to look at the timing of diagnosis, at source control, and at the infectious agents involved.\n"
 msgstr ""
 
+#. type: Hash Value: subtitle
+#: reports/Patient-Data-Report/_quarto-en.yml:1
+#, no-wrap
+msgid "NeoIPC Surveillance — GDPR Art. 15(3) Data Export"
+msgstr ""
+
+#. type: Hash Value: title
+#: reports/Patient-Data-Report/_quarto-en.yml:1
+#, no-wrap
+msgid "Patient Data Report"
+msgstr ""
+
 #. type: Hash Value: admission_type after_day_of_birth
 #: reports/Patient-Data-Report/content/_sR.yaml:1
 #, no-wrap
@@ -6344,12 +6596,6 @@ msgstr ""
 msgid "Undetermined"
 msgstr ""
 
-#. type: Hash Value: subtitle
-#: reports/Patient-Data-Report/content/_sR.yaml:1
-#, no-wrap
-msgid "NeoIPC Surveillance — GDPR Art. 15(3) Data Export"
-msgstr ""
-
 #. type: Hash Value: surveillance_end_reason death
 #: reports/Patient-Data-Report/content/_sR.yaml:1
 #, no-wrap
@@ -6360,12 +6606,6 @@ msgstr ""
 #: reports/Patient-Data-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "Discharge/Transfer"
-msgstr ""
-
-#. type: Hash Value: title
-#: reports/Patient-Data-Report/content/_sR.yaml:1
-#, no-wrap
-msgid "Patient Data Report"
 msgstr ""
 
 #. type: Array Element: format pdf keywords
@@ -6426,12 +6666,6 @@ msgstr ""
 #: reports/Partner-Certificate/content/_sR.yaml:1
 #, no-wrap
 msgid "Handwritten signature"
-msgstr ""
-
-#. type: Hash Value: signature_offset
-#: reports/Partner-Certificate/content/_sR.yaml:1
-#, no-wrap
-msgid "3.25"
 msgstr ""
 
 #. type: Array Element: format pdf keywords

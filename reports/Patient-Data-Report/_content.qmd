@@ -1,10 +1,8 @@
 {{< include _setup.qmd >}}
 
 ```{r}
-#| label: Title
+#| label: Date of the report
 #| output: asis
-cat("# ", sR$title, "\n\n")
-cat("## ", sR$subtitle, "\n\n")
 generated_on <- interpolate_translation(
   sR$generated_on, date = format_date_named(Sys.Date(), sR))
 cat(generated_on, "\n\n")

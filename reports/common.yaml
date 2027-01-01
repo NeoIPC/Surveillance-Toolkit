@@ -66,14 +66,49 @@ infectious_agents_recorded_infections_one: "{agent_count} infectious agents were
 infectious_agents_recorded_infections_one_agents_one: "{agent_count} infectious agent was recorded in {infection_count} microbiologically confirmed infection, in the primary infection or a secondary bloodstream infection following it."
 carbr_label: "Carbapenem resistance (CARBR)"
 colr_label: "Colistin resistance (COLR)"
+# Every country that metadata/common/organisationUnits.csv holds, by its English name there without spaces,
+# since a report can list each of them as soon as a department of it takes part.
 countryNames:
+  Albania: Albania
+  Argentina: Argentina
+  Austria: Austria
+  Belgium: Belgium
+  Bulgaria: Bulgaria
+  Croatia: Croatia
+  Cyprus: Cyprus
+  Czechia: Czechia
+  Denmark: Denmark
   Estonia: Estonia
+  Finland: Finland
+  France: France
   Germany: Germany
   Greece: Greece
+  Hungary: Hungary
+  Iceland: Iceland
+  Ireland: Ireland
   Italy: Italy
+  Latvia: Latvia
+  Liechtenstein: Liechtenstein
+  Lithuania: Lithuania
+  Luxembourg: Luxembourg
+  Malta: Malta
+  Montenegro: Montenegro
+  Nepal: Nepal
+  Netherlands: Netherlands
+  NorthMacedonia: North Macedonia
+  Norway: Norway
+  Poland: Poland
+  Portugal: Portugal
+  Romania: Romania
+  Serbia: Serbia
+  Slovakia: Slovakia
+  Slovenia: Slovenia
   SouthAfrica: South Africa
   Spain: Spain
+  Sweden: Sweden
   Switzerland: Switzerland
+  Türkiye: Türkiye
+  Ukraine: Ukraine
   UnitedKingdom: United Kingdom
 day: "day"
 digit_group_separator: " "
@@ -902,6 +937,10 @@ df_low_footnote: >-
   The pooled interval rests on fewer than 8 degrees of freedom, as few
   departments, or a few large ones, carry the pooled figure, so its own width
   is uncertain.
+# Translators: the first day of a month as a printed date writes it, at the place of {day} in the form of a date.
+# English writes it like every other day, "1 March 2027". Keep "1" if your language does the same; French writes
+# "1er mars 2027", so there it reads "1er".
+first_day_of_month: "1"
 few_patients_footnote: >-
   Fewer than 9 infants, or infants contributing very unequally, carry this
   figure, so the width of its interval is itself uncertain.
@@ -2214,9 +2253,8 @@ methods:
 sourceLabels:
   # The label before the licence in the closing section's entries. Each source's
   # name, citation, URL, licence designation, and terms live in
-  # reports/common/_sources.yaml, which no translation pipeline reads; that file holds
-  # each source's own wording, or the report's own reproduction statement where a
-  # source states no quotable terms of its own.
+  # reports/common/_sources.yaml, which no translation pipeline reads: that file holds
+  # what a source says itself, and `sourcesAttributions` what the report says of it.
   licence: Licence
 sourcesAttributions:
   intro: >-
@@ -2249,6 +2287,19 @@ sourcesAttributions:
     atc: "The groups of antibiotics in {tables} are those of its 4th level."
     ichi: "A note beneath {tables} names one of its codes."
     world_bank: "The countries of this report are listed under these income groups."
+  # What the report says in its own words of a source's terms or access, by the ids
+  # of reports/common/_sources.yaml.
+  # Translators: each sentence stands under the source's name, above its citation.
+  # The names Master Species List and Virus Metadata Resource stay in English.
+  remarks:
+    lorn: "LPSN carries the list; the page of a name on it says whether the name is the one to be applied to its taxon or a synonym of that name."
+    mycobank: "Used with the MycoBank curators' approval, on condition that the source is credited."
+    ictv: "The ontology's viruses follow the Master Species List and Virus Metadata Resource named below; names and rank labels are not subject to copyright."
+    atc: "Reproduced for the NeoIPC Surveillance's non-commercial use, with attribution."
+  # The text of the link to the page that states a source's terms, by the same ids.
+  termsPage:
+    lpsn: "LPSN's copyright and terms of use"
+    atc: "ATC/DDD index copyright and disclaimer"
   # Shown under the World Bank's entry only where the names of its income groups
   # stand translated in the report.
   incomeGroupsTranslated: "The names of the groups are translated here; the translation is not the World Bank's."

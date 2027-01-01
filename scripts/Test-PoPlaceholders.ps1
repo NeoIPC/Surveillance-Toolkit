@@ -401,9 +401,11 @@ function Get-PrintfPlaceholders {
     # The space flag is left out: with it, the per cent sign of "70% of" would be a placeholder. A
     # conversion a letter follows is no placeholder but the tail of a word — German "100%ige", Dutch
     # "%-grootte" and "%-intervallen" — and the lookahead below is what separates those from real
-    # ones; a template that holds a conversion written directly against a letter would be misread,
-    # and the suite's test over the repository's own templates refuses such a template.
-    $pattern = '%[-+0#]*[0-9]*\.?[0-9]*[sdifuxoegcp](?![A-Za-z])'
+    # ones. Nor does a conversion begin directly after a number, or after the placeholder that stands
+    # for one, where the sign is a per cent sign: Estonian writes "50%-s" and "80%-d", with the ending
+    # of the case. A template that holds a conversion written directly against a letter or a number
+    # would be misread, and the suite's test over the repository's own templates refuses such a template.
+    $pattern = '(?<![0-9}])%[-+0#]*[0-9]*\.?[0-9]*[sdifuxoegcp](?![A-Za-z])'
     # Not $matches - that name belongs to PowerShell's automatic variable.
     $tokenMatches = [regex]::Matches($Text, $pattern)
 
@@ -593,16 +595,14 @@ function Test-PlaceholderMatch {
             -ErrorColumn $position.Column
     }
     elseif ($msgidRCode.Count -gt 0) {
-        # Check for exact match
-        $rCodeMatch = $true
-        for ($i = 0; $i -lt $msgidRCode.Count; $i++) {
-            if ($msgidRCode[$i] -ne $msgstrRCode[$i]) {
-                $rCodeMatch = $false
-                break
-            }
-        }
-        
-        if (-not $rCodeMatch) {
+        # The same spans, as often each and in any order, since a sentence may need another one. They are
+        # compared by their characters, letter case included, as R reads them.
+        $expectedSpans = [string[]]@($msgidRCode)
+        $foundSpans = [string[]]@($msgstrRCode)
+        [array]::Sort($expectedSpans, [System.StringComparer]::Ordinal)
+        [array]::Sort($foundSpans, [System.StringComparer]::Ordinal)
+
+        if (-not [System.Linq.Enumerable]::SequenceEqual($expectedSpans, $foundSpans, [System.StringComparer]::Ordinal)) {
             $hasViolation = $true
             Add-Violation -Violations $Violations -FilePath $FilePath -Entry $Entry `
                 -Type "R code expressions (content mismatch)" `

@@ -7,7 +7,7 @@ echo: false
 #keep-tex: true
 profile:
   group:
-    - [en, de]
+    - [en, de, el, es, et, fr, it, lt, nl, sv, uk]
 alwaysTrue: true
 execute:
   # `error: false` halts a failing chunk; the render halt guard (reports/common/error-halt-guard.R)

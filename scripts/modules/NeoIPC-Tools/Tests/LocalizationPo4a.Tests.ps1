@@ -16,6 +16,7 @@
     project whose files carry one second, and needs what po4a needs: Perl with its modules, and gettext, on
     Windows inside WSL. Its tests of the caller's environment prove on Linux alone: on Windows po4a runs
     inside WSL, where the run touches no variable of this process, so there they pass without proving.
+    The third, tagged alike, runs the reports' own entries for the files that hold their titles.
 
     The functions are extracted from the script by syntax tree rather than copied here, so what runs is the
     code that ships. Dot-sourcing is not available: the script executes on load.
@@ -166,5 +167,65 @@ msgstr "Dem Kind geht es gut."
                 [Environment]::SetEnvironmentVariable($prior[0], ($null -eq $prior[1] ? [NullString]::Value : $prior[1]))
             }
         }
+    }
+}
+
+Describe 'The profile that holds the title of a report' -Tag 'po4a' {
+    # Quarto passes over a profile that has no file without a word, and the title stands there alone, so the report
+    # prints without one. Each entry runs as the configuration of the reports has it, over a catalogue that holds
+    # one translation, and not the title's. The Reference Report's builder takes the English title where the
+    # profile is missing, which ReferenceReportBuilder.Tests.ps1 holds it to.
+    BeforeAll {
+        Import-Module powershell-yaml -ErrorAction Stop
+        $script:titleProject = "artifacts/po4a-test-$([guid]::NewGuid().ToString('N'))"
+        $script:titleProjectPath = Join-Path $repoRoot $titleProject
+        $script:reportsConfig = [System.IO.File]::ReadAllLines((Join-Path $repoRoot 'po' 'reports.po4a.cfg'))
+
+        function script:Write-TitleProjectFile([string]$Name, [string]$Text) {
+            [System.IO.File]::WriteAllText((Join-Path $titleProjectPath $Name), $Text.ReplaceLineEndings("`n"),
+                                           [System.Text.UTF8Encoding]::new($false))
+        }
+    }
+
+    AfterAll {
+        if (Test-Path -LiteralPath $titleProjectPath) { Remove-Item -LiteralPath $titleProjectPath -Recurse -Force }
+    }
+
+    It 'is written however little of it is translated, with the English title: <Report>' -ForEach @(
+        @{ Report = 'Partner-Report'; Translated = 'NeoIPC Surveillance team' }
+        @{ Report = 'Partner-Certificate'; Translated = 'NeoIPC Surveillance team' }
+        @{ Report = 'Validation-Report'; Translated = 'The NeoIPC Surveillance team' }
+        @{ Report = 'Patient-Data-Report'; Translated = 'NeoIPC Surveillance — GDPR Art. 15(3) Data Export' }
+    ) {
+        $entry = @($reportsConfig -cmatch "^\[type: yaml\] reports/$Report/_quarto-en\.yml ")
+        $entry.Count | Should -Be 1 -Because 'the configuration names the profile of each report once'
+
+        New-Item -ItemType Directory -Path (Join-Path $titleProjectPath $Report) -Force | Out-Null
+        $source = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'reports' $Report '_quarto-en.yml'))
+        Write-TitleProjectFile "$Report/_quarto-en.yml" $source
+        Write-TitleProjectFile "$Report.po4a.cfg" (@(
+            '[po4a_langs] de'
+            "[po4a_paths] $titleProject/$Report/titles.pot `$lang:$titleProject/$Report/titles.`$lang.po"
+            $reportsConfig -cmatch '^\[options\] '
+            $entry[0].Replace('reports/', "$titleProject/")
+            '') -join "`n")
+        Write-TitleProjectFile "$Report/titles.de.po" @"
+msgid ""
+msgstr ""
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "$Translated"
+msgstr "übersetzt"
+"@
+        Invoke-Po4a -ConfigPath "$titleProject/$Report.po4a.cfg" *> $null
+
+        $profilePath = Join-Path $titleProjectPath $Report '_quarto-de.yml'
+        Test-Path -LiteralPath $profilePath | Should -BeTrue -Because 'without it the report prints no title'
+        $written = [System.IO.File]::ReadAllText($profilePath)
+        $written | Should -Match 'übersetzt' -Because 'the one translation must have reached the file'
+        ($written | ConvertFrom-Yaml).title | Should -BeExactly ($source | ConvertFrom-Yaml).title
     }
 }

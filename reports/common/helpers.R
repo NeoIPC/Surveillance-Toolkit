@@ -1460,6 +1460,19 @@ escape_markdown <- function(x)
 format_integer <- function(x, big_mark = sR$digit_group_separator)
   dplyr::if_else(x < 10000, format(as.integer(x), big.mark = ""), format(as.integer(x), big.mark = big_mark))
 
+#' The names of countries in the report's language, in its alphabetical order
+#'
+#' A country without an entry in `countryNames` of `common.yaml` keeps the name
+#' that DHIS2 gives its organisation unit.
+#' @param names The countries' names in DHIS2, in English
+#' @param sR String resources
+#' @return The names, sorted by the collation of the session, which each
+#'   report's setup sets to its language
+country_names <- function(names, sR) {
+  translated <- unlist(sR$countryNames)[gsub("\\s+", "", names)]
+  sort(dplyr::coalesce(unname(translated), names))
+}
+
 #' Format countries grouped by World Bank class
 #' @param countries Tibble with displayName and optionally wb_class_name
 #' @param include_wb_class Whether to include WB class ("no", "pseudo", "full")
@@ -1472,7 +1485,6 @@ format_countries <- function(countries) {
   # Group by WB class and format
   if("wb_class" %in% rlang::names2(countries)) {
     formatted <- countries |>
-      dplyr::arrange(.data$wb_class, .data$name) |>
       dplyr::mutate(
         wb_class_label = dplyr::if_else(
           is.na(.data$wb_class) | !nzchar(trimws(.data$wb_class)),
@@ -1486,15 +1498,7 @@ format_countries <- function(countries) {
       ) |>
       dplyr::group_by(.data$wb_class_label) |>
       dplyr::summarise(
-        # Fall back to the raw org-unit name when a country has no
-        # `countryNames` entry, so an unlisted country shows its own name
-        # rather than "NA". Curated/localised names can still be added to
-        # `common.yaml` `countryNames`; this only guards the gaps.
-        country_list = paste(
-          dplyr::coalesce(
-            unname((sR$countryNames |> unlist())[gsub("\\s+", "", .data$name)]),
-            .data$name),
-          collapse = "*, *"),
+        country_list = paste(country_names(.data$name, sR), collapse = "*, *"),
         .groups = "drop")|>
       dplyr::mutate(
         formatted = paste0(.data$wb_class_label, ": *", .data$country_list, "*")
@@ -1502,10 +1506,7 @@ format_countries <- function(countries) {
       dplyr::pull("formatted") |>
       paste(collapse = "; ")
   } else {
-    formatted <- countries |>
-      dplyr::arrange(.data$name) |>
-      dplyr::pull("name") |>
-      paste(collapse = ", ")
+    formatted <- paste(country_names(countries$name, sR), collapse = ", ")
   }
 
   return(formatted)
@@ -1599,7 +1600,8 @@ with_document_title <- function(text, title, latex = knitr::is_latex_output()) {
 #' No report prints the locale's `%x`, whose two-digit year and ambiguous
 #' day-or-month order a reader cannot resolve. The order of the parts and
 #' the month names are string resources, so each language sets its own form
-#' through Weblate; English reads "2 December 2026".
+#' through Weblate; English reads "2 December 2026". The first day of a month
+#' has a form of its own, `first_day_of_month`, which French writes "1er".
 #'
 #' Where a language writes the day with a full stop, as German does in
 #' "2. Dezember 2026", a no-break space follows it. With an ordinary space, a
@@ -1616,7 +1618,8 @@ format_date_named <- function(d, sR) {
     if (is.na(d[i])) return(NA_character_)
     date <- as.character(interpolate_translation(
       sR$date_format,
-      day = as.character(parts$mday[i]),
+      day = if (parts$mday[i] == 1L) sR$first_day_of_month
+            else as.character(parts$mday[i]),
       month = sR$months[[months[parts$mon[i] + 1L]]],
       year = as.character(parts$year[i] + 1900L)))
     sub("^([0-9]+[.]) ", "\\1\u00a0", date)
