@@ -1,0 +1,938 @@
+# Turkish translations for the NeoIPC Surveillance Antibiotic List
+# Copyright (C) Charité – Universitätsmedizin Berlin
+# This file is distributed under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 IGO license
+#
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Language-Team: none\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Demeclocycline"
+msgstr "Demeklosiklin"
+
+msgid "Doxycycline"
+msgstr "Doksisiklin"
+
+msgid "Chlortetracycline"
+msgstr "Klortetrasiklin"
+
+msgid "Lymecycline"
+msgstr "Limesiklin"
+
+msgid "Metacycline"
+msgstr "Metasiklin"
+
+msgid "Oxytetracycline"
+msgstr "Oksitetrasiklin"
+
+msgid "Tetracycline"
+msgstr "Tetrasiklin"
+
+msgid "Minocycline (oral)"
+msgstr "Minosiklin (oral)"
+
+msgid "Minocycline (i. v.)"
+msgstr "Minosiklin (IV)"
+
+msgid "Rolitetracycline"
+msgstr "Rolitetrasiklin"
+
+msgid "Penimepicycline"
+msgstr "Penimepisiklin"
+
+msgid "Clomocycline"
+msgstr "Klomosiklin"
+
+msgid "Tigecycline"
+msgstr "Tigesiklin"
+
+msgid "Eravacycline"
+msgstr "Eravasiklin"
+
+msgid "Sarecycline"
+msgstr "Saresiklin"
+
+msgid "Omadacycline"
+msgstr "Omadasiklin"
+
+msgid "Chloramphenicol"
+msgstr "Kloramfenikol"
+
+msgid "Thiamphenicol"
+msgstr "Tiamfenikol"
+
+msgid "Ampicillin"
+msgstr "Ampisilin"
+
+msgid "Pivampicillin"
+msgstr "Pivampisilin"
+
+msgid "Carbenicillin"
+msgstr "Karbenisilin"
+
+msgid "Amoxicillin"
+msgstr "Amoksisilin"
+
+msgid "Carindacillin"
+msgstr "Karindasilin"
+
+msgid "Bacampicillin"
+msgstr "Bakampisilin"
+
+msgid "Epicillin"
+msgstr "Episilin"
+
+msgid "Pivmecillinam"
+msgstr "Pivmesilinam"
+
+msgid "Azlocillin"
+msgstr "Azlosilin"
+
+msgid "Mezlocillin"
+msgstr "Mezlosilin"
+
+msgid "Mecillinam"
+msgstr "Mesilinam"
+
+msgid "Piperacillin"
+msgstr "Piperasilin"
+
+msgid "Ticarcillin"
+msgstr "Tikarsilin"
+
+msgid "Metampicillin"
+msgstr "Metampisilin"
+
+msgid "Talampicillin"
+msgstr "Talampisilin"
+
+msgid "Sulbenicillin"
+msgstr "Sulbenisilin"
+
+msgid "Temocillin"
+msgstr "Temosilin"
+
+msgid "Hetacillin"
+msgstr "Hetasilin"
+
+msgid "Aspoxicillin"
+msgstr "Aspoksisilin"
+
+msgid "Benzylpenicillin"
+msgstr "Benzilpenisilin"
+
+msgid "Phenoxymethylpenicillin"
+msgstr "Fenoksimetilpenisilin"
+
+msgid "Propicillin"
+msgstr "Propisilin"
+
+msgid "Azidocillin"
+msgstr "Azidosilin"
+
+msgid "Pheneticillin"
+msgstr "Fenetisilin"
+
+msgid "Penamecillin"
+msgstr "Penamesilin"
+
+msgid "Clometocillin"
+msgstr "Klometosilin"
+
+msgid "Benzathine-benzylpenicillin"
+msgstr "Benzatin benzilpenisilin"
+
+msgid "Procaine-benzylpenicillin"
+msgstr "Prokain benzilpenisilin"
+
+msgid "Dicloxacillin"
+msgstr "Dikloksasilin"
+
+msgid "Cloxacillin"
+msgstr "Kloksasilin"
+
+msgid "Meticillin"
+msgstr "Metisilin"
+
+msgid "Oxacillin"
+msgstr "Oksasilin"
+
+msgid "Flucloxacillin"
+msgstr "Flukloksasilin"
+
+msgid "Nafcillin"
+msgstr "Nafsilin"
+
+msgid "Sulbactam"
+msgstr "Sulbaktam"
+
+msgid "Tazobactam"
+msgstr "Tazobaktam"
+
+msgid "Ampicillin/Sulbactam"
+msgstr "Ampisilin/sulbaktam"
+
+msgid "Amoxicillin/Clavulanic-acid"
+msgstr "Amoksisilin/klavulanik asit"
+
+msgid "Ticarcillin/clavulanic acid"
+msgstr "Tikarsilin/klavulanik asit"
+
+msgid "Sultamicillin"
+msgstr "Sultamisilin"
+
+msgid "Piperacillin/Tazobactam"
+msgstr "Piperasilin/tazobaktam"
+
+msgid "Cefalexin"
+msgstr "Sefaleksin"
+
+msgid "Cefaloridine"
+msgstr "Sefaloridin"
+
+msgid "Cefalotin"
+msgstr "Sefalotin"
+
+msgid "Cefazolin"
+msgstr "Sefazolin"
+
+msgid "Cefadroxil"
+msgstr "Sefadroksil"
+
+msgid "Cefazedone"
+msgstr "Sefazedon"
+
+msgid "Cefatrizine"
+msgstr "Sefatrizin"
+
+msgid "Cefapirin"
+msgstr "Sefapirin"
+
+msgid "Cefradine"
+msgstr "Sefradin"
+
+msgid "Cefacetrile"
+msgstr "Sefasetril"
+
+msgid "Cefroxadine"
+msgstr "Sefroksadin"
+
+msgid "Ceftezole"
+msgstr "Seftezol"
+
+msgid "Cefoxitin"
+msgstr "Sefoksitin"
+
+msgid "Cefuroxime"
+msgstr "Sefuroksim"
+
+msgid "Cefamandole"
+msgstr "Sefamandol"
+
+msgid "Cefaclor"
+msgstr "Sefaklor"
+
+msgid "Cefotetan"
+msgstr "Sefotetan"
+
+msgid "Cefonicid"
+msgstr "Sefonisid"
+
+msgid "Cefotiam"
+msgstr "Sefotiam"
+
+msgid "Loracarbef"
+msgstr "Lorakarbef"
+
+msgid "Cefmetazole"
+msgstr "Sefmetazol"
+
+msgid "Cefprozil"
+msgstr "Sefprozil"
+
+msgid "Ceforanide"
+msgstr "Seforanid"
+
+msgid "Cefminox"
+msgstr "Sefminoks"
+
+msgid "Cefbuperazone"
+msgstr "Sefbuperazon"
+
+msgid "Flomoxef"
+msgstr "Flomoksef"
+
+msgid "Cefotaxime"
+msgstr "Sefotaksim"
+
+msgid "Ceftazidime"
+msgstr "Seftazidim"
+
+msgid "Cefsulodin"
+msgstr "Sefsulodin"
+
+msgid "Ceftriaxone"
+msgstr "Seftriakson"
+
+msgid "Cefmenoxime"
+msgstr "Sefmenoksim"
+
+msgid "Latamoxef"
+msgstr "Latamoksef"
+
+msgid "Ceftizoxime"
+msgstr "Seftizoksim"
+
+msgid "Cefixime"
+msgstr "Sefiksim"
+
+msgid "Cefodizime"
+msgstr "Sefodizim"
+
+msgid "Cefetamet-pivoxil"
+msgstr "Sefetamet pivoksil"
+
+msgid "Cefpiramide"
+msgstr "Sefpiramid"
+
+msgid "Cefoperazone"
+msgstr "Sefoperazon"
+
+msgid "Cefpodoxime-proxetil"
+msgstr "Sefpodoksim proksetil"
+
+msgid "Ceftibuten"
+msgstr "Seftibuten"
+
+msgid "Cefdinir"
+msgstr "Sefdinir"
+
+msgid "Cefditoren-pivoxil"
+msgstr "Sefditoren pivoksil"
+
+msgid "Cefcapene-pivoxil"
+msgstr "Sefkapen pivoksil"
+
+msgid "Cefteram-pivoxil"
+msgstr "Sefteram pivoksil"
+
+msgid "Ceftazidime/Avibactam"
+msgstr "Seftazidim/avibaktam"
+
+msgid "Cefepime"
+msgstr "Sefepim"
+
+msgid "Cefpirome"
+msgstr "Sefpirom"
+
+msgid "Cefozopran"
+msgstr "Sefozopran"
+
+msgid "Aztreonam"
+msgstr "Aztreonam"
+
+msgid "Carumonam"
+msgstr "Karumonam"
+
+msgid "Meropenem"
+msgstr "Meropenem"
+
+msgid "Ertapenem"
+msgstr "Ertapenem"
+
+msgid "Doripenem"
+msgstr "Doripenem"
+
+msgid "Biapenem"
+msgstr "Biapenem"
+
+msgid "Tebipenem"
+msgstr "Tebipenem"
+
+msgid "Imipenem/Cilastatin"
+msgstr "İmipenem/silastatin"
+
+msgid "Meropenem/Vaborbactam"
+msgstr "Meropenem/vaborbaktam"
+
+msgid "Panipenem"
+msgstr "Panipenem"
+
+msgid "Imipenem/Cilastatin/Relebactam"
+msgstr "İmipenem/silastatin/relebaktam"
+
+msgid "Ceftobiprole-medocaril"
+msgstr "Seftobiprol medokaril"
+
+msgid "Ceftaroline-fosamil"
+msgstr "Seftarolin fosamil"
+
+msgid "Faropenem"
+msgstr "Faropenem"
+
+msgid "Cefiderocol"
+msgstr "Sefiderokol"
+
+msgid "Ceftolozane/Tazobactam"
+msgstr "Seftolozan/tazobaktam"
+
+msgid "Trimethoprim"
+msgstr "Trimetoprim"
+
+msgid "Brodimoprim"
+msgstr "Brodimoprim"
+
+msgid "Iclaprim"
+msgstr "İklaprim"
+
+msgid "Sulfaisodimidine"
+msgstr "Sülfaizodimidin"
+
+msgid "Sulfamethizole"
+msgstr "Sülfametizol"
+
+msgid "Sulfadimidine"
+msgstr "Sülfadimidin"
+
+msgid "Sulfapyridine"
+msgstr "Sülfapiridin"
+
+msgid "Sulfafurazole"
+msgstr "Sülfafurazol"
+
+msgid "Sulfanilamide"
+msgstr "Sülfanilamid"
+
+msgid "Sulfathiazole"
+msgstr "Sülfatiazol"
+
+msgid "Sulfathiourea"
+msgstr "Sülfatiyoüre"
+
+msgid "Sulfamethoxazole"
+msgstr "Sülfametoksazol"
+
+msgid "Sulfadiazine"
+msgstr "Sülfadiazin"
+
+msgid "Sulfamoxole"
+msgstr "Sülfamoksol"
+
+msgid "Sulfadimethoxine"
+msgstr "Sülfadimetoksin"
+
+msgid "Sulfalene"
+msgstr "Sülfalen"
+
+msgid "Sulfametomidine"
+msgstr "Sülfametomidin"
+
+msgid "Sulfametoxydiazine"
+msgstr "Sülfametoksidiazin"
+
+msgid "Sulfamethoxypyridazine"
+msgstr "Sülfametoksipiridazin"
+
+msgid "Sulfaperin"
+msgstr "Sülfaperin"
+
+msgid "Sulfamerazine"
+msgstr "Sülfamerazin"
+
+msgid "Sulfaphenazole"
+msgstr "Sülfafenazol"
+
+msgid "Sulfamazone"
+msgstr "Sülfamazon"
+
+msgid "Sulfamethoxazole/Trimethoprim"
+msgstr "Sülfametoksazol/trimetoprim"
+
+msgid "Sulfadiazine/Trimethoprim"
+msgstr "Sülfadiazin/trimetoprim"
+
+msgid "Sulfametrole/Trimethoprim"
+msgstr "Sülfametrol/trimetoprim"
+
+msgid "Sulfamoxole/Trimethoprim"
+msgstr "Sülfamoksol/trimetoprim"
+
+msgid "Sulfadimidine/Trimethoprim"
+msgstr "Sülfadimidin/trimetoprim"
+
+msgid "Sulfadiazine/Tetroxoprim"
+msgstr "Sülfadiazin/tetroksoprim"
+
+msgid "Sulfamerazine/Trimethoprim"
+msgstr "Sülfamerazin/trimetoprim"
+
+msgid "Erythromycin"
+msgstr "Eritromisin"
+
+msgid "Spiramycin"
+msgstr "Spiramisin"
+
+msgid "Midecamycin"
+msgstr "Midekamisin"
+
+msgid "Oleandomycin"
+msgstr "Oleandomisin"
+
+msgid "Roxithromycin"
+msgstr "Roksitromisin"
+
+msgid "Josamycin"
+msgstr "Josamisin"
+
+msgid "Troleandomycin"
+msgstr "Troleandomisin"
+
+msgid "Clarithromycin"
+msgstr "Klaritromisin"
+
+msgid "Azithromycin"
+msgstr "Azitromisin"
+
+msgid "Miocamycin"
+msgstr "Miokamisin"
+
+msgid "Rokitamycin"
+msgstr "Rokitamisin"
+
+msgid "Dirithromycin"
+msgstr "Diritromisin"
+
+msgid "Flurithromycin"
+msgstr "Fluritromisin"
+
+msgid "Telithromycin"
+msgstr "Telitromisin"
+
+msgid "Solithromycin"
+msgstr "Solitromisin"
+
+msgid "Clindamycin"
+msgstr "Klindamisin"
+
+msgid "Lincomycin"
+msgstr "Linkomisin"
+
+msgid "Pristinamycin"
+msgstr "Pristinamisin"
+
+msgid "Dalfopristin/Quinupristin"
+msgstr "Dalfopristin/kinupristin"
+
+msgid "Streptomycin (i. v.)"
+msgstr "Streptomisin (IV)"
+
+msgid "Streptoduocin"
+msgstr "Streptoduosin"
+
+msgid "Tobramycin"
+msgstr "Tobramisin"
+
+msgid "Gentamicin"
+msgstr "Gentamisin"
+
+msgid "Kanamycin (i. v.)"
+msgstr "Kanamisin (IV)"
+
+msgid "Neomycin (i. v.)"
+msgstr "Neomisin (IV)"
+
+msgid "Amikacin"
+msgstr "Amikasin"
+
+msgid "Netilmicin"
+msgstr "Netilmisin"
+
+msgid "Sisomicin"
+msgstr "Sisomisin"
+
+msgid "Dibekacin"
+msgstr "Dibekasin"
+
+msgid "Ribostamycin"
+msgstr "Ribostamisin"
+
+msgid "Isepamicin"
+msgstr "İsepamisin"
+
+msgid "Arbekacin"
+msgstr "Arbekasin"
+
+msgid "Bekanamycin"
+msgstr "Bekanamisin"
+
+msgid "Plazomicin"
+msgstr "Plazomisin"
+
+msgid "Ofloxacin"
+msgstr "Ofloksasin"
+
+msgid "Ciprofloxacin"
+msgstr "Siprofloksasin"
+
+msgid "Pefloxacin"
+msgstr "Pefloksasin"
+
+msgid "Enoxacin"
+msgstr "Enoksasin"
+
+msgid "Temafloxacin"
+msgstr "Temafloksasin"
+
+msgid "Norfloxacin"
+msgstr "Norfloksasin"
+
+msgid "Lomefloxacin"
+msgstr "Lomefloksasin"
+
+msgid "Fleroxacin"
+msgstr "Fleroksasin"
+
+msgid "Sparfloxacin"
+msgstr "Sparfloksasin"
+
+msgid "Rufloxacin"
+msgstr "Rufloksasin"
+
+msgid "Grepafloxacin"
+msgstr "Grepafloksasin"
+
+msgid "Levofloxacin"
+msgstr "Levofloksasin"
+
+msgid "Trovafloxacin"
+msgstr "Trovafloksasin"
+
+msgid "Moxifloxacin"
+msgstr "Moksifloksasin"
+
+msgid "Gemifloxacin"
+msgstr "Gemifloksasin"
+
+msgid "Gatifloxacin"
+msgstr "Gatifloksasin"
+
+msgid "Prulifloxacin"
+msgstr "Prulifloksasin"
+
+msgid "Pazufloxacin"
+msgstr "Pazufloksasin"
+
+msgid "Garenoxacin"
+msgstr "Garenoksasin"
+
+msgid "Sitafloxacin"
+msgstr "Sitafloksasin"
+
+msgid "Tosufloxacin"
+msgstr "Tosufloksasin"
+
+msgid "Delafloxacin"
+msgstr "Delafloksasin"
+
+msgid "Levonadifloxacin"
+msgstr "Levonadifloksasin"
+
+msgid "Lascufloxacin"
+msgstr "Laskufloksasin"
+
+msgid "Rosoxacin"
+msgstr "Rosoksasin"
+
+msgid "Piromidic-acid"
+msgstr "Piromidik asit"
+
+msgid "Pipemidic-acid"
+msgstr "Pipemidik asit"
+
+msgid "Oxolinic-acid"
+msgstr "Oksolinik asit"
+
+msgid "Cinoxacin"
+msgstr "Sinoksasin"
+
+msgid "Flumequine"
+msgstr "Flumekin"
+
+msgid "Nemonoxacin"
+msgstr "Nemonoksasin"
+
+msgid "Vancomycin (i. v.)"
+msgstr "Vankomisin (IV)"
+
+msgid "Teicoplanin"
+msgstr "Teikoplanin"
+
+msgid "Telavancin"
+msgstr "Telavansin"
+
+msgid "Dalbavancin"
+msgstr "Dalbavansin"
+
+msgid "Oritavancin"
+msgstr "Oritavansin"
+
+msgid "Colistin (i. v.)"
+msgstr "Kolistin (IV)"
+
+msgid "Polymyxin-B (i. v.)"
+msgstr "Polimiksin B (IV)"
+
+msgid "Fusidic-acid"
+msgstr "Fusidik asit"
+
+msgid "Metronidazole"
+msgstr "Metronidazol"
+
+msgid "Tinidazole"
+msgstr "Tinidazol"
+
+msgid "Ornidazole"
+msgstr "Ornidazol"
+
+msgid "Nitrofurantoin"
+msgstr "Nitrofurantoin"
+
+msgid "Nifurtoinol"
+msgstr "Nifurtoinol"
+
+msgid "Furazidin"
+msgstr "Furazidin"
+
+msgid "Fosfomycin (oral)"
+msgstr "Fosfomisin (oral)"
+
+msgid "Fosfomycin (i. v.)"
+msgstr "Fosfomisin (IV)"
+
+msgid "Clofoctol"
+msgstr "Klofoktol"
+
+msgid "Spectinomycin"
+msgstr "Spektinomisin"
+
+msgid "Linezolid"
+msgstr "Linezolid"
+
+msgid "Daptomycin"
+msgstr "Daptomisin"
+
+msgid "Tedizolid"
+msgstr "Tedizolid"
+
+msgid "Lefamulin"
+msgstr "Lefamulin"
+
+msgid "Rifampicin"
+msgstr "Rifampisin"
+
+msgid "Secnidazole"
+msgstr "Seknidazol"
+
+msgid "Micronomicin"
+msgstr "Mikronomisin"
+
+msgid "Cefoselis"
+msgstr "Sefoselis"
+
+msgid "Tetracyclines"
+msgstr "Tetrasiklinler"
+
+msgid "Amphenicols"
+msgstr "Amfenikoller"
+
+msgid "Penicillins with extended spectrum"
+msgstr "Geniş spektrumlu penisilinler"
+
+msgid "Extended-spectrum penicillins"
+msgstr "Geniş spektrumlu penisilinler"
+
+msgid "Beta-lactamase sensitive penicillins"
+msgstr "Beta laktamaza duyarlı penisilinler"
+
+msgid "Beta-lactamase resistant penicillins"
+msgstr "Beta laktamaza dirençli penisilinler"
+
+msgid "Beta-lactamase inhibitors"
+msgstr "Beta laktamaz inhibitörleri"
+
+msgid "Combinations of penicillins, incl. beta-lactamase inhibitors"
+msgstr "Penisilin kombinasyonları, beta laktamaz inhibitörleri dahil"
+
+msgid "Penicillins + beta-lactamase inhibitors"
+msgstr "Penisilinler + beta laktamaz inhibitörleri"
+
+msgid "First-generation cephalosporins"
+msgstr "Birinci kuşak sefalosporinler"
+
+msgid "1st gen. cephalosporins"
+msgstr "1. kuşak sefalosporinler"
+
+msgid "Second-generation cephalosporins"
+msgstr "İkinci kuşak sefalosporinler"
+
+msgid "2nd gen. cephalosporins"
+msgstr "2. kuşak sefalosporinler"
+
+msgid "Third-generation cephalosporins"
+msgstr "Üçüncü kuşak sefalosporinler"
+
+msgid "3rd gen. cephalosporins"
+msgstr "3. kuşak sefalosporinler"
+
+msgid "Fourth-generation cephalosporins"
+msgstr "Dördüncü kuşak sefalosporinler"
+
+msgid "4th gen. cephalosporins"
+msgstr "4. kuşak sefalosporinler"
+
+msgid "Monobactams"
+msgstr "Monobaktamlar"
+
+msgid "Carbapenems"
+msgstr "Karbapenemler"
+
+msgid "Other cephalosporins and penems"
+msgstr "Diğer sefalosporinler ve penemler"
+
+msgid "Trimethoprim and derivatives"
+msgstr "Trimetoprim ve türevleri"
+
+msgid "Short-acting sulfonamides"
+msgstr "Kısa etkili sülfonamidler"
+
+msgid "Intermediate-acting sulfonamides"
+msgstr "Orta etkili sülfonamidler"
+
+msgid "Long-acting sulfonamides"
+msgstr "Uzun etkili sülfonamidler"
+
+msgid "Combinations of sulfonamides and trimethoprim, incl. derivatives"
+msgstr "Sülfonamid ve trimetoprim kombinasyonları, türevleri dahil"
+
+msgid "Combinations of sulfonamides and trimethoprim"
+msgstr "Sülfonamid ve trimetoprim kombinasyonları"
+
+msgid "Macrolides"
+msgstr "Makrolidler"
+
+msgid "Lincosamides"
+msgstr "Linkozamidler"
+
+msgid "Streptogramins"
+msgstr "Streptograminler"
+
+msgid "Streptomycins"
+msgstr "Streptomisinler"
+
+msgid "Other aminoglycosides"
+msgstr "Diğer aminoglikozidler"
+
+msgid "Aminoglycosides"
+msgstr "Aminoglikozidler"
+
+msgid "Fluoroquinolones"
+msgstr "Florokinolonlar"
+
+msgid "Other quinolones"
+msgstr "Diğer kinolonlar"
+
+msgid "Glycopeptide antibacterials"
+msgstr "Glikopeptid antibakteriyeller"
+
+msgid "Glycopeptides"
+msgstr "Glikopeptidler"
+
+msgid "Polymyxins"
+msgstr "Polimiksinler"
+
+msgid "Steroid antibacterials"
+msgstr "Steroid antibakteriyeller"
+
+msgid "Imidazole derivatives"
+msgstr "İmidazol türevleri"
+
+msgid "Imidazoles"
+msgstr "İmidazoller"
+
+msgid "Nitrofuran derivatives"
+msgstr "Nitrofuran türevleri"
+
+msgid "Other antibacterials"
+msgstr "Diğer antibakteriyeller"
+
+msgid "Other"
+msgstr "Diğer"
+
+msgid "Antibiotics"
+msgstr "Antibiyotikler"
+
+msgid "Nitroimidazole derivatives"
+msgstr "Nitroimidazol türevleri"
+
+msgid "AWaRe Access"
+msgstr "AWaRe Erişim"
+
+msgid "AWaRe A"
+msgstr "AWaRe A"
+
+msgid "Access antibiotics that have activity against a wide range of commonly encountered susceptible infectious agents and a lower resistance potential than antibiotics in the other groups; selected Access antibiotics are essential first or second choice empiric treatment options for common infectious syndromes."
+msgstr "Sık karşılaşılan duyarlı enfeksiyon etkenlerinden oluşan geniş bir spektruma karşı etkili olan ve direnç potansiyeli diğer gruplardaki antibiyotiklerden daha düşük olan Erişim (Access) grubu antibiyotikleri; bu gruptan seçilmiş antibiyotikler, yaygın enfeksiyon sendromlarının ampirik tedavisinde temel birinci veya ikinci seçeneklerdir."
+
+msgid "AWaRe Watch"
+msgstr "AWaRe İzleme"
+
+msgid "AWaRe W"
+msgstr "AWaRe W"
+
+msgid "Watch antibiotics that have higher resistance potential, including most of the highest priority agents among the Critically Important Antimicrobials for Human Medicine, and are key targets of stewardship programmes and monitoring."
+msgstr "Direnç potansiyeli daha yüksek olan ve insan hekimliği için kritik öneme sahip antimikrobiyaller (Critically Important Antimicrobials for Human Medicine) arasında en yüksek önceliğe sahip ilaçların çoğunu içeren İzleme (Watch) grubu antibiyotikleri; bu antibiyotikler, antimikrobiyal yönetişim programlarının ve kullanım takibinin başlıca hedefleridir."
+
+msgid "AWaRe Reserve"
+msgstr "AWaRe Rezerv"
+
+msgid "AWaRe R"
+msgstr "AWaRe R"
+
+msgid "Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options."
+msgstr "Çoklu ilaca dirençli enfeksiyon etkenlerine bağlı doğrulanmış veya şüpheli enfeksiyonlar için ayrılan ve son çare olarak değerlendirilmesi gereken Rezerv (Reserve) grubu antibiyotikleri."
+
+msgid "ATC-5 Groups"
+msgstr "ATC-5 grupları"
+
+msgid "AWaRe Groups"
+msgstr "AWaRe grupları"
+
+msgid ""
+"AWaRe is the WHO classification of antibiotics introduced by WHO as part of the 2017 Model List of Essential Medicines.\n"
+"In the AWaRe classification, there are three categories of antibiotics:\n"
+"• Access antibiotics that have activity against a wide range of commonly encountered susceptible infectious agents and a lower resistance potential than antibiotics in the other groups; selected Access antibiotics are essential first or second choice empiric treatment options for common infectious syndromes.\n"
+"• Watch antibiotics that have higher resistance potential, including most of the highest priority agents among the Critically Important Antimicrobials for Human Medicine, and are key targets of stewardship programmes and monitoring.\n"
+"• Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options.\n"
+"This classification can be used to give an indirect indication of the appropriateness of antibiotic use. The United Nations General Assembly's political declaration on antimicrobial resistance of 2024 aims for at least 70% of human antibiotic use worldwide to come from the Access group by 2030."
+msgstr ""
+"AWaRe, Dünya Sağlık Örgütünün (DSÖ) 2017 Temel İlaçlar Model Listesi kapsamında kullanıma sunduğu antibiyotik sınıflandırmasıdır.\n"
+"AWaRe sınıflandırmasında antibiyotikler üç kategoriye ayrılır:\n"
+"• Sık karşılaşılan duyarlı enfeksiyon etkenlerinden oluşan geniş bir spektruma karşı etkili olan ve direnç potansiyeli diğer gruplardaki antibiyotiklerden daha düşük olan Erişim (Access) grubu antibiyotikleri; bu gruptan seçilmiş antibiyotikler, yaygın enfeksiyon sendromlarının ampirik tedavisinde temel birinci veya ikinci seçeneklerdir.\n"
+"• Direnç potansiyeli daha yüksek olan ve insan hekimliği için kritik öneme sahip antimikrobiyaller (Critically Important Antimicrobials for Human Medicine) arasında en yüksek önceliğe sahip ilaçların çoğunu içeren İzleme (Watch) grubu antibiyotikleri; bu antibiyotikler, antimikrobiyal yönetişim programlarının ve kullanım takibinin başlıca hedefleridir.\n"
+"• Çoklu ilaca dirençli enfeksiyon etkenlerine bağlı doğrulanmış veya şüpheli enfeksiyonlar için ayrılan ve son çare olarak değerlendirilmesi gereken Rezerv (Reserve) grubu antibiyotikleri.\n"
+"Bu sınıflandırma, antibiyotik kullanımının uygunluğu hakkında dolaylı bir gösterge olarak kullanılabilir. Birleşmiş Milletler Genel Kurulunun antimikrobiyal dirence ilişkin 2024 tarihli siyasi bildirgesi, 2030 yılına kadar dünya genelinde insanlarda antibiyotik kullanımının en az %70’inin Erişim grubundan olmasını hedeflemektedir."
+
+msgid "ATC-Code"
+msgstr "ATC kodu"
+
+msgid "AWaRe Category"
+msgstr "AWaRe kategorisi"
+
+msgid "Substance"
+msgstr "Etkin madde"

@@ -3,12 +3,12 @@
 # This file is distributed under the Creative Commons Attribution 4.0 International license
 #
 # Brar Piening <brar@gmx.de>, 2026.
-# Brar Piening <brar@users.noreply.hosted.weblate.org>, 2026.
+# Brar Piening <brar@users.noreply.hosted.weblate.org>, 2026, 2027.
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-27 21:23+0100\n"
-"PO-Revision-Date: 2026-12-28 22:46+0000\n"
+"POT-Creation-Date: 2026-12-29 15:03+0100\n"
+"PO-Revision-Date: 2027-01-01 11:15+0000\n"
 "Language-Team: Ukrainian <https://hosted.weblate.org/projects/neoipc/neoipc-core-surveillance-protocol/uk/>\n"
 "Language: uk\n"
 "MIME-Version: 1.0\n"
@@ -3262,87 +3262,107 @@ msgid "_Names and taxonomy of the infectious agents compiled from NHSN, LPSN, Lo
 msgstr "_Назви та таксономію збудників укладено на основі NHSN, LPSN, LoRN, MycoBank та ICTV; групи для звітності – за категоріями ECDC, з доказами з літератури та BacDive – див. розділ «<<sec-licence>>»._"
 
 #. type: Attribute :agents-group-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1061
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1059
 msgid "Group"
 msgstr "Група"
 
 #. type: Attribute :agents-group-above-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1063
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1061
 msgid "Group Above"
 msgstr "Група вищого рівня"
 
 #. type: Attribute :agents-ecdc-category-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1065
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1063
 msgid "ECDC Category"
 msgstr "Категорія ECDC"
 
 #. type: Attribute :agents-definition-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1067
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1065
 msgid "Definition (Evidence)"
 msgstr "Визначення (докази)"
 
 #. type: Attribute :agents-evidence-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1069
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1067
 msgid "Evidence"
 msgstr "Докази"
 
 #. type: Attribute :agents-name-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1071
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1069
 msgid "Name"
 msgstr "Назва"
 
 #. type: Attribute :agents-type-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1073
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1071
 msgid "Type"
 msgstr "Тип"
 
+#. type: Attribute :agents-assumed-pathogenicity-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1073
+msgid "Assumed Pathogenicity"
+msgstr "Передбачувана патогенність"
+
+#. type: Attribute :agents-common-commensal-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1075
+msgid "Common commensal"
+msgstr "Типовий коменсал"
+
+#. type: Attribute :agents-recognized-pathogen-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1077
+msgid "Recognized pathogen"
+msgstr "Визнаний патоген"
+
+#. type: Attribute :agents-recorded-resistances-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1079
+msgid "Recorded Resistances"
+msgstr "Зазначені види резистентності"
+
 #. type: Title ===
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1076
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1084
 #, no-wrap
 msgid "Reporting Groups"
 msgstr "Групи для звітності"
 
 #. type: #sec-agent-groups
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1080
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1088
 msgid "The reports of the NeoIPC Surveillance sort the infectious agents into groups.  The groups follow the categories of Annex 1 of the https://doi.org/10.2900/7455254[HAI-Net ICU protocol] of the European Centre for Disease Prevention and Control (ECDC), its protocol for the surveillance of healthcare-associated infections in intensive care units, and divide some of these categories further."
 msgstr "Звіти NeoIPC Surveillance розподіляють збудників за групами. Групи відповідають категоріям додатка 1 до https://doi.org/10.2900/7455254[протоколу HAI-Net ICU] Європейського центру профілактики та контролю захворювань (ECDC) – його протоколу епідеміологічного нагляду за інфекціями, повʼязаними з наданням медичної допомоги, у відділеннях інтенсивної терапії. Деякі з цих категорій поділено далі."
 
 #. type: #sec-agent-groups
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1086
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1094
 msgid "The table _<<tbl-agent-groups>>_ defines the groups and names the ECDC category that the figures of each are compared with.  The table _<<tbl-agent-group-members>>_ lists the members of each group that is not divided further.  An infectious agent that is not listed itself belongs to the group of the nearest listed taxon or group of infectious agents above it, and a synonym belongs to the group of the current name.  An infectious agent recorded as not listed or as unidentifiable belongs to no group.  The evidence is cited by its digital object identifier (DOI), which begins with \"10.\", or by its PubMed identifier (PMID)."
 msgstr "У таблиці «_<<tbl-agent-groups>>_» визначено групи та для кожної названо категорію ECDC, з якою порівнюють її показники. У таблиці «_<<tbl-agent-group-members>>_» наведено склад кожної групи, яку не поділено далі. Збудник, якого самого немає в переліку, належить до групи найближчого вищого таксона або найближчої вищої групи збудників, що є в переліку, а синонім – до групи чинної назви. Збудник, зазначений як такий, якого немає в переліку або який не піддається ідентифікації, не належить до жодної групи. На докази зроблено посилання за їхнім цифровим ідентифікатором обʼєкта (DOI), який починається з «10.», або за їхнім ідентифікатором PubMed (PMID)."
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1087
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1095
 #, no-wrap
 msgid "Reporting groups of the infectious agents"
 msgstr "Групи збудників для звітності"
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1091
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1099
 #, no-wrap
 msgid "Members of the reporting groups"
 msgstr "Склад груп для звітності"
 
 #. type: Title ===
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1096
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1104
 #, no-wrap
 msgid "Gram Reaction and Oxygen Requirement of the Bacteria"
 msgstr "Забарвлення бактерій за Грамом і їхня потреба в кисні"
 
 #. type: #sec-agent-attributes
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1101
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1109
 msgid "Independently of its group, every bacterium is assigned a Gram reaction and an oxygen requirement.  A bacterium that is not listed itself takes those of the nearest listed taxon or group of infectious agents above it, and a synonym takes those of the current name.  An oxygen requirement is given as not determined where no single value describes the bacteria concerned or where the sources state none."
 msgstr "Незалежно від групи для кожної бактерії визначено забарвлення за Грамом і потребу в кисні. Для бактерії, якої самої немає в переліку, діють значення найближчого вищого таксона або найближчої вищої групи збудників, що є в переліку, а для синоніма – значення чинної назви. Потребу в кисні наведено як «Не визначено», якщо жодне окреме значення не описує відповідних бактерій або якщо джерела його не вказують."
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1102
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1110
 #, no-wrap
 msgid "Gram reaction of the bacteria"
 msgstr "Забарвлення бактерій за Грамом"
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1106
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1114
 #, no-wrap
 msgid "Oxygen requirement of the bacteria"
 msgstr "Потреба бактерій у кисні"
@@ -3420,7 +3440,7 @@ msgstr "Дратівливість, вʼялість, апатія або нес
 #: doc/protocol/definitions/NeoIPC-Core-LCBSI-With-Common-Commensal-Definition.adoc:49
 #: doc/protocol/definitions/NeoIPC-Core-LCBSI-With-Common-Commensal-Definition.adoc:71
 msgid "Unexplained metabolic acidosis (base excess < −10 mmol/L; <−10 mEq/L)"
-msgstr "Метаболічний ацидоз без визначеної причини (надлишок основ < −10 ммоль/л; < −10 мекв/л)"
+msgstr "Метаболічний ацидоз без визначеної причини (надлишок основ < −10 ммоль/л; < −10 мекв/л)"
 
 #. type: delimited block * 4
 #: doc/protocol/definitions/NeoIPC-Core-Clinical-Sepsis-Definition.adoc:20

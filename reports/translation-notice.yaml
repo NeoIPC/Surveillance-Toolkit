@@ -1,0 +1,81 @@
+# NeoIPC Surveillance — What a Translated Report Says of Its Translation
+#
+# Beside common.yaml, layer 2 in the string resource cascade, and used by all
+# reports as common.yaml is. A report in another language than English has the
+# notice, and an English one says nothing of it. How a language's texts were
+# made and whether an expert has reviewed them stands in
+# common/_translations.yaml, which chooses among the strings below and is no
+# string resource, since no translation can say it.
+#
+# These strings stand in a file of their own because a notice belongs in one
+# language: po4a writes a language's file only where it has every string of it
+# (--keep 100 in po/reports.po4a.cfg), so that a notice prints whole in the
+# report's language or whole in English.
+#
+# Translated via po4a (po/reports.po4a.cfg) and Weblate.
+# Do not edit generated files (translation-notice.<lang>.yaml) — edit .po files
+# instead.
+#
+# Language: en
+
+translationNotice:
+  # Translators: the first sentence of the notice in a report's imprint or at its
+  # end. The sentences of `made`, `authoritative`, and `corrections` follow it.
+  unofficial: "Unofficial translation."
+  # Translators: how the report's texts were translated, and whether an expert
+  # has reviewed them; a report prints one of the six. Name artificial
+  # intelligence in the words that your language has for it, since the law of
+  # the European Union asks for it. An expert is one of the subject, not of the
+  # language.
+  made:
+    machine_unreviewed: >-
+      This edition was translated from the English original by artificial
+      intelligence (machine translation), and no expert has reviewed it yet.
+    machine_reviewed: >-
+      This edition was translated from the English original by artificial
+      intelligence (machine translation). An expert has reviewed the whole text.
+    human_unreviewed: >-
+      This edition was translated from the English original by human translators,
+      and no expert has reviewed it yet.
+    human_reviewed: >-
+      This edition was translated from the English original by human translators.
+      An expert has reviewed the whole text.
+    mixed_unreviewed: >-
+      This edition was translated from the English original partly by human
+      translators and partly by artificial intelligence (machine translation),
+      and no expert has reviewed it yet.
+    mixed_reviewed: >-
+      This edition was translated from the English original partly by human
+      translators and partly by artificial intelligence (machine translation).
+      An expert has reviewed the whole text.
+  authoritative: >-
+    Only the English edition is authoritative; where the two differ, the English
+    edition applies.
+  # Translators: `{url}` is the address of a page. The sentence states where
+  # corrections go and does not ask for them.
+  corrections: "Corrections and suggestions are welcome at {url}."
+  # Translators: the notice in the properties of a report's file, for a text
+  # translated by artificial intelligence, by people, or partly by each. Keep it
+  # short. `{url}` is the address of a page.
+  # The placeholder begins a line of its own here, since po4a takes a colon and a
+  # brace on one line for a mapping and stops.
+  short:
+    machine: >-
+      Unofficial translation by artificial intelligence. The English edition is
+      authoritative. Corrections:
+      {url}
+    human: >-
+      Unofficial translation. The English edition is authoritative. Corrections:
+      {url}
+    mixed: >-
+      Unofficial translation, partly by artificial intelligence. The English
+      edition is authoritative. Corrections:
+      {url}
+  # Translators: the World Health Organization asks for this statement wherever a
+  # translation carries its AWaRe classification of antibiotics. A report prints
+  # the English one and yours beneath it. Where a WHO publication in your
+  # language has the statement, use its words.
+  whoDisclaimer: >-
+    This translation was not created by the World Health Organization (WHO). WHO
+    is not responsible for the content or accuracy of this translation. The
+    original English edition shall be the binding and authentic edition.

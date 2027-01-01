@@ -11,8 +11,9 @@
 %
 % Where the new page would leave more than half of the present one empty, a table
 % whose rows stand in groups is divided between two of them instead, after as
-% many as the page has room for, and one whose rows stand as a tree, such as the
-% infectious agents down to the species, between two branches.
+% many as the page has room for, one whose rows stand as a tree, such as the
+% infectious agents down to the species, between two branches, and one whose rows
+% stand each for itself, such as the validation rules, between two rows.
 %
 % A table directly beneath a heading, which would stay behind alone, begins no
 % new page. It divides at such a place, too, or else as longtable does it.
@@ -25,6 +26,11 @@
 %
 % By the same measure, a section that the reports begin on a new page begins on
 % the present one where that would stay more than half empty.
+%
+% The notes beneath a table go on to the next page where the present one has no
+% more room. A landscape page holds nothing but the table's section, so where no
+% more than two lines are left over, they would stand on the next one alone. The
+% page takes them instead, from the space above its foot, which stays in place.
 \usepackage{longtable}
 \makeatletter
 % The place between the rule above a group and the group's heading, or between
@@ -33,6 +39,9 @@
 \newcommand*\neoipcgroup{\penalty 37\relax}
 % Stands in a row that the filter marks no place above, and prints nothing.
 \newcommand*\neoipcwithabove{}
+% Stands in a row that the filter always marks the place above, and prints
+% nothing.
+\newcommand*\neoipcapart{}
 % The heights of a table's head and foot, on its first page and on its last.
 \newcommand*\neoipc@height@of@head{%
   \ifvoid\LT@firsthead\ht\LT@head+\dp\LT@head\else\ht\LT@firsthead+\dp\LT@firsthead\fi}
@@ -154,4 +163,23 @@
 % the last notes of a table.
 \newcommand*\neoipcnewpage{\endgraf\neoipc@settle@page
   \ifdim\neoipc@rest@of@page>.5\@colht\else\newpage\fi}
+% The filter sets the notes of a table on a landscape page twice, the first time
+% between these two, in a box that says how high they are and is thrown away. An
+% empty line above them stands for the table, from which TeX keeps the distance
+% of a line. The depth of the last line does not count, as on any page. A point
+% more than two lines covers what the spaces of a page can shrink by. The box leaves
+% no trace: what it does to a counter is undone, and where LaTeX tags the PDF, it is
+% no part of the document's structure.
+\newbox\neoipc@notes@box
+\newcommand*\neoipcmeasurenotes{\endgraf\neoipc@settle@page
+  \def\@elt##1{\global\value{##1}\the\value{##1}\relax}%
+  \edef\neoipc@notes@counters{\cl@@ckpt}\let\@elt\relax
+  \ifcsname SuspendTagging\endcsname\SuspendTagging{neoipcnotes}\fi
+  \setbox\neoipc@notes@box\vbox\bgroup\hsize\linewidth\hbox{}}
+\newcommand*\neoipcnotesmeasured{\endgraf\egroup\neoipc@notes@counters
+  \ifcsname ResumeTagging\endcsname\ResumeTagging{neoipcnotes}\fi
+  \dimen@\dimexpr\ht\neoipc@notes@box-\neoipc@rest@of@page\relax
+  \setbox\neoipc@notes@box\box\voidb@x
+  \dimen@ii\dimexpr2\baselineskip+\p@\relax
+  \ifdim\dimen@>\z@\ifdim\dimen@>\dimen@ii\else\enlargethispage{\dimen@ii}\fi\fi}
 \makeatother

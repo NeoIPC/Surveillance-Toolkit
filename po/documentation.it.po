@@ -7,8 +7,8 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2026-12-27 21:23+0100\n"
-"PO-Revision-Date: 2026-12-29 15:32+0000\n"
+"POT-Creation-Date: 2026-12-29 15:03+0100\n"
+"PO-Revision-Date: 2026-12-30 15:44+0000\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/neoipc/neoipc-core-surveillance-protocol/it/>\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
@@ -3262,87 +3262,107 @@ msgid "_Names and taxonomy of the infectious agents compiled from NHSN, LPSN, Lo
 msgstr "_Nomi e tassonomia degli agenti infettivi ricavati da NHSN, LPSN, LoRN, MycoBank e ICTV; gruppi usati nei rapporti secondo le categorie dell’ECDC, con evidenze tratte dalla letteratura e da BacDive – vedere <<sec-licence>>._"
 
 #. type: Attribute :agents-group-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1061
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1059
 msgid "Group"
 msgstr "Gruppo"
 
 #. type: Attribute :agents-group-above-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1063
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1061
 msgid "Group Above"
 msgstr "Gruppo superiore"
 
 #. type: Attribute :agents-ecdc-category-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1065
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1063
 msgid "ECDC Category"
 msgstr "Categoria ECDC"
 
 #. type: Attribute :agents-definition-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1067
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1065
 msgid "Definition (Evidence)"
 msgstr "Definizione (evidenze)"
 
 #. type: Attribute :agents-evidence-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1069
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1067
 msgid "Evidence"
 msgstr "Evidenze"
 
 #. type: Attribute :agents-name-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1071
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1069
 msgid "Name"
 msgstr "Nome"
 
 #. type: Attribute :agents-type-label:
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1073
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1071
 msgid "Type"
 msgstr "Tipo"
 
+#. type: Attribute :agents-assumed-pathogenicity-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1073
+msgid "Assumed Pathogenicity"
+msgstr "Patogenicità presunta"
+
+#. type: Attribute :agents-common-commensal-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1075
+msgid "Common commensal"
+msgstr "Commensale comune"
+
+#. type: Attribute :agents-recognized-pathogen-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1077
+msgid "Recognized pathogen"
+msgstr "Patogeno riconosciuto"
+
+#. type: Attribute :agents-recorded-resistances-label:
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1079
+msgid "Recorded Resistances"
+msgstr "Resistenze registrate"
+
 #. type: Title ===
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1076
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1084
 #, no-wrap
 msgid "Reporting Groups"
 msgstr "Gruppi usati nei rapporti"
 
 #. type: #sec-agent-groups
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1080
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1088
 msgid "The reports of the NeoIPC Surveillance sort the infectious agents into groups.  The groups follow the categories of Annex 1 of the https://doi.org/10.2900/7455254[HAI-Net ICU protocol] of the European Centre for Disease Prevention and Control (ECDC), its protocol for the surveillance of healthcare-associated infections in intensive care units, and divide some of these categories further."
 msgstr "I rapporti della NeoIPC Surveillance suddividono gli agenti infettivi in gruppi. I gruppi seguono le categorie dell’allegato 1 del https://doi.org/10.2900/7455254[protocollo HAI-Net ICU] del Centro europeo per la prevenzione e il controllo delle malattie (ECDC), cioè il suo protocollo per la sorveglianza delle infezioni correlate all’assistenza nelle unità di terapia intensiva, e suddividono ulteriormente alcune di queste categorie."
 
 #. type: #sec-agent-groups
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1086
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1094
 msgid "The table _<<tbl-agent-groups>>_ defines the groups and names the ECDC category that the figures of each are compared with.  The table _<<tbl-agent-group-members>>_ lists the members of each group that is not divided further.  An infectious agent that is not listed itself belongs to the group of the nearest listed taxon or group of infectious agents above it, and a synonym belongs to the group of the current name.  An infectious agent recorded as not listed or as unidentifiable belongs to no group.  The evidence is cited by its digital object identifier (DOI), which begins with \"10.\", or by its PubMed identifier (PMID)."
 msgstr "La tabella _<<tbl-agent-groups>>_ definisce i gruppi e indica la categoria dell’ECDC con cui si confrontano i dati di ciascun gruppo. La tabella _<<tbl-agent-group-members>>_ elenca i membri di ogni gruppo che non è ulteriormente suddiviso. Un agente infettivo che non è presente nell’elenco appartiene al gruppo del più vicino taxon o gruppo di agenti infettivi di livello superiore presente nell’elenco; un sinonimo appartiene al gruppo del nome attuale. Un agente infettivo registrato come non presente nell’elenco o come non identificabile non appartiene ad alcun gruppo. Le evidenze sono citate con il loro identificativo digitale (DOI, Digital Object Identifier), che inizia con «10.», o con il loro identificativo PubMed (PMID)."
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1087
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1095
 #, no-wrap
 msgid "Reporting groups of the infectious agents"
 msgstr "Gruppi degli agenti infettivi usati nei rapporti"
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1091
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1099
 #, no-wrap
 msgid "Members of the reporting groups"
 msgstr "Membri dei gruppi usati nei rapporti"
 
 #. type: Title ===
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1096
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1104
 #, no-wrap
 msgid "Gram Reaction and Oxygen Requirement of the Bacteria"
 msgstr "Reazione alla colorazione di Gram e fabbisogno di ossigeno dei batteri"
 
 #. type: #sec-agent-attributes
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1101
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1109
 msgid "Independently of its group, every bacterium is assigned a Gram reaction and an oxygen requirement.  A bacterium that is not listed itself takes those of the nearest listed taxon or group of infectious agents above it, and a synonym takes those of the current name.  An oxygen requirement is given as not determined where no single value describes the bacteria concerned or where the sources state none."
 msgstr "Indipendentemente dal gruppo, a ogni batterio sono attribuiti una reazione alla colorazione di Gram e un fabbisogno di ossigeno. A un batterio che non è presente nell’elenco si attribuiscono quelli del più vicino taxon o gruppo di agenti infettivi di livello superiore presente nell’elenco, a un sinonimo quelli del nome attuale. Il fabbisogno di ossigeno è indicato come non determinato se non c’è un valore unico che descriva i batteri in questione o se le fonti non ne riportano alcuno."
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1102
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1110
 #, no-wrap
 msgid "Gram reaction of the bacteria"
 msgstr "Reazione dei batteri alla colorazione di Gram"
 
 #. type: Block title
-#: doc/protocol/NeoIPC-Core-Protocol.adoc:1106
+#: doc/protocol/NeoIPC-Core-Protocol.adoc:1114
 #, no-wrap
 msgid "Oxygen requirement of the bacteria"
 msgstr "Fabbisogno di ossigeno dei batteri"

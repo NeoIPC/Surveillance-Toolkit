@@ -92,6 +92,17 @@ test_that("each table prints for its own parameter and under its own caption, an
   }
 })
 
+test_that("each column has a width of its own where every table has quartiles", {
+  switches <- unique(report_tables)
+  report <- knit_reference_report(
+    showing_quartiles(withheld_base("bsi")$ref),
+    params = as.list(stats::setNames(rep(TRUE, length(switches)), switches)))
+  expect_null(report$message)
+  expect_setequal(intersect(knitted_tables(report), names(report_tables)),
+                  names(report_tables))
+  expect_identical(column_faults(report), "")
+})
+
 test_that("the advice to compare with the median and the introduction follow each table alone", {
   # Each of these tables has a median, and prints it where it is switched on.
   medians <- c(includeIncidenceDensityTable = "incidence_density_rate_table",

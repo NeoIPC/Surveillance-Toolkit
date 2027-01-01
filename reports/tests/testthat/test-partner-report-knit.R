@@ -90,6 +90,54 @@ test_that("each table prints for its own parameter, and each section opens with 
   }
 })
 
+test_that("each column has a width of its own, with quartiles in every table and beside no reference", {
+  every_table <- as.list(stats::setNames(
+    rep(TRUE, length(unique(report_tables))), unique(report_tables)))
+  base <- withheld_base()
+  with_quartiles <- showing_quartiles(base$benchmark)
+  # A table has a set of widths for each of these cases.
+  cases <- list(
+    "quartiles with intervals" = list(with_quartiles, "all"),
+    "quartiles without intervals" = list(with_quartiles, "none"),
+    "no reference" = list(neoipcr::get_benchmark_data(own = base$own), "all"))
+  for (case in names(cases)) {
+    report <- knit_partner_report(
+      cases[[case]][[1]],
+      c(every_table, includeConfidenceIntervals = cases[[case]][[2]]))
+    expect_null(report$message, label = case)
+    expect_setequal(intersect(knitted_tables(report), names(report_tables)),
+                    names(report_tables))
+    expect_identical(column_faults(report), "", info = case)
+  }
+})
+
+# An infection without a day of its device, or without a patient-day, is counted
+# and has no rate. Where that holds for all that a department recorded, its
+# tables have counts alone.
+test_that("the tables of infections print where a department has a count and no rate", {
+  slots <- c(
+    "tbl-incidence-density-rates" = "incidence_density_rate_table",
+    "tbl-device-associated-incidence-density-rates" =
+      "dev_ass_incidence_density_rate_table")
+  shown <- list(includeIncidenceDensityTable = TRUE,
+                includeDeviceAssociatedIncidenceDensityTable = TRUE)
+  source <- "Used to tell recognized pathogens from common commensals in"
+  benchmark <- withheld_base()$benchmark
+  for (recorded in c(1L, 0L)) {
+    for (slot in slots) {
+      benchmark[[slot]][c("pooled_own", "ci_lower_own", "ci_upper_own")] <- NA_real_
+      benchmark[[slot]]$n_own <- 0L
+      benchmark[[slot]]$n_own[[1L]] <- recorded
+    }
+    report <- knit_partner_report(benchmark, shown)
+    expect_null(report$message, label = paste(recorded, "recorded"))
+    expect_identical(intersect(names(slots), knitted_tables(report)),
+                     if (recorded > 0L) names(slots) else character(0))
+    # The section on sources names the first table where it prints.
+    expect_identical(grepl(source, report$text, fixed = TRUE), recorded > 0L)
+  }
+})
+
 # NEOIPC-PERMANENT(dataset-format): a stored dataset outlives every release, and
 # a report can join one with a present dataset, on either side.
 test_that("a report renders whole where neoipcr 0.0.0.9008 stored one of its two datasets", {

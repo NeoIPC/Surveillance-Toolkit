@@ -204,30 +204,34 @@ descriptions, and the labels are NeoIPC's own.
 
 ### The Names in the Other Languages
 
-The Dutch, Estonian, French, Greek, Italian, Lithuanian, Nepali, Spanish, and Swedish catalogues are unofficial
-translations by artificial intelligence (machine translation), but for 158 of the 304 Spanish texts, which are older. No
-expert has reviewed them yet. Only the English text is authoritative.
+The Afrikaans, Dutch, Estonian, French, Greek, Hebrew, Italian, Lithuanian, Nepali, Spanish, Swedish, and Turkish
+catalogues are unofficial translations by artificial intelligence (machine translation), but for 158 of the 304 Spanish
+texts, which are older. No expert has reviewed them yet. Only the English text is authoritative.
 
 **Substances** have their International Nonproprietary Names in the language. Where a source below names a substance, the
 catalogue follows it; the other names are formed like their relatives in the same source. An ester or a salt is named
 where the English names it, a combination takes a solidus as in the English list, and each of its parts has the name that
 it has alone.
 
-| Language | Source of the substances' names (read 2026-12-29) |
+| Language | Source of the substances' names (read 2026-12-29 and 2026-12-30) |
 | --- | --- |
+| Afrikaans | South African package inserts in Afrikaans, such as those of [Zinacef](https://www.sahpra.org.za/wp-content/uploads/2020/02/Zinacef_PI_GSK_MCC-format-9-March-2018.pdf), [Augmentin](https://www.sahpra.org.za/wp-content/uploads/2020/02/Augmentin-Tablets_PI_GSK_MCC-format-02-February-2016.pdf), and [Ranclav](https://sunpharma.com/wp-content/uploads/2026/05/AFR-pil-ranclav-1g_april-2025.pdf). They write the cephalosporins with "kef-" or "sef-"; the catalogue has "kef-" throughout |
 | Dutch | no list found; the manner of the Dutch and Belgian authorities' texts |
 | Estonian | State Agency of Medicines, *Eesti ravimistatistika 2025* ([PDF](https://www.ravimiamet.ee/sites/default/files/documents/2026-03/DPD%202025%20EST.pdf)) and *Statistika aastaraamat 2023* ([PDF](https://www.ravimiamet.ee/sites/default/files/documents/2023-12/Ravimiamet_aastaraamat_2023_0.pdf)) |
 | French | Santé publique France, report on antibiotics of 2022 ([PDF](https://www.santepubliquefrance.fr/sites/default/files/rdd/document/733211_spf00005323.pdf)); beyond it no authority's list consulted, Wikipedia's [list by ATC code](https://fr.wikipedia.org/wiki/Classe_ATC_J01) as evidence |
 | Greek | the drug database Galinos, [ATC group J01](https://www.galinos.gr/web/drugs/main/atccodes/J01C) and its siblings |
+| Hebrew | no list in Hebrew letters found; the Ministry of Health's circulars on antibiotics before operations ([2001](https://www.gov.il/BlobFolder/policy/mr24-2001/he/files_circulars_mr_mr24_2001.pdf)) and on resistant bacteria ([2022](https://www.gov.il/BlobFolder/policy/mr15-2022/he/files_circulars_mr_mr15_2022.pdf)) and Wikidata for the common substances. The rare ones are spelled by their sound |
 | Italian | Italian Medicines Agency (AIFA), [list of the ATC codes](https://drive.aifa.gov.it/farmaci/atc.csv) |
 | Lithuanian | State Medicines Control Agency, orders on the Lithuanian names of the European Pharmacopoeia's substances ([TAIS.274221](https://e-seimas.lrs.lt/rs/legalact/TAD/TAIS.274221/), [TAIS.345822](https://e-seimas.lrs.lt/rs/legalact/TAD/TAIS.345822/)) |
 | Nepali | none: the substances keep their English names |
 | Spanish | no authority's list consulted; Wikipedia's [list by ATC code](https://es.wikipedia.org/wiki/Anexo:C%C3%B3digo_ATC_J01) as evidence, and for the quinolones' ending WHO's correction of "garenoxacina" to "garenoxacino" (*Recommended INN: List 59*, [PDF](https://cdn.who.int/media/docs/default-source/international-nonproprietary-names-(inn)/rl59.pdf)) |
 | Swedish | the ATC register of [Fass](https://fass.se/health/atc/j01aa), the Swedish pharmaceutical industry's drug information |
+| Turkish | Ministry of Health, guide on the surveillance of antibiotics in intensive care of 2025 ([PDF](https://www.hider.org.tr/kilavuzlar-pdf/ulusal/sb/Yo%C4%9Fun%20Bak%C4%B1m%20%C3%9Cnitelerinde%20Antibiyotik%20Kullan%C4%B1m%20S%C3%BCrveyans%C4%B1%202025.pdf)); beyond it Wikipedia's [list by ATC code](https://tr.wikipedia.org/wiki/ATC_kodu_J01) as evidence |
 
 **ATC groups** have the usual class names of each language, chosen by NeoIPC; where a class has only one usual name, it
 is the same as in the ATC index's edition in that language. **The AWaRe categories** are "Acceso", "Precaución", and
-"Reserva" in Spanish and keep their English names in the other eight languages.
+"Reserva" in Spanish and "Erişim", "İzleme", and "Rezerv" in Turkish, after the Ministry of Health's national plan on
+antimicrobial resistance, and keep their English names in the other ten languages.
 
 ## Attribution
 

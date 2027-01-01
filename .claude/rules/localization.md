@@ -75,9 +75,9 @@ wsl -e bash -c "cd $(wsl wslpath -a .) && PERLLIB=tools/po4a/lib tools/po4a/po4a
 
 ### Target Languages
 
-af, de, el, es, et, fr, he, it, ne, sv, tr, uk (12 languages), from an English source. Hebrew is the only
-right-to-left target and Ukrainian the only one with a three-form plural rule, so both exercise machinery the
-other ten do not.
+af, de, el, es, et, fr, he, it, lt, ne, nl, sv, tr, uk (14 languages), from an English source. Hebrew is the only
+right-to-left target, and Hebrew, Lithuanian, and Ukrainian have more than two plural forms, so these three exercise
+machinery the other eleven do not.
 
 Keep the set the same in **every** Weblate component. The project's add-on *Add missing languages* adds a language
 of one component to the others and takes none away.

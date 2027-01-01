@@ -11,6 +11,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+### Added
+
+- Complete catalogues in Afrikaans, Hebrew, and Turkish. They are unofficial machine translations that no expert has
+  reviewed yet. `README.md` says which source the names of each language follow.
+
 ## [0.3.0-alpha] - 2026-12-30
 
 ### Added

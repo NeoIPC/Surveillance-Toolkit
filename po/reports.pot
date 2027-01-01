@@ -4597,6 +4597,84 @@ msgstr ""
 msgid "{term}:"
 msgstr ""
 
+#. type: Hash Value: translationNotice authoritative
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "Only the English edition is authoritative; where the two differ, the English edition applies."
+msgstr ""
+
+#. type: Hash Value: translationNotice corrections
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "Corrections and suggestions are welcome at {url}."
+msgstr ""
+
+#. type: Hash Value: translationNotice made human_reviewed
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "This edition was translated from the English original by human translators. An expert has reviewed the whole text."
+msgstr ""
+
+#. type: Hash Value: translationNotice made human_unreviewed
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "This edition was translated from the English original by human translators, and no expert has reviewed it yet."
+msgstr ""
+
+#. type: Hash Value: translationNotice made machine_reviewed
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "This edition was translated from the English original by artificial intelligence (machine translation). An expert has reviewed the whole text."
+msgstr ""
+
+#. type: Hash Value: translationNotice made machine_unreviewed
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "This edition was translated from the English original by artificial intelligence (machine translation), and no expert has reviewed it yet."
+msgstr ""
+
+#. type: Hash Value: translationNotice made mixed_reviewed
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "This edition was translated from the English original partly by human translators and partly by artificial intelligence (machine translation). An expert has reviewed the whole text."
+msgstr ""
+
+#. type: Hash Value: translationNotice made mixed_unreviewed
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "This edition was translated from the English original partly by human translators and partly by artificial intelligence (machine translation), and no expert has reviewed it yet."
+msgstr ""
+
+#. type: Hash Value: translationNotice short human
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "Unofficial translation. The English edition is authoritative. Corrections: {url}"
+msgstr ""
+
+#. type: Hash Value: translationNotice short machine
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "Unofficial translation by artificial intelligence. The English edition is authoritative. Corrections: {url}"
+msgstr ""
+
+#. type: Hash Value: translationNotice short mixed
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "Unofficial translation, partly by artificial intelligence. The English edition is authoritative. Corrections: {url}"
+msgstr ""
+
+#. type: Hash Value: translationNotice unofficial
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "Unofficial translation."
+msgstr ""
+
+#. type: Hash Value: translationNotice whoDisclaimer
+#: reports/translation-notice.yaml:1
+#, no-wrap
+msgid "This translation was not created by the World Health Organization (WHO). WHO is not responsible for the content or accuracy of this translation. The original English edition shall be the binding and authentic edition."
+msgstr ""
+
 #. type: Hash Value: format pdf author-meta
 #: reports/Partner-Report/_quarto-en.yml:1
 #: reports/Partner-Certificate/_quarto-en.yml:1
@@ -7202,7 +7280,7 @@ msgstr ""
 #. type: Hash Value: department_without_records
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
-msgid "The platform holds no patient record for: {departments}."
+msgid "No patient record was found for: {departments}."
 msgstr ""
 
 #. type: Hash Value: end_problem_header_prefix
@@ -7290,6 +7368,12 @@ msgstr ""
 #: reports/Validation-Report/content/_sR.yaml:1
 #, no-wrap
 msgid "NeoIPC Surveillance Partner Code"
+msgstr ""
+
+#. type: Hash Value: no_patient_record_found
+#: reports/Validation-Report/content/_sR.yaml:1
+#, no-wrap
+msgid "No patient record was found."
 msgstr ""
 
 #. type: Hash Value: no_problems_detected

@@ -31,27 +31,47 @@ $script:NeoIPCRecordedOptionCodeUpdateChunkSize = 100
 # whatever the payload holds, so that one left out would be cleared or reset (EventTrackerConverterService.from,
 # 213-249: the enrolment, program stage, org unit, occurredAt, scheduledAt, createdAtClient, updatedAtClient, attribute
 # option combination, geometry, and status, which defaults to ACTIVE), and those that find the event and resolve the
-# others (event, program). Left out: the assigned user, which the converter sets only when the payload names one
-# (251-257); completedAt, which it reads only on a change into COMPLETED (238-242); notes, which it only adds; and
-# storedBy, which it sets only on a new event (210). Echoing keeps every status but VISITED, which 2.40.12 turns into
-# ACTIVE before it validates or writes (EventStatusPreProcessor), so Update-NeoIPCRecordedOptionCode refuses an event
-# stored as VISITED. Nor does echoing keep the completion date and user of an event whose status is not COMPLETED: the
-# converter clears both on every update of such an event, whatever the payload holds (244-247), so
-# Update-NeoIPCRecordedOptionCode refuses an event that is not completed but holds either.
+# others (event, program). Left out: completedAt, which the converter reads only on a change into COMPLETED (238-242);
+# notes, which it only adds; and storedBy and the assigned user, neither of which an update can keep. Echoing keeps every
+# status but VISITED, which 2.40.12 turns into ACTIVE before it validates or writes (EventStatusPreProcessor), so
+# Update-NeoIPCRecordedOptionCode refuses an event stored as VISITED. Nor does echoing keep the completion date and user
+# of an event whose status is not COMPLETED: the converter clears both on every update of such an event, whatever the
+# payload holds (244-247), so Update-NeoIPCRecordedOptionCode refuses an event that is not completed but holds either.
 $script:NeoIPCEventUpdateFields = @('event', 'program', 'programStage', 'enrollment', 'orgUnit', 'status', 'occurredAt',
     'scheduledAt', 'createdAtClient', 'updatedAtClient', 'attributeOptionCombo', 'geometry')
 
+# The field of an event that every update clears and Update-NeoIPCRecordedOptionCode accepts as cleared. An update writes
+# back the stored event as the import has loaded it, and 2.40.12 loads it through a mapping that names each field to take
+# (ProgramStageInstanceMapper: ignoreByDefault). The mapping leaves out what the payload then sets, and four fields
+# beside: storedBy, assignedUser, the date of a synchronization between servers (lastSynchronized), and the messages
+# that DHIS2 linked to the event (messageConversations). The converter sets storedBy on a new event alone (210), and the
+# assigned user only where the program stage enables one (251-257). The mapping keeps createdBy, so nothing is lost with
+# storedBy where both name the same account. They differ on ordinary events: an update through the older api/events sets
+# storedBy to the account of the request, unless the request names another (ProgramStageInstanceUpdatePreProcessor), and
+# Tracker Capture sends one without storedBy when it completes or reopens an event or saves its due date. So storedBy is
+# the account of the event's last full save, and Update-NeoIPCRecordedOptionCode refuses an event in which it is not the
+# creator's unless the caller accepts that loss. It always refuses one that has a storedBy and no username of its
+# creator, and one with an assigned user. DHIS2's API shows neither of the other two fields, and neither holds anything in
+# an event of NEOIPC_CORE: EventSynchronization alone sets lastSynchronized, on events of programs without registration
+# (AbstractEventService.getAnonymousEventsForSync:510), and no code of 2.31 to 2.40 fills an event's messageConversations.
+$script:NeoIPCEventClearedField = 'storedBy'
+
+# The fields read of an event or of one of its values that name an account, and so mostly a person: a message says that
+# one of them changed or would be lost, never which account it holds. The backup and DHIS2 itself show it.
+$script:NeoIPCEventAccountFields = @('storedBy', 'createdBy', 'assignedUser', 'completedBy')
+
 # What an update reads of an event, before the update to build it and after it to check what DHIS2 stored: the echoed
-# fields, the event's other stored fields an update must leave as they are, and every data value. The event's updatedAt
-# and updatedBy are not read, since every update changes them. Nor are the users DHIS2 stores as the creator of the
-# event (createdBy) and as the creator and last editor of each value (createdBy and updatedBy), which an update leaves
-# as they are by the source of 2.40.12 (EventTrackerConverterService.from, EventPersister.handleDataValues), so the
-# comparison does not cover them.
+# fields, the event's other stored fields, and every data value. The event's updatedAt and updatedBy are not read, since
+# every update changes them. Nor are the users DHIS2 stores as the creator and last editor of each value (createdBy and
+# updatedBy), which an update leaves as they are by the source of 2.40.12 (EventPersister.handleDataValues), the event's
+# notes, which the mapping keeps (ProgramStageInstanceMapper: comments) and the converter only adds to, and its
+# relationships, which the relationship's side stores (ProgramStageInstance.hbm.xml: relationshipItems is inverse), so
+# the comparison does not cover them.
 # 2.40.12's list read of events leaves createdAtClient and updatedAtClient out (dxf2 JdbcEventStore.getEvents sets
 # neither), while its read of one event fills them (dxf2 AbstractEventService.getEvent:582-585), so an event is read
 # one by one.
 $script:NeoIPCEventSnapshotFields = @($script:NeoIPCEventUpdateFields + @('trackedEntity', 'deleted', 'storedBy', 'createdAt',
-        'completedAt', 'completedBy', 'attributeCategoryOptions', 'assignedUser',
+        'createdBy[uid,username]', 'completedAt', 'completedBy', 'attributeCategoryOptions', 'assignedUser',
         'dataValues[dataElement,value,storedBy,providedElsewhere,createdAt,updatedAt]'))
 
 function ConvertTo-NeoIPCOptionValueElement {
@@ -568,6 +588,26 @@ function Get-NeoIPCEventSnapshot {
     $result
 }
 
+function Get-NeoIPCEventClearedProblem {
+    # What an update by 2.40.12's import would lose of an event read by Get-NeoIPCEventSnapshot, since the import clears
+    # both fields on every update ($script:NeoIPCEventClearedField): 'StoredBy' when storedBy is another account than the
+    # one that createdBy names, 'OnlyStoredBy' when createdBy has no username that it could be compared with, whether or not
+    # it has a UID, and 'AssignedUser' when a user is assigned to it. 2.40.12 answers a read of an event without an assigned user with an empty one
+    # (EventMapper.buildUserInfo), so the user's own fields decide.
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param([Parameter(Mandatory)][System.Collections.IDictionary]$Snapshot)
+    $name = { param($User, [string[]]$Field) if ($User -is [System.Collections.IDictionary]) { foreach ($f in $Field) { if ($User[$f]) { [string]$User[$f] } } } else { [string]$User } }
+    $storedBy = [string]$Snapshot[$script:NeoIPCEventClearedField]
+    $createdBy = [string](& $name $Snapshot['createdBy'] 'username')
+    $problems = @(
+        if ($storedBy -and -not $createdBy) { 'OnlyStoredBy' }
+        elseif ($storedBy -and $storedBy -cne $createdBy) { 'StoredBy' }
+        if (@(& $name $Snapshot['assignedUser'] 'uid', 'username' | Where-Object { $_ }).Count -gt 0) { 'AssignedUser' }
+    )
+    , [string[]]$problems
+}
+
 function New-NeoIPCEventUpdatePayload {
     # The import payload of one event that sets the given data values (data element UID to new value) and leaves the
     # rest of the event as DHIS2 holds it, unless its status is VISITED, which the import turns into ACTIVE, or it is
@@ -615,13 +655,16 @@ function New-NeoIPCEventUpdatePayload {
 function Compare-NeoIPCEventSnapshot {
     # What differs between an event's read before an update and its read after it beyond the update's own changes (data
     # element UID to new value), one line each: a changed value must hold its new code and keep its storedBy,
-    # providedElsewhere, and createdAt; every other value and every other field read must be as before.
+    # providedElsewhere, and createdAt; every other value and every other field read must be as before. With
+    # -AcceptCleared the event's own storedBy may be gone ($script:NeoIPCEventClearedField), but hold no other account.
+    # A field that names an account ($script:NeoIPCEventAccountFields) is said to have changed without the account.
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
         [Parameter(Mandatory)][System.Collections.IDictionary]$Before,
         [Parameter(Mandatory)][System.Collections.IDictionary]$After,
-        [Parameter(Mandatory)][System.Collections.IDictionary]$NewValue
+        [Parameter(Mandatory)][System.Collections.IDictionary]$NewValue,
+        [switch]$AcceptCleared
     )
     $ordinal = [System.StringComparer]::Ordinal
     $differences = [System.Collections.Generic.List[string]]::new()
@@ -632,10 +675,17 @@ function Compare-NeoIPCEventSnapshot {
             if ($Skip -ccontains $field) { continue }
             $was = & $text $Old[$field]
             $is = & $text $New[$field]
-            if ($was -cne $is) { $differences.Add("$What $field changed from $(if ($was) { $was } else { 'none' }) to $(if ($is) { $is } else { 'none' })") }
+            if ($was -ceq $is) { continue }
+            if ($script:NeoIPCEventAccountFields -ccontains $field) {
+                # An event without an assigned user is read with an empty one.
+                $was = if ($was -and $was -cne '{}') { 'an account' }
+                $is = if ($is -and $is -cne '{}') { if ($was) { 'another account' } else { 'an account' } }
+            }
+            $differences.Add("$What $field changed from $(if ($was) { $was } else { 'none' }) to $(if ($is) { $is } else { 'none' })")
         }
     }
-    & $compare $Before $After @('dataValues') 'its'
+    $cleared = $AcceptCleared -and [string]::IsNullOrEmpty([string]$After[$script:NeoIPCEventClearedField])
+    & $compare $Before $After @('dataValues'; if ($cleared) { $script:NeoIPCEventClearedField }) 'its'
     $values = {
         param($Record)
         $byElement = [System.Collections.Generic.Dictionary[string, object]]::new($ordinal)

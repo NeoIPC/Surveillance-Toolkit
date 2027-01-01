@@ -2,6 +2,7 @@
 # and the Partner Report's data generator call it on the object they
 # deserialize, and test-legacy-dataset-call-sites.R keeps each of those call
 # sites calling it. Then, what a join does to the columns of an older dataset.
+# Last, the rates over no days at all that such a dataset can hold.
 
 # NEOIPC-PERMANENT(dataset-format): never remove this. A dataset serialized
 # before neoipcr renamed its antibiotic table to the -ize spelling carries
@@ -69,4 +70,24 @@ restore_legacy_agent_tables <- function(benchmark) {
     }
   }
   benchmark
+}
+
+# NEOIPC-PERMANENT(dataset-format): never remove this. neoipcr 0.0.0.9008 and
+# earlier divided by the days of a row without asking whether there are any. So
+# an infection without a patient-day, or without a day of its device, which an
+# import without the validation keeps, has the rate `Inf` in a dataset that they
+# stored, and the quartiles of a reference can take it over. The tables would
+# print it by that name. A later release gives such a row no rate, and so does
+# this: the count stays, and the rate prints as every other one that does not
+# exist. An older dataset outlives every release.
+drop_infinite_rates <- function(ds) {
+  for (slot in names(ds)) {
+    if (!is.data.frame(ds[[slot]])) next
+    for (column in names(ds[[slot]])) {
+      values <- ds[[slot]][[column]]
+      if (!is.numeric(values) || !any(is.infinite(values))) next
+      ds[[slot]][[column]][is.infinite(values)] <- NA
+    }
+  }
+  ds
 }

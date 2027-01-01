@@ -1,0 +1,938 @@
+# Hebrew translations for the NeoIPC Surveillance Antibiotic List
+# Copyright (C) Charité – Universitätsmedizin Berlin
+# This file is distributed under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 IGO license
+#
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Language-Team: none\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n == 1) ? 0 : ((n == 2) ? 1 : ((n > 10 && n % 10 == 0) ? 2 : 3));\n"
+
+msgid "Demeclocycline"
+msgstr "דמקלוציקלין"
+
+msgid "Doxycycline"
+msgstr "דוקסיציקלין"
+
+msgid "Chlortetracycline"
+msgstr "כלורטטרציקלין"
+
+msgid "Lymecycline"
+msgstr "לימציקלין"
+
+msgid "Metacycline"
+msgstr "מטציקלין"
+
+msgid "Oxytetracycline"
+msgstr "אוקסיטטרציקלין"
+
+msgid "Tetracycline"
+msgstr "טטרציקלין"
+
+msgid "Minocycline (oral)"
+msgstr "מינוציקלין (פומי)"
+
+msgid "Minocycline (i. v.)"
+msgstr "מינוציקלין (תוך-ורידי)"
+
+msgid "Rolitetracycline"
+msgstr "רוליטטרציקלין"
+
+msgid "Penimepicycline"
+msgstr "פנימפיציקלין"
+
+msgid "Clomocycline"
+msgstr "קלומוציקלין"
+
+msgid "Tigecycline"
+msgstr "טיגציקלין"
+
+msgid "Eravacycline"
+msgstr "ארבציקלין"
+
+msgid "Sarecycline"
+msgstr "סרציקלין"
+
+msgid "Omadacycline"
+msgstr "אומדציקלין"
+
+msgid "Chloramphenicol"
+msgstr "כלורמפניקול"
+
+msgid "Thiamphenicol"
+msgstr "תיאמפניקול"
+
+msgid "Ampicillin"
+msgstr "אמפיצילין"
+
+msgid "Pivampicillin"
+msgstr "פיבאמפיצילין"
+
+msgid "Carbenicillin"
+msgstr "קרבניצילין"
+
+msgid "Amoxicillin"
+msgstr "אמוקסיצילין"
+
+msgid "Carindacillin"
+msgstr "קרינדצילין"
+
+msgid "Bacampicillin"
+msgstr "בקאמפיצילין"
+
+msgid "Epicillin"
+msgstr "אפיצילין"
+
+msgid "Pivmecillinam"
+msgstr "פיבמצילינם"
+
+msgid "Azlocillin"
+msgstr "אזלוצילין"
+
+msgid "Mezlocillin"
+msgstr "מזלוצילין"
+
+msgid "Mecillinam"
+msgstr "מצילינם"
+
+msgid "Piperacillin"
+msgstr "פיפרצילין"
+
+msgid "Ticarcillin"
+msgstr "טיקרצילין"
+
+msgid "Metampicillin"
+msgstr "מטאמפיצילין"
+
+msgid "Talampicillin"
+msgstr "טלאמפיצילין"
+
+msgid "Sulbenicillin"
+msgstr "סולבניצילין"
+
+msgid "Temocillin"
+msgstr "טמוצילין"
+
+msgid "Hetacillin"
+msgstr "הטצילין"
+
+msgid "Aspoxicillin"
+msgstr "אספוקסיצילין"
+
+msgid "Benzylpenicillin"
+msgstr "בנזילפניצילין"
+
+msgid "Phenoxymethylpenicillin"
+msgstr "פנוקסימתילפניצילין"
+
+msgid "Propicillin"
+msgstr "פרופיצילין"
+
+msgid "Azidocillin"
+msgstr "אזידוצילין"
+
+msgid "Pheneticillin"
+msgstr "פנטיצילין"
+
+msgid "Penamecillin"
+msgstr "פנאמצילין"
+
+msgid "Clometocillin"
+msgstr "קלומטוצילין"
+
+msgid "Benzathine-benzylpenicillin"
+msgstr "בנזתין-בנזילפניצילין"
+
+msgid "Procaine-benzylpenicillin"
+msgstr "פרוקאין-בנזילפניצילין"
+
+msgid "Dicloxacillin"
+msgstr "דיקלוקסצילין"
+
+msgid "Cloxacillin"
+msgstr "קלוקסצילין"
+
+msgid "Meticillin"
+msgstr "מתיצילין"
+
+msgid "Oxacillin"
+msgstr "אוקסצילין"
+
+msgid "Flucloxacillin"
+msgstr "פלוקלוקסצילין"
+
+msgid "Nafcillin"
+msgstr "נפצילין"
+
+msgid "Sulbactam"
+msgstr "סולבקטם"
+
+msgid "Tazobactam"
+msgstr "טזובקטם"
+
+msgid "Ampicillin/Sulbactam"
+msgstr "אמפיצילין/סולבקטם"
+
+msgid "Amoxicillin/Clavulanic-acid"
+msgstr "אמוקסיצילין/חומצה קלוולנית"
+
+msgid "Ticarcillin/clavulanic acid"
+msgstr "טיקרצילין/חומצה קלוולנית"
+
+msgid "Sultamicillin"
+msgstr "סולטמיצילין"
+
+msgid "Piperacillin/Tazobactam"
+msgstr "פיפרצילין/טזובקטם"
+
+msgid "Cefalexin"
+msgstr "צפלקסין"
+
+msgid "Cefaloridine"
+msgstr "צפלורידין"
+
+msgid "Cefalotin"
+msgstr "צפלוטין"
+
+msgid "Cefazolin"
+msgstr "צפזולין"
+
+msgid "Cefadroxil"
+msgstr "צפדרוקסיל"
+
+msgid "Cefazedone"
+msgstr "צפזדון"
+
+msgid "Cefatrizine"
+msgstr "צפטריזין"
+
+msgid "Cefapirin"
+msgstr "צפאפירין"
+
+msgid "Cefradine"
+msgstr "צפרדין"
+
+msgid "Cefacetrile"
+msgstr "צפאצטריל"
+
+msgid "Cefroxadine"
+msgstr "צפרוקסדין"
+
+msgid "Ceftezole"
+msgstr "צפטזול"
+
+msgid "Cefoxitin"
+msgstr "צפוקסיטין"
+
+msgid "Cefuroxime"
+msgstr "צפורוקסים"
+
+msgid "Cefamandole"
+msgstr "צפמנדול"
+
+msgid "Cefaclor"
+msgstr "צפקלור"
+
+msgid "Cefotetan"
+msgstr "צפוטטן"
+
+msgid "Cefonicid"
+msgstr "צפוניציד"
+
+msgid "Cefotiam"
+msgstr "צפוטיאם"
+
+msgid "Loracarbef"
+msgstr "לורקרבף"
+
+msgid "Cefmetazole"
+msgstr "צפמטזול"
+
+msgid "Cefprozil"
+msgstr "צפפרוזיל"
+
+msgid "Ceforanide"
+msgstr "צפורניד"
+
+msgid "Cefminox"
+msgstr "צפמינוקס"
+
+msgid "Cefbuperazone"
+msgstr "צפבופרזון"
+
+msgid "Flomoxef"
+msgstr "פלומוקסף"
+
+msgid "Cefotaxime"
+msgstr "צפוטקסים"
+
+msgid "Ceftazidime"
+msgstr "צפטזידים"
+
+msgid "Cefsulodin"
+msgstr "צפסולודין"
+
+msgid "Ceftriaxone"
+msgstr "צפטריאקסון"
+
+msgid "Cefmenoxime"
+msgstr "צפמנוקסים"
+
+msgid "Latamoxef"
+msgstr "לטמוקסף"
+
+msgid "Ceftizoxime"
+msgstr "צפטיזוקסים"
+
+msgid "Cefixime"
+msgstr "צפיקסים"
+
+msgid "Cefodizime"
+msgstr "צפודיזים"
+
+msgid "Cefetamet-pivoxil"
+msgstr "צפטמט-פיבוקסיל"
+
+msgid "Cefpiramide"
+msgstr "צפפירמיד"
+
+msgid "Cefoperazone"
+msgstr "צפופרזון"
+
+msgid "Cefpodoxime-proxetil"
+msgstr "צפפודוקסים-פרוקסטיל"
+
+msgid "Ceftibuten"
+msgstr "צפטיבוטן"
+
+msgid "Cefdinir"
+msgstr "צפדיניר"
+
+msgid "Cefditoren-pivoxil"
+msgstr "צפדיטורן-פיבוקסיל"
+
+msgid "Cefcapene-pivoxil"
+msgstr "צפקפן-פיבוקסיל"
+
+msgid "Cefteram-pivoxil"
+msgstr "צפטרם-פיבוקסיל"
+
+msgid "Ceftazidime/Avibactam"
+msgstr "צפטזידים/אוויבקטם"
+
+msgid "Cefepime"
+msgstr "צפיפים"
+
+msgid "Cefpirome"
+msgstr "צפפירום"
+
+msgid "Cefozopran"
+msgstr "צפוזופרן"
+
+msgid "Aztreonam"
+msgstr "אזטראונם"
+
+msgid "Carumonam"
+msgstr "קרומונם"
+
+msgid "Meropenem"
+msgstr "מרופנם"
+
+msgid "Ertapenem"
+msgstr "ארטפנם"
+
+msgid "Doripenem"
+msgstr "דוריפנם"
+
+msgid "Biapenem"
+msgstr "ביאפנם"
+
+msgid "Tebipenem"
+msgstr "טביפנם"
+
+msgid "Imipenem/Cilastatin"
+msgstr "אימיפנם/צילסטטין"
+
+msgid "Meropenem/Vaborbactam"
+msgstr "מרופנם/ובורבקטם"
+
+msgid "Panipenem"
+msgstr "פאניפנם"
+
+msgid "Imipenem/Cilastatin/Relebactam"
+msgstr "אימיפנם/צילסטטין/רלבקטם"
+
+msgid "Ceftobiprole-medocaril"
+msgstr "צפטוביפרול-מדוקריל"
+
+msgid "Ceftaroline-fosamil"
+msgstr "צפטרולין-פוסאמיל"
+
+msgid "Faropenem"
+msgstr "פארופנם"
+
+msgid "Cefiderocol"
+msgstr "צפידרוקול"
+
+msgid "Ceftolozane/Tazobactam"
+msgstr "צפטולוזן/טזובקטם"
+
+msgid "Trimethoprim"
+msgstr "טרימתופרים"
+
+msgid "Brodimoprim"
+msgstr "ברודימופרים"
+
+msgid "Iclaprim"
+msgstr "איקלפרים"
+
+msgid "Sulfaisodimidine"
+msgstr "סולפאיזודימידין"
+
+msgid "Sulfamethizole"
+msgstr "סולפמתיזול"
+
+msgid "Sulfadimidine"
+msgstr "סולפדימידין"
+
+msgid "Sulfapyridine"
+msgstr "סולפאפירידין"
+
+msgid "Sulfafurazole"
+msgstr "סולפאפורזול"
+
+msgid "Sulfanilamide"
+msgstr "סולפנילאמיד"
+
+msgid "Sulfathiazole"
+msgstr "סולפתיאזול"
+
+msgid "Sulfathiourea"
+msgstr "סולפתיאואוריאה"
+
+msgid "Sulfamethoxazole"
+msgstr "סולפמתוקסזול"
+
+msgid "Sulfadiazine"
+msgstr "סולפדיאזין"
+
+msgid "Sulfamoxole"
+msgstr "סולפמוקסול"
+
+msgid "Sulfadimethoxine"
+msgstr "סולפדימתוקסין"
+
+msgid "Sulfalene"
+msgstr "סולפאלן"
+
+msgid "Sulfametomidine"
+msgstr "סולפמטומידין"
+
+msgid "Sulfametoxydiazine"
+msgstr "סולפמטוקסידיאזין"
+
+msgid "Sulfamethoxypyridazine"
+msgstr "סולפמתוקסיפירידזין"
+
+msgid "Sulfaperin"
+msgstr "סולפאפרין"
+
+msgid "Sulfamerazine"
+msgstr "סולפמרזין"
+
+msgid "Sulfaphenazole"
+msgstr "סולפאפנזול"
+
+msgid "Sulfamazone"
+msgstr "סולפמזון"
+
+msgid "Sulfamethoxazole/Trimethoprim"
+msgstr "סולפמתוקסזול/טרימתופרים"
+
+msgid "Sulfadiazine/Trimethoprim"
+msgstr "סולפדיאזין/טרימתופרים"
+
+msgid "Sulfametrole/Trimethoprim"
+msgstr "סולפמטרול/טרימתופרים"
+
+msgid "Sulfamoxole/Trimethoprim"
+msgstr "סולפמוקסול/טרימתופרים"
+
+msgid "Sulfadimidine/Trimethoprim"
+msgstr "סולפדימידין/טרימתופרים"
+
+msgid "Sulfadiazine/Tetroxoprim"
+msgstr "סולפדיאזין/טטרוקסופרים"
+
+msgid "Sulfamerazine/Trimethoprim"
+msgstr "סולפמרזין/טרימתופרים"
+
+msgid "Erythromycin"
+msgstr "אריתרומיצין"
+
+msgid "Spiramycin"
+msgstr "ספירמיצין"
+
+msgid "Midecamycin"
+msgstr "מידקמיצין"
+
+msgid "Oleandomycin"
+msgstr "אולאנדומיצין"
+
+msgid "Roxithromycin"
+msgstr "רוקסיתרומיצין"
+
+msgid "Josamycin"
+msgstr "ג׳וסמיצין"
+
+msgid "Troleandomycin"
+msgstr "טרולאנדומיצין"
+
+msgid "Clarithromycin"
+msgstr "קלריתרומיצין"
+
+msgid "Azithromycin"
+msgstr "אזיתרומיצין"
+
+msgid "Miocamycin"
+msgstr "מיוקמיצין"
+
+msgid "Rokitamycin"
+msgstr "רוקיטמיצין"
+
+msgid "Dirithromycin"
+msgstr "דיריתרומיצין"
+
+msgid "Flurithromycin"
+msgstr "פלוריתרומיצין"
+
+msgid "Telithromycin"
+msgstr "טליתרומיצין"
+
+msgid "Solithromycin"
+msgstr "סוליתרומיצין"
+
+msgid "Clindamycin"
+msgstr "קלינדמיצין"
+
+msgid "Lincomycin"
+msgstr "לינקומיצין"
+
+msgid "Pristinamycin"
+msgstr "פריסטינמיצין"
+
+msgid "Dalfopristin/Quinupristin"
+msgstr "דלפופריסטין/קינופריסטין"
+
+msgid "Streptomycin (i. v.)"
+msgstr "סטרפטומיצין (תוך-ורידי)"
+
+msgid "Streptoduocin"
+msgstr "סטרפטודואוצין"
+
+msgid "Tobramycin"
+msgstr "טוברמיצין"
+
+msgid "Gentamicin"
+msgstr "גנטמיצין"
+
+msgid "Kanamycin (i. v.)"
+msgstr "קנמיצין (תוך-ורידי)"
+
+msgid "Neomycin (i. v.)"
+msgstr "ניאומיצין (תוך-ורידי)"
+
+msgid "Amikacin"
+msgstr "אמיקצין"
+
+msgid "Netilmicin"
+msgstr "נטילמיצין"
+
+msgid "Sisomicin"
+msgstr "סיזומיצין"
+
+msgid "Dibekacin"
+msgstr "דיבקצין"
+
+msgid "Ribostamycin"
+msgstr "ריבוסטמיצין"
+
+msgid "Isepamicin"
+msgstr "איזפמיצין"
+
+msgid "Arbekacin"
+msgstr "ארבקצין"
+
+msgid "Bekanamycin"
+msgstr "בקנמיצין"
+
+msgid "Plazomicin"
+msgstr "פלזומיצין"
+
+msgid "Ofloxacin"
+msgstr "אופלוקסצין"
+
+msgid "Ciprofloxacin"
+msgstr "ציפרופלוקסצין"
+
+msgid "Pefloxacin"
+msgstr "פפלוקסצין"
+
+msgid "Enoxacin"
+msgstr "אנוקסצין"
+
+msgid "Temafloxacin"
+msgstr "טמפלוקסצין"
+
+msgid "Norfloxacin"
+msgstr "נורפלוקסצין"
+
+msgid "Lomefloxacin"
+msgstr "לומפלוקסצין"
+
+msgid "Fleroxacin"
+msgstr "פלרוקסצין"
+
+msgid "Sparfloxacin"
+msgstr "ספרפלוקסצין"
+
+msgid "Rufloxacin"
+msgstr "רופלוקסצין"
+
+msgid "Grepafloxacin"
+msgstr "גרפאפלוקסצין"
+
+msgid "Levofloxacin"
+msgstr "לבופלוקסצין"
+
+msgid "Trovafloxacin"
+msgstr "טרובפלוקסצין"
+
+msgid "Moxifloxacin"
+msgstr "מוקסיפלוקסצין"
+
+msgid "Gemifloxacin"
+msgstr "גמיפלוקסצין"
+
+msgid "Gatifloxacin"
+msgstr "גטיפלוקסצין"
+
+msgid "Prulifloxacin"
+msgstr "פרוליפלוקסצין"
+
+msgid "Pazufloxacin"
+msgstr "פזופלוקסצין"
+
+msgid "Garenoxacin"
+msgstr "גרנוקסצין"
+
+msgid "Sitafloxacin"
+msgstr "סיטפלוקסצין"
+
+msgid "Tosufloxacin"
+msgstr "טוסופלוקסצין"
+
+msgid "Delafloxacin"
+msgstr "דלפלוקסצין"
+
+msgid "Levonadifloxacin"
+msgstr "לבונדיפלוקסצין"
+
+msgid "Lascufloxacin"
+msgstr "לסקופלוקסצין"
+
+msgid "Rosoxacin"
+msgstr "רוסוקסצין"
+
+msgid "Piromidic-acid"
+msgstr "חומצה פירומידית"
+
+msgid "Pipemidic-acid"
+msgstr "חומצה פיפמידית"
+
+msgid "Oxolinic-acid"
+msgstr "חומצה אוקסולינית"
+
+msgid "Cinoxacin"
+msgstr "צינוקסצין"
+
+msgid "Flumequine"
+msgstr "פלומקווין"
+
+msgid "Nemonoxacin"
+msgstr "נמונוקסצין"
+
+msgid "Vancomycin (i. v.)"
+msgstr "ונקומיצין (תוך-ורידי)"
+
+msgid "Teicoplanin"
+msgstr "טייקופלנין"
+
+msgid "Telavancin"
+msgstr "טלוונצין"
+
+msgid "Dalbavancin"
+msgstr "דלבוונצין"
+
+msgid "Oritavancin"
+msgstr "אוריטוונצין"
+
+msgid "Colistin (i. v.)"
+msgstr "קוליסטין (תוך-ורידי)"
+
+msgid "Polymyxin-B (i. v.)"
+msgstr "פולימיקסין B (תוך-ורידי)"
+
+msgid "Fusidic-acid"
+msgstr "חומצה פוסידית"
+
+msgid "Metronidazole"
+msgstr "מטרונידאזול"
+
+msgid "Tinidazole"
+msgstr "טינידאזול"
+
+msgid "Ornidazole"
+msgstr "אורנידאזול"
+
+msgid "Nitrofurantoin"
+msgstr "ניטרופוראנטואין"
+
+msgid "Nifurtoinol"
+msgstr "ניפורטואינול"
+
+msgid "Furazidin"
+msgstr "פורזידין"
+
+msgid "Fosfomycin (oral)"
+msgstr "פוספומיצין (פומי)"
+
+msgid "Fosfomycin (i. v.)"
+msgstr "פוספומיצין (תוך-ורידי)"
+
+msgid "Clofoctol"
+msgstr "קלופוקטול"
+
+msgid "Spectinomycin"
+msgstr "ספקטינומיצין"
+
+msgid "Linezolid"
+msgstr "לינזוליד"
+
+msgid "Daptomycin"
+msgstr "דפטומיצין"
+
+msgid "Tedizolid"
+msgstr "טדיזוליד"
+
+msgid "Lefamulin"
+msgstr "לפמולין"
+
+msgid "Rifampicin"
+msgstr "ריפמפיצין"
+
+msgid "Secnidazole"
+msgstr "סקנידאזול"
+
+msgid "Micronomicin"
+msgstr "מיקרונומיצין"
+
+msgid "Cefoselis"
+msgstr "צפוסליס"
+
+msgid "Tetracyclines"
+msgstr "טטרציקלינים"
+
+msgid "Amphenicols"
+msgstr "אמפניקולים"
+
+msgid "Penicillins with extended spectrum"
+msgstr "פניצילינים בעלי טווח פעולה רחב"
+
+msgid "Extended-spectrum penicillins"
+msgstr "פניצילינים רחבי טווח"
+
+msgid "Beta-lactamase sensitive penicillins"
+msgstr "פניצילינים הרגישים לבטא-לקטמאז"
+
+msgid "Beta-lactamase resistant penicillins"
+msgstr "פניצילינים העמידים לבטא-לקטמאז"
+
+msgid "Beta-lactamase inhibitors"
+msgstr "מעכבי בטא-לקטמאז"
+
+msgid "Combinations of penicillins, incl. beta-lactamase inhibitors"
+msgstr "שילובים של פניצילינים, כולל מעכבי בטא-לקטמאז"
+
+msgid "Penicillins + beta-lactamase inhibitors"
+msgstr "פניצילינים + מעכבי בטא-לקטמאז"
+
+msgid "First-generation cephalosporins"
+msgstr "צפלוספורינים מדור ראשון"
+
+msgid "1st gen. cephalosporins"
+msgstr "צפלוספורינים מדור ראשון"
+
+msgid "Second-generation cephalosporins"
+msgstr "צפלוספורינים מדור שני"
+
+msgid "2nd gen. cephalosporins"
+msgstr "צפלוספורינים מדור שני"
+
+msgid "Third-generation cephalosporins"
+msgstr "צפלוספורינים מדור שלישי"
+
+msgid "3rd gen. cephalosporins"
+msgstr "צפלוספורינים מדור שלישי"
+
+msgid "Fourth-generation cephalosporins"
+msgstr "צפלוספורינים מדור רביעי"
+
+msgid "4th gen. cephalosporins"
+msgstr "צפלוספורינים מדור רביעי"
+
+msgid "Monobactams"
+msgstr "מונובקטמים"
+
+msgid "Carbapenems"
+msgstr "קרבפנמים"
+
+msgid "Other cephalosporins and penems"
+msgstr "צפלוספורינים ופנמים אחרים"
+
+msgid "Trimethoprim and derivatives"
+msgstr "טרימתופרים ונגזרותיו"
+
+msgid "Short-acting sulfonamides"
+msgstr "סולפונאמידים בעלי משך פעולה קצר"
+
+msgid "Intermediate-acting sulfonamides"
+msgstr "סולפונאמידים בעלי משך פעולה בינוני"
+
+msgid "Long-acting sulfonamides"
+msgstr "סולפונאמידים בעלי משך פעולה ארוך"
+
+msgid "Combinations of sulfonamides and trimethoprim, incl. derivatives"
+msgstr "שילובים של סולפונאמידים וטרימתופרים, כולל נגזרות"
+
+msgid "Combinations of sulfonamides and trimethoprim"
+msgstr "שילובים של סולפונאמידים וטרימתופרים"
+
+msgid "Macrolides"
+msgstr "מקרולידים"
+
+msgid "Lincosamides"
+msgstr "לינקוזאמידים"
+
+msgid "Streptogramins"
+msgstr "סטרפטוגרמינים"
+
+msgid "Streptomycins"
+msgstr "סטרפטומיצינים"
+
+msgid "Other aminoglycosides"
+msgstr "אמינוגליקוזידים אחרים"
+
+msgid "Aminoglycosides"
+msgstr "אמינוגליקוזידים"
+
+msgid "Fluoroquinolones"
+msgstr "פלואורוקינולונים"
+
+msgid "Other quinolones"
+msgstr "קינולונים אחרים"
+
+msgid "Glycopeptide antibacterials"
+msgstr "חומרים אנטיבקטריאליים גליקופפטידיים"
+
+msgid "Glycopeptides"
+msgstr "גליקופפטידים"
+
+msgid "Polymyxins"
+msgstr "פולימיקסינים"
+
+msgid "Steroid antibacterials"
+msgstr "חומרים אנטיבקטריאליים סטרואידיים"
+
+msgid "Imidazole derivatives"
+msgstr "נגזרות אימידאזול"
+
+msgid "Imidazoles"
+msgstr "אימידאזולים"
+
+msgid "Nitrofuran derivatives"
+msgstr "נגזרות ניטרופוראן"
+
+msgid "Other antibacterials"
+msgstr "חומרים אנטיבקטריאליים אחרים"
+
+msgid "Other"
+msgstr "אחרים"
+
+msgid "Antibiotics"
+msgstr "אנטיביוטיקה"
+
+msgid "Nitroimidazole derivatives"
+msgstr "נגזרות ניטרואימידאזול"
+
+msgid "AWaRe Access"
+msgstr "AWaRe Access"
+
+msgid "AWaRe A"
+msgstr "AWaRe A"
+
+msgid "Access antibiotics that have activity against a wide range of commonly encountered susceptible infectious agents and a lower resistance potential than antibiotics in the other groups; selected Access antibiotics are essential first or second choice empiric treatment options for common infectious syndromes."
+msgstr "אנטיביוטיקה מקבוצת Access, הפעילה נגד מגוון רחב של מחוללי זיהום רגישים ושכיחים ובעלת פוטנציאל נמוך יותר להתפתחות עמידות מאשר אנטיביוטיקה מהקבוצות האחרות; תרופות נבחרות מקבוצת Access הן אפשרויות חיוניות של קו ראשון או שני לטיפול אמפירי בתסמונות זיהומיות שכיחות."
+
+msgid "AWaRe Watch"
+msgstr "AWaRe Watch"
+
+msgid "AWaRe W"
+msgstr "AWaRe W"
+
+msgid "Watch antibiotics that have higher resistance potential, including most of the highest priority agents among the Critically Important Antimicrobials for Human Medicine, and are key targets of stewardship programmes and monitoring."
+msgstr "אנטיביוטיקה מקבוצת Watch, בעלת פוטנציאל גבוה יותר להתפתחות עמידות, ובה רוב התרופות בעדיפות העליונה מבין התרופות האנטימיקרוביאליות בעלות החשיבות הקריטית לרפואת האדם (Critically Important Antimicrobials for Human Medicine); היא יעד מרכזי של תוכניות לשימוש מושכל באנטיביוטיקה ושל ניטור."
+
+msgid "AWaRe Reserve"
+msgstr "AWaRe Reserve"
+
+msgid "AWaRe R"
+msgstr "AWaRe R"
+
+msgid "Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options."
+msgstr "אנטיביוטיקה מקבוצת Reserve, השמורה לזיהומים מאומתים או חשודים הנגרמים על ידי מחוללי זיהום רב-עמידים; יש להתייחס אליה כאל מוצא אחרון."
+
+msgid "ATC-5 Groups"
+msgstr "קבוצות ATC-5"
+
+msgid "AWaRe Groups"
+msgstr "קבוצות AWaRe"
+
+msgid ""
+"AWaRe is the WHO classification of antibiotics introduced by WHO as part of the 2017 Model List of Essential Medicines.\n"
+"In the AWaRe classification, there are three categories of antibiotics:\n"
+"• Access antibiotics that have activity against a wide range of commonly encountered susceptible infectious agents and a lower resistance potential than antibiotics in the other groups; selected Access antibiotics are essential first or second choice empiric treatment options for common infectious syndromes.\n"
+"• Watch antibiotics that have higher resistance potential, including most of the highest priority agents among the Critically Important Antimicrobials for Human Medicine, and are key targets of stewardship programmes and monitoring.\n"
+"• Reserve antibiotics that are reserved for confirmed or suspected infections due to multidrug-resistant infectious agents and should be treated as last resort options.\n"
+"This classification can be used to give an indirect indication of the appropriateness of antibiotic use. The United Nations General Assembly's political declaration on antimicrobial resistance of 2024 aims for at least 70% of human antibiotic use worldwide to come from the Access group by 2030."
+msgstr ""
+"סיווג AWaRe הוא סיווג האנטיביוטיקה של ארגון הבריאות העולמי (WHO), שהארגון הציג במסגרת רשימת המודל שלו לתרופות חיוניות משנת 2017.\n"
+"בסיווג AWaRe יש שלוש קטגוריות של אנטיביוטיקה:\n"
+"• אנטיביוטיקה מקבוצת Access, הפעילה נגד מגוון רחב של מחוללי זיהום רגישים ושכיחים ובעלת פוטנציאל נמוך יותר להתפתחות עמידות מאשר אנטיביוטיקה מהקבוצות האחרות; תרופות נבחרות מקבוצת Access הן אפשרויות חיוניות של קו ראשון או שני לטיפול אמפירי בתסמונות זיהומיות שכיחות.\n"
+"• אנטיביוטיקה מקבוצת Watch, בעלת פוטנציאל גבוה יותר להתפתחות עמידות, ובה רוב התרופות בעדיפות העליונה מבין התרופות האנטימיקרוביאליות בעלות החשיבות הקריטית לרפואת האדם (Critically Important Antimicrobials for Human Medicine); היא יעד מרכזי של תוכניות לשימוש מושכל באנטיביוטיקה ושל ניטור.\n"
+"• אנטיביוטיקה מקבוצת Reserve, השמורה לזיהומים מאומתים או חשודים הנגרמים על ידי מחוללי זיהום רב-עמידים; יש להתייחס אליה כאל מוצא אחרון.\n"
+"באמצעות סיווג זה אפשר ללמוד בעקיפין עד כמה השימוש באנטיביוטיקה נאות. ההצהרה המדינית של העצרת הכללית של האומות המאוחדות בנושא עמידות לתרופות אנטימיקרוביאליות משנת 2024 מציבה יעד שלפיו עד שנת 2030 לפחות 70% מהשימוש באנטיביוטיקה בבני אדם בעולם יהיה מקבוצת Access."
+
+msgid "ATC-Code"
+msgstr "קוד ATC"
+
+msgid "AWaRe Category"
+msgstr "קטגוריית AWaRe"
+
+msgid "Substance"
+msgstr "חומר פעיל"

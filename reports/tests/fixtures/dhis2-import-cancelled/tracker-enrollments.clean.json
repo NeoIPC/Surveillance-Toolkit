@@ -9,7 +9,7 @@
       "status": "COMPLETED"
     },
     {
-      "enrollment": "ENV_005",
+      "enrollment": "ENV_007",
       "trackedEntity": "TEV_004",
       "enrolledAt": "2024-02-05T12:00:00.000",
       "followUp": false,
@@ -17,7 +17,7 @@
       "status": "COMPLETED"
     },
     {
-      "enrollment": "ENV_006",
+      "enrollment": "ENV_008",
       "trackedEntity": "TEV_005",
       "enrolledAt": "2024-02-08T12:00:00.000",
       "followUp": false,
@@ -25,11 +25,35 @@
       "status": "COMPLETED"
     },
     {
-      "enrollment": "ENV_007",
+      "enrollment": "ENV_009",
       "trackedEntity": "TEV_006",
       "enrolledAt": "2024-02-29T12:00:00.000",
       "followUp": false,
       "orgUnit": "OU_DEPT_C2",
+      "status": "COMPLETED"
+    },
+    {
+      "enrollment": "ENV_012",
+      "trackedEntity": "TEV_009",
+      "enrolledAt": "2024-06-20T12:00:00.000",
+      "followUp": false,
+      "orgUnit": "OU_DEPT_C2",
+      "status": "ACTIVE"
+    },
+    {
+      "enrollment": "ENV_013",
+      "trackedEntity": "TEV_010",
+      "enrolledAt": "2024-04-11T12:00:00.000",
+      "followUp": false,
+      "orgUnit": "OU_DEPT_C2",
+      "status": "COMPLETED"
+    },
+    {
+      "enrollment": "ENV_015",
+      "trackedEntity": "TEV_011",
+      "enrolledAt": "2024-04-25T12:00:00.000",
+      "followUp": false,
+      "orgUnit": "OU_DEPT_C6",
       "status": "COMPLETED"
     }
   ]

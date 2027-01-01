@@ -18,7 +18,7 @@ with_localized <- function(files, language, territory = NULL, code) {
     dir.create(dirname(target), recursive = TRUE, showWarnings = FALSE)
     target
   }
-  for (path in c("common.yaml", "common-basics.yaml",
+  for (path in c("common.yaml", "common-basics.yaml", "translation-notice.yaml",
                  "Validation-Report/content/_sR.yaml"))
     file.copy(report_path(path), place(file.path("reports", path)))
   file.copy(report_path("..", "glossary.yaml"), place("glossary.yaml"))
@@ -88,6 +88,8 @@ test_that("the localized files override each other in the order of the layers", 
   files <- c("glossary.de.yaml", "glossary.de_AT.yaml",
              "reports/common.de.yaml", "reports/common.de_AT.yaml",
              "reports/common-basics.de.yaml", "reports/common-basics.de_AT.yaml",
+             "reports/translation-notice.de.yaml",
+             "reports/translation-notice.de_AT.yaml",
              "reports/Validation-Report/content.de/_sR.yaml",
              "reports/Validation-Report/content.de_AT/_sR.yaml")
   for (n in seq_along(files)) {

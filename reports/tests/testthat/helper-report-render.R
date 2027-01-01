@@ -63,6 +63,8 @@ install_render_setup <- function(report, ci) {
     source("../common/reference-editions.R")
   localeObj <<- list(language = "en")
   list_names <<- list()
+  # An English report has no notice on its translation.
+  report_translation <<- NULL
   locale_gt <<- "en"
   ci_config <<- ci
   include_rate_ci <<- ci %in% c("all", "rate")

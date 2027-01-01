@@ -6,9 +6,10 @@
     Detects duplicate string values across YAML string resource layers.
 
 .DESCRIPTION
-    Scans glossary.yaml, reports/common.yaml, reports/common-basics.yaml, and each
-    report's content/_sR.yaml for string values that appear in more than one layer,
-    across different reports, or at multiple key paths within the same file.
+    Scans glossary.yaml, reports/common.yaml, reports/common-basics.yaml,
+    reports/translation-notice.yaml, and each report's content/_sR.yaml for string
+    values that appear in more than one layer, across different reports, or at
+    multiple key paths within the same file.
 
     In detection mode (default), prints duplicate groups with R code references
     and exits with non-zero status if violations are found.
@@ -79,6 +80,7 @@ if (-not (Test-Path (Join-Path $repoRoot 'glossary.yaml'))) {
 $glossaryPath = Join-Path $repoRoot 'glossary.yaml'
 $commonPath   = Join-Path $repoRoot 'reports' 'common.yaml'
 $basicsPath   = Join-Path $repoRoot 'reports' 'common-basics.yaml'
+$noticePath   = Join-Path $repoRoot 'reports' 'translation-notice.yaml'
 $reportsDir   = Join-Path $repoRoot 'reports'
 
 if (-not $AllowlistPath) {
@@ -163,7 +165,7 @@ function Get-FlattenedStrings {
 function Get-YamlEntries {
     param(
         [string]$FilePath,
-        [string]$Layer,       # 'glossary', 'common', 'common-basics', or 'report'
+        [string]$Layer,       # 'glossary', 'common', 'common-basics', 'translation-notice', or 'report'
         [string]$ReportName   # only for report layer
     )
 
@@ -914,10 +916,11 @@ $allEntries = @()
 # Glossary
 $allEntries += Get-YamlEntries -FilePath $glossaryPath -Layer 'glossary' -ReportName ''
 
-# Common, and beside it the strings of dates and headers: a layer name of its own, so that a value
-# standing in both files is found
+# Common, and beside it the strings of dates and headers and those of the notice on the translation: a layer
+# name of its own for each file, so that a value standing in two of them is found
 $allEntries += Get-YamlEntries -FilePath $commonPath -Layer 'common' -ReportName ''
 $allEntries += Get-YamlEntries -FilePath $basicsPath -Layer 'common-basics' -ReportName ''
+$allEntries += Get-YamlEntries -FilePath $noticePath -Layer 'translation-notice' -ReportName ''
 
 # Report-specific
 $reportDirs = Get-ChildItem -Path $reportsDir -Directory |
@@ -939,6 +942,7 @@ $allNodePaths = @()
 $allNodePaths += Get-YamlKeyPaths -FilePath $glossaryPath -Layer 'glossary' -ReportName ''
 $allNodePaths += Get-YamlKeyPaths -FilePath $commonPath -Layer 'common' -ReportName ''
 $allNodePaths += Get-YamlKeyPaths -FilePath $basicsPath -Layer 'common-basics' -ReportName ''
+$allNodePaths += Get-YamlKeyPaths -FilePath $noticePath -Layer 'translation-notice' -ReportName ''
 foreach ($dir in $reportDirs) {
     $srPath = Join-Path $dir.FullName 'content' '_sR.yaml'
     $allNodePaths += Get-YamlKeyPaths -FilePath $srPath -Layer 'report' -ReportName $dir.Name
@@ -1746,7 +1750,7 @@ if ($missingKeys.Count -gt 0) {
         }
 
         # Show which layers were checked
-        Write-Host "    Not found in: glossary.yaml, common.yaml, common-basics.yaml, $($mk.Report)/_sR.yaml" -ForegroundColor DarkYellow
+        Write-Host "    Not found in: glossary.yaml, common.yaml, common-basics.yaml, translation-notice.yaml, $($mk.Report)/_sR.yaml" -ForegroundColor DarkYellow
 
         # Show cross-report suggestions
         if ($mk.FoundInOtherReports.Count -gt 0) {

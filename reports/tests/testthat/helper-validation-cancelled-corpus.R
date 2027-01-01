@@ -32,12 +32,14 @@ validation_cancelled_fixture_text <- function(name) {
 # The mock that serves the cancelled corpus: this corpus's organisation-unit
 # answer and tracker trio, the findings corpus's `/me` answer and merged
 # metadata behind them. `corpus` picks the trio with the cancelled
-# enrolments, which is what the report itself renders, or the clean trio
-# without them — the same departments before the cancellations. Every body
-# is forced at construction, for the reason `new_validation_import_mock()`
-# states.
-new_validation_cancelled_mock <- function(corpus = c("full", "clean")) {
-  suffix <- if (identical(match.arg(corpus), "clean")) ".clean" else ""
+# enrolments, which is what the report itself renders, the clean trio
+# without them — the same departments before the cancellations — or the
+# empty trio, whose three tracker answers hold no record at all while the
+# same metadata graph stands. Every body is forced at construction, for the
+# reason `new_validation_import_mock()` states.
+new_validation_cancelled_mock <- function(
+    corpus = c("full", "clean", "empty")) {
+  suffix <- switch(match.arg(corpus), clean = ".clean", empty = ".empty", "")
   spec <- list(
     me = validation_fixture_text("me.json"),
     metadata = validation_metadata_response(),
@@ -56,20 +58,28 @@ new_validation_cancelled_mock <- function(corpus = c("full", "clean")) {
 }
 
 # The Validation Report driven over the cancelled corpus, chunk by chunk as
-# `validation_findings_render()` drives the findings corpus, with three
+# `validation_findings_render()` drives the findings corpus, with six
 # parameters of its own: the department filter the render's parameter would
 # carry, the corpus trio to serve (the report always reads the cancelled
 # enrolments, so the comparison a test wants is between the full trio and
-# the clean one), and a validation-exception file the render's upload
-# parameter would name. Returns the rendered listing, the
+# the clean one, or against the empty trio with no record at all), a
+# validation-exception file the render's upload parameter would name, the
+# `rules` parameter as a render would carry it, whether the render asks for
+# the appendix of unused exceptions, and whether the exception list is to be
+# applied, which an administrator can switch off. Returns the rendered listing, the
 # exceptions entry, the problem details, the problems intro (whose region the
 # findings drive reads only for its definitions — its text is read here), the
 # cancelled-enrolments list, the text of the solution section that prints
 # with the list where the problem details print none, the header's department
-# line, and the findings table the run itself recorded.
-validation_cancelled_render <- function(department_filter = NULL,
-                                        corpus = c("full", "clean"),
-                                        validation_exception_file = NULL) {
+# line, the findings table the run itself recorded, the header's text of the
+# rules applied, and — where the appendix was asked for — the appendix text.
+validation_cancelled_render <- function(
+    department_filter = NULL,
+    corpus = c("full", "clean", "empty"),
+    validation_exception_file = NULL,
+    rules = NULL,
+    include_unused_exceptions = FALSE,
+    apply_validation_exceptions = !is.null(validation_exception_file)) {
   # The mock is built before the directory change below, for the reason the
   # findings helper states: the fixture reader resolves its paths by the
   # caller's directory.
@@ -99,10 +109,11 @@ validation_cancelled_render <- function(department_filter = NULL,
                   dhis2Port = NULL, dhis2Path = NULL,
                   dhis2PublicBaseUrl = "https://dhis2.example.org",
                   includeTestData = FALSE,
-                  applyValidationExceptions = !is.null(validation_exception_file),
+                  applyValidationExceptions = apply_validation_exceptions,
                   validationExceptionFile = validation_exception_file,
                   validationExceptionFileUploadedAt = NULL,
-                  rules = NULL)
+                  includeUnusedValidationExceptions = include_unused_exceptions,
+                  rules = rules)
   withr::local_envvar(NEOIPC_DHIS2_SESSION_ID = "test-session")
   httr2::local_mocked_responses(mock$mock)
   src_setup <- knitr::purl("_setup.qmd", quiet = TRUE,
@@ -149,5 +160,20 @@ validation_cancelled_render <- function(department_filter = NULL,
     cancelled_enrolments = cancelled,
     cancelled_solution = cancelled_solution,
     header_departments = header_department_text(header_departments),
-    problem_details = details)
+    problem_details = details,
+    # The header's line naming the rules applied, read from the global the
+    # Validate region assigns, so a test can pin what the header claims where
+    # only some rules were asked for.
+    rules_text = if (exists("rules_applied_text")) rules_applied_text else NULL,
+    # The two address components the list's links carry, read back from the
+    # run, so a test can compare a whole line without second-guessing them.
+    link_base = if (exists("tracker_capture_base")) tracker_capture_base else NULL,
+    program_id = if (exists("NeoIPC_ProgramId")) NeoIPC_ProgramId else NULL,
+    # The appendix prints only where the render asked for it, so the region
+    # is read only then.
+    unused_exceptions = if (include_unused_exceptions) {
+      validation_region(src_content, "Write the unused validation exceptions")
+    } else {
+      NULL
+    })
 }

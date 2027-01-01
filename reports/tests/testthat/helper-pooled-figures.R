@@ -144,6 +144,28 @@ printed_quartiles <- function(figure) {
     quartiles)
 }
 
+# A dataset, or a benchmark, with a quartile in each row that has none, without
+# an interval. The stored pools are too small for quartiles in some tables, and
+# a table without any leaves their columns out and names no departments that
+# enter them; test-empty-quartile-columns.R holds such tables.
+showing_quartiles <- function(dataset) {
+  for (slot in names(dataset)) {
+    if (!is.data.frame(dataset[[slot]])) next
+    columns <- names(dataset[[slot]])
+    for (column in grep("^q[1-3](_share|_operations)?(_ref)?$", columns,
+                        value = TRUE)) {
+      missing <- is.na(dataset[[slot]][[column]])
+      dataset[[slot]][[column]][missing] <- 1
+    }
+    # An open limit prints without a number.
+    for (column in grep("^q[1-3]_ci_(lower|upper)_open", columns,
+                        value = TRUE)) {
+      dataset[[slot]][[column]][] <- FALSE
+    }
+  }
+  dataset
+}
+
 # Which rows of a slot's table are shares under a figure's `spec`, and which are
 # rates or ratios.
 pooled_share_rows <- function(table, spec) {

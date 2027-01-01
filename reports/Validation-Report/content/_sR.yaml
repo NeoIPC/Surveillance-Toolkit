@@ -74,7 +74,7 @@ department_state_unclear: >-
 # name and code, or by its code where the report has no name for it, joined
 # into a sentence the report joins its lists with. Keep it as written.
 department_without_records: >-
-  The platform holds no patient record for:
+  No patient record was found for:
   {departments}.
 end_problem_header_prefix: Surveillance-End event with the surveillance end date
 enrolment_problem_header_prefix: Enrolment with the admission date
@@ -118,6 +118,12 @@ header:
   validation_rules: Validation rules
 nec_problem_header_prefix: Necrotizing enterocolitis event with the infection date
 neoipc_surveillance_partner_code: NeoIPC Surveillance Partner Code
+# Translators:
+# Stands where the report found no patient record at all in the departments it
+# covers: the report says what it found instead of claiming that no problem
+# was detected, since a missing record is not a clean bill. Keep it as
+# written.
+no_patient_record_found: No patient record was found.
 no_problems_detected: >-
   No problem was detected in the data of the departments listed above as of
   the date this report was created.

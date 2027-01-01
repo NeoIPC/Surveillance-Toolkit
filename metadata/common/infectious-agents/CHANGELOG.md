@@ -11,6 +11,11 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+### Added
+
+- The release holds the list and its reporting groups in Lithuanian, Dutch, Swedish, and Ukrainian as well. Their
+  translations are complete machine drafts that wait for review.
+
 ### Changed
 
 - `LICENSE.md`: the factual extracts, which fall outside the directory's CC BY-NC-ND 4.0 terms, take in the

@@ -83,6 +83,19 @@ followed here. Where space is short, weeks and days are «тиж.» and «дн.�
 
 A decimal number takes the genitive singular: «{days} дня», for example «12,5 дня».
 
+**No word follows a number that a report computes.** Ukrainian has three forms, «1 пацієнт», «2 пацієнти»,
+«5 пацієнтів», and «21 пацієнт» again, while the reports choose between two strings, one for exactly 1 and one for every
+other number. So both strings get the same text, which is right for every number:
+
+| Not | But |
+| --- | --- |
+| «{count} пацієнтів» | «кількість пацієнтів становить {count}» |
+| «із {total} пацієнтів» | «із загальної кількості пацієнтів ({total})» |
+| «{days} днів» | «{days} дн.» |
+
+An exception is a limit that the program sets, such as «щонайменше {departments} відділень»: it is the same in every
+report, and its word has the form for that number.
+
 ## Punctuation and Spelling
 
 1. **Orthography.** The Ukrainian orthography of 2019 holds: «проєкт», not «проект».

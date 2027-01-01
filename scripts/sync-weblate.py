@@ -95,7 +95,7 @@ try:
     from wlc.exceptions import WeblateException
     from wlc.models import Component
 except ImportError:
-    sys.exit("Error: wlc is required. Install with: pip install wlc")
+    sys.exit("Error: wlc is required. Install with: python -m pip install \"wlc>=3.4\"")
 
 PROJECT = "neoipc"
 # Which repository backs a component, and where its git export lives, are both read from Weblate per
@@ -646,19 +646,33 @@ def open_pull_request(branch: str, repo: str) -> tuple[int, str, str] | None:
 
 
 def checked(result: object, what: str) -> None:
-    """Raise when Weblate declined a repository operation it reported with a 200.
+    """Raise when Weblate declined a repository operation, or has not said yet whether it did it.
 
-    Weblate answers a refused commit, push or reset with HTTP 200 and {"result": false, "detail": ...},
-    so the client raises nothing and the caller sees success. Its own command-line front end guards
-    every such call for this reason. Discarding these return values is precisely the failure this tool
-    exists to remove -- an operation that quietly did nothing, indistinguishable from one that worked.
+    Weblate reports a refused commit, push or reset as {"result": false, "detail": ...} without an HTTP
+    error, so the client raises nothing and the caller sees success. Its own command-line front end
+    guards every such call for this reason. Discarding these return values is precisely the failure this
+    tool exists to remove -- an operation that quietly did nothing, indistinguishable from one that worked.
+
+    Weblate queues these operations and answers at once with the address of a task, which is no result:
+    the state read next is then still the one from before the operation. The task's own result gives the
+    reason of a refusal as {"completion_message": {"text": ...}} instead of a detail.
     """
-    if isinstance(result, dict) and not result.get("result", True):
-        detail = result.get("detail") or "no detail given"
+    if not isinstance(result, dict):
+        raise DrainError(f"Weblate refused to {what}: {result or 'no detail given'}")
+    if "task_url" in result and "result" not in result:
+        raise DrainError(f"Weblate has only queued the request to {what} and has not said whether it did it")
+    if not result.get("result", True):
+        message = result.get("completion_message") or {}
+        detail = result.get("detail") or message.get("text") or "no detail given"
         raise DrainError(f"Weblate refused to {what}: {detail}")
 
 
 def connect() -> Weblate:
+    # A client without this method returns the address of a queued operation's task as if it were the
+    # operation's result.
+    if not hasattr(Weblate, "wait_for_task"):
+        raise DrainError("this version of wlc does not wait for the operations that Weblate queues. "
+                         "Update it with: python -m pip install --upgrade \"wlc>=3.4\"")
     config = WeblateConfig()
     config.load()
     return Weblate(config=config)
@@ -1240,8 +1254,12 @@ def command_repair(client: Weblate, args: argparse.Namespace) -> int:
     if not args.yes:
         raise DrainError(f"repair rebuilds {args.component}'s checkout from main. Pass --yes to confirm.")
     # reset-keep rather than the client's reset(): the wrapped operation discards pending translations,
-    # this one re-applies them onto a fresh checkout of main.
-    checked(client.post(record["repository_url"], operation="reset-keep"), f"reset {args.component}")
+    # this one re-applies them onto a fresh checkout of main. Sent as a plain request, it is not followed
+    # to its end by the client, as the wrapped operations are.
+    answer = client.post(record["repository_url"], operation="reset-keep")
+    if "task_url" in answer:
+        answer = client.wait_for_task(answer["task_url"])
+    checked(answer, f"reset {args.component}")
     print(f"{args.component}: reset and reapplied")
     return 0
 

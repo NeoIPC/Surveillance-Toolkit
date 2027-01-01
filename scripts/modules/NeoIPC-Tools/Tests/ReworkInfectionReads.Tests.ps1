@@ -811,12 +811,20 @@ cat(if (shown(present) && !shown(gone) && !shown(norow) &&
             $text = Get-ReportSource 'Partner-Report/tables/_tbl-patients-exposed.qmd'
             $blocks = @([regex]::Matches($text, '(?s)cols_width\((.*?)\)\r?\n'))
             $blocks.Count | Should -Be 3 -Because 'the table sizes its columns once for each of the three'
+            # A figure that prints its interval beside one that does not
+            # has 3 more, and the other 3 less.
+            $text | Should -Match ([regex]::Escape('more <- 3 * (include_rate_ci - include_pooled_ci)'))
             foreach ($block in $blocks) {
-                $sum = [decimal]0
-                foreach ($pct in [regex]::Matches($block.Groups[1].Value, 'pct\(([\d.]+)\)')) {
-                    $sum += [decimal]::Parse($pct.Groups[1].Value, [cultureinfo]::InvariantCulture)
+                $widths = [regex]::Matches($block.Groups[1].Value, 'pct\(([\d.]+)(?: ([+-]) more)?\)')
+                $widths.Count | Should -Be ([regex]::Matches($block.Groups[1].Value, 'pct\(').Count) -Because 'the sum has every width'
+                foreach ($more in -3, 0, 3) {
+                    $sum = [decimal]0
+                    foreach ($pct in $widths) {
+                        $sum += [decimal]::Parse($pct.Groups[1].Value, [cultureinfo]::InvariantCulture)
+                        if ($pct.Groups[2].Success) { $sum += $pct.Groups[2].Value -eq '+' ? $more : -$more }
+                    }
+                    $sum | Should -Be 100 -Because 'each width block fills exactly the 100 % of the text width'
                 }
-                $sum | Should -Be 100 -Because 'each width block fills exactly the 100 % of the text width'
             }
         }
     }

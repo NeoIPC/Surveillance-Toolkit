@@ -124,8 +124,8 @@ property was twice looked for in the wrong file and the wrong language.
 | Which languages a component has | Weblate's database only | yes, but nothing here can restore or assert it |
 
 **The language set is the one of those with no representation in this repository at all, so it can drift
-unseen.** Every component carries the same twelve target languages: `af`, `de`, `el`, `es`, `et`, `fr`,
-`he`, `it`, `ne`, `sv`, `tr`, and `uk`. The **Add missing languages** add-on
+unseen.** Every component carries the same fourteen target languages: `af`, `de`, `el`, `es`, `et`, `fr`,
+`he`, `it`, `lt`, `ne`, `nl`, `sv`, `tr`, and `uk`. The **Add missing languages** add-on
 ([`weblate.consistency.languages`](https://docs.weblate.org/en/latest/admin/addons.html#addon-weblate-consistency-languages))
 keeps the sets together: it is installed for the whole project, it runs daily and whenever a language is added,
 and it brings a language of one component to the others. It only ever **adds**, so a language deliberately
@@ -186,7 +186,6 @@ reason is added below.
 | `license` | `CC-BY-4.0`, **inherited** | Set at project level; `effective_license` reads `CC-BY-4.0` on all five, which is what every catalogue's own PO header declares. **Do not put this field in a component-creation payload:** supplying it there unticks `inherit_license`, freezing a copy of what should follow the project — the same trap as [Message templates](#message-templates). Measured 2026-07-30, the state is not uniform and does not need to be: `neoipc-glossary`, created without the field, holds `license: ''`; the four older components hold a stored `CC-BY-4.0` **with `inherit_license` still true**, so that value is inert and they are *not* frozen — worth knowing before "correcting" them, since a stored value alone is not the defect. The `neoipc-app` component (other repository, out of scope above) is the one deliberate divergence: it stores `MIT` with `inherit_license` false, because its catalogues are licensed with the code rather than with the surveillance content. **The PO headers agree with this field today, and two of them once did not:** `reports` declared MIT and `infectious_agents` declared CC BY-NC-ND 4.0. The headers were the wrong side of that disagreement — a NoDerivatives term cannot govern a translation catalogue, since a translation is the paradigm derivative work — and they were corrected. Keep them in step: the header and this field are two statements of one fact, and a reader who finds only one of them must not be misled |
 | `report_source_bugs` | `NeoIPC-Support@charite.de` | Gives translators a route for source-string problems that is not a pull request comment |
 | `language_regex` | `^[^.]+$` | The filemask contains dots, so the language code must not swallow them |
-| `allow_translation_propagation` | `true` | The setting is **directional** — it controls whether updates in *other* components translate into *this* one. It matches on `(context, source)`, which is why the pair it was originally justified by cannot benefit: the protocol documentation and the DHIS2 metadata do share 33 source strings, including clinical definitions reproduced verbatim as form help text, but every metadata unit carries a `msgctxt` and no documentation unit does, so no key ever matches. Measured, the reach is **documentation↔reports (8 keys)** and **documentation↔infectious agents (6)**. The same reasoning makes it **inert for the glossary in both directions** — all 41 of its units carry a `msgctxt` and it shares no key with any other component — which is worth stating because the glossary looks like the component that would benefit most: it is the controlled vocabulary, and terms in it appear verbatim in the reports catalogue. What shares those is `is_glossary` and the terminology sidebar, not this setting. Keep it on for the pairs that can use it, and treat the protocol-to-form-text drift — a real quality problem, not a cosmetic inconsistency — as unsolved by it. Prospective in any case: enabling it does not backfill existing strings |
 | `new_lang` | `contact` | Anyone signed in could otherwise create a new language file, and for the infectious-agent list that is over four thousand empty strings. Requesting contact keeps the door open while putting an administrator in the loop |
 | `secondary_language` | German | Shows translators a second reference rendering beside English, in the one language the maintainer can personally vet |
 | `file_format_params.po_set_last_translator` | `false` | Would write a contributor's e-mail address into the `Last-Translator` header. The contributor list maintained by the *Contributors in comment* add-on already records authorship, and the most recent single contributor is not interesting on its own |
@@ -194,11 +193,25 @@ reason is added below.
 
 ## Every remaining difference, and why
 
-Four settings differ: three deliberate, one inert. Everything else is uniform. The three deliberate ones
-are the component `priority` below, and the glossary's `is_glossary` and `variant_regex`, both explained
-where the component is introduced at the top of this file.
+Five settings differ: four deliberate, one inert. Everything else is uniform. The four deliberate ones are
+`allow_translation_propagation` and the component `priority` below, and the glossary's `is_glossary` and
+`variant_regex`, both explained where the component is introduced at the top of this file.
 
 ### Deliberate
+
+**`allow_translation_propagation` — off for the reports and for the app, on for the other components.** Weblate
+copies a translation, whenever it changes, into every string of the project's other components that has the same
+English text and the same context in the same language and whose component has this setting on (`UnitQuerySet.same()` in
+`weblate/trans/models/unit.py`, read 2027-01-01). It decides what a component *receives*, not what it gives away. The
+reports, the protocol, and the infectious-agent list have no contexts, and the app hardly any, so a word that means two
+things there ends with one translation: *Rate* and *Any* are labels of a table in a report and choices of a form in the
+app, and an upload to one of the two overwrote the other, finished translations included. So the two components that hold
+such labels receive nothing. The setting works from the next change on and copies nothing for strings that stand already.
+After an upload, compare the other components as well.
+
+Every string of the DHIS2 metadata and of the glossary has a context, so nothing is copied between them and the other
+components. The protocol and the metadata share clinical definitions, which the form repeats as help texts and which
+have to read alike. Weblate does not keep them alike: compare the two catalogues after a change to either.
 
 **`priority` — 60 glossary, 80 reports, 100 documentation, 120 metadata, 140 infectious-agents.**
 Component priority is meant to order the translation queue across the whole project.

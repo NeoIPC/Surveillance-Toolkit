@@ -114,3 +114,65 @@ test_that("only a table of the earlier shape gets its columns back", {
   # And two present datasets are as neoipcr joined them.
   expect_identical(restore_legacy_agent_tables(base$benchmark), base$benchmark)
 })
+
+# neoipcr 0.0.0.9008 divided by the days of a row without asking whether there
+# are any, so an infection without a day of its device, or without a
+# patient-day, has an infinite rate in a dataset that it stored, and so can the
+# quartile of a reference with such a department.
+test_that("a rate over no days prints as one that does not exist, beside its count", {
+  slots <- c(
+    "tbl-incidence-density-rates" = "incidence_density_rate_table",
+    "tbl-device-associated-incidence-density-rates" =
+      "dev_ass_incidence_density_rate_table",
+    "tbl-risk-density-rates" = "usage_density_rate_table")
+  # The first row of each table, which has a count, or every row has the value in
+  # place of its rate and its third quartile.
+  over_no_days <- function(dataset, value, every) {
+    for (slot in slots) {
+      rows <- if (every) seq_len(nrow(dataset[[slot]])) else 1L
+      figures <- intersect(c("pooled", "rate", "q3"), names(dataset[[slot]]))
+      dataset[[slot]][rows, figures] <- value
+    }
+    dataset
+  }
+  # As the report's setup takes it in.
+  taken_in <- function(report, name, dataset) {
+    before <- ls(globalenv())
+    on.exit(rm(list = setdiff(ls(globalenv()), before), envir = globalenv()))
+    install_render_setup(report, "none")
+    assign(name, dataset, envir = globalenv())
+    setup_definition(report, name)
+    get(name, envir = globalenv())
+  }
+  printed_cells <- function(tbl) {
+    shown <- !tbl$`_boxhead`$type %in% c("hidden", "row_group", "stub")
+    vapply(tbl$`_boxhead`$var[shown], function(column) {
+      gt::extract_cells(tbl, columns = column, output = "html")
+    }, character(nrow(tbl$`_data`)))
+  }
+  # The other rows of the reference have quartiles, so that the table prints them.
+  reports <- list(
+    "Partner-Report" = list(name = "benchmark_data", read = function(...)
+      neoipcr::get_benchmark_data(own = over_no_days(stored_department(), ...))),
+    "Reference-Report" = list(name = "reference_data", read = function(...)
+      over_no_days(showing_quartiles(antibiotic_shape_reference_stored()), ...)))
+  for (report in names(reports)) {
+    of <- reports[[report]]
+    for (every in c(FALSE, TRUE)) {
+      infinite <- of$read(Inf, every)
+      none <- of$read(NA_real_, every)
+      for (label in names(slots)) {
+        cells <- lapply(list(infinite, none), function(dataset) {
+          printed_cells(render_case(
+            report, "all", of$name, taken_in(report, of$name, dataset), label))
+        })
+        case <- paste(report, label, if (every) "without any rate")
+        expect_identical(cells[[1]], cells[[2]], info = case)
+        expect_length(grep("Inf", cells[[1]], fixed = TRUE), 0L)
+        # The counts stand, one in each row.
+        expect_identical(nrow(cells[[1]]), nrow(none[[slots[[label]]]]),
+                         info = case)
+      }
+    }
+  }
+})

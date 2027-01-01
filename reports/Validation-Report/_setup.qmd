@@ -4,6 +4,7 @@ load_neoipcr()
 source("../common/helpers.R")
 source("../common/logging.R")
 source("../common/list-names.R")
+source("../common/translation-notice.R")
 suppressMessages(library(tidyverse, warn.conflicts = FALSE, quietly = TRUE))
 configure_logging(report = "validation-report")
 ```
@@ -20,6 +21,9 @@ invisible(Sys.setLanguage(localeObj$language))
 language <- localeObj$language
 sR <- get_string_resources(localeObj)
 list_names <- read_list_names(localeObj)
+report_translation <- translation_notice(sR, language, "Validation-Report")
+declare_translation_notice(report_translation,
+                           subject = language_profile(language)$subject)
 
 departmentFilter <- params$departmentFilter
 support_email_address <- "NeoIPC-Support@charite.de"
@@ -30,9 +34,12 @@ support_email_address <- "NeoIPC-Support@charite.de"
 
 # The header's department line: the codes the render validates, sorted. The
 # header row and its term are one shape in every report's header, so the
-# joined text carries no markup of its own.
+# joined text carries no markup of its own. A code that no department has
+# stands there as it was typed, so each is escaped. Quarto escapes the value
+# of an inline expression itself, and not every character, unless it is
+# marked with `I()`; escaped twice, a code would show its backslashes.
 header_department_text <- function(departments)
-  paste(dplyr::pull(departments, "code") |> sort(), collapse = ", ")
+  I(paste(escape_markdown(sort(dplyr::pull(departments, "code"))), collapse = ", "))
 
 # A department named the way the report's body names it: its metadata name
 # with its code, each escaped as typed, joined into a sentence the language
@@ -182,7 +189,15 @@ requested_codes <- if (is.null(departmentFilter)) {
   character()
 } else {
   codes <- as.character(departmentFilter)
-  sort(unique(codes[!is.na(codes) & nzchar(codes)]))
+  cleaned <- codes[!is.na(codes) & nzchar(codes)]
+  # A filter that names nothing usable is a request the report cannot honour:
+  # it must stop, not render as if no filter had been given.
+  if (length(cleaned) == 0L)
+    rlang::abort(sprintf(
+      "`departmentFilter` was given but holds no usable department code: %s.",
+      paste(encodeString(as.character(departmentFilter), quote = "'"),
+            collapse = ", ")))
+  sort(unique(cleaned))
 }
 codes_not_found <- setdiff(requested_codes, departments$code)
 codes_not_found_text <- department_names_text(dplyr::tibble(
@@ -203,13 +218,19 @@ department_state_unclear_text <-
                                          codes = codes_not_found_text)) else ""
 
 # A department the import returns without a patient row is not a department
-# without a problem: the import keeps a department any record names, and a
-# department only an event-side leg or a finding context names survives with
-# no patient row of its own. The report names such departments apart from
-# the findings, by the same sentence case 2 gives a requested code.
+# without a record: the enrolments the import returns stand in their own
+# department, cancelled ones among them — a stay is a record whether or not
+# a patient row came with it, and the list of cancelled enrolments names
+# such a stay in the same report. A department only an event-side leg or a
+# finding context names holds no record of its own. The report names such
+# departments apart from the findings, by the same sentence case 2 gives a
+# requested code.
 department_keys_with_records <- integer()
 if (!is.null(data) && "department_key" %in% names(data$patients))
   department_keys_with_records <- unique(data$patients$department_key)
+if (!is.null(data) && "department_key" %in% names(data$enrollments))
+  department_keys_with_records <- unique(c(department_keys_with_records,
+                                           data$enrollments$department_key))
 departments_without_records <- departments |>
   dplyr::filter(!.data$department_key %in% department_keys_with_records)
 departments_without_records_text <-
@@ -217,16 +238,14 @@ departments_without_records_text <-
     as.character(interpolate_translation(
       sR$department_without_records,
       departments = department_names_text(departments_without_records))) else ""
-all_departments_without_records <-
-  nrow(departments) > 0L &&
-    nrow(departments_without_records) == nrow(departments)
 
-# The no-problems claim stands only where departments are in scope to speak
-# of: the request named none the dataset holds, or only ones no patient
-# record names, and the report would claim over an absence it just named.
-# An unfiltered render keeps the claim wherever the findings are silent.
-problems_claim_allowed <- (nrow(departments) > 0L || is.null(departmentFilter)) &&
-  !all_departments_without_records
+# The no-problems claim stands only where some department in scope holds a
+# record: a report whose departments all lack one — the named ones, or none
+# at all — speaks over an absence it just named, and the claim would read as
+# a clean bill on records the report never saw.
+problems_claim_allowed <-
+  nrow(dplyr::filter(departments,
+                     .data$department_key %in% department_keys_with_records)) > 0L
 
 # The header names every code the report was asked for, including the ones
 # the dataset leaves out: such a code keeps no name to show and stands by
@@ -240,15 +259,48 @@ header_departments <- dplyr::bind_rows(
 #| include: false
 
 # Without a dataset there is nothing to validate and nothing to exempt: the
-# findings are the empty list and the header says no exception list. Every
-# other state of the list is only asked where a dataset stands to validate.
-problems <- if (is.null(data)) {
-  exception <- list(state = "none", keys = NULL, refusal = NULL)
-  exception_uploaded_at <- NULL
-  # Nothing was refused of the render, so the header reads as if all rules
-  # stood to run — the statement is about the requested subset, which a
-  # missing dataset does not narrow.
+# findings are the empty list and the header entry says what it can of the
+# list it was given. Whether the list can be used is only asked where a
+# dataset stands to validate.
+# An empty `rules` value (NULL, or `[]` from the command line) means every
+# rule; a repeated id is applied once, so the header counts it once. An id
+# that is not a whole number is refused here rather than truncated to one.
+# The request is read before the dataset: the header states the rules that
+# were asked for whether or not a dataset stands, and a missing dataset
+# never silently widens the subset back to all rules.
+requested_rules <- unique(unlist(params$rules))
+if (length(requested_rules) == 0L) {
   rules <- rule_ids
+} else {
+  if (!is.numeric(requested_rules) ||
+      !all(is.finite(requested_rules) & requested_rules == round(requested_rules)))
+    rlang::abort(sprintf(
+      "`rules` must name validation rules by their whole-number ids, not %s.",
+      paste(requested_rules, collapse = ", ")))
+  rules <- as.integer(requested_rules)
+}
+exception_uploaded_at <- validation_exception_upload_time(
+  params$validationExceptionFileUploadedAt)
+if (length(exception_uploaded_at) == 1L && is.na(exception_uploaded_at))
+  logWarn(logger::skip_formatter(sprintf(
+    "The upload time of the validation exception list, '%s', is not an ISO 8601 date and time with seconds and a zone, so the header leaves it out.",
+    params$validationExceptionFileUploadedAt)))
+problems <- if (is.null(data)) {
+  # A list that was to be applied is not read here, which the header can call
+  # neither applied nor missing, so it has a state of its own.
+  exception <- validation_exception_state(
+    params$applyValidationExceptions,
+    params$validationExceptionFile,
+    params$validationExceptionFileUploadedAt,
+    function(path) NULL)
+  if (identical(exception$state, "applied"))
+    exception$state <- "not_read"
+  # An id that names no rule is refused as validate() refuses it below, which
+  # runs nothing here.
+  unknown_rules <- setdiff(rules, rule_ids)
+  if (length(unknown_rules) > 0L)
+    rlang::abort(sprintf("`rules` names validation rules that do not exist: %s.",
+                         paste(unknown_rules, collapse = ", ")))
   dplyr::tibble(rule_id = integer())
 } else {
   # The state of the validation-exception list, which the header states, as
@@ -266,27 +318,7 @@ problems <- if (is.null(data)) {
     })
   if (identical(exception$state, "unusable"))
     logWarn("The validation exception list was not applied: {exception$refusal}")
-  exception_uploaded_at <- validation_exception_upload_time(
-    params$validationExceptionFileUploadedAt)
-  if (length(exception_uploaded_at) == 1L && is.na(exception_uploaded_at))
-    logWarn(logger::skip_formatter(sprintf(
-      "The upload time of the validation exception list, '%s', is not an ISO 8601 date and time with seconds and a zone, so the header leaves it out.",
-      params$validationExceptionFileUploadedAt)))
 
-  # An empty `rules` value (NULL, or `[]` from the command line) means every
-  # rule; a repeated id is applied once, so the header counts it once. An id
-  # that is not a whole number is refused here rather than truncated to one.
-  requested_rules <- unique(unlist(params$rules))
-  if (length(requested_rules) == 0L) {
-    rules <- rule_ids
-  } else {
-    if (!is.numeric(requested_rules) ||
-        !all(is.finite(requested_rules) & requested_rules == round(requested_rules)))
-      rlang::abort(sprintf(
-        "`rules` must name validation rules by their whole-number ids, not %s.",
-        paste(requested_rules, collapse = ", ")))
-    rules <- as.integer(requested_rules)
-  }
   neoipcr::validate(data, rules = rules, exceptions = exception$keys)
 }
 exception_state <- exception$state
@@ -313,10 +345,29 @@ if (length(rules_skipped) > 0L)
 exception_summary <- if (exception_state == "applied")
   neoipcr::validation_summary(problems)
 exception_usage <- if (exception_state == "applied" &&
-                       isTRUE(params$includeUnusedValidationExceptions))
-  neoipcr::validation_exception_usage(data, exception$list, problems)
-exception_overview <- validation_exception_overview(
-  exception_state, exception_uploaded_at, exception_summary, sR)
+                       isTRUE(params$includeUnusedValidationExceptions)) {
+  # A cancelled enrolment counts in no report, so a list record that matches
+  # only one has nothing to exempt: the usage reads the dataset without the
+  # cancelled enrolments, and without the patients who have no other, and
+  # says of such a record that it matches no record, the same verdict the
+  # render without the cancellations gives. Nothing else of the report reads
+  # this copy.
+  usage_data <- data
+  cancelled <- usage_data$enrollments$status %in% "CANCELLED"
+  cancelled_only <- setdiff(usage_data$enrollments$patient_key[cancelled],
+                            usage_data$enrollments$patient_key[!cancelled])
+  usage_data$enrollments <- usage_data$enrollments[!cancelled, ]
+  usage_data$patients <- dplyr::filter(
+    usage_data$patients, !(.data$patient_key %in% .env$cancelled_only))
+  neoipcr::validation_exception_usage(usage_data, exception$list, problems)
+}
+exception_overview <- if (exception_state == "not_read") {
+  # The header says nothing of a list it could not read.
+  character(0)
+} else {
+  validation_exception_overview(
+    exception_state, exception_uploaded_at, exception_summary, sR)
+}
 records_exempted <- validation_exceptions_exempted(exception_summary)
 
 # The header says which rules produced this report, so a document rendered
@@ -342,5 +393,7 @@ rules_applied_text <- if (length(rules_not_applied) == 0L) {
           character(1))),
       collapse = "; "))
 }
-rules_applied_text <- as.character(rules_applied_text)
+# Escaped above where it has to be, so `I()` keeps Quarto from doing it again
+# in the header's inline expression.
+rules_applied_text <- I(as.character(rules_applied_text))
 ```

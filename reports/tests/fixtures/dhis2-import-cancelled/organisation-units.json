@@ -83,6 +83,69 @@
           "id": "TS5pOUJsdoa"
         }
       }
+    },
+    {
+      "id": "OU_DEPT_C5",
+      "code": "DEPT_C5",
+      "displayName": "Department C5",
+      "displayShortName": "Department C5",
+      "displayDescription": "NeoIPC test unit DEPT_C5",
+      "openingDate": "2020-01-01T00:00:00.000",
+      "path": "/OU_NETWORK/TS5pOUJsdoa/OU_HOSP_1/OU_DEPT_C5",
+      "comment": "test unit",
+      "parent": {
+        "id": "OU_HOSP_1",
+        "code": "HOSP_01",
+        "displayName": "Hospital 1",
+        "displayShortName": "Hospital 1",
+        "displayDescription": "NeoIPC test unit HOSP_01",
+        "comment": "test unit",
+        "parent": {
+          "id": "TS5pOUJsdoa"
+        }
+      }
+    },
+    {
+      "id": "OU_DEPT_C6",
+      "code": "DEPT_C6",
+      "displayName": "Department C1",
+      "displayShortName": "Department C1",
+      "displayDescription": "NeoIPC test unit DEPT_C6",
+      "openingDate": "2020-01-01T00:00:00.000",
+      "path": "/OU_NETWORK/P3M2xL6Gtbs/OU_HOSP_2/OU_DEPT_C6",
+      "comment": "test unit",
+      "parent": {
+        "id": "OU_HOSP_2",
+        "code": "HOSP_02",
+        "displayName": "Hospital 2",
+        "displayShortName": "Hospital 2",
+        "displayDescription": "NeoIPC test unit HOSP_02",
+        "comment": "test unit",
+        "parent": {
+          "id": "P3M2xL6Gtbs"
+        }
+      }
+    },
+    {
+      "id": "OU_DEPT_C7",
+      "code": "DEPT_C7",
+      "displayName": "Department C7",
+      "displayShortName": "Department C7",
+      "displayDescription": "NeoIPC test unit DEPT_C7",
+      "openingDate": "2020-01-01T00:00:00.000",
+      "path": "/OU_NETWORK/TS5pOUJsdoa/OU_HOSP_1/OU_DEPT_C7",
+      "comment": "test unit",
+      "parent": {
+        "id": "OU_HOSP_1",
+        "code": "HOSP_01",
+        "displayName": "Hospital 1",
+        "displayShortName": "Hospital 1",
+        "displayDescription": "NeoIPC test unit HOSP_01",
+        "comment": "test unit",
+        "parent": {
+          "id": "TS5pOUJsdoa"
+        }
+      }
     }
   ]
 }

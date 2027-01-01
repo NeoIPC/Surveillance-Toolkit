@@ -38,7 +38,9 @@
     rules are evaluated; and a commit that
     sets an event's fields from the payload, clearing one the payload leaves out, setting the status ACTIVE when it is
     missing, and clearing the completion date and user of an event whose status is not COMPLETED
-    (EventTrackerConverterService.from), and sets only the payload's values with the payload's storedBy. Its program
+    (EventTrackerConverterService.from), clears the event's own storedBy and its assigned user, which the import does not
+    load of the stored event (ProgramStageInstanceMapper), and sets only the payload's values with the payload's
+    storedBy. Its program
     rules are three it can be given: one that assigns a value to a data element of every completed event of a stage,
     warning E1308, refusing the event with E1302 when the value does not fit the data element's value type
     (EventRuleEngineValidator validates the values a rule added with DataValuesValidator), and having the commit add
@@ -219,8 +221,8 @@ InModuleScope 'NeoIPC-Tools' {
                     Program = $(if ($Program) { $Program } else { $script:Fake.ProgramId }); Attributes = $Attributes; Deleted = [bool]$Deleted })
         }
 
-        # An event of NEOIPC_CORE, or of the program given, completed, with the fields an update must keep, and each
-        # value stored by 'entry.user'.
+        # An event of NEOIPC_CORE, or of the program given, completed, with the fields an update must keep, created and
+        # stored by 'entry.user' as each of its values is, and without an assigned user.
         function Add-FakeEvent([string]$Uid, [string]$Stage, [string]$Patient, [hashtable]$Values = @{}, [switch]$Deleted, [string]$Program) {
             $p = Get-FakePatient $Patient
             $storedBy = [System.Collections.Hashtable]::new([System.StringComparer]::Ordinal)
@@ -230,6 +232,7 @@ InModuleScope 'NeoIPC-Tools' {
                     Status = 'COMPLETED'; OccurredAt = '2024-03-01T00:00:00.000'; ScheduledAt = '2024-03-01T00:00:00.000'; CreatedAtClient = '2024-03-01T09:15:00.000'
                     UpdatedAtClient = '2024-03-02T09:15:00.000'; AttributeOptionCombo = 'HllvX50cXC0'; Geometry = [ordered]@{ type = 'Point'; coordinates = @(13.4, 52.5) }
                     CompletedAt = '2024-03-02T09:16:00.000'; CompletedBy = 'entry.user'; StoredBy = $storedBy; UpdatedAt = '2024-03-02T09:16:00.000'
+                    EventStoredBy = 'entry.user'; CreatedBy = 'entry.user'; AssignedUser = $null
                     # Fields of the event, and of its values by data element, that differ from what
                     # ConvertTo-FakeEventItem gives every event.
                     Other = @{}; OtherOfValue = @{} })
@@ -239,12 +242,15 @@ InModuleScope 'NeoIPC-Tools' {
 
         # An event as DHIS2's tracker API holds it, with every field a read of the reader or of an update asks for, of
         # which Select-FakeField keeps those a read names. A field whose value is null is left out, of the event and of
-        # each value, as DHIS2's JSON writer leaves out nulls.
+        # each value, as DHIS2's JSON writer leaves out nulls. An event without an assigned user has an empty one
+        # (2.40.12 EventMapper.buildUserInfo).
         function ConvertTo-FakeEventItem($E) {
             $item = [ordered]@{ event = $E.Uid; program = $E.Program; programStage = $E.Stage; enrollment = 'En' + $E.Patient.Substring(2); trackedEntity = $E.Patient
                 orgUnit = $E.OrgUnit; status = $E.Status; occurredAt = $E.OccurredAt; scheduledAt = $E.ScheduledAt; createdAtClient = $E.CreatedAtClient
                 updatedAtClient = $E.UpdatedAtClient; attributeOptionCombo = $E.AttributeOptionCombo; geometry = $E.Geometry; deleted = $E.Deleted
-                storedBy = 'entry.user'; createdAt = '2024-03-01T09:15:01.000'; completedAt = $E.CompletedAt; completedBy = $E.CompletedBy; updatedAt = $E.UpdatedAt
+                storedBy = $E.EventStoredBy; createdBy = $(if ($E.CreatedBy) { [ordered]@{ uid = 'UsEntry0001'; username = $E.CreatedBy; firstName = 'A'; surname = 'B' } })
+                assignedUser = $(if ($E.AssignedUser) { [ordered]@{ uid = 'UsAssign001'; username = $E.AssignedUser } } else { [ordered]@{} })
+                createdAt = '2024-03-01T09:15:01.000'; completedAt = $E.CompletedAt; completedBy = $E.CompletedBy; updatedAt = $E.UpdatedAt
                 dataValues = @(foreach ($k in $E.Values.Keys) {
                         $dv = [ordered]@{ dataElement = $k; value = $E.Values[$k]; storedBy = $E.StoredBy[$k]; providedElsewhere = $false; createdAt = '2024-03-01T09:15:01.000'
                             updatedAt = '2024-03-01T09:15:01.000' }
@@ -459,8 +465,10 @@ InModuleScope 'NeoIPC-Tools' {
         # warnings leave the status OK. A validation lists no object report, and makes the edits of EditOnValidate to
         # the stored events it carries. A commit sets each event's fields from the payload, clearing one the payload
         # leaves out, setting the status ACTIVE when it is missing, and clearing completedAt and completedBy unless the
-        # status is COMPLETED (EventTrackerConverterService.from, 244-247), and sets the payload's values, a value a
-        # rule added included, each with the storedBy it carries (EventPersister.handleDataValues).
+        # status is COMPLETED (EventTrackerConverterService.from, 244-247), clears the event's own storedBy and its
+        # assigned user, whatever the payload holds, since the import loads neither of the stored event
+        # (ProgramStageInstanceMapper), and sets the payload's values, a value a rule added included, each with the
+        # storedBy it carries (EventPersister.handleDataValues).
         function Invoke-FakeTrackerImport($Query, [string]$Body) {
             $mode = [string]$Query['importMode']
             $post = [pscustomobject]@{ Mode = $mode; Query = $Query; Events = @(($Body | ConvertFrom-Json -AsHashtable -DateKind String)['events']); Warnings = @() }
@@ -546,6 +554,8 @@ InModuleScope 'NeoIPC-Tools' {
                 $e.AttributeOptionCombo = if ($p['attributeOptionCombo']) { $p['attributeOptionCombo'] } else { 'DefaultAoc1' }
                 $e.Geometry = $p['geometry']
                 if (-not $script:Fake.KeepValueOnCommit.Contains($e.Uid)) {
+                    $e.EventStoredBy = $null
+                    $e.AssignedUser = $null
                     foreach ($dv in @($p['dataValues'])) {
                         $id = [string]$dv['dataElement']
                         if ([string]::IsNullOrEmpty($dv['value'])) { $e.Values.Remove($id) }
@@ -1156,6 +1166,45 @@ InModuleScope 'NeoIPC-Tools' {
                 $e.CreatedAtClient | Should -BeExactly '2024-03-01T09:15:00.000'
             }
 
+            It 'accepts that DHIS2 clears the storedBy of an event whose creator is the same account, and says before the question how many hold one' {
+                (Get-FakeEvent 'EvEnd000002').EventStoredBy = $null
+                $run = Invoke-Update -AllowStop
+                $run.Stop | Should -BeNullOrEmpty
+                @($run.Results | ForEach-Object { "$($_.Event) $($_.Done)" }) | Should -Be @('EvEnd000002 True', 'EvEnd000005 True')
+                (Get-FakeEvent 'EvEnd000005').EventStoredBy | Should -BeNullOrEmpty -Because 'the fake clears it, as DHIS2 does'
+                (Get-FakeEvent 'EvEnd000005').CreatedBy | Should -BeExactly 'entry.user'
+                @($run.Host | Where-Object { $_ -like '*storedBy*' }) | Should -Be @(
+                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account of its last full save, on every update. 1 of the 2 events to rewrite holds one; createdBy names the same account in each and stays.")
+                $run.Host -join "`n" | Should -Not -BeLike '*entry.user*' -Because 'an account names a person'
+            }
+
+            # One person creates an event and another completes it, which sets storedBy to the second (2.40.12
+            # ProgramStageInstanceUpdatePreProcessor).
+            It 'rewrites an event whose storedBy is not its creator''s when the caller accepts that loss, and says before the question how many there are, under -WhatIf <WhatIf>' -ForEach @(
+                @{ WhatIf = $false; Value = 'DOX'; StoredBy = $null }
+                @{ WhatIf = $true; Value = 'Doxycilin'; StoredBy = 'entry.user' }
+            ) {
+                (Get-FakeEvent 'EvEnd000005').CreatedBy = 'other.user'
+                $run = Invoke-Update @{ AcceptClearedStoredBy = $true; WhatIf = $WhatIf } -AllowStop
+                $run.Stop | Should -BeNullOrEmpty
+                @($run.Results | ForEach-Object { "$($_.Event) $($_.Done)" }) | Should -Be @("EvEnd000002 $(-not $WhatIf)", "EvEnd000005 $(-not $WhatIf)")
+                $e = Get-FakeEvent 'EvEnd000005'
+                $e.Values['DeSubst0001'] | Should -BeExactly $Value
+                $e.EventStoredBy | Should -BeExactly $StoredBy -Because 'the fake clears it with a write, as DHIS2 does'
+                $e.CreatedBy, $e.CompletedBy | Should -Be @('other.user', 'entry.user')
+                @($run.Host | Where-Object { $_ -like '*storedBy*' }) | Should -Be @(
+                    "On https://dhis2.example.org, DHIS2 clears an event's storedBy, the account of its last full save, on every update. 2 of the 2 events to rewrite hold one; createdBy stays. In 1 of them it names another account than storedBy, whose loss -AcceptClearedStoredBy accepts. completedBy keeps it where it names the same account. Elsewhere the event does not say it any more, so go on only with a backup from before this run that you know can be restored: this command neither makes one nor checks it.")
+                $run.Host -join "`n" | Should -Not -Match '(?i)(entry|other)\.user' -Because 'an account names a person'
+            }
+
+            It 'says nothing of storedBy when no event to rewrite holds one, whoever created it' {
+                foreach ($uid in 'EvEnd000002', 'EvEnd000005') { (Get-FakeEvent $uid).EventStoredBy = $null }
+                (Get-FakeEvent 'EvEnd000005').CreatedBy = $null
+                $run = Invoke-Update
+                @($run.Results | Where-Object Done).Count | Should -Be 2
+                @($run.Host | Where-Object { $_ -like '*storedBy*' }).Count | Should -Be 0
+            }
+
             # Where DHIS2 evaluates it, the rule of NEOIPC_CORE that assigns the patient days on completion runs in the
             # validation, which warns E1308 for each completed Surveillance-End event, and must not run in the commit,
             # whose write would store the rule's value without the user who entered it.
@@ -1431,6 +1480,37 @@ InModuleScope 'NeoIPC-Tools' {
                 (Get-FakeEvent 'EvEnd000007').Status | Should -BeExactly 'VISITED'
             }
 
+            # 2.40.12 maps the two fields of a user one by one (EventMapper.buildUserInfo), so an assigned user can come
+            # with its uid alone.
+            It 'refuses every event of which DHIS2 would clear <What>, before any import, under -WhatIf <WhatIf> and -AcceptClearedStoredBy <Accept>' -ForEach @(
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*no username of its creator*cannot be compared*only word on who entered the event*'; WhatIf = $false; Accept = $false }
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*no username of its creator*cannot be compared*only word on who entered the event*'; WhatIf = $true; Accept = $false }
+                @{ What = 'the only word on who entered it'; Edit = { param($E) $E.CreatedBy = $null }; Reason = '*no username of its creator*cannot be compared*only word on who entered the event*'; WhatIf = $false; Accept = $true }
+                @{ What = 'an account that cannot be compared with a creator named by the uid alone'; Edit = { param($E) $E.Other['createdBy'] = [ordered]@{ uid = 'UsEntry0001' } }; Reason = '*no username of its creator*cannot be compared*'; WhatIf = $false; Accept = $true }
+                @{ What = 'an account other than its creator'; Edit = { param($E) $E.CreatedBy = 'other.user' }; Reason = '*another account than that of the creator*last full save*createdBy stays*-AcceptClearedStoredBy*'; WhatIf = $false; Accept = $false }
+                @{ What = 'an account other than its creator'; Edit = { param($E) $E.CreatedBy = 'other.user' }; Reason = '*another account than that of the creator*last full save*createdBy stays*-AcceptClearedStoredBy*'; WhatIf = $true; Accept = $false }
+                @{ What = 'an account that differs from its creator in letter case alone'; Edit = { param($E) $E.CreatedBy = 'Entry.User' }; Reason = '*another account than that of the creator*'; WhatIf = $false; Accept = $false }
+                @{ What = 'the assigned user'; Edit = { param($E) $E.AssignedUser = 'other.user' }; Reason = '*assignedUser*'; WhatIf = $false; Accept = $false }
+                @{ What = 'the assigned user'; Edit = { param($E) $E.AssignedUser = 'other.user' }; Reason = '*assignedUser*'; WhatIf = $true; Accept = $false }
+                @{ What = 'the assigned user'; Edit = { param($E) $E.AssignedUser = 'other.user' }; Reason = '*assignedUser*'; WhatIf = $false; Accept = $true }
+                @{ What = 'an assigned user that DHIS2 names by its uid alone'; Edit = { param($E) $E.Other['assignedUser'] = [ordered]@{ uid = 'UsAssign001' } }; Reason = '*assignedUser*'; WhatIf = $false; Accept = $false }
+            ) {
+                $e = Get-FakeEvent 'EvEnd000005'
+                & $Edit $e
+                $was = $e.EventStoredBy, $e.CreatedBy, $e.AssignedUser
+                $run = Invoke-Update @{ WhatIf = $WhatIf; AcceptClearedStoredBy = $Accept } -AllowStop
+                $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeRefused*'
+                $message = $run.Stop.Exception.Message
+                $message | Should -BeLike $Reason
+                $message | Should -Match '(?m)^  EvEnd000005$'
+                $message | Should -Not -BeLike '*EvEnd000002*' -Because 'that event loses nothing'
+                $message | Should -Not -Match '(?i)(entry|other)\.user' -Because 'an account names a person'
+                $script:Fake.Posts.Count | Should -Be 0 -Because 'nothing is validated or written'
+                $run.Results.Count | Should -Be 0
+                foreach ($uid in 'EvEnd000002', 'EvEnd000005') { (Get-FakeEvent $uid).Values['DeSubst0001'] | Should -BeExactly 'Doxycilin' }
+                $e.EventStoredBy, $e.CreatedBy, $e.AssignedUser | Should -Be $was
+            }
+
             # 2.40.12 clears both on every update of an event whose status is not COMPLETED
             # (EventTrackerConverterService.from, 244-247), as the fake's commit does.
             It 'refuses every event that is not completed but holds a completion date or user, which DHIS2 would clear, before any import, under -WhatIf <WhatIf>' -ForEach @(@{ WhatIf = $false }, @{ WhatIf = $true }) {
@@ -1457,7 +1537,8 @@ InModuleScope 'NeoIPC-Tools' {
                 $message | Should -BeLike '*EvEnd000008 (ACTIVE; completedAt "2024-03-04T10:00:00.000")*' -Because 'a completion date alone is cleared too'
                 $message | Should -Not -BeLike '*EvEnd000007*' -Because 'an event without a completion date or user loses nothing'
                 $message | Should -BeLike '*completedAt*'
-                $message | Should -BeLike '*completedBy*'
+                $message | Should -BeLike '*EvEnd000005 (ACTIVE; completedBy)*'
+                $message | Should -Not -Match '(?i)entry\.user' -Because 'an account names a person'
                 $message | Should -BeLike '*clear*'
                 $script:Fake.Posts.Count | Should -Be 0 -Because 'nothing is validated or written'
                 $run.Results.Count | Should -Be 0
@@ -1603,6 +1684,21 @@ InModuleScope 'NeoIPC-Tools' {
                 $message | Should -Not -BeLike '*shows each as the rewrite should have left it*'
             }
 
+            # The event still holds its old code, but something has cleared its storedBy, as only an update does.
+            It 'does not call an event untouched, or the write open, when only its storedBy is gone after a request without an answer' {
+                $script:Fake.LoseCommitAnswer = $true
+                $null = $script:Fake.KeepValueOnCommit.Add('EvEnd000005')
+                $script:Fake.EditOnCommit['EvEnd000005'] = { param($E) $E.EventStoredBy = $null }
+                $run = Invoke-Update -AllowStop
+                $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
+                $message = $run.Stop.Exception.Message
+                $message | Should -BeLike '*1 of 2 values were rewritten and read back*Reading its events back found*EvEnd000005: the value of the data element DeSubst0001 is "Doxycilin", not the new code "DOX"*Settle by hand*'
+                $message | Should -BeLike '*EvEnd000005: its storedBy changed from an account to none*' -Because 'whoever settles the event by hand has to know of it'
+                $message | Should -Not -BeLike '*EvEnd000002: its storedBy*' -Because 'that event was rewritten, and its loss is the one announced'
+                $message | Should -Not -BeLike '*DHIS2 may still be writing them*'
+                $message | Should -Not -BeLike '*nothing was written of them*'
+            }
+
             It 'has an event settled by hand that could not be read back, also when nothing else is open' {
                 $null = $script:Fake.FailReadAfterCommit.Add('EvEnd000005')
                 $run = Invoke-Update -AllowStop
@@ -1632,20 +1728,23 @@ InModuleScope 'NeoIPC-Tools' {
             It 'stops naming what a write changed beside the values: <Field>' -ForEach @(
                 @{ Field = 'its status'; Uid = 'EvEnd000005'; FromTo = '"COMPLETED" to "ACTIVE"'; Edit = { param($E) $E.Status = 'ACTIVE' } }
                 @{ Field = 'its completedAt'; Uid = 'EvEnd000005'; FromTo = '"2024-03-02T09:16:00.000" to none'; Edit = { param($E) $E.CompletedAt = $null } }
-                @{ Field = 'its completedBy'; Uid = 'EvEnd000005'; FromTo = '"entry.user" to "admin"'; Edit = { param($E) $E.CompletedBy = 'admin' } }
+                @{ Field = 'its completedBy'; Uid = 'EvEnd000005'; FromTo = 'an account to another account'; Edit = { param($E) $E.CompletedBy = 'admin' } }
                 @{ Field = 'its orgUnit'; Uid = 'EvEnd000005'; FromTo = '"OuDeptA0001" to "OuDeptB0001"'; Edit = { param($E) $E.OrgUnit = 'OuDeptB0001' } }
                 @{ Field = 'its scheduledAt'; Uid = 'EvEnd000005'; FromTo = '"2024-03-01T00:00:00.000" to none'; Edit = { param($E) $E.ScheduledAt = $null } }
                 @{ Field = 'its geometry'; Uid = 'EvEnd000005'; FromTo = '{"type":"Point","coordinates":[13.4,52.5]} to none'; Edit = { param($E) $E.Geometry = $null } }
                 @{ Field = 'its trackedEntity'; Uid = 'EvEnd000005'; FromTo = '"TePat000001" to "TePat000002"'; Edit = { param($E) $E.Other['trackedEntity'] = 'TePat000002' } }
                 @{ Field = 'its deleted'; Uid = 'EvEnd000005'; FromTo = 'false to true'; Edit = { param($E) $E.Other['deleted'] = $true } }
-                @{ Field = 'its storedBy'; Uid = 'EvEnd000005'; FromTo = '"entry.user" to "Entry.User"'; Edit = { param($E) $E.Other['storedBy'] = 'Entry.User' } }
+                @{ Field = 'its storedBy'; Uid = 'EvEnd000005'; FromTo = 'an account to another account'; Edit = { param($E) $E.Other['storedBy'] = 'Entry.User' } }
                 @{ Field = 'its createdAt'; Uid = 'EvEnd000005'; FromTo = '"2024-03-01T09:15:01.000" to "2026-12-22T10:00:00.000"'; Edit = { param($E) $E.Other['createdAt'] = '2026-12-22T10:00:00.000' } }
                 @{ Field = 'its programStage'; Uid = 'EvEnd000005'; FromTo = '"StgEnd00001" to "StgBsi00001"'; Edit = { param($E) $E.Other['programStage'] = 'StgBsi00001' } }
                 @{ Field = 'its enrollment'; Uid = 'EvEnd000005'; FromTo = '"EnPat000001" to "EnOther0001"'; Edit = { param($E) $E.Other['enrollment'] = 'EnOther0001' } }
                 @{ Field = 'its updatedAtClient'; Uid = 'EvEnd000005'; FromTo = '"2024-03-02T09:15:00.000" to "2026-12-22T10:00:00.000"'; Edit = { param($E) $E.Other['updatedAtClient'] = '2026-12-22T10:00:00.000' } }
                 @{ Field = 'its attributeOptionCombo'; Uid = 'EvEnd000005'; FromTo = '"HllvX50cXC0" to "AocOther001"'; Edit = { param($E) $E.Other['attributeOptionCombo'] = 'AocOther001' } }
                 @{ Field = 'its attributeCategoryOptions'; Uid = 'EvEnd000005'; FromTo = 'none to "xYerKDKCefk"'; Edit = { param($E) $E.Other['attributeCategoryOptions'] = 'xYerKDKCefk' } }
-                @{ Field = 'its assignedUser'; Uid = 'EvEnd000005'; FromTo = 'none to "admin"'; Edit = { param($E) $E.Other['assignedUser'] = 'admin' } }
+                @{ Field = 'its assignedUser'; Uid = 'EvEnd000005'; FromTo = 'none to an account'; Edit = { param($E) $E.AssignedUser = 'admin' } }
+                @{ Field = 'its createdBy'; Uid = 'EvEnd000005'; FromTo = 'an account to none'; Edit = { param($E) $E.CreatedBy = $null } }
+                # The account's UID alone: another account with the same username.
+                @{ Field = 'its createdBy'; Uid = 'EvEnd000005'; FromTo = 'an account to another account'; Edit = { param($E) $E.Other['createdBy'] = [ordered]@{ uid = 'UsOther0001'; username = 'entry.user' } } }
                 @{ Field = 'the value of the data element DeDays00001: value'; Uid = 'EvEnd000002'; FromTo = 'none to "9"'; Edit = { param($E) $E.Values['DeDays00001'] = '9' } }
                 @{ Field = 'the value of the data element DeDays00001: createdAt'; Uid = 'EvEnd000005'; FromTo = '"2024-03-01T09:15:01.000" to "2026-12-22T10:00:00.000"'; Edit = { param($E) $E.OtherOfValue['DeDays00001'] = @{ createdAt = '2026-12-22T10:00:00.000' } } }
                 @{ Field = 'the value of the data element DeDays00001: providedElsewhere'; Uid = 'EvEnd000005'; FromTo = 'false to true'; Edit = { param($E) $E.OtherOfValue['DeDays00001'] = @{ providedElsewhere = $true } } }
@@ -1654,6 +1753,21 @@ InModuleScope 'NeoIPC-Tools' {
                 $run = Invoke-Update -AllowStop
                 $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
                 $run.Stop.Exception.Message.Contains("${Uid}: $Field changed from $FromTo") | Should -BeTrue -Because "the read-back shows it: $($run.Stop.Exception.Message)"
+                $run.Stop.Exception.Message | Should -Not -Match '(?i)entry\.user|"admin"' -Because 'an account names a person'
+                $run.Results.Count | Should -Be 0
+            }
+
+            # The switch accepts that storedBy is gone, and nothing else of what the read-back finds.
+            It 'stops under -AcceptClearedStoredBy as well when a write changed <What>' -ForEach @(
+                @{ What = 'the creator'; Edit = { param($E) $E.CreatedBy = 'admin' }; Difference = 'EvEnd000005: its createdBy changed from an account to another account' }
+                @{ What = 'the creator to none'; Edit = { param($E) $E.CreatedBy = $null }; Difference = 'EvEnd000005: its createdBy changed from an account to none' }
+                @{ What = 'storedBy to another account'; Edit = { param($E) $E.EventStoredBy = 'admin' }; Difference = 'EvEnd000005: its storedBy changed from an account to another account' }
+            ) {
+                (Get-FakeEvent 'EvEnd000005').CreatedBy = 'other.user'
+                $script:Fake.EditOnCommit['EvEnd000005'] = $Edit
+                $run = Invoke-Update @{ AcceptClearedStoredBy = $true } -AllowStop
+                $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
+                $run.Stop.Exception.Message | Should -BeLike "*1 of 2 values were rewritten and read back*$Difference*Settle by hand*"
                 $run.Results.Count | Should -Be 0
             }
 
@@ -1740,6 +1854,18 @@ InModuleScope 'NeoIPC-Tools' {
                 }
             }
 
+            # Before a request the run's own update has cleared nothing yet, so a storedBy that is gone is somebody else's
+            # update, also where the caller accepts the loss.
+            It 'stops before the request of an event whose storedBy has gone since step 5''s read, writing nothing of it, under -AcceptClearedStoredBy <Accept>' -ForEach @(@{ Accept = $false }, @{ Accept = $true }) {
+                $script:NeoIPCRecordedOptionCodeUpdateChunkSize = 1
+                $script:Fake.EditOnValidate['EvEnd000005'] = { param($E) $E.EventStoredBy = $null }
+                $run = Invoke-Update @{ AcceptClearedStoredBy = $Accept } -AllowStop
+                $run.Stop.FullyQualifiedErrorId | Should -BeLike 'NeoIPCRecordedOptionCodeWriteFailed*'
+                $run.Stop.Exception.Message | Should -BeLike '*1 of 2 values were rewritten and read back*nothing of that request was written*EvEnd000005: its storedBy changed from an account to none*'
+                @(Get-FakePost 'COMMIT' | ForEach-Object { $_.Events[0]['event'] }) | Should -Be @('EvEnd000002') -Because 'the run stops before the request of the changed event'
+                (Get-FakeEvent 'EvEnd000005').Values['DeSubst0001'] | Should -BeExactly 'Doxycilin'
+            }
+
             It 'stops before the request of an event that cannot be read again, writing nothing of it' {
                 $script:NeoIPCRecordedOptionCodeUpdateChunkSize = 1
                 $script:Fake.EditOnValidate['EvEnd000005'] = { param($E) $E.Deleted = $true }
@@ -1772,7 +1898,7 @@ InModuleScope 'NeoIPC-Tools' {
         Context 'its surface' {
             It 'documents every parameter' {
                 $help = Get-Help Update-NeoIPCRecordedOptionCode -Full
-                foreach ($name in 'Auth', 'Hostname', 'Scheme', 'Port', 'CodeMap', 'DataElementCode', 'AllowUnverifiedVersion', 'WhatIf', 'Confirm') {
+                foreach ($name in 'Auth', 'Hostname', 'Scheme', 'Port', 'CodeMap', 'DataElementCode', 'AcceptClearedStoredBy', 'AllowUnverifiedVersion', 'WhatIf', 'Confirm') {
                     ($help.parameters.parameter | Where-Object name -EQ $name).description.Text | Should -Not -BeNullOrEmpty -Because "-$name needs help"
                 }
             }
@@ -2122,11 +2248,12 @@ InModuleScope 'NeoIPC-Tools' {
             $change['DeSubst0001'] = 'DOX'
             Compare-NeoIPCEventSnapshot -Before $before -After $after -NewValue $change | Should -BeNullOrEmpty
             $after['dataValues'][0]['storedBy'] = 'b'
-            Compare-NeoIPCEventSnapshot -Before $before -After $after -NewValue $change | Should -Be @('the value of the data element DeDays00001: storedBy changed from "a" to "b"')
+            Compare-NeoIPCEventSnapshot -Before $before -After $after -NewValue $change | Should -Be @('the value of the data element DeDays00001: storedBy changed from an account to another account')
         }
 
         It 'finds a changed value whose <Field> differs after the write' -ForEach @(
-            @{ Field = 'storedBy'; Is = 'b'; FromTo = '"a" to "b"' }
+            @{ Field = 'storedBy'; Is = 'b'; FromTo = 'an account to another account' }
+            @{ Field = 'storedBy'; Is = $null; FromTo = 'an account to none' }
             @{ Field = 'createdAt'; Is = '2026-12-22T10:00:00.000'; FromTo = '"2024-03-01T09:15:01.000" to "2026-12-22T10:00:00.000"' }
             @{ Field = 'providedElsewhere'; Is = $true; FromTo = 'false to true' }
         ) {

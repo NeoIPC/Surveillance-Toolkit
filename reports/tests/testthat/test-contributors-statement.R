@@ -23,28 +23,6 @@ if (!requireNamespace("neoipcr", quietly = TRUE)) {
   stop("neoipcr is required to render the pooled tables these tests read; the setup action .github/actions/setup-r installs the commit named in reports/tests/fixtures/neoipcr-commit")
 }
 
-# The stored pools here are too small for quartiles, and a table that shows none
-# names no departments that enter them. So each row without a quartile gets one
-# with no interval, for the tests of what the statement then says;
-# test-empty-quartile-columns.R holds the tables without any.
-showing_quartiles <- function(dataset) {
-  for (slot in names(dataset)) {
-    if (!is.data.frame(dataset[[slot]])) next
-    columns <- names(dataset[[slot]])
-    for (column in grep("^q[1-3](_share|_operations)?(_ref)?$", columns,
-                        value = TRUE)) {
-      missing <- is.na(dataset[[slot]][[column]])
-      dataset[[slot]][[column]][missing] <- 1
-    }
-    # An open limit prints without a number.
-    for (column in grep("^q[1-3]_ci_(lower|upper)_open", columns,
-                        value = TRUE)) {
-      dataset[[slot]][[column]][] <- FALSE
-    }
-  }
-  dataset
-}
-
 # A row's name as the statement takes it from the stub: without the dash of a
 # row that belongs to the one above it.
 name_in_text <- function(labels) sub("\\- ", "", labels, fixed = TRUE)

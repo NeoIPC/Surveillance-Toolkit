@@ -580,3 +580,8 @@ if (length(source_places) > 0L)
 #| output: asis
 include_shared("_sources_attributions.Rmd")
 ```
+
+```{r Notice on the translation}
+#| output: asis
+print_translation_notice(report_translation)
+```

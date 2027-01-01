@@ -9,12 +9,16 @@ configure_logging(report = "partner-certificate")
 # inside it); the chunk therefore needs no `warning: false` of its own (adding
 # it back would drop the condition before the hook can log it).
 source("../common/helpers.R")
+source("../common/translation-notice.R")
 source("../common/load-neoipcr.R")
 load_neoipcr()
 
 locale <- Sys.getenv("LC_ALL")
 localeObj <- parse_locales(locale)[[1]]
 sR <- get_string_resources(localeObj)
+report_translation <- translation_notice(sR, localeObj$language,
+                                         "Partner-Certificate")
+declare_translation_notice(report_translation)
 
 # Initialize our report data from the data file if one is provided
 if (!is.null(params$dataFilePath) && file.exists(params$dataFilePath)) {

@@ -404,19 +404,18 @@ if (all(pe_own_columns %in% names(pe_data))) {
         count_days ~ pct(5.5), rate_days ~ pct(6.7), pooled_days ~ pct(6.7),
         q1_days ~ pct(6.7), q2_days ~ pct(6.7), q3_days ~ pct(6.7))
   } else if (has_reference) {
-    tbl <- tbl |>
-      cols_width(
-        stub() ~ pct(16),
-        count_exp ~ pct(6), rate_exp ~ pct(12), pooled_exp ~ pct(12),
-        q1_exp ~ pct(4), q2_exp ~ pct(4), q3_exp ~ pct(4),
-        count_days ~ pct(6), rate_days ~ pct(12), pooled_days ~ pct(12),
-        q1_days ~ pct(4), q2_days ~ pct(4), q3_days ~ pct(4))
     # "100.0 (99.9–100.0)" stands on one line with room from the figure beside
     # it, where that one prints without its interval.
     more <- 3 * (include_rate_ci - include_pooled_ci)
-    tbl <- set_column_widths(tbl, c(
-      rate_exp = 12 + more, pooled_exp = 12 - more,
-      rate_days = 12 + more, pooled_days = 12 - more))
+    tbl <- tbl |>
+      cols_width(
+        stub() ~ pct(16),
+        count_exp ~ pct(6),
+        rate_exp ~ pct(12 + more), pooled_exp ~ pct(12 - more),
+        q1_exp ~ pct(4), q2_exp ~ pct(4), q3_exp ~ pct(4),
+        count_days ~ pct(6),
+        rate_days ~ pct(12 + more), pooled_days ~ pct(12 - more),
+        q1_days ~ pct(4), q2_days ~ pct(4), q3_days ~ pct(4))
   } else {
     tbl <- tbl |>
       cols_width(

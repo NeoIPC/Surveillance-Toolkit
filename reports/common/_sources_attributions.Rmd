@@ -13,8 +13,8 @@
 # which the report's setup reads off its own tables and pages with
 # `places_of_sources()` and hands in as `source_places`, beside the release of the
 # NeoIPC list, `infectious_agents_release`, NULL where the datasets name none, and
-# `names_translated`, which says of the groups of antibiotics and of the infectious
-# agents whether the report prints a translated name.
+# `names_translated`, which says of the groups of antibiotics, of the antibiotics, and
+# of the infectious agents whether the report prints a translated name.
 
 if (!exists("source_places") || !is.list(source_places) ||
     (length(source_places) > 0L && is.null(names(source_places)))) {
@@ -52,7 +52,7 @@ source_block <- function(s, used_for) {
   if (!is.null(s$terms)) add(s$terms)
   if (!is.null(own_words$remarks[[s$id]])) add(own_words$remarks[[s$id]])
   if (!is.null(s$note)) add(s$note)
-  if (!is.null(s$disclaimer)) add(s$disclaimer)
+  for (disclaimer in s$disclaimer) add(disclaimer)
   if (!is.null(s$copyright_url)) {
     add(link_or_text(own_words$termsPage[[s$id]], s$copyright_url))
   }
@@ -80,6 +80,19 @@ income_groups_translated <- function() {
   english <- yaml::read_yaml("../common.yaml")$worldBankClassNames
   !setequal(unlist(sR$worldBankClassNames), unlist(english))
 }
+# Whether the report prints something of the AWaRe classification in a translation:
+# a category's name, which both tables that use the classification print, that of
+# antibiotic use in the note on its column of letters, or a substance's name in the
+# table of antibiotic use. That covers the Partner Report and the Reference Report.
+# The Patient Data Report and the Validation Report name substances as well, but print
+# nothing of the classification, of which a substance's name alone is no translation.
+aware_translated <- function() {
+  categories <- c("access", "watch", "reserve")
+  english <- yaml::read_yaml("../../glossary.yaml")[categories]
+  !identical(unlist(sR[categories]), unlist(english)) ||
+    ("tbl-antibiotic-utilization" %in% source_places$aware &&
+       names_translated[["antibiotics"]])
+}
 source_entry <- function(id) {
   if (id == "neoipc_list") return(agent_list_entry())
   # A name the section lists that the directory does not carry would print an
@@ -98,6 +111,13 @@ source_entry <- function(id) {
   # groups in other languages are none of it.
   if (id == "atc" && names_translated[["antibiotic_groups"]]) {
     entry$note <- sR$sourcesAttributions$antibioticGroupsTranslated
+  }
+  # WHO asks for this statement on a translation of the classification, in its own
+  # English words; the report's language says the same beneath them.
+  if (id == "aware" && aware_translated()) {
+    english <- yaml::read_yaml("../translation-notice.yaml")
+    entry$disclaimer <- unique(c(english$translationNotice$whoDisclaimer,
+                                 sR$translationNotice$whoDisclaimer))
   }
   entry
 }

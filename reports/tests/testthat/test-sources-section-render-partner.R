@@ -87,11 +87,12 @@ test_that("a department without a day of any factor prints no category there", {
   expect_identical(places$aware, "antibiotic-utilization")
 })
 
-# The Partner incidence table prints only where the department has a rate;
-# without patient-days its stored rows carry no rate and the chunk prints
-# nothing.
+# The Partner incidence table prints where the department has a rate or a count.
+# One without patient-days has no infection to count either, as a rule, and then
+# the table stays away.
 test_that("a department without patient-days prints no kinds of sepsis/BSI", {
-  benchmark <- withheld_base()$benchmark
+  benchmark <- with_own_counts_at_zero("incidence_density_rate_table",
+                                       benchmark = withheld_base()$benchmark)
   benchmark$incidence_density_rate_table$pooled_own <- NA_real_
   report <- knit_partner_report(
     strip_wb_class(benchmark), c(no_agents, no_antibiotics, no_surgery))

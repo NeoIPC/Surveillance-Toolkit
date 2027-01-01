@@ -127,7 +127,9 @@ class TestCheckOutcome:
 
 
 class TestRefusedOperations:
-    """Weblate reports a refused repository operation with HTTP 200 and result: false."""
+    """Weblate reports a refused repository operation with result: false and without an HTTP error."""
+
+    QUEUED = {"detail": "Repository operation has been queued.", "task_url": "https://weblate.example/api/tasks/1/"}
 
     def test_a_refused_operation_raises_with_weblate_s_own_detail(self):
         with pytest.raises(sync_weblate.DrainError, match="Push is disabled"):
@@ -142,7 +144,54 @@ class TestRefusedOperations:
 
     def test_a_response_without_a_result_field_passes(self):
         # Not every endpoint reports this way; absence must not be read as refusal.
-        sync_weblate.checked({"detail": "queued"}, "push")
+        sync_weblate.checked({"detail": "Nothing to do."}, "push")
+
+    def test_a_queued_operation_is_not_a_finished_one(self):
+        with pytest.raises(sync_weblate.DrainError, match="only queued the request to push"):
+            sync_weblate.checked(self.QUEUED, "push")
+
+    def test_a_queued_operation_that_failed_raises_with_the_task_s_own_message(self):
+        with pytest.raises(sync_weblate.DrainError, match="it remained locked"):
+            sync_weblate.checked({"result": False, "completion_message": {
+                "level": "error", "text": "Repository operation could not be completed because it remained locked."}},
+                "push")
+
+    def test_a_task_that_ends_in_an_error_text_is_a_refusal(self):
+        with pytest.raises(sync_weblate.DrainError, match="Repository is locked"):
+            sync_weblate.checked("Repository is locked", "push")
+
+    def test_a_client_that_does_not_wait_for_tasks_is_refused(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(sync_weblate, "Weblate", type("Weblate", (), {}))
+        with pytest.raises(sync_weblate.DrainError, match="pip install --upgrade"):
+            sync_weblate.connect()
+
+    @pytest.mark.parametrize(("result", "outcome"), [
+        ({"result": True}, None),
+        ({"result": False, "detail": "Merge conflict"}, "Merge conflict"),
+    ])
+    def test_a_repair_waits_for_the_result_of_its_reset(self, monkeypatch: pytest.MonkeyPatch,
+                                                        capsys: pytest.CaptureFixture, result, outcome):
+        queued, waited = self.QUEUED, []
+
+        class Client:
+            def post(self, _path: str, **_data) -> dict:
+                return queued
+
+            def wait_for_task(self, url: str) -> dict:
+                waited.append(url)
+                return result
+
+        monkeypatch.setattr(sync_weblate, "repository_components",
+                            lambda _client: [{"slug": "neoipc-reports", "repository_url": "repository/"}])
+        args = argparse.Namespace(component="neoipc-reports", yes=True)
+        if outcome:
+            with pytest.raises(sync_weblate.DrainError, match=outcome):
+                sync_weblate.command_repair(Client(), args)
+            assert "reapplied" not in capsys.readouterr().out
+        else:
+            assert sync_weblate.command_repair(Client(), args) == 0
+            assert "reapplied" in capsys.readouterr().out
+        assert waited == [queued["task_url"]]
 
 
 class TestVerdict:

@@ -93,6 +93,10 @@ review will not let an account approve a pull request it opened, so a drain run 
 only be merged by overriding branch protection, while one opened by the automation account is approved
 normally. The tool prints which identity it is acting as before it writes anything.
 
+Weblate queues a commit, a push, and a reset, and answers before it has carried them out. The tool waits
+for the result, which takes `wlc` 3.4 or later; it refuses an older one, which takes the answer for the
+result.
+
 One consequence of that account has to be handled by hand: it holds no Copilot entitlement, so a review
 request is accepted and then silently dropped. The tool detects that and says so instead of claiming it
 asked — when it does, request the review yourself.
@@ -327,6 +331,8 @@ Two consequences that are not obvious from the switches:
   takes its order from one of them and its month from another, so a file that lacks a month prints dates in
   two languages. They stand apart from `reports/common.yaml`, whose shared threshold would keep a report's
   dates in English until most of its hundreds of strings are translated, however complete the report's own are.
+- **The strings of the notice on the translation carry `--keep 100`** (`reports/translation-notice.yaml`), so that
+  the notice prints whole in the report's language or whole in English.
 - **The profiles that hold a report's title carry `--keep 0`** (`_quarto-en.yml` of every report but the Reference
   Report). Each holds a few strings, so a single one without a translation can take it below the threshold; Quarto
   passes over a profile that has no file without a word, and the report prints without a title. The Reference

@@ -190,6 +190,19 @@ there, and the parts stand close together. Add it to *Special characters* in you
 Inside inline code and inside `stem:[…]` keep an ordinary space, since the fonts there have no sign for the narrow
 one and the PDF would print a box.
 
+**A word after a computed number has to be right for every number.** The reports choose between two strings at most:
+one for exactly 1 and one for every other number, as English needs it (*{count} patient*, *{count} patients*). If your
+language needs no more, translate each as it stands. If it has more forms, as Ukrainian has (*1 пацієнт*,
+*2 пацієнти*, *5 пацієнтів*), or draws the line elsewhere, as French does with its singular at 0, let no word follow
+the number, and give both strings the same text:
+
+1. Put the number after the verb or in parentheses: *the number of patients is {count}*, *of all patients ({count})*.
+2. Or use an abbreviation that never changes, such as the one for days.
+
+Read your sentence with 0, 1, 2, 5, 11, 21, and 22 in it. *{count} patients*, translated word for word, is right for
+some of them and wrong for others, and no check on Weblate notices. Only where a string's explanation says that its
+number always has a digit after the decimal mark, use the form of the word that your language takes after such a number.
+
 **Borrowed abbreviations — three answers, and the right one is a fact about your language.** MRSA, CRP,
 CVC and the rest reach you in Latin, and what to do with them differs by language rather than by taste:
 

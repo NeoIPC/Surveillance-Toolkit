@@ -42,7 +42,18 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   has no department for, the one department asked for that holds no patient
   record, several codes some of which stand outside the returned records, and
   a department of the report that holds no patient record — each with its own
-  sentence, so none of these reads as a department without a problem.
+  sentence, so none of these reads as a department without a problem. A
+  cancelled stay counts as a record in the department it stands in, in a
+  report that also covers the department in which its patient is registered.
+  A report that reads no record never claims that no problem was detected,
+  and the header keeps to what the request asked for even where no records
+  stand.
+- Every report in another language than English says that its translation is unofficial, whether people or
+  artificial intelligence made it, that no expert has reviewed it yet, that the English edition is
+  authoritative, and where corrections are welcome. The Reference Report says it in its imprint, and the Partner
+  Report, the Validation Report, and the Patient Data Report at their end. A short form stands in the
+  description of every PDF, where the Partner Certificate alone has it. A report that prints WHO's AWaRe
+  classification in a translation has WHO's statement on translations beside its source.
 
 ### Changed
 
@@ -80,8 +91,31 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 - Straight quotation marks that a report's code writes come out as Dutch, French, Turkish, Hebrew, Afrikaans,
   and Nepali write them.
 - In the Validation Report's PDF, no heading of a patient, a stay, or an event stands alone at the end of a page.
+- The header of a Validation Report on a choice of rules names the rules that it leaves out without backslashes,
+  which stood before the commas and hyphens of their summaries.
+- In the Patient Data Report's PDF, no page holds the head of a table without a row beneath it, and no heading
+  stands alone at the end of a page.
 - A report whose title, author, or keywords are translated only in part keeps its title: what lacks a translation
   prints in English.
+- In the PDFs of the Partner Report and the Reference Report, the head of a column no longer breaks inside a
+  word, as "Ge-poolt" and "ε-ντεροκολίτιδα" did. The widths of the columns were set for the English heads. A
+  column now takes the room for the longest word of its head from the others, in any language, and a table
+  whose heads fit stays as it was. "AWaRe" never divides, and a Greek word leaves at least 3 letters on each
+  line.
+- In the same PDFs, a head over several columns keeps its words whole, too, as "Operations per patient operated
+  on" in the English Reference Report, which divided as "op-erated".
+- In the same PDFs, an interval without an upper limit that is wider than its column ends a line at its dash,
+  and not inside its last word, as "(50,0–of-fen)" did.
+- In the same PDFs, no landscape page holds the last one or two lines of a table's notes alone any more, as in
+  the Greek and the Italian Reference Report. The page before takes them, and its foot stays in place.
+- In the same PDFs, the table of the records that the validation rules flagged divides between two rules where
+  it would leave more than half a page empty otherwise, as in the German Partner Report. Its head stands above
+  both parts.
+- The Partner Report and the Reference Report no longer print "Inf" from a dataset that neoipcr 0.0.0.9008 or
+  earlier stored. An infection without a day of its device, or without a patient-day, has no rate, and a dash
+  stands in its place.
+- The Partner Report prints its two tables of infections over days also where the department recorded an
+  infection and has no rate at all. They said "No data." in place of the count.
 
 ## [0.4.0-alpha] - 2026-12-30
 

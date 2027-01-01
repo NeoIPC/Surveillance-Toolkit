@@ -20,9 +20,11 @@
 #| output: asis
 
 # The entry joins the header's definition list: one definition per line of
-# the overview, each after a blank line.
-cat("", term_label(sR$header$validation_exceptions, sR), "",
-    paste0(":   ", exception_overview, "\n"), sep = "\n")
+# the overview, each after a blank line. Where the overview found nothing
+# honest to say, the label stands out with it.
+if (length(exception_overview) > 0L)
+  cat("", term_label(sR$header$validation_exceptions, sR), "",
+      paste0(":   ", exception_overview, "\n"), sep = "\n")
 ```
 
 ```{r Write problems intro}
@@ -55,14 +57,20 @@ localized_text_file <- function(name) {
 # in place of the claim that no problem was detected, and where other
 # departments of the same report have records, it comes before the claim
 # or the findings.
-for (department_state_text in c(department_not_found_text,
-                                department_state_unclear_text,
-                                department_no_record_text,
-                                departments_without_records_text))
-  if (department_state_text != "")
-    cat(department_state_text, "", sep = "\n")
+department_state_texts <- c(department_not_found_text,
+                            department_state_unclear_text,
+                            department_no_record_text,
+                            departments_without_records_text)
+department_state_texts <- department_state_texts[department_state_texts != ""]
+for (department_state_text in department_state_texts)
+  cat(department_state_text, "", sep = "\n")
 if (nrow(problems) == 0L && problems_claim_allowed) {
   cat(if (records_exempted) sR$no_problems_detected_exempted else sR$no_problems_detected, "\n")
+} else if (nrow(problems) == 0L && length(department_state_texts) == 0L) {
+  # No department in scope held a record, and none of the sentences above
+  # says so: the report says what it found instead of the claim, so a missing
+  # record never reads as no problem.
+  cat(sR$no_patient_record_found, "\n")
 } else if (nrow(problems) > 0L) {
   cat("", "::: {.callout-note}",
       paste("##", sR$exception_request_hint_title),
@@ -107,6 +115,7 @@ if (!is.null(data) && "status" %in% names(data$enrollments)) {
     dplyr::left_join(
       departments |>
         dplyr::select("department_key", "department_name" = "displayShortName",
+                      "department_code" = "code",
                       "department_orgunit" = "orgUnit"),
       dplyr::join_by("department_key")) |>
     dplyr::left_join(
@@ -114,13 +123,8 @@ if (!is.null(data) && "status" %in% names(data$enrollments)) {
         dplyr::select("patient_key", "patient_id", "trackedEntity"),
       dplyr::join_by("patient_key")) |>
     dplyr::left_join(cancelled_event_dates, dplyr::join_by("enrollment_key")) |>
-    dplyr::mutate(
-      sort = tidyr::replace_na(
-        suppressWarnings(
-          as.numeric(stringr::str_replace_all(
-            .data$patient_id, "[^0-9]", ""))),
-        -999)) |>
-    dplyr::arrange(.data$department_name, .data$sort, .data$patient_id)
+    dplyr::arrange(.data$department_name, .data$department_orgunit,
+                   .data$admission_date, .data$enrolledAt, .data$enrollment)
 }
 
 if (!is.null(cancelled_enrolment_rows) && nrow(cancelled_enrolment_rows) > 0L) {
@@ -130,15 +134,27 @@ if (!is.null(cancelled_enrolment_rows) && nrow(cancelled_enrolment_rows) > 0L) {
   # its own otherwise — see the chunk after the problem details.
   cat(header(sR$cancelled_enrolments$heading, 2, numbered = TRUE),
       as.character(sR$cancelled_enrolments$intro), "", sep = "\n")
+  # A short name carried by two of the rendered departments is ambiguous
+  # where the list shows both: each of them then carries its code in the
+  # heading, while a name carried by one department alone stands plain.
+  shared_names <- cancelled_enrolment_rows |>
+    dplyr::distinct(.data$department_orgunit, .data$department_name) |>
+    dplyr::count(.data$department_name) |>
+    dplyr::filter(.data$n > 1L)
+  dept_headings <- ifelse(
+    cancelled_enrolment_rows$department_name %in% shared_names$department_name,
+    paste0(escape_markdown(cancelled_enrolment_rows$department_name), " (",
+           escape_markdown(cancelled_enrolment_rows$department_code), ")"),
+    escape_markdown(cancelled_enrolment_rows$department_name))
   for (dept_index in seq_len(nrow(cancelled_enrolment_rows))) {
     row <- cancelled_enrolment_rows[dept_index, ]
     if (dept_index == 1L ||
-        !identical(row$department_name,
-                   cancelled_enrolment_rows$department_name[dept_index - 1L])) {
+        !identical(row$department_orgunit,
+                   cancelled_enrolment_rows$department_orgunit[dept_index - 1L])) {
       # The blank lines around the department name are what make Pandoc read
       # the items below it as a list: a `* ` line right below a paragraph
       # line is paragraph text with a stray asterisk.
-      cat("\n", escape_markdown(row$department_name), "\n\n", sep = "")
+      cat("\n", dept_headings[dept_index], "\n\n", sep = "")
     }
     # The id links to the tracked entity dashboard the way the problem
     # list does, so the reader can open the cancelled enrolment from the
@@ -285,4 +301,9 @@ if (isTRUE(params$includeUnusedValidationExceptions)) {
   cat("::: {.content-visible unless-format=\"html\"}", "\\newpage", ":::", "", sep = "\n")
   cat(unused_validation_exceptions_markdown(exception_state, exception_usage, sR), "", sep = "\n")
 }
+```
+
+```{r Notice on the translation}
+#| output: asis
+print_translation_notice(report_translation)
 ```

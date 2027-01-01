@@ -1,0 +1,346 @@
+% The head of a table's column has room for its longest word.
+%
+% The reports set the widths of the columns for English heads. Where a word of a
+% head is wider than its column, LaTeX would divide it, however short the rest.
+% So the filter hands over the cells of a table before the table itself, in its
+% type, and every column with such a head takes the room that it lacks
+%
+% 1. from what the other columns have to spare beyond the widest line of their
+%    cells, from each in proportion, so that no line of theirs divides anew;
+% 2. where that is not enough, from the gaps between all columns, down to half of
+%    each;
+% 3. where that is not enough either, from the first column, whose names may take
+%    a line more, down to its longest word with its indent.
+%
+% A figure that is wider than its column, such as "(100.0–100.0)", reaches into the
+% gap behind it. Its column keeps so much of what the narrower gaps give that the
+% figure comes no closer to the next column than without the sharing, or reaches
+% into the gap no more: then the gap stays behind it that stands behind every cell.
+% Only where every head gets its room by it does it come closer, by no more than the
+% heads need, and a third of \tabcolsep stays between the two at the least, or what
+% there was if that was less.
+%
+% Where even that is not enough, the figures keep their distance, the heads share
+% what there is, and LaTeX divides the words that still have no room. A head such
+% as "sepsis/BSI" divides after its slash where the whole has no room, and only
+% there.
+%
+% A table in which LaTeX divides no head keeps its widths to the point, such as
+% one with a head of a single letter and a mark, which reaches into the gap. A word
+% that LaTeX has no place to divide, such as one behind a hyphen of its own, does
+% so as well, however long it is.
+%
+% A head over several columns has room enough for each of its words, but gt sets it
+% to both margins, for which LaTeX divides a word at the end of a line rather than
+% leave a gap. Such a head is set to the left margin alone, and any other one stays
+% as it is.
+%
+% An interval without an upper limit ends in a word, as "(50.0–open)", and LaTeX
+% has no place to end a line in it but inside the word. Where a language's word
+% makes the interval wider than its column, the line ends at the dash, and the column
+% has to spare what the two lines leave. A mark behind the interval may reach into the
+% gap, as it does behind any other one.
+\makeatletter
+% The columns of the table at hand, all measures in scaled points:
+%
+% measure() takes a cell that stands in a box as a paragraph without a limit to
+% its lines, with the hanging indent of its further lines. A line consists of
+% pieces, between which LaTeX may divide it, each with the space behind it. A
+% penalty of 9998 stands behind a slash, and divides a piece into parts. Only a
+% piece or a part that LaTeX has a place to divide counts as wanting room. width() is
+% that of a column before the sharing.
+%
+% lacks() says whether a head has such a piece wider than its column. share() gives
+% the heads their room and takes it from the other columns, and gain() says what
+% neighbouring columns have gained by it together. It returns what each side of a
+% column gives up of `gap`: the text of every column is twice that wider, which
+% those that need no room hand on, but for what held() says: what a column keeps
+% whose widest piece without a place to divide, its `reach`, is wider than itself,
+% so that `least` stays behind it, or what stood there. suffices() finds the least
+% side that gives the heads their room. divides() says whether a head divides after
+% its slash.
+%
+% splits() says whether a line of a box ends inside a word, which leaves there the
+% place where LaTeX has divided it. A hyphen of the word's own does not count.
+\directlua{
+  neoipc_room = {}
+  local room = neoipc_room
+  local columns, count = {}, 0
+  local some = 3000
+  local glue_kinds, disc_kinds = node.subtypes("glue"), node.subtypes("disc")
+  local function pieces_of(list)
+    local pieces, n = {}, 0
+    local function new_piece()
+      return { width = 0, part = 0, space = 0, divides = false }
+    end
+    local piece, part, divides = new_piece(), 0, false
+    local solid, held, slash = false, false, false
+    local function add(width)
+      piece.width = piece.width + width
+      part = part + width
+    end
+    local function end_part()
+      if divides then
+        piece.divides = true
+        piece.part = math.max(piece.part, part)
+      end
+      part, divides = 0, false
+    end
+    local function end_piece(space)
+      end_part()
+      piece.space = space
+      n = n + 1
+      pieces[n] = piece
+      piece = new_piece()
+      solid = false
+    end
+    for item in node.traverse(list) do
+      local kind = node.type(item.id)
+      local holds, slashes = false, false
+      if kind == "glyph" or kind == "hlist" or kind == "vlist" or kind == "rule" then
+        add(item.width)
+        solid = true
+      elseif kind == "kern" then
+        add(item.kern)
+      elseif kind == "disc" then
+        if item.replace then add((node.dimensions(item.replace))) end
+        solid = true
+        local which = disc_kinds[item.subtype]
+        if which == "explicit" or which == "automatic" then
+          end_piece(0)
+        else
+          divides = true
+        end
+      elseif kind == "penalty" then
+        if item.penalty == 9998 then
+          end_part()
+          slashes = true
+        elseif item.penalty >= 10000 then
+          holds = true
+        elseif solid then
+          end_piece(0)
+        end
+      elseif kind == "glue" then
+        local which = glue_kinds[item.subtype]
+        % No line ends at a space behind a held one, such as at the end of an indent.
+        holds = held
+        if not (slash or which == "leftskip" or which == "rightskip" or which == "parfillskip") then
+          if solid and not held then end_piece(item.width) else add(item.width) end
+        end
+      end
+      held, slash = holds, slashes
+    end
+    if piece.width > 0 then end_piece(0) end
+    return pieces, n
+  end
+  local function widest_line(pieces, n, width, first, further)
+    local widest, line, space = 0, first, 0
+    for k = 1, n do
+      local piece = pieces[k]
+      if k > 1 and line + space + piece.width > width then
+        widest = math.max(widest, line)
+        line = further + piece.width
+      else
+        line = line + space + piece.width
+      end
+      space = piece.space
+    end
+    return math.max(widest, line)
+  end
+  function room.begin()
+    columns, count = {}, 0
+  end
+  function room.column(width)
+    count = count + 1
+    columns[count] = { width = width, need = 0, part = 0, keep = 0, floor = 0,
+      reach = 0, lack = 0, gain = 0, divides = false }
+  end
+  function room.measure(is_head, column, box, hang)
+    local of = columns[column]
+    local first = 0
+    for line in node.traverse(tex.box[box].list) do
+      if node.type(line.id) == "hlist" then
+        local pieces, n = pieces_of(line.head)
+        for k = 1, n do
+          local width = pieces[k].width + (k == 1 and first or hang)
+          of.floor = math.max(of.floor, width)
+          if not pieces[k].divides then
+            of.reach = math.max(of.reach, width)
+          elseif is_head then
+            of.need = math.max(of.need, pieces[k].width)
+            of.part = math.max(of.part, pieces[k].part)
+          end
+        end
+        of.keep = math.max(of.keep, widest_line(pieces, n, of.width, first, hang))
+        first = hang
+      end
+    end
+  end
+  function room.width(column)
+    return string.format("\csstring\%d", columns[column].width)
+  end
+  function room.lacks()
+    local lacks = false
+    for i = 1, count do
+      local of = columns[i]
+      if of.need > of.width then
+        of.divides = of.part < of.need
+        of.lack = math.max(0, of.part + some - of.width)
+        lacks = lacks or of.lack > 0
+      end
+    end
+    return lacks
+  end
+  function room.share(gap)
+    local lack, spare = 0, 0
+    for i = 1, count do
+      local of = columns[i]
+      lack = lack + of.lack
+      of.spare = of.lack == 0 and math.max(0, of.width - of.keep - some) or 0
+      spare = spare + of.spare
+    end
+    if lack == 0 then return "0" end
+    local names = columns[1]
+    local words = names.lack == 0
+      and math.max(0, names.width - names.spare - names.floor - some) or 0
+    local least, side
+    local function held(i)
+      local over = columns[i].reach - columns[i].width
+      if over <= 0 then return 0 end
+      local behind = i < count and 2 or 1
+      return math.min(over,
+        math.max(0, behind * side - math.max(0, behind * gap - over - least)))
+    end
+    % gt leaves no gap before the first column.
+    local function given() return (2 * count - 1) * side end
+    local function wanted()
+      local sum = 0
+      for i = 1, count do sum = sum + math.max(columns[i].lack, held(i)) end
+      return sum
+    end
+    local function suffices(rest)
+      least = rest
+      local from, to = 0, math.floor(gap / 2)
+      while from < to do
+        side = math.floor((from + to) / 2)
+        if spare + given() < wanted() then from = side + 1 else to = side end
+      end
+      side = from
+      return spare + given() + words >= wanted()
+    end
+    local from, to = gap / 3, 2 * gap
+    for _ = 1, 16 do
+      local middle = (from + to) / 2
+      if suffices(middle) then from = middle else to = middle end
+    end
+    if not suffices(from) then suffices(2 * gap) end
+    local taken = given()
+    local share = spare > 0 and math.min(1, math.max(0, wanted() - taken) / spare) or 0
+    for i = 1, count do
+      local of = columns[i]
+      of.gain = -math.floor(of.spare * share)
+      taken = taken - of.gain
+    end
+    local more = math.floor(math.max(0, math.min(wanted() - taken, words)))
+    names.gain = names.gain - more
+    taken = taken + more
+    local kept = 0
+    for i = 1, count do kept = kept + held(i) end
+    local part = math.min(1, math.max(0, taken - kept) / math.max(1, wanted() - kept))
+    for i = 1, count do
+      local of = columns[i]
+      local own = held(i)
+      of.gain = of.gain + math.floor(own + math.max(0, of.lack - own) * part) - 2 * side
+    end
+    return string.format("\csstring\%d", side)
+  end
+  function room.gain(from, to)
+    local gain = 0
+    for i = from, to do gain = gain + columns[i].gain end
+    return string.format("\csstring\%d", gain)
+  end
+  function room.divides(column)
+    return columns[column].divides
+  end
+  function room.splits(box)
+    for line in node.traverse_id(node.id("hlist"), tex.box[box].list) do
+      local last = node.tail(line.head)
+      while last and node.type(last.id) == "glue" do last = last.prev end
+      if last and node.type(last.id) == "disc" then
+        local which = disc_kinds[last.subtype]
+        if not (which == "explicit" or which == "automatic") then return true end
+      end
+    end
+    return false
+  end
+}
+\newbox\neoipc@room@box
+\newdimen\neoipc@room@hang
+\newcommand*\neoipc@room@newline{\unskip\hfil\break\ignorespaces}
+% What is set between these two is measured alone and leaves no trace: what it does to
+% a counter is undone, and where LaTeX tags the PDF, it is no part of the document's
+% structure.
+\newcommand*\neoipc@trial{%
+  \def\@elt##1{\global\value{##1}\the\value{##1}\relax}%
+  \edef\neoipc@counters{\cl@@ckpt}\let\@elt\relax
+  \ifcsname SuspendTagging\endcsname\SuspendTagging{neoipc}\fi}
+\newcommand*\neoipc@endtrial{\neoipc@counters
+  \ifcsname ResumeTagging\endcsname\ResumeTagging{neoipc}\fi}
+% #1 says whether the cell is a head, #2 the column, and #3 what stands in it.
+\newcommand\neoipc@measure[3]{%
+  \setbox\neoipc@room@box\vbox{%
+    \hsize\maxdimen \linewidth\hsize \columnwidth\hsize
+    \parindent\z@ \parskip\z@ \leftskip\z@ \parfillskip\z@skip
+    \rightskip\z@\@plus1fil\relax
+    \hyphenpenalty\@M
+    % LaTeX divides a word behind a space alone, if only one of no width.
+    \def\neoipcslash##1{/\penalty9998\hskip\z@\relax}%
+    \let\newline\neoipc@room@newline
+    \def\neoipc@room@line{\directlua{tex.sprint(neoipc_room.width(#2))}sp}%
+    \noindent\ignorespaces#3\unskip
+    \global\neoipc@room@hang\hangindent
+    \par}%
+  \directlua{neoipc_room.measure(#1, #2, \number\neoipc@room@box,
+    \number\neoipc@room@hang)}}
+\newcommand*\neoipcroombegin{\begingroup\neoipc@trial\directlua{neoipc_room.begin()}}
+% A column by its share of the line: the rest is what gt takes off the width.
+\newcommand*\neoipcroomcolumn[1]{%
+  \directlua{neoipc_room.column(\number
+    \dimexpr#1\linewidth-2\tabcolsep-1.5\arrayrulewidth\relax)}}
+\newcommand\neoipcroomhead[2]{\neoipc@measure{true}{#1}{#2}}
+\newcommand\neoipcroomcell[2]{\neoipc@measure{false}{#1}{#2}}
+% The cells beneath the heads matter only where a head lacks room.
+\newcommand\neoipcroomcells[1]{%
+  \ifnum\directlua{tex.sprint(neoipc_room.lacks() and "1" or "0")}=\@ne#1\fi}
+% The table stands in a group of its own, which keeps its gaps to itself.
+\newcommand*\neoipcroomend{\neoipc@endtrial\endgroup
+  \advance\tabcolsep-\directlua{tex.sprint(neoipc_room.share(\number\tabcolsep))}sp\relax}
+% What the columns #1 to #2 gain together: 0 in a table whose heads fit.
+\newcommand*\neoipcroomof[2]{\directlua{tex.sprint(neoipc_room.gain(#1, #2))}sp}
+% A slash of a head in the column #1.
+\newcommand*\neoipcslash[1]{/%
+  \ifnum\directlua{tex.sprint(neoipc_room.divides(#1) and "1" or "0")}=\@ne
+    \hskip\z@\relax\fi}
+% A head in a box of its own, which it is tried in first.
+\newcommand\neoipcheadover[1]{%
+  \neoipc@trial\setbox\neoipc@room@box\vbox{#1\par}\neoipc@endtrial
+  \ifnum\directlua{tex.sprint(neoipc_room.splits(\number\neoipc@room@box)
+    and "1" or "0")}=\@ne\raggedright\fi
+  #1}
+% An open interval: #1 up to its dash, #2 from there on, and #3 its mark, if any.
+% One that divides begins a line of its own beneath its value, as every other one. What
+% it has to fit on is the line of its cell, and where the cell is measured, that of its
+% column, since a line has no limit there.
+\newcommand*\neoipc@room@line{\hsize}
+\newcommand\neoipcopen[3]{%
+  \setbox\neoipc@room@box\hbox{#1#2}%
+  \ifdim\wd\neoipc@room@box>\neoipc@room@line
+    \ifdim\lastskip>\z@\unskip\break\fi#1\penalty\z@\mbox{#2#3}%
+  \else\mbox{#1#2#3}\fi}
+% Two words on how LaTeX divides a word, in a head as in the text: "AWaRe" is a
+% name, which never divides, and a Greek word leaves 3 letters at the least on
+% each line, where babel would let a single one stand alone.
+\AddToHook{begindocument/before}{%
+  \ifcsname babelhyphenation\endcsname\babelhyphenation{AWaRe}\fi
+  \ifcsname greekhyphenmins\endcsname\def\greekhyphenmins{\thr@@\thr@@}\fi}
+\makeatother

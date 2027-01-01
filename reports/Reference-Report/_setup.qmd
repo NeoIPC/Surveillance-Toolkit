@@ -23,6 +23,7 @@ source("../common/withheld.R")
 source("../common/antibiotic-table-shape.R")
 source("../common/legacy-dataset.R")
 source("../common/list-names.R")
+source("../common/translation-notice.R")
 source("../common/reference-editions.R")
 configure_logging(report = "reference-report")
 
@@ -172,6 +173,8 @@ sR <- get_string_resources(localeObj)
 sR$decimal_mark <- table_decimal_mark(locale_gt)
 
 list_names <- read_list_names(localeObj)
+report_translation <- translation_notice(sR, localeObj$language,
+                                         "Reference-Report")
 
 # The reconciliation table labels each reconciliation neoipcr applies; a
 # reconciliation without a label is shown by its number, and the log says so.
@@ -315,7 +318,8 @@ if (!is.null(params$referenceDataFile)) {
 if (reference_edition_slug_of(reference_data) == "other") {
   rlang::warn(unpublished_edition_caution())
 }
-reference_data <- name_antibiotics(reference_data, list_names)
+reference_data <- drop_infinite_rates(reference_data) |>
+  name_antibiotics(list_names)
 
 # The threshold the sparse footnotes name is the one the calculation stored
 # in the dataset (API-DESIGN.md §13.1.2)
@@ -726,7 +730,7 @@ infectious_agents_release <-
 # Which names the section says to be translated: those of which a table prints
 # one. A language can have names and a dataset no row that takes any.
 names_translated <- c(
-  antibiotic_groups = antibiotic_groups_translated(
+  antibiotic_names_translated(
     reference_data$antibiotic_utilization_table, list_names),
   infectious_agents = ia_any_translated(
     printed_agent_tables, list_names$infectious_agents))
@@ -1060,8 +1064,8 @@ if (length(range_terms) > 0L) {
   } else {
     cite_title
   }
-  knitr::knit_hooks$set(
-    document = function(text) with_document_title(text, document_title))
+  knitr::knit_hooks$set(document = whole_document_hook(
+    function(text) with_document_title(text, document_title)))
 }
 ```
 
@@ -1100,9 +1104,14 @@ if (review_copy) {
     title = if (!is.null(citation_title)) cite_title
     else if (length(range_terms) > 0L) document_title
     else profile_title(localeObj$language))
-  knitr::knit_hooks$set(
-    document = function(text) with_document_title(text, review_copy_title))
+  knitr::knit_hooks$set(document = whole_document_hook(
+    function(text) with_document_title(text, review_copy_title)))
 }
+```
+
+```{r Notice on the translation in the properties}
+#| include: false
+declare_translation_notice(report_translation)
 ```
 
 ```{r Case-mix figure records}
