@@ -1201,10 +1201,10 @@ What to do depends on what was done:
 ### <a id="sec-problem-details-41"></a>An Earlier Operation Could Also Have Caused the Surgical Site Infection
 
 We assign every surgical site infection to the most recent operation whose follow-up period it falls into.
-If this message appears in the validation report, the infection also falls into the follow-up period of an earlier operation, which the message names. So we cannot be sure which operation caused it.
+If this message appears in the validation report, the infection also falls into the follow-up period of one or more earlier operations, which the message names. So we cannot be sure which operation caused it.
 
 Please check the dates of the operations (see [Changing the Date of an Event in an Event Form](#sec-solution-7)).
-If the most recent operation was a revision of the earlier one, answer 'Revision procedure' with 'Yes' on its form.
+If the most recent operation was a revision of an earlier one, answer 'Revision procedure' with 'Yes' on its form.
 If everything is recorded correctly, you do not need to change anything.
 
 ### <a id="sec-problem-details-52"></a>Several Operations on the Same Day Could Have Caused the Surgical Site Infection

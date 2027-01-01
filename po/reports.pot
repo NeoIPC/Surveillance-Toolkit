@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2027-01-01 09:05+0100\n"
+"POT-Creation-Date: 2027-01-01 09:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -9510,7 +9510,7 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "We assign every surgical site infection to the most recent operation whose follow-up period it falls into.\n"
-"If this message appears in the validation report, the infection also falls into the follow-up period of an earlier operation, which the message names. So we cannot be sure which operation caused it.\n"
+"If this message appears in the validation report, the infection also falls into the follow-up period of one or more earlier operations, which the message names. So we cannot be sure which operation caused it.\n"
 msgstr ""
 
 #. type: Plain text
@@ -9518,7 +9518,7 @@ msgstr ""
 #, markdown-text, no-wrap
 msgid ""
 "Please check the dates of the operations (see @sec-solution-7).\n"
-"If the most recent operation was a revision of the earlier one, answer 'Revision procedure' with 'Yes' on its form.\n"
+"If the most recent operation was a revision of an earlier one, answer 'Revision procedure' with 'Yes' on its form.\n"
 "If everything is recorded correctly, you do not need to change anything.\n"
 msgstr ""
 
