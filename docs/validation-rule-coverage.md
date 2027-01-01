@@ -544,15 +544,15 @@ Who acts: the coordinating centre for proposal 1, the partner for proposals 2 an
 unanswered, a form of which only infectious agents are stored included) it removes the whole
 secondary-BSI section, as the reopened form would blank it: every findings row in it, those that hold
 only a resistance or name companion as well as the infectious agents, and the names entered for them,
-counting the form once. Proposal 2 is rule 55. Proposal 3 waits on production carrying the
-canonical metadata.
+counting the form once. Proposal 2 is rule 55. Proposal 3 waits for records under the
+canonical metadata's codes.
 The package's infectious-agent tables come from one release of the canonical list,
 `infectious-agents-v0.2.0-alpha`, pinned by commit and by each file's SHA-256 in neoipcr's
 `data-raw/sysdata.R` (the pin, and the `neoipcr_unknown_infectious_agent_code` warning named below, are neoipcr's since
 its commit `5d48216`, pull request 54 of 2026-11-22, on `main` but unreleased at this document's scope of
 v0.0.0.9008), so the codes the canonical option set defines and the codes the package resolves are that list's,
 and a comparison through the package's tables no longer reports a mismatch between an infectious agent
-and itself. What the rule still waits on is production carrying the canonical metadata: records
+and itself. What the rule still waits for is records under the canonical metadata's codes: records
 collected against options that hold the legacy codes give the rule codes the pinned release does not
 name, and neoipcr's accessor over the list returns no row for such a code, under a warning of class
 `neoipcr_unknown_infectious_agent_code`.
@@ -671,8 +671,8 @@ mirrors are partner-facing rules: 59 for clinical sepsis, 60 for NEC, and 61 for
 NEC and SSI findings are therefore Covered. Those of the clinical-sepsis definition and of the sepsis
 form's two types are Partial: a form reconciliation 6 reports keeps the negative culture beside its
 infectious agents, and no rule flags it. The mirrors of the laboratory-confirmed BSI with a common
-commensal and of pneumonia wait, with G12's proposal 3 and G16, for production carrying the canonical
-metadata: collected against options that hold the legacy codes, a mirror would report forms Tracker
+commensal and of pneumonia wait, with G12's proposal 3 and G16, for records under the canonical metadata's
+codes: collected against options that hold the legacy codes, a mirror would report forms Tracker
 Capture accepts, because the released infectious-agent list names none of them — the list neoipcr
 reads on its `main`, unreleased at this document's scope of v0.0.0.9008. The import of the
 pneumonia I/T ratio goes with them.

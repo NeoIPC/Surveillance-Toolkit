@@ -76,6 +76,7 @@ FunctionsToExport = @(
     'Export-AsciiDocReferences'
     'Find-Python'
     'Get-LocalisedPath'
+    'Get-MissingPdfCharacter'
     'Get-Po4aOutputPath'
     'New-AntibioticsList'
     'Test-ChildObject'

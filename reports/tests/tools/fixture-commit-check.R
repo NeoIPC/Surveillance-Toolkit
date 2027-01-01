@@ -2,13 +2,13 @@
 # generate-datasets.R beside the fixtures. Reads the one
 # pointer file reports/tests/fixtures/neoipcr-commit, refuses a file that does
 # not name exactly one commit, and refuses a source checkout that is not exactly
-# at the commit it names with a clean tree, so a regeneration and the CI
-# reports-test step (which installs that same commit) build against one tree and
+# at the commit it names with a clean tree, so a regeneration and the setup
+# action .github/actions/setup-r (which installs that same commit) build against one tree and
 # cannot drift from it. A checkout that merely carries the commit passes a fetch
 # check yet builds from a different one, older or newer. The generators source
-# this by path; it defines two functions and runs nothing. The CI reports-test
-# step sources it too and reads the pointer file by `.named_fixture_commit()`,
-# so the step enforces this reader's own rule instead of a second copy of it.
+# this by path; it defines two functions and runs nothing. The setup action
+# sources it too and reads the pointer file by `.named_fixture_commit()`, so it
+# enforces this reader's own rule instead of a second copy of it.
 # A generator whose fixture stands at a commit the pointer file does not name
 # passes that commit itself as `commit`, and the same checks run on its
 # checkout.

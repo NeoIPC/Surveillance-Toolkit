@@ -910,7 +910,7 @@ cat(if (shown(present) && !shown(gone) && !shown(norow) &&
             [System.IO.File]::WriteAllText($probe, @'
 args <- commandArgs(TRUE)
 for (e in as.list(parse(args[[1]], keep.source = FALSE)))
-  if (is.call(e) && identical(e[[1]], as.name("<-")) && identical(e[[2]], as.name("missing_for"))) eval(e)
+  if (is.call(e) && identical(e[[1]], as.name("<-")) && as.character(e[[2]]) %in% c("missing_for", "constraint_met", "description_edges")) eval(e)
 root <- file.path(args[[2]], "packages")
 lib <- file.path(args[[2]], "library")
 dir.create(lib)

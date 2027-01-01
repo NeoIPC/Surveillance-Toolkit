@@ -20,7 +20,7 @@
 # rather than each skipping quietly, which would leave the file green with
 # its render unchecked.
 if (!requireNamespace("neoipcr", quietly = TRUE)) {
-  stop("neoipcr is required to render the pooled tables these tests read; the CI step installs the commit named in reports/tests/fixtures/neoipcr-commit")
+  stop("neoipcr is required to render the pooled tables these tests read; the setup action .github/actions/setup-r installs the commit named in reports/tests/fixtures/neoipcr-commit")
 }
 
 # The stored pools here are too small for quartiles, and a table that shows none
@@ -533,10 +533,22 @@ test_that("a stored dataset hands its density tables' contributors to the report
       "Pooled: 15 departments, 45 patients. Quartiles: for each row,",
       "0 departments, those with at least 50 days of its device."))
     # No department found an infectious agent, so the engine withholds every
-    # resistance category in both tables, and who contributes to it.
+    # resistance category in both tables, and who contributes to it. The
+    # withheld chunk cats its table note as visible output, one copy in each
+    # format branch, the PDF one and the shared non-PDF one; the test waits
+    # for those lines and pins them, so the note stands asserted here rather
+    # than printed where a whole-suite log reads it as stray table markup.
     for (label in c("tbl-resistance-test-rate", "tbl-abr-infection-rate")) {
-      gt_tbl <- render_case("Reference-Report", "all", "reference_data", rd,
-                            label = label)
+      printed <- capture.output(
+        gt_tbl <- render_case("Reference-Report", "all", "reference_data", rd,
+                              label = label),
+        type = "output")
+      expect_identical(sum(grepl("This report does not show this table.",
+                                 printed, fixed = TRUE)), 2L, label = label)
+      expect_identical(sum(grepl('unless-format="pdf"', printed,
+                                 fixed = TRUE)), 1L, label = label)
+      expect_identical(sum(grepl('when-format="pdf"', printed,
+                                 fixed = TRUE)), 1L, label = label)
       expect_identical(notes_of(gt_tbl), "", label = label)
     }
     gt_tbl <- render_case("Reference-Report", "all", "reference_data", rd,

@@ -127,7 +127,9 @@ language are welcome and no git knowledge is needed — the web interface is eno
 Except where noted below, this repository is licensed under the [MIT License](LICENSE).
 
 Two kinds of exception follow: data directories whose upstream terms are stricter than MIT, and the logos
-and marks, which are nobody's to license here at all.
+and marks, which are nobody's to license here at all. The fonts in [`common/fonts/`](common/fonts/README.md) and
+the hyphenation patterns in [`common/hyphenation/`](common/hyphenation/README.md) are other people's work under
+free licences of their own, which those directories name.
 
 Two data directories compile content from upstream sources whose terms are stricter than MIT. The effective licence of each is dictated by what its sources permit — not a restriction NeoIPC chose to impose — and each carries its own `LICENSE.md` with the reasoning and full attribution:
 

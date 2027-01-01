@@ -677,8 +677,11 @@ function Write-NeoIPCDataDictionaryCsv {
     [OutputType([string[]])]
     param([Parameter(Mandatory)][object[]]$Sheet, [Parameter(Mandatory)][string]$OutputDirectory, [Parameter(Mandatory)][string]$BaseName)
     $written = [System.Collections.Generic.List[string]]::new()
+    # Resolved once for the loop: a relative directory must anchor at PowerShell's current location, where
+    # the cmdlet's New-Item made it, not at the process's working directory, which StreamWriter reads.
+    $directory = Resolve-NeoIPCFileSystemPath -Path $OutputDirectory -Noun 'output directory'
     foreach ($sheet in $Sheet) {
-        $path = Join-Path $OutputDirectory ('{0}-{1}.csv' -f $BaseName, $sheet.FileSuffix)
+        $path = Join-Path $directory ('{0}-{1}.csv' -f $BaseName, $sheet.FileSuffix)
         $writer = [System.IO.StreamWriter]::new($path, $false, [System.Text.UTF8Encoding]::new($true))
         $writer.NewLine = "`n"
         try {

@@ -139,7 +139,9 @@ function Write-NeoIPCBuildReport {
     if ($PSBoundParameters.ContainsKey('ParameterHash'))     { $buildReport['parameterHash']     = $ParameterHash }
     if ($PSBoundParameters.ContainsKey('Parameters'))        { $buildReport['parameters']        = $Parameters }
     if ($PSBoundParameters.ContainsKey('BuildSteps'))        { $buildReport['buildSteps']        = @($BuildSteps) }
-    if ($ExtraFields) {
+    # $null -ne, not the truth test: an empty OrderedDictionary is falsy, so a truth test would treat a
+    # passed-but-empty one exactly like a not-passed one.
+    if ($null -ne $ExtraFields) {
         foreach ($key in $ExtraFields.Keys) { $buildReport[$key] = $ExtraFields[$key] }
     }
     $buildReport['errors'] = $Errors

@@ -179,6 +179,49 @@ def test_localized_chrome_reaches_the_page_and_is_measured(tmp_path: Path) -> No
         f"\n{refused.stdout}\n{refused.stderr}")
 
 
+def test_glossary_terms_reach_the_page_from_the_catalogue(tmp_path: Path) -> None:
+    """The terms print in the language although no other tool has written a localized glossary.
+
+    The protocol build runs po4a and not the writer of `glossary.<lang>.yaml`, so a generator that waits
+    for that file draws the English terms there and the translated ones on a machine where the pipeline has
+    run. The sibling this writes is stale on purpose: a file left behind by an earlier run must decide
+    nothing. The catalogue is the test's own, since the committed one is Weblate's to change.
+    """
+    po = tmp_path / "po"
+    po.mkdir()
+    (po / "metadata.de.po").write_bytes((REPO / "po" / "metadata.de.po").read_bytes())
+    terms = {"h2020_funding_statement": "Gefördert von der Prüfstelle.", "watch": "Überwacht", "mrsa": "XRSA"}
+    catalogue = polib.pofile(str(REPO / "po" / "glossary.pot"))
+    for entry in catalogue:
+        entry.msgstr = terms.get(entry.msgctxt, "")
+    catalogue.save(str(po / "glossary.de.po"))
+    glossary = tmp_path / "glossary.yaml"
+    glossary.write_bytes((REPO / "glossary.yaml").read_bytes())
+    (tmp_path / "glossary.de.yaml").write_text(
+        "".join(f'{key}: "stale"\n' for key in terms), encoding="utf-8", newline="\n")
+
+    out = tmp_path / "de"
+    run = ("--language", "de", "--strings", str(chrome_at(tmp_path / "chrome")),
+           "--glossary", str(glossary), "--po", str(po))
+    result = generate(out, *run)
+    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
+
+    def words(name: str) -> str:
+        return " ".join(" ".join(ET.parse(out / name).getroot().itertext()).split())
+
+    assert terms["h2020_funding_statement"] in words("NeoIPC-Core-Title-Page.svg"), (
+        "the title page prints the funding statement in English though its translation is in the catalogue")
+    assert "Ü" in words("AWaRe-Watch.svg"), "the badge draws the initial of the English category"
+    assert "XRSA/VRE" in words("NeoIPC-Core-BSI-Sheet.svg"), (
+        "the resistance row must take the terms that are translated and keep the English of the others")
+
+    # A language that nobody has translated a term into prints the English ones.
+    (po / "glossary.de.po").unlink()
+    result = generate(out, *run)
+    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
+    assert "European Union's Horizon 2020" in words("NeoIPC-Core-Title-Page.svg")
+
+
 def test_regenerating_produces_identical_bytes(english: Path, tmp_path: Path) -> None:
     again = tmp_path / "again"
     assert generate(again).returncode == 0
@@ -595,7 +638,7 @@ def test_the_totals_marker_centres_on_the_day_numbers(english: Path) -> None:
     module = generator_module()
     svg = chart(english)
     placed = {text: int(y) for y, text in
-              re.findall(r'<text class="day" x="-?\d+" y="(\d+)">([^<]*)</text>', svg)}
+              re.findall(r'<text class="day(?: [\w-]+)?" x="-?\d+" y="(\d+)">([^<]*)</text>', svg)}
     marker = next(t for t in placed if not t.isdigit())
     # REPO-relative like every other test here. A bare "common/fonts" resolves against the working
     # directory, so this one test errored when pytest was run from scripts/ — and errored rather than
@@ -613,11 +656,144 @@ def test_the_totals_marker_centres_on_the_day_numbers(english: Path) -> None:
         f"{marker!r} sits {centre(marker) - centre('31'):.1f} units off the day numbers' optical centre")
 
 
+def test_the_first_font_named_for_a_text_draws_all_of_it(english: Path) -> None:
+    """prawn-svg, which draws the figures in the protocol's PDF, takes the first family and no other.
+
+    A character that this family lacks is an empty box there, whatever the rest of the list holds, and
+    nothing reports it: the browser and Typst fall back per character, so the HTML and the printed form
+    of the same figure are right. The summation sign on the progress chart is the case in the source.
+    """
+    module = generator_module()
+    fonts = REPO / "common" / "fonts"
+    regular = {face.family: face for face in
+               (module.Face(fonts / f"{stem}-Regular.ttf") for stem in ("NotoSans", module.MATH_FONT))}
+    texts = 0
+    for path in sheet_files(english):
+        root = ET.fromstring(path.read_text(encoding="utf-8"))
+        rules = dict(re.findall(r"^\s*(text|\.[\w-]+) \{ font-family: '([^']+)'",
+                                root.find(f"{{{SVG_NS}}}style").text, re.M))
+        for element in root.iter(f"{{{SVG_NS}}}text"):
+            family = next((rules[f".{name}"] for name in element.get("class", "").split()
+                           if f".{name}" in rules), rules["text"])
+            lacking = {ch for ch in element.text or "" if not ch.isspace() and not regular[family].has(ch)}
+            assert not lacking, f"{path.name}: {element.text!r} is drawn from {family}, which lacks {lacking}"
+            texts += 1
+    assert texts > 300, f"only {texts} texts were looked at, so the figures were not read"
+
+
+def test_only_a_text_that_one_later_face_draws_whole_names_it_first() -> None:
+    """No order of the families serves a text that mixes faces, and the first one needs no word."""
+    module = generator_module()
+    fonts = REPO / "common" / "fonts"
+    latin, devanagari = (module.Face(fonts / f"{stem}-Regular.ttf") for stem in ("NotoSans", "NotoSansDevanagari"))
+    typeface = module.Typeface([latin, devanagari], "ne")
+    assert typeface.sole_face("जन्म तौल") is devanagari
+    assert typeface.sole_face("जन्म तौल (g)") is None, "a text that mixes both faces was given to one of them"
+    assert typeface.sole_face("MRSA") is None
+    assert typeface.sole_face("12") is None, "digits are in both faces and belong to the first"
+    assert typeface.sole_face(" ") is None
+    assert module._css_families(typeface, first=devanagari.family) == "'Noto Sans Devanagari', 'Noto Sans'"
+    assert module._css_families(typeface) == "'Noto Sans', 'Noto Sans Devanagari'"
+
+
+# ── Dividing a word ─────────────────────────────────────────────────────────────────────────────────
+
+
+def hyphenator_for(language: str, *texts: str):
+    module = generator_module()
+    stem = module.HYPHENATION.get(language, language)
+    return module.Hyphenator(REPO / "common" / "hyphenation" / f"hyph-{stem}.tex", texts)
+
+
+def divisions(text: str) -> str:
+    return text.replace("\u00ad", "-")
+
+
+@pytest.mark.parametrize("language, word, expected", [
+    # What the same files give TeX, less the pieces of fewer than four letters: förloss-nings-rum-met,
+    # Da-ten-er-fas-sungs-bo-gen, мер-тво-на-ро-дже-ння, and so on.
+    ("sv", "förlossningsrummet", "förloss-nings-rummet"),
+    ("de", "Datenerfassungsbogen", "Daten-er-fas-sungs-bogen"),
+    ("nl", "Registratieformulier", "Regi-stra-tie-for-mu-lier"),
+    ("uk", "мертвонародження", "мертво-на-ро-дження"),
+    ("el", "παρακολούθησης", "παρα-κο-λού-θησης"),
+    ("lt", "mikroorganizmui", "mikro-or-ga-nizmui"),
+])
+def test_the_patterns_divide_a_word_as_tex_does(language: str, word: str, expected: str) -> None:
+    assert divisions(hyphenator_for(language).mark(word)) == expected
+
+
+def test_every_language_of_the_protocol_that_has_patterns_ships_them() -> None:
+    """TeX has none for Nepali, and a language that joins the protocol should bring its file along."""
+    module = generator_module()
+    first = (REPO / "po" / "documentation.po4a.cfg").read_text(encoding="utf-8").splitlines()[0]
+    assert first.startswith("[po4a_langs]")
+    for language in set(first.split()[1:]) - {"ne"}:
+        assert hyphenator_for(language).patterns, language
+    for path in (REPO / "common" / "hyphenation").glob("hyph-*.tex"):
+        assert re.search(r"^% licence:\n%.*(?:MIT|LPPL|any of the following|both these)", path.read_text(encoding="utf-8"), re.M), (
+            f"{path.name} does not state a licence that this repository takes")
+
+
+def test_a_compound_divides_between_its_parts() -> None:
+    """The patterns alone would write resistenska-tegori and мертвонаро-дження."""
+    swedish = hyphenator_for("sv", "Resistens mot kolistin", "kategori", "ingen avdelning")
+    assert divisions(swedish.mark("resistenskategori", joins_only=True)) == "resistens-kategori"
+    assert divisions(swedish.mark("avdelningen", joins_only=True)) == "avdelningen", (
+        "an ending that is also a word was taken for a part, though neither the front part is a word nor "
+        "the patterns divide there")
+    ukrainian = hyphenator_for("uk", "живонародження та народження")
+    assert divisions(ukrainian.mark("мертвонародження", joins_only=True)) == "мертво-народження", (
+        "the patterns permit this division, so the front part need not be a word")
+
+
+def test_a_word_is_divided_by_hint_then_join_then_pattern_and_only_if_it_must_be() -> None:
+    module = generator_module()
+    face = module.Face(REPO / "common" / "fonts" / "NotoSans-Regular.ttf")
+    typeface = module.Typeface([face], "sv", hyphenator_for("sv", "resistens", "kategori"))
+    plain = module.Typeface([face], "sv")
+    word, size = "resistenskategori", 300
+    whole = round(typeface.width(word, size)) + 1
+    parts = round(typeface.width("resistens-", size)) + 1
+
+    assert typeface.wrap(f"en {word}", size, whole) == ["en", word], "a word that fits a line was divided"
+    assert not typeface.hyphenated
+    assert typeface.wrap(word, size, parts) == ["resistens-", "kategori"]
+    assert typeface.hyphenated == {word}
+    assert plain.wrap(word, size, parts) == [word], "a word was divided without patterns or a mark"
+
+    marked = "resi\u00adstenskategori"
+    assert typeface.wrap(marked, size, whole - 2)[0] == "resi-", "the translator's mark was not the only place"
+
+    room = module.Typeface([face], "sv", hyphenator_for("sv", "förlossnings", "rummet"))
+    narrow = round(room.width("förlossnings-", size))
+    assert room.wrap("förlossningsrummet", size, narrow + 1) == ["förlossnings-", "rummet"]
+    assert room.wrap("förlossningsrummet", size, narrow - 1)[0] == "förloss-", (
+        "a part wider than the line was not divided by the patterns")
+
+
+def test_a_run_names_the_words_it_divided(tmp_path: Path) -> None:
+    """Nobody has marked them, so somebody who reads the language should look at them."""
+    long = "Säuglingsintensivstationsaufnahmebesprechung"
+    strings = chrome_at(tmp_path / "chrome", de={"decision_not_admitted": f"{long} und Besprechung"})
+    result = generate(tmp_path / "de", "--language", "de", "--strings", str(strings))
+    figure = (tmp_path / "de" / "NeoIPC-Core-Decision-Flow.svg")
+    assert result.returncode == 0, result.stderr
+    notes = [line for line in result.stdout.splitlines() if line.startswith("note: divided by")]
+    assert notes and all("NeoIPC-Core-Decision-Flow.svg: Säuglings" in line for line in notes), result.stdout
+    assert long not in figure.read_text(encoding="utf-8"), "the word is still whole in the figure"
+
+    none = generate(tmp_path / "none", "--language", "de", "--strings", str(strings),
+                    "--hyphenation", str(tmp_path / "nowhere"))
+    assert none.returncode != 0 and "decision-flow-not-admitted" in none.stderr, (
+        "the same text fitted without patterns, so the first half of this test shows nothing")
+
+
 # ── The AWaRe badges ────────────────────────────────────────────────────────────────────────────────
 #
-# Exercised through the functions rather than through rendered files, and deliberately: the committed
-# glossaries translate none of the three categories, so every catalogue here yields A, W and R and a test
-# reading the output would pass whether or not the derivation worked at all.
+# Exercised through the functions rather than through rendered files, and deliberately: what the committed
+# glossaries say is their translators' business, and in most languages the letters come out as A, W and R,
+# so a test reading the output could pass whether or not the derivation worked at all.
 
 
 def badge_rules(letters: dict | None = None):
@@ -631,7 +807,7 @@ def badge_rules(letters: dict | None = None):
 
 @pytest.mark.parametrize("term, language, expected, why", [
     ("Precaución", "es", "P", "WHO's own Spanish for Watch, whose badge reads P and not W"),
-    ("Access", "en", "A", "the untranslated case, which every committed glossary is in"),
+    ("Access", "en", "A", "the untranslated case"),
     ("ihtiyat", "tr", "İ", "Turkish capitalises i with its dot; the Unicode default gives a plain I"),
     ("ihtiyat", "en", "I", "and the same word in a language without that rule keeps the plain capital"),
     ("पहुँच", "ne", "प", "Devanagari is caseless, so the initial comes back exactly as written"),

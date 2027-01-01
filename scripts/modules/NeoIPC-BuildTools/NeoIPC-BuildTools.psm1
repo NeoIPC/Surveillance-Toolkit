@@ -290,6 +290,49 @@ function Get-LocalisedPath {
     } while ($TargetCulture.Name)
 }
 
+function Get-MissingPdfCharacter {
+    <#
+    .SYNOPSIS
+        The characters that Asciidoctor PDF reports to have found in none of its fonts.
+
+    .DESCRIPTION
+        Reads what a run of `asciidoctor-pdf -v` wrote and returns one record per character that the PDF
+        prints as an empty box. Asciidoctor PDF reports such a character once for each font it was looked
+        for, so each character comes back once, in the order in which it was first reported.
+
+        It reports them only with -v and only where the theme configures fallback fonts, and it does not
+        look at the text of figures, which prawn-svg draws.
+
+        The character is read from its code in the message and not from the message's own copy of it, which
+        a console that is not set to UTF-8 garbles.
+
+    .PARAMETER Message
+        A line of the output, or the error record into which PowerShell wraps a line of standard error.
+
+    .EXAMPLE
+        asciidoctor-pdf -v document.adoc 2>&1 | Get-MissingPdfCharacter
+    #>
+    [OutputType([PSCustomObject])]
+    param (
+        [Parameter(Mandatory, ValueFromPipeline)]
+        [AllowNull()]
+        [AllowEmptyString()]
+        [object]$Message
+    )
+
+    begin { $seen = [System.Collections.Generic.HashSet[int]]::new() }
+    process {
+        if ("$Message" -notmatch 'Could not locate the character .+ \(\\u(?<code>[0-9a-f]{4,6})\) in the following fonts') { return }
+        $codePoint = [Convert]::ToInt32($Matches['code'], 16)
+        if ($seen.Add($codePoint)) {
+            [PSCustomObject]@{
+                Character = [char]::ConvertFromUtf32($codePoint)
+                CodePoint = 'U+{0:X4}' -f $codePoint
+            }
+        }
+    }
+}
+
 function Get-Po4aOutputPath {
     <#
     .SYNOPSIS

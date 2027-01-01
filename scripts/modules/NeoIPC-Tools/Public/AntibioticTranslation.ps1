@@ -41,10 +41,10 @@ function Export-NeoIPCAntibioticTranslation {
         Catalogue base name. Default: antibiotics (so antibiotics.pot + antibiotics.<locale>.po).
     .PARAMETER WhatIf
         Shows the PO directory it would create, the .pot it would write, and each existing .po it would
-        update, without writing any of them. The preview needs an existing -PoDirectory: creating it is
-        shown, not done, and the path resolution that follows then fails. With an existing directory the
-        collected string set and the returned summary still come out; the summary's UpdatedLocales stays
-        empty.
+        update, without writing any of them. The preview needs no existing -PoDirectory: where it does not
+        exist, the creation is shown and the preview carries on from the directory it would be. No existing
+        catalogue can live in a directory that is not there, so the summary's UpdatedLocales stays empty
+        there, as it does wherever a catalogue would be new.
     .PARAMETER Confirm
         Asks before writing: -Confirm asks every time, -Confirm:$false answers for the writes. Without
         either the command does not ask, as its confirm impact is Medium.
@@ -62,21 +62,29 @@ function Export-NeoIPCAntibioticTranslation {
         [string]$PoBaseName = 'antibiotics'
     )
 
+    # A failure of this generator has to end the caller too: a caller running on past one would commit a
+    # catalogue it believes was regenerated from the sources.
+    $ErrorActionPreference = 'Stop'
     $strings = Get-NeoIPCAntibioticTranslationString -SubstancePath $SubstancePath -GroupPath $GroupPath -AwareGroupPath $AwareGroupPath -ListElementsPath $ListElementsPath
     if ($strings.Count -eq 0) { throw "No antibiotic translatable strings were collected from the sources." }
 
     if (-not (Test-Path -LiteralPath $PoDirectory)) {
         if ($PSCmdlet.ShouldProcess($PoDirectory, 'Create PO directory')) { New-Item -ItemType Directory -Path $PoDirectory -Force | Out-Null }
     }
-    $resolvedPo = (Resolve-Path -LiteralPath $PoDirectory -ErrorAction Stop).Path
-    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-
+    # Resolved to where the directory is or would be, rather than resolved through Resolve-Path: the preview
+    # shows a creation it does not perform, and the .NET reads and writes below anchor a relative path at
+    # the process's working directory.
+    $resolvedPo = Resolve-NeoIPCFileSystemPath -Path $PoDirectory -Noun 'catalogue directory'
     # Template (.pot): every source string, msgstr empty.
+    # The two catalogue files are written through the module's shared text writer, not direct .NET calls:
+    # the Stop preference above turns a nested command's failure into a terminating error, but it does not
+    # reach a .NET exception raised by this function's own statement — observed on PowerShell 7.7, where
+    # such an exception under a caller's SilentlyContinue was recorded and execution carried on.
     $potEntries = [System.Collections.Generic.List[object]]::new()
     foreach ($s in $strings) { $potEntries.Add([ordered]@{ Msgid = $s; Msgstr = ''; Fuzzy = $false }) }
     $potPath = Join-Path $resolvedPo "$PoBaseName.pot"
     if ($PSCmdlet.ShouldProcess($potPath, 'Write antibiotic .pot')) {
-        [System.IO.File]::WriteAllText($potPath, (Write-NeoIPCAntibioticPoText -Entry $potEntries), $utf8NoBom)
+        Write-NeoIPCTextFile -Path $potPath -Text (Write-NeoIPCAntibioticPoText -Entry $potEntries)
         if (-not (Test-NeoIPCMetadataPoSyntax -Path $potPath)) { Write-Warning "msgfmt reported issues in $potPath." }
     }
 
@@ -92,7 +100,7 @@ function Export-NeoIPCAntibioticTranslation {
         $existing = Read-NeoIPCAntibioticPoText -Text (Get-Content -LiteralPath $f.FullName -Raw)
         $merged = Merge-NeoIPCAntibioticPoEntry -SourceMsgid $strings -Existing $existing
         if ($PSCmdlet.ShouldProcess($f.FullName, 'Update antibiotic .po')) {
-            [System.IO.File]::WriteAllText($f.FullName, (Write-NeoIPCAntibioticPoText -Entry $merged -Locale $loc), $utf8NoBom)
+            Write-NeoIPCTextFile -Path $f.FullName -Text (Write-NeoIPCAntibioticPoText -Entry $merged -Locale $loc)
             if (-not (Test-NeoIPCMetadataPoSyntax -Path $f.FullName)) { Write-Warning "msgfmt reported issues in $($f.FullName)." }
             $updated.Add($loc)
         }

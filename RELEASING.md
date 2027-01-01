@@ -5,7 +5,7 @@ has its own version file, its own tag stream, and its own GitHub Release stream:
 
 | Product | Tag prefix | Version file (source of truth) | Release assets |
 |---------|-----------|--------------------------------|----------------|
-| NeoIPC Core Surveillance Protocol | `protocol-v*` | `doc/protocol/VERSION` | `NeoIPC-Core-Protocol*.pdf`, `*.docx`, `NeoIPC-Core-Collection-Forms*.zip`, `compatibility.yml` |
+| NeoIPC Core Surveillance Protocol | `protocol-v*` | `doc/protocol/VERSION` | `NeoIPC-Core-Protocol*.pdf`, `NeoIPC-Core-Collection-Forms*.zip`, `compatibility.yml` |
 | NeoIPC DHIS2 Metadata Package | `metadata-v*` | `metadata/VERSION` | `metadata-package/*.json`, data-dictionary CSV/XLSX, `compatibility.yml` |
 | NeoIPC Surveillance Reports | `reports-v*` | `reports/VERSION` | `compatibility.yml` (render-ready sources ship in the tag's source archive) |
 | NeoIPC Infectious Agent List | `infectious-agents-v*` | `metadata/common/infectious-agents/VERSION` | `NeoIPC-Infectious-Agents-<ver>.tar.gz` (canonical YAML + reporting classification + po4a-localized YAMLs of both + UID map + `LICENSE.md` and `README.md`) |

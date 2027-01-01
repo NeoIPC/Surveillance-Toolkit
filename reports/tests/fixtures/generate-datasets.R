@@ -46,9 +46,9 @@
 
 out_dir <- dirname(normalizePath(
   sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1]])))
-# The checkout this runs from has to stand at the commit CI installs, with a
-# clean tree; that the installed neoipcr was built from it is the caller's to
-# see to, since a package version cannot show a commit.
+# The checkout this runs from has to stand at the commit the setup action
+# installs, with a clean tree; that the installed neoipcr was built from it is
+# the caller's to see to, since a package version cannot show a commit.
 source(file.path(out_dir, "..", "tools", "fixture-commit-check.R"))
 pin <- require_fixture_commit(
   getwd(), pointer_file = file.path(out_dir, "neoipcr-commit"), fix_dir = out_dir)

@@ -61,7 +61,7 @@ function Read-NeoIPCWorldBankIncomeHistory {
 
     $ErrorActionPreference = 'Stop'
     Assert-NeoIPCOpenXmlAvailable
-    $resolved = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
+    $resolved = Resolve-NeoIPCFileSystemPath -Path $Path -Noun 'classification history' -Existing
     # A download that is no workbook, such as an error page, or a copy another program holds, fails here.
     try { $doc = [DocumentFormat.OpenXml.Packaging.SpreadsheetDocument]::Open($resolved, $false) }
     catch { throw [System.IO.InvalidDataException]::new("'$Path' could not be read as the World Bank's classification history: $($_.Exception.Message)", $_.Exception) }
@@ -142,7 +142,7 @@ function Get-NeoIPCMetadataCountryPlan {
     )
 
     $ErrorActionPreference = 'Stop'
-    $directory = [System.IO.Path]::GetFullPath($PSCmdlet.GetUnresolvedProviderPathFromPSPath($MetadataDirectory))
+    $directory = Resolve-NeoIPCFileSystemPath -Path $MetadataDirectory -Noun 'metadata directory'
     $paths = [ordered]@{
         OrgUnits    = Join-Path $directory 'common' 'organisationUnits.csv'
         Groups      = Join-Path $directory 'common' 'organisationUnitGroups.csv'

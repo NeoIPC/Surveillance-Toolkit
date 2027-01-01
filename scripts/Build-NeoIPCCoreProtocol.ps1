@@ -37,8 +37,6 @@ param(
     [switch]$Html,
     [Parameter(ParameterSetName = 'Build')]
     [switch]$Pdf,
-    [Parameter(ParameterSetName = 'Build')]
-    [switch]$Docx,
     [Parameter(Mandatory, ParameterSetName = 'Clean')]
     [switch]$Clean
     )
@@ -47,7 +45,7 @@ Import-Module -Name (Join-Path -Resolve -Path $PSScriptRoot -ChildPath 'modules'
 $toolsModuleDir = Join-Path -Resolve -Path $PSScriptRoot -ChildPath 'modules' -AdditionalChildPath 'NeoIPC-Tools'
 Import-Module -Name $toolsModuleDir -Force -Verbose:$false
 
-if ($Clean -or $Html -or $Pdf -or $Docx) { $All = $false } else { $All = $true }
+if ($Clean -or $Html -or $Pdf) { $All = $false } else { $All = $true }
 
 $workspaceFolder = Join-Path -Resolve -Path $PSScriptRoot -ChildPath '..'
 $metadataFolder =  Join-Path -Resolve -Path $workspaceFolder -ChildPath 'metadata'
@@ -73,7 +71,6 @@ $infectiousAgentsFileName = 'NeoIPC-Infectious-Agents.adoc'
 $reportingGroupsFileName = 'NeoIPC-Infectious-Agent-Reporting-Groups.adoc'
 $antibioticsFileName = 'NeoIPC-Antibiotics.adoc'
 $protocolFileName = 'NeoIPC-Core-Protocol.adoc'
-$docBookFileName = [System.IO.Path]::ChangeExtension($protocolFileName, 'xml')
 
 $discoveredCultures = $null -eq $TargetCultures
 if ($discoveredCultures) {
@@ -150,7 +147,6 @@ if ($Clean) {
         Get-LocalisedPath $protocolDir $antibioticsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         Get-LocalisedPath $protocolDir $infectiousAgentsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         Get-LocalisedPath $protocolDir $reportingGroupsFileName $_ -Subdirectory | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
-        Get-LocalisedPath $protocolDir $docBookFileName $_ | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
         # Everything in a culture's image directory is generated or copied there, so all of it goes.
         Get-ChildItem -Path (Get-LocalisedPath $protocolDir 'img' $_ -Subdirectory) -File -ErrorAction SilentlyContinue |
             Remove-Item -Verbose:($VerbosePreference -eq 'Continue')
@@ -357,7 +353,8 @@ foreach ($targetCulture in $targetCultures)
         $sheetGenerator
     ) + @(Get-ChildItem -Path $figuresDir -Filter '*.svg' -File | Select-Object -ExpandProperty FullName) +
         @(Get-LocalisedPath $commonDir 'figure-strings.yaml' $targetCulture -All -Existing) +
-        @(Get-LocalisedPath $poDir 'metadata.po' $targetCulture -All -Existing)
+        @(Get-LocalisedPath $poDir 'metadata.po' $targetCulture -All -Existing) +
+        @(Get-LocalisedPath $poDir 'glossary.po' $targetCulture -All -Existing)
     Build-Target (Join-Path $cultureImgDir 'NeoIPC-Core-Master-Sheet.svg') $sheetInputs {
         Write-Verbose "Generating the data collection sheets"
         $sheetArgs = @('--out', $cultureImgDir, '--format', 'svg')
@@ -498,26 +495,17 @@ foreach ($targetCulture in $targetCultures)
             }
         }
     }
-    if ($All -or $Docx -or ($Pdf -and $targetCulture.TextInfo.IsRightToLeft)) {
-        $att = $attributes.Clone()
-        $att['backend-docbook5'] = $true
-        $docbookFile = Get-LocalisedPath $protocolDir $docBookFileName $targetCulture
-        Build-Target $docbookFile (@($protocolFile)+@(Export-AsciiDocReferences $protocolFile $att -BaseDirectory $protocolDir)) {
-            Write-Verbose "Generating DocBook xml"
-            asciidoctor @cultureArgs -a $revNumberArg -a $revRemark -a $revDate -b docbook -v --failure-level=INFO -D $protocolDir -o $([System.IO.Path]::GetFileName($docbookFile)) $protocolFile
-            if (-not $?) { exit 1 }
-        }
-    }
     if ($All -or $Pdf) {
         if ($targetCulture.TextInfo.IsRightToLeft) {
-            # ToDo: Build pdf via the DocBook toolchain
+            # Asciidoctor PDF sets text from left to right alone, so a PDF of such a language would be wrong.
+            Write-Host "No PDF for '$($targetCulture.Name)': Asciidoctor PDF cannot set a right-to-left script."
         } else {
             $att = $attributes.Clone()
             $att['backend-pdf'] = $true
             $outputFile = Get-LocalisedPath $artifactsFolder 'NeoIPC-Core-Protocol.pdf' $targetCulture
             Build-Target $outputFile (@($protocolFile)+@(Export-AsciiDocReferences $protocolFile $att -BaseDirectory $protocolDir)) {
                 Write-Information "Generating PDF"
-                # No --failure-level here, unlike the two Asciidoctor backends above -- and not at any
+                # No --failure-level here, unlike the HTML backend above -- and not at any
                 # value, which is the part worth reading before "fixing" this by setting WARN instead.
                 # Asciidoctor PDF emits NOTHING at INFO: it has zero logger.info sites and two
                 # logger.info? guards, both wrapping logger.WARN calls (the AFM encoding fallback and
@@ -535,22 +523,26 @@ foreach ($targetCulture in $targetCultures)
                 #
                 # -v stays. Only the gate was wrong; those same warnings are how the font substitution
                 # was found at all, and they are worth reading in the log without failing the build.
+                #
+                # One of them does fail it, read out of the output below: a character of the text that no
+                # font of the theme has. It is never a false alarm, since the PDF prints an empty box
+                # there, and it is easy to bring in, since a translation can use a character that no other
+                # language does.
                 if ($IsWindows) {
                     Write-Warning "Asciidoctor Mathematical is not supported on Windows. The STEM expressions will not be converted in your pdf output."
-                    asciidoctor-pdf @cultureArgs -a compress -a $revNumberArg -a $revRemark -a $revDate -v -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile
+                    asciidoctor-pdf @cultureArgs -a compress -a $revNumberArg -a $revRemark -a $revDate -v -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile 2>&1 | Tee-Object -Variable pdfMessages | Out-Host
                 } else {
-                    asciidoctor-pdf @cultureArgs -a compress -a $revNumberArg -a $revRemark -a $revDate -a mathematical-format=svg -r asciidoctor-mathematical -v -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile
+                    asciidoctor-pdf @cultureArgs -a compress -a $revNumberArg -a $revRemark -a $revDate -a mathematical-format=svg -r asciidoctor-mathematical -v -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile 2>&1 | Tee-Object -Variable pdfMessages | Out-Host
                 }
-                if (-not $?) { exit 1 }
+                if ($LASTEXITCODE -ne 0) { exit 1 }
+                $missing = @($pdfMessages | Get-MissingPdfCharacter)
+                if ($missing) {
+                    # Without the file, or the next run would take it for up to date and pass.
+                    Remove-Item -LiteralPath $outputFile
+                    Write-Error -ErrorAction Continue "The PDF prints an empty box for $(($missing | ForEach-Object { "$($_.Character) ($($_.CodePoint))" }) -join ', '): no font of doc/NeoIPC.theme.yml has the character. Add a font that has it to 'fallbacks' there, or write the text without it."
+                    exit 1
+                }
             }
-        }
-    }
-    if ($All -or $Docx) {
-        $outputFile = Get-LocalisedPath $artifactsFolder 'NeoIPC-Core-Protocol.docx' $targetCulture
-        Build-Target $outputFile $docbookFile {
-            Write-Information "Generating Open XML for Microsoft Word (docx)"
-            pandoc --from=docbook --to=docx --toc --number-sections --reference-doc=$(Resolve-Path "$docDir/reference.docx" -Relative) --resource-path=$(Resolve-Path $protocolDir -Relative) --fail-if-warnings --output=$outputFile $(Resolve-Path $docbookFile -Relative)
-            if (-not $?) { exit 1 }
         }
     }
 }

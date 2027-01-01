@@ -16,8 +16,9 @@
 #
 # It needs a neoipcr checkout of the commit named in
 # reports/tests/fixtures/neoipcr-commit, with a clean tree, which the guard it
-# sources first requires; CI installs that same commit, so the bases and the
-# reports-test step — which marks the bases with that installed engine — build
+# sources first requires; the setup action .github/actions/setup-r installs
+# that same commit, so the bases and the reports' R tests — which mark the
+# bases with that installed engine — build
 # against one tree. It reads neoipcr only to run its calculations, never to
 # change it. The engine's own test-fixture builders (its
 # tests/testthat/helper-fixtures.R) appear here alone, as producers of the

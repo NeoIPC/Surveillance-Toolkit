@@ -216,6 +216,45 @@ InModuleScope 'NeoIPC-BuildTools' {
         }
     }
 
+    Describe 'Get-MissingPdfCharacter' {
+        BeforeAll {
+            # The form of Asciidoctor PDF 2.3.24's message, with the font list that the protocol's theme gives.
+            function Get-GlyphMessage([string]$Character, [string]$Code) {
+                "asciidoctor: WARNING: Could not locate the character ``$Character' (\u$Code) in the following fonts: Noto Serif, Noto Serif Complete, Noto Sans Math"
+            }
+        }
+
+        It 'returns each character once, in the order of the report' {
+            $found = @((Get-GlyphMessage '⁹' '2079'), (Get-GlyphMessage 'ʼ' '02bc'), (Get-GlyphMessage '⁹' '2079') | Get-MissingPdfCharacter)
+            $found.CodePoint | Should -BeExactly @('U+2079', 'U+02BC')
+            $found.Character | Should -BeExactly @([string][char]0x2079, [string][char]0x02BC)
+        }
+
+        It 'reads the character from its code where the console has garbled it' {
+            (Get-GlyphMessage 'Ôü╣' '2079' | Get-MissingPdfCharacter).Character | Should -BeExactly ([string][char]0x2079)
+        }
+
+        It 'reads a character outside the Basic Multilingual Plane' {
+            (Get-GlyphMessage '😀' '1f600' | Get-MissingPdfCharacter).CodePoint | Should -BeExactly 'U+1F600'
+        }
+
+        It 'reads the error record into which PowerShell wraps a line of standard error' {
+            $record = [System.Management.Automation.ErrorRecord]::new(
+                [System.Management.Automation.RemoteException]::new((Get-GlyphMessage '⋮' '22ee')), 'NativeCommandError', 'NotSpecified', $null)
+            ($record | Get-MissingPdfCharacter).CodePoint | Should -BeExactly 'U+22EE'
+        }
+
+        It 'returns nothing for the warnings that concern text printed correctly, and for an empty line' {
+            $other = @(
+                'The following text could not be fully converted to the Windows-1252 character set:'
+                '| ☑'
+                ''
+                $null
+                'asciidoctor: WARNING: could not locate image: img/Missing.svg')
+            @($other | Get-MissingPdfCharacter).Count | Should -Be 0
+        }
+    }
+
     Describe 'Get-Po4aOutputPath' {
         BeforeAll {
             # A config in the shape of po/documentation.po4a.cfg: a langs line, an [options] line whose

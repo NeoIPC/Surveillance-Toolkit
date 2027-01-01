@@ -10,6 +10,7 @@ Typefaces the build **embeds**, kept here rather than taken from the machine or 
 | `NotoSansHebrew-Regular.ttf`, `NotoSansHebrew-Bold.ttf` | Noto Sans Hebrew | [notofonts/hebrew](https://github.com/notofonts/hebrew) |
 | `NotoSansMath-Regular.ttf` | Noto Sans Math (v2.001) | [notofonts/math](https://github.com/notofonts/math) |
 | `NotoSansSymbols2-Regular.ttf` | Noto Sans Symbols 2 (v2.008) | [notofonts/symbols](https://github.com/notofonts/symbols) |
+| `NotoSerif-Regular.ttf`, `NotoSerif-Bold.ttf`, `NotoSerif-Italic.ttf`, `NotoSerif-BoldItalic.ttf` | Noto Serif (v2.015) | [notofonts/latin-greek-cyrillic](https://github.com/notofonts/latin-greek-cyrillic) |
 
 **The italics are a release behind the uprights, and that is checked rather than tolerated.** Noto builds
 and versions its italics separately, so v2.015 uprights and v2.008 italics is the pairing upstream
@@ -35,6 +36,12 @@ height is measured from its label rather than from the symbols in its cells.
 
 **Noto Sans Symbols 2 serves the review documents alone** (`scripts/build-review-document.py`): the protocol's example
 tables mark a met and an unmet condition with ☑ and ☐, which none of the other families has. It ships a single weight.
+
+**Noto Serif serves the protocol's PDF alone, and only the characters that its text font lacks.** That text is set in
+the subset of Noto Serif that Asciidoctor PDF ships, which has fewer than 1000 characters, among them neither the
+Ukrainian apostrophe (U+02BC) nor a raised nine (U+2079). `doc/NeoIPC.theme.yml` names these files, and Noto Sans Math
+after them, as fallbacks. They do not replace the subset, which is an older release with other widths and another
+kerning table: the lines of the text would move.
 
 Every family is **SIL Open Font License 1.1**, which the licence guardrail requires. The `OFL-*.txt` files
 are the upstream licence texts, one per family: they are separate because the families come from
