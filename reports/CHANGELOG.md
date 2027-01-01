@@ -45,10 +45,15 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   surgical procedure, the operations before a surgical site infection, the
   departments of a record, the secondary bloodstream infection, and the blank
   answers, which covered several problems each, are divided, and their messages
-  are shorter. Three new solutions say how to remove an antibiotic substance
-  entry, correct the codes of a surgical procedure, and enter a missing
-  compulsory answer. The public page of the validation rules
-  (`docs/validation-rules.md`) names every explanation of a rule.
+  are shorter. Missing patient days and an infectious agent without its name
+  have a message and an explanation of their own. The explanations say where
+  the platform can delete values as soon as a form is open for editing, so that
+  they are noted first. A message on a surgical site infection names every
+  operation that is in question, where it named one of them before. Three new
+  solutions say how to remove an antibiotic substance entry, correct the codes
+  of a surgical procedure, and enter a missing compulsory answer. The public
+  page of the validation rules (`docs/validation-rules.md`) names every
+  explanation of a rule.
 
 ## [0.4.0-alpha] - 2026-12-30
 

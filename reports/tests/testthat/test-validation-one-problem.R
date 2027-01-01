@@ -81,6 +81,133 @@ test_that("a report with one finding prints the explanation its sentence refers 
   })
 })
 
+# What the explanation of each rule's finding is about: a phrase of its title,
+# and for a rule whose findings are different problems the finding it belongs
+# to. Written by hand from what the rules check, and not read from the mapping,
+# which would repeat its faults: two explanations exchanged there are an error
+# that nothing else shows.
+expected_titles <- function() tibble::tribble(
+  ~rule_id, ~when, ~phrase,
+  1L, NULL, "Does Not Have an Enrolment",
+  2L, NULL, "the Enrolment Is Still Active",
+  3L, NULL, "Admission Form Differs From the Admission Date in the Enrolment",
+  4L, NULL, "End of the Surveillance Is Earlier Than the Date of Admission",
+  5L, NULL, "Admission Form Is Not Completed",
+  6L, NULL, "the Surveillance End Form Is Not Completed",
+  7L, NULL, "an Event Form Is Not Completed",
+  8L, NULL, "an Event Form Is Not Completed",
+  9L, NULL, "an Event Form Is Not Completed",
+  10L, NULL, "an Event Form Is Not Completed",
+  11L, NULL, "an Event Form Is Not Completed",
+  12L, NULL, "Not Within the Time Frame of a Documented Admission",
+  13L, NULL, "Not Within the Time Frame of a Documented Admission",
+  14L, NULL, "Not Within the Time Frame of a Documented Admission",
+  15L, NULL, "Not Within the Time Frame of a Documented Admission",
+  17L, NULL, "Overlaps With That of Another Enrolment",
+  18L, \(x) is.na(x$patient_days), "Number of Patient Days Is Missing",
+  18L, \(x) !is.na(x$patient_days), "Patient Days Does Not Match",
+  19L, NULL, "Did Not Occur During the Follow-Up Period",
+  20L, \(x) x$name %in% c(NA, " "), "Name of an Infectious Agent Is Missing",
+  20L, \(x) !x$name %in% c(NA, " "), "Infectious Agent Cannot Be Assigned",
+  21L, NULL, "Less Than the Total Number of Antibiotic Days",
+  22L, NULL, "Invalid ICHI Code",
+  23L, NULL, "Invalid ICHI Code",
+  24L, NULL, "Invalid ICHI Code",
+  25L, NULL, "no Surveillance End Form",
+  26L, NULL, "no Admission Form",
+  27L, NULL, "Day of Life Stored in the Form",
+  28L, NULL, "Day of Occurrence After Admission Stored in the Form",
+  29L, NULL, "First Three Days of Life",
+  30L, NULL, "Before the Third Day of the Stay",
+  31L, NULL, "Day of Life Stored in the Form",
+  32L, NULL, "Day of Occurrence After Admission Stored in the Form",
+  33L, NULL, "First Three Days of Life",
+  34L, NULL, "Before the Third Day of the Stay",
+  35L, NULL, "Day of Life Stored in the Form",
+  36L, NULL, "Day of Occurrence After Admission Stored in the Form",
+  37L, NULL, "First Three Days of Life",
+  38L, NULL, "Before the Third Day of the Stay",
+  39L, NULL, "Day of Life Stored in the Form",
+  40L, NULL, "Day of Occurrence After Admission Stored in the Form",
+  41L, NULL, "Day of Life Stored in the Form",
+  42L, NULL, "Day of Occurrence After Admission Stored in the Form",
+  43L, NULL, "More Than 120 Days and Has No Surveillance End Form",
+  44L, NULL, "More Than 120 Days and Its Surveillance End Form Is Not Completed",
+  45L, NULL, "After Day of Life 120",
+  46L, NULL, "Day of Life at Admission Is Missing or Implausible",
+  47L, NULL, "A Later Enrolment Is Recorded as an Admission From the Delivery Room",
+  48L, NULL, "Recorded Death",
+  49L, NULL, "Recorded Again Within 14 Days",
+  50L, NULL, "Device-Associated but the Enrolment Has No Days of That Device",
+  51L, NULL, "Day Count Exceeds the Number of Patient Days",
+  52L, \(x) is.na(x$substance_code), "Entry Has No Substance",
+  52L, \(x) !is.na(x$substance_code), "Entry Has No Days",
+  53L, \(x) x$ab_days %in% 0L, "Although the Antibiotic Days Are 0",
+  53L, \(x) x$ab_days %in% 6L, "Entry Has More Days Than the Antibiotic Days",
+  53L, \(x) x$ab_days %in% c(35L, NA), "Entry Has More Days Than the Patient Days",
+  54L, NULL, "Recorded in Two Entries",
+  55L, \(x) x$sec_bsi %in% "1", "No Infectious Agent Is Recorded",
+  55L, \(x) x$sec_bsi %in% c("0", "-1"), "That the Form Does Not Confirm",
+  55L, \(x) is.na(x$sec_bsi), "An Answer Is Missing on Which the Infectious Agents Depend",
+  56L, NULL, "Fewer Than Two Infants",
+  57L, NULL, "Neither a Birth Weight Nor a Gestational Age",
+  58L, NULL, "Gestational Age Is Recorded in a Format",
+  59L, NULL, "Definition of Clinical Sepsis",
+  60L, NULL, "Necrotizing Enterocolitis Form Meets Neither Definition",
+  61L, NULL, "Does Not Meet the Definition of the Type It Records",
+  62L, \(x) x$ab_days == 0L, "Although the Antibiotic Days Are 0",
+  62L, \(x) x$ab_days > 0L, "Together Have More Days Than the Antibiotic Days",
+  63L, NULL, "Together Have More Days Than the Patient Days",
+  64L, NULL, "A Form Belongs to Another Department",
+  65L, NULL, "The Patient Record Belongs to a Department",
+  66L, NULL, "Wound Class",
+  67L, NULL, "Code of the Operation Itself Is Missing",
+  68L, NULL, "Does Not Tell Us Which Kind of Operation",
+  69L, NULL, "Percutaneous Drainage",
+  70L, NULL, "An Earlier Operation",
+  71L, NULL, "Several Operations on the Same Day",
+  72L, NULL, "Cannot Be Assigned to an Operation",
+  73L, NULL, "The Birth Weight Is Missing",
+  74L, \(x) x$count == "ab_days", "The Antibiotic Days Are Missing",
+  74L, \(x) x$count != "ab_days", "A Number of Days Is Missing",
+  75L, \(x) x$item == "adm_type", "Admission Type Is Missing",
+  75L, \(x) x$item == "end_reason", "Reason for the End of the Surveillance Is Missing",
+  75L, \(x) x$item == "pro_main_procedure_code", "Main Procedure Code Is Missing",
+  75L, \(x) x$item == "ssi_infection_type", "Type of the Surgical Site Infection Is Missing",
+  75L, \(x) x$item %in% c("nec_sec_bsi", "hap_sec_bsi", "ssi_sec_bsi",
+                          "hap_microbiological_test_result"),
+    "An Answer Is Missing on Which the Infectious Agents Depend",
+  75L, \(x) x$item %in% c("pro_wound_class", "pro_implant", "pro_primary_closure",
+                          "pro_revision_procedure", "bsi_dev_ass", "hap_dev_ass",
+                          "ssi_infection_present"),
+    "A Compulsory Answer Is Missing")
+
+test_that("each finding prints the explanation of its own problem", {
+  with_validation_report(function(findings, printed) {
+    expected <- expected_titles()
+    used <- logical(nrow(expected))
+    for (i in seq_len(nrow(findings))) {
+      finding <- findings[i, ]
+      fits <- which(expected$rule_id == finding$rule_id & vapply(
+        expected$when, \(when) is.null(when) || isTRUE(all(when(finding$context[[1]]))), NA))
+      expect_identical(length(fits), 1L, label = paste("the lines for", label_of(finding)))
+      used[fits] <- TRUE
+      titles <- grep("\\{#sec-problem-details-[0-9]+\\}$",
+                     strsplit(printed(finding)$text, "\n", fixed = TRUE)[[1]], value = TRUE)
+      expect_length(titles, 1L)
+      expect_match(titles, expected$phrase[[fits]], fixed = TRUE, label = label_of(finding))
+    }
+    # A line of the table that no finding meets would hold nothing.
+    expect_true(all(used))
+    # And no phrase fits the title of two explanations.
+    headings <- vapply(
+      list.files("en", "^_problem_detail_[0-9]+\\.Rmd$", full.names = TRUE),
+      \(file) grep("^### ", readr::read_lines(file), value = TRUE)[[1L]], "")
+    for (phrase in unique(expected$phrase))
+      expect_identical(sum(grepl(phrase, headings, fixed = TRUE)), 1L, label = phrase)
+  })
+})
+
 test_that("a report with every finding prints each explanation once", {
   with_validation_report(function(findings, printed) {
     shown <- printed(findings)
@@ -129,36 +256,47 @@ test_that("only findings of the same problem share an explanation", {
       stopifnot(length(hits) > 0L)
       unique(vapply(hits, \(one) finding_info(rule_id, one)$detail, integer(1)))
     }
-    # Too many days of a substance are the same problem in one entry as in
-    # several, but another one against the antibiotic days than against the
-    # patient days.
-    against_antibiotic_days <- detail_of(53L, days = 8L)
+    # An entry without days is another problem than one without a substance,
+    # which lets the platform delete the entries after it.
+    expect_identical(detail_of(52L, days = NA_integer_), detail_of(52L, days = 0L))
+    expect_false(detail_of(52L, days = 0L) == detail_of(52L, substance_code = NA_character_))
+    # Too many days of a substance are another problem against the antibiotic
+    # days than against the patient days, and another one in a single entry,
+    # which is corrected, than in several, which become one.
+    against_antibiotic_days <- detail_of(53L, days = 8L, ab_days = 6L)
     against_patient_days <- detail_of(53L, days = 32L, ab_days = 35L)
-    expect_identical(detail_of(62L), against_antibiotic_days)
-    expect_identical(detail_of(63L), against_patient_days)
+    expect_length(unique(c(against_antibiotic_days, against_patient_days,
+                           detail_of(62L, ab_days = 6L), detail_of(63L))), 4L)
     # Above both, the antibiotic days come first: they bound the substance.
     expect_identical(detail_of(53L, days = 32L, ab_days = 6L), against_antibiotic_days)
     expect_identical(detail_of(53L, days = 32L, ab_days = NA_integer_), against_patient_days)
-    # An agent that is missing is another problem than one too many, which a No,
-    # a "no follow-up", and a blank have in common.
-    expect_length(detail_of(55L, sec_bsi = "0"), 1L)
+    # With 0 antibiotic days, the platform can delete the substances. That comes
+    # before everything else that is wrong with them.
+    no_antibiotic_days <- detail_of(53L, days = 8L, ab_days = 0L)
+    expect_false(no_antibiotic_days %in% c(against_antibiotic_days, against_patient_days))
+    expect_identical(detail_of(53L, days = 32L, ab_days = 0L), no_antibiotic_days)
+    expect_identical(detail_of(62L, ab_days = 0L), no_antibiotic_days)
+    # An agent beside a No is the same problem as one beside a "no follow-up".
+    # Beside a blank, the blank is the problem, whichever of two rules finds it.
     expect_identical(detail_of(55L, sec_bsi = "-1"), detail_of(55L, sec_bsi = "0"))
-    expect_identical(detail_of(55L, sec_bsi = NA_character_), detail_of(55L, sec_bsi = "0"))
+    expect_identical(detail_of(55L, sec_bsi = NA_character_), detail_of(75L, item = "nec_sec_bsi"))
     # A blank answer is a problem of its own where entering it takes more than
     # the answer, since the form changes other values while it is blank.
-    special <- list(
+    special <- c(
       detail_of(74L, count = "ab_days"), detail_of(75L, item = "adm_type"),
-      detail_of(75L, item = "end_reason"), detail_of(75L, item = "ssi_infection_type"))
+      detail_of(75L, item = "end_reason"), detail_of(75L, item = "ssi_infection_type"),
+      detail_of(75L, item = "pro_main_procedure_code"), detail_of(75L, item = "nec_sec_bsi"))
     plain <- c(detail_of(74L, count = "cvc_days"), detail_of(75L, item = "pro_wound_class"))
-    expect_length(unique(c(unlist(special), plain)), 6L)
-    for (item in c("nec_sec_bsi", "hap_sec_bsi", "ssi_sec_bsi",
-                   "hap_microbiological_test_result"))
-      expect_identical(detail_of(75L, item = item), special[[4L]], label = item)
+    expect_length(unique(c(special, plain)), 8L)
+    for (item in c("hap_sec_bsi", "ssi_sec_bsi", "hap_microbiological_test_result"))
+      expect_identical(detail_of(75L, item = item), detail_of(75L, item = "nec_sec_bsi"),
+                       label = item)
     # Otherwise different rules share an explanation only where they check the
-    # same thing on different forms or codes.
+    # same thing on different forms or codes, find substances beside 0
+    # antibiotic days, or find the same blank answer.
     same_problem <- list(
       7:11, 12:15, 22:24, c(27L, 31L, 35L, 39L, 41L), c(28L, 32L, 36L, 40L, 42L),
-      c(29L, 33L, 37L), c(30L, 34L, 38L), c(53L, 62L), c(53L, 63L))
+      c(29L, 33L, 37L), c(30L, 34L, 38L), c(53L, 62L), c(55L, 75L))
     shared <- problem_info |>
       dplyr::distinct(.data$id, .data$detail) |>
       dplyr::summarise(rules = list(sort(.data$id)), .by = "detail")
@@ -180,6 +318,31 @@ test_that("each case of a rule has the sentence that the string resources hold f
                    info = label_of(finding))
       # Every placeholder has a value.
       expect_no_match(bullet, "\\{[a-z_]+\\}", info = label_of(finding))
+    }
+  })
+})
+
+test_that("a finding on a surgical site infection names every operation it concerns", {
+  # The operation that is the cause need not be the first: rule 72's can be the
+  # one without a code that stands behind a correct one.
+  with_validation_report(function(findings, printed) {
+    for (rule_id in 70:72) {
+      context <- Filter(\(one) nrow(one) == 3L, findings$context[findings$rule_id == rule_id])[[1L]]
+      bullet <- problem_text(rule_id, context, sR)
+      for (row in 1:3) {
+        code <- context$procedure_code[[row]]
+        description <- context$procedure_description[[row]]
+        named <- if (is.na(code)) c(sR$missing_value, sR$missing_value)
+          else c(description, escape_markdown(code))
+        item <- sub("{procedure_description}", named[[1L]], sR$procedure_in_sentence, fixed = TRUE)
+        item <- sub("{procedure_code}", named[[2L]], item, fixed = TRUE)
+        expect_match(bullet, item, fixed = TRUE,
+                     label = sprintf("rule %d, operation %d", rule_id, row))
+      }
+      # What was typed is no markup in the list either.
+      context$procedure_description[[2L]] <- "A *bold* [link](x)"
+      expect_match(problem_text(rule_id, context, sR), "A \\*bold\\* \\[link\\]\\(x\\)",
+                   fixed = TRUE)
     }
   })
 })

@@ -34,10 +34,13 @@ solutions (`en/_solution_NNNN.Rmd`) that the explanation points to. The report p
 solution only where one of its findings needs it:
 
 1. **A case for each problem.** A rule whose findings can be different problems has a case for each, which
-   `finding_case()` in `_mapping.qmd` reads from the values the rule records: rule 53 whether a
-   substance's days exceed the antibiotic or the patient days, rule 55 whether the infectious agents are
-   missing or not expected, and rules 74 and 75 which answer is blank. Write a new explanation for a new
-   problem rather than a second paragraph into an existing one.
+   `finding_case()` in `_mapping.qmd` reads from the values the rule records: rules 18 and 20 whether a
+   value is missing or wrong, rule 52 whether the days or the substance are missing, rules 53 and 62
+   which days a substance exceeds and whether the antibiotic days are 0, rule 55 whether the infectious
+   agents are missing or not expected, and rules 74 and 75 which answer is blank. Write a new explanation
+   for a new problem rather than a second paragraph into an existing one. Two findings that look alike
+   are different problems as well where the way out differs, above all where the platform deletes values
+   once the form is open for editing.
 2. **One table.** `problem_info` has a row for each rule and case, with its explanation and the key of
    its sentence. The reference in the list and the selection of the explanations both read it, through
    `finding_info()`.
@@ -46,9 +49,10 @@ solution only where one of its findings needs it:
 4. **The solutions come from the texts.** `cited_solutions()` reads which solutions an explanation points
    to, and `close_solutions()` adds those that these point to in turn. There is no list to keep.
 
-Rules share an explanation where they check the same thing on different forms.
-`reports/tests/testthat/test-validation-one-problem.R` holds all of this over one invented finding for
-every rule and case.
+Rules share an explanation where they check the same thing on different forms or find the same blank
+answer. `reports/tests/testthat/test-validation-one-problem.R` holds all of this over one invented finding
+for every rule and case. Its table of expected titles is written by hand, since nothing else shows when
+two explanations are exchanged in `problem_info`.
 
 ## Rendering a finding
 
@@ -91,11 +95,18 @@ One function renders every rule (`problem_text()` in `_problem_text.qmd`):
    translated string. The setup refuses a row whose field the rule does not record, whose map
    `label_maps()` lacks, whose map has no string for one of its values, or whose placeholder none of
    the rule's sentences names. That last check reads the English source sentences, since it guards
-   the table: a translation that words a sentence without the label still renders.
-3. `select_template()` picks the template, the `description` or that of the finding's case. Three rules
+   the table: a translation that words a sentence without the label still renders. `list_context()` then
+   fills the placeholders of `context_lists()` in `_mapping.qmd`, which list every row of the context and
+   not the first alone: rules 70 to 72 name every operation in question, each in the words of
+   `procedure_in_sentence`, since the one that is the cause need not be the first. The setup refuses a
+   list whose items name a field that its rules do not record.
+3. `select_template()` picks the template, the `description` or that of the finding's case. Five rules
    carry more complete sentences rather than one sentence with an optional fragment:
-   - rule 20 (`description_secondary_bsi`) for an infectious agent recorded as causing a secondary
-     sepsis;
+   - rule 18 (`description_missing`) for a form without the number of patient days;
+   - rule 20 (`description_name_missing`) for an infectious agent without a name, and
+     (`description_secondary_bsi`, `description_secondary_bsi_name_missing`) for one recorded as causing a
+     secondary sepsis;
+   - rule 52 (`description_substance_missing`) for an entry without a substance;
    - rule 53 (`description_patient_days`) for days above the patient days alone;
    - rule 55 (`description_unexpected`) for infectious agents beside an answer other than Yes, which
      the sentence names, and (`description_unanswered`) beside none, which has no answer a label could
@@ -242,7 +253,7 @@ included, and a missing file no longer means "clean".
 ## Before a render
 
 `_setup.qmd` asserts, before it reads any data, that every id in `validation_rule_ids()` has its
-non-empty templates (the `description`, and for rules 20, 53, and 55 their further sentences as well) and
+non-empty templates (the `description`, and for rules 18, 20, 52, 53, and 55 their further sentences as well) and
 `summary` under `problems` in the string resources, so a rule added to neoipcr without its sentences
 fails the render with a message naming the rule rather than rendering a blank line or failing in the
 header. It also asserts the other way round, that every rule the string resources carry sentences for
@@ -283,7 +294,8 @@ rule 62, whose sentences the string resources carry.
    from in `case_fields`, writing a new `en/_problem_detail_NNNN.Rmd` and `_solution_NNNN.Rmd` unless an
    existing one explains the very same problem, and registering them in `problem_detail_info` /
    `solution_info` ([One finding, one problem](#one-finding-one-problem)). Give the rule's fields and
-   cases invented values in `reports/tests/testthat/helper-validation-case-findings.R`. List the new
+   cases invented values in `reports/tests/testthat/helper-validation-case-findings.R`, and the rule its
+   lines among the expected titles of `test-validation-one-problem.R`. List the new
    files in `po/reports.po4a.cfg`, regenerate the YAML key list with `scripts/Update-Po4aYamlKeys.ps1`, run
    `scripts/Invoke-Localization.ps1 -Update -NonInteractive` and commit the `.pot`.
 3. Declare the neoipcr release the report now needs in `reports/compatibility.yml`.

@@ -27,7 +27,6 @@ problem_info <- dplyr::bind_rows(
     14L, 8L,
     15L, 8L,
     17L, 9L,
-    18L, 10L,
     19L, 11L,
     21L, 13L,
     22L, 14L,
@@ -60,7 +59,6 @@ problem_info <- dplyr::bind_rows(
     49L, 27L,
     50L, 28L,
     51L, 29L,
-    52L, 30L,
     54L, 46L,
     56L, 32L,
     57L, 33L,
@@ -68,8 +66,7 @@ problem_info <- dplyr::bind_rows(
     59L, 35L,
     60L, 36L,
     61L, 37L,
-    62L, 44L,
-    63L, 45L,
+    63L, 61L,
     64L, 40L,
     65L, 51L,
     66L, 38L,
@@ -84,53 +81,79 @@ problem_info <- dplyr::bind_rows(
     dplyr::mutate(case = "", sentence = "description"),
   tibble::tribble(
     ~id, ~case,                     ~detail, ~sentence,
-    20L, "primary_infection",       12L,     "description",
-    20L, "secondary_bsi",           12L,     "description_secondary_bsi",
+    18L, "missing",                 64L,     "description_missing",
+    18L, "wrong",                   10L,     "description",
+    20L, "named",                   12L,     "description",
+    20L, "name_missing",            65L,     "description_name_missing",
+    20L, "secondary_named",         12L,     "description_secondary_bsi",
+    20L, "secondary_name_missing",  65L,     "description_secondary_bsi_name_missing",
+    52L, "days_missing",            30L,     "description",
+    52L, "substance_missing",       58L,     "description_substance_missing",
+    53L, "no_antibiotic_days",      59L,     "description",
     53L, "antibiotic_days",         44L,     "description",
     53L, "patient_days",            45L,     "description_patient_days",
     55L, "agent_missing",           31L,     "description",
     55L, "agent_unexpected",        47L,     "description_unexpected",
-    55L, "item_unanswered",         47L,     "description_unanswered",
+    55L, "item_unanswered",         57L,     "description_unanswered",
+    62L, "no_antibiotic_days",      59L,     "description",
+    62L, "antibiotic_days",         60L,     "description",
     74L, "day_count",               42L,     "description",
     74L, "antibiotic_days",         54L,     "description",
     75L, "answer",                  43L,     "description",
     75L, "admission_type",          55L,     "description",
+    75L, "main_procedure_code",     63L,     "description",
     75L, "surveillance_end_reason", 56L,     "description",
-    75L, "infectious_agents",       57L,     "description"
+    75L, "infectious_agents",       57L,     "description",
+    75L, "ssi_type",                62L,     "description"
   )) |>
   dplyr::arrange(.data$id)
 
 # The fields of a finding that finding_case() reads, by rule. The setup checks
 # that they are fields the rule records.
 case_fields <- list(
-  "20" = "secondary_bsi",
+  "18" = "patient_days",
+  "20" = c("secondary_bsi", "name"),
+  "52" = "substance_code",
   "53" = c("days", "ab_days"),
   "55" = "sec_bsi",
+  "62" = "ab_days",
   "74" = "count",
   "75" = "item")
 
 # The answers of rule 75 that hide the infectious agents of their form while
-# they are blank, so that the platform can delete the recorded ones.
+# they are blank, so that the platform can delete the recorded ones. The type
+# of a surgical site infection does so as well, and hides one more answer, so
+# it is a case of its own.
 answers_before_agents <- c("nec_sec_bsi", "hap_sec_bsi", "ssi_sec_bsi",
-                           "hap_microbiological_test_result",
-                           "ssi_infection_type")
+                           "hap_microbiological_test_result")
 
 # Which of its rule's problems a finding is, by the values the rule records
-# for it: the `case` of the finding's row in `problem_info`. An entry whose
-# days exceed both bounds of rule 53 is the problem of the antibiotic days,
-# the lower bound of the two.
+# for it: the `case` of the finding's row in `problem_info`. Antibiotic days of
+# 0 come first wherever a substance exceeds them, since the platform can then
+# delete the substances of the form; and an entry whose days exceed both the
+# antibiotic and the patient days is the problem of the antibiotic days, the
+# lower bound of the two.
 finding_case <- function(rule_id, context) {
   value <- function(field) context[[field]][[1]]
   switch(
     as.character(rule_id),
-    "20" = if (isTRUE(value("secondary_bsi"))) "secondary_bsi" else "primary_infection",
-    "53" = if (isTRUE(value("days") > value("ab_days"))) "antibiotic_days" else "patient_days",
+    "18" = if (is.na(value("patient_days"))) "missing" else "wrong",
+    "20" = paste0(
+      if (isTRUE(value("secondary_bsi"))) "secondary_",
+      if (is.na(value("name")) || !nzchar(trimws(value("name")))) "name_missing" else "named"),
+    "52" = if (is.na(value("substance_code"))) "substance_missing" else "days_missing",
+    "53" = if (isTRUE(value("ab_days") == 0L)) "no_antibiotic_days"
+      else if (isTRUE(value("days") > value("ab_days"))) "antibiotic_days"
+      else "patient_days",
     "55" = if (is.na(value("sec_bsi"))) "item_unanswered"
       else if (value("sec_bsi") == "1") "agent_missing"
       else "agent_unexpected",
+    "62" = if (isTRUE(value("ab_days") == 0L)) "no_antibiotic_days" else "antibiotic_days",
     "74" = if (value("count") == "ab_days") "antibiotic_days" else "day_count",
     "75" = if (value("item") == "adm_type") "admission_type"
+      else if (value("item") == "pro_main_procedure_code") "main_procedure_code"
       else if (value("item") == "end_reason") "surveillance_end_reason"
+      else if (value("item") == "ssi_infection_type") "ssi_type"
       else if (value("item") %in% answers_before_agents) "infectious_agents"
       else "answer",
     "")
@@ -149,66 +172,74 @@ finding_info <- function(rule_id, context) {
 }
 
 # The explanations in the order their sections take.
-problem_detail_info <- tibble::tribble(
-  ~id, ~sortOrder,
-   1L,  1L, # The Patient Record Does Not Have an Enrolment
-   2L,  2L, # The Patient Record Has a Completed Surveillance End Form but the Enrolment Is Still Active
-   3L,  3L, # The Admission Date in the Admission Form Differs From the Admission Date in the Enrolment
-   4L,  4L, # The Date of the End of the Surveillance Is Earlier Than the Date of Admission in the Admission Form
-   5L,  5L, # The Patient Record’s Admission Form Is Not Completed
-   6L,  6L, # The Patient Record Has a Completed Enrolment but the Surveillance End Form Is Not Completed
-   7L,  7L, # The Patient Record Contains a Completed Patient Enrolment or Surveillance End Form, but an Event Form Is Not Completed
-   8L,  8L, # The Patient Record Contains an Event Form With a Date That Is Not Within the Time Frame of a Documented Admission
-   9L,  9L, # The Patient Record Contains an Enrolment Whose Time Interval Overlaps With That of Another Enrolment
-  10L, 10L, # The Number of Patient Days Does Not Match the Calculated Value
-  11L, 11L, # The Surgical Site Infection Did Not Occur During the Follow-Up Period of a Surgical Procedure
-  12L, 12L, # The Manually Entered Infectious Agent Cannot Be Assigned
-  13L, 13L, # The Sum of All Antibiotic Substance Days Is Less Than the Total Number of Antibiotic Days
-  14L, 14L, # The Surgical Procedure Has an Invalid ICHI Code
-  15L, 15L, # The Patient Record Has a Completed Enrolment but no Surveillance End Form
-  16L, 16L, # The Patient Record Has a Completed Enrolment but no Admission Form
-  17L, 17L, # The Day of Life Stored in the Form Does Not Match the Calculated Value
-  18L, 18L, # The Day of Occurrence After Admission Stored in the Form Does Not Match the Calculated Value
-  19L, 19L, # The Infection Occurred Within the First Three Days of Life
-  20L, 20L, # The Infection Occurred Before the Third Day of the Stay
-  21L, 21L, # The Enrolment Has Been Active for More Than 120 Days and Has No Surveillance End Form
-  22L, 22L, # The Enrolment Has Been Active for More Than 120 Days and Its Surveillance End Form Is Not Completed
-  23L, 23L, # The Admission Occurred After Day of Life 120
-  24L, 24L, # The Day of Life at Admission Is Missing or Implausible for a Transferred or Readmitted Infant
-  25L, 25L, # A Later Enrolment Is Recorded as an Admission From the Delivery Room or on the Day of Birth
-  26L, 26L, # The Enrolment Is Dated on or after the Patient's Recorded Death
-  27L, 27L, # The Same Type of Infection Was Recorded Again Within 14 Days
-  28L, 28L, # The Infection Is Recorded as Device-Associated but the Enrolment Has No Days of That Device
-  29L, 29L, # A Cumulative Day Count Exceeds the Number of Patient Days
-  30L, 30L, # An Antibiotic Substance Entry Is Incomplete
-  44L, 31L, # An Antibiotic Substance Has More Days Than the Antibiotic Days
-  45L, 32L, # An Antibiotic Substance Has More Days Than the Patient Days
-  46L, 33L, # The Same Antibiotic Substance Is Recorded in Two Entries
-  31L, 34L, # No Infectious Agent Is Recorded for the Secondary Bloodstream Infection
-  47L, 35L, # Infectious Agents Are Recorded for a Secondary Bloodstream Infection That the Form Does Not Confirm
-  32L, 36L, # Fewer Than Two Infants Recorded for a Multiple Birth
-  33L, 37L, # The Patient Record Holds Neither a Birth Weight Nor a Gestational Age
-  34L, 38L, # The Gestational Age Is Recorded in a Format the Registration Form Does Not Accept
-  35L, 39L, # A Sepsis Form Without an Infectious Agent Does Not Meet the Definition of Clinical Sepsis
-  36L, 40L, # A Necrotizing Enterocolitis Form Meets Neither Definition
-  37L, 41L, # A Surgical Site Infection Form Does Not Meet the Definition of the Type It Records
-  40L, 42L, # A Form Belongs to Another Department Than the Enrolment
-  51L, 43L, # The Patient Record Belongs to a Department in Which the Patient Is Not Enrolled
-  38L, 44L, # The Wound Class Does Not Match the Operation
-  48L, 45L, # The Code of the Operation Itself Is Missing
-  49L, 46L, # A Code Does Not Tell Us Which Kind of Operation Was Done
-  50L, 47L, # A Percutaneous Drainage Is Recorded as a Surgical Procedure
-  41L, 48L, # An Earlier Operation Could Also Have Caused the Surgical Site Infection
-  52L, 49L, # Several Operations on the Same Day Could Have Caused the Surgical Site Infection
-  53L, 50L, # The Surgical Site Infection Cannot Be Assigned to an Operation
-  39L, 51L, # The Birth Weight Is Missing From the Patient Record
-  42L, 52L, # A Number of Days Is Missing From the Surveillance End Form
-  54L, 53L, # The Antibiotic Days Are Missing From the Surveillance End Form
-  43L, 54L, # A Compulsory Answer Is Missing From a Completed Form
-  55L, 55L, # The Admission Type Is Missing From the Admission Form
-  56L, 56L, # The Reason for the End of the Surveillance Is Missing
-  57L, 57L  # An Answer Is Missing on Which the Infectious Agents Depend
-)
+problem_detail_info <- tibble::tibble(id = c(
+   1L, # The Patient Record Does Not Have an Enrolment
+   2L, # The Patient Record Has a Completed Surveillance End Form but the Enrolment Is Still Active
+   3L, # The Admission Date in the Admission Form Differs From the Admission Date in the Enrolment
+   4L, # The Date of the End of the Surveillance Is Earlier Than the Date of Admission in the Admission Form
+   5L, # The Patient Record’s Admission Form Is Not Completed
+   6L, # The Patient Record Has a Completed Enrolment but the Surveillance End Form Is Not Completed
+   7L, # The Patient Record Contains a Completed Patient Enrolment or Surveillance End Form, but an Event Form Is Not Completed
+   8L, # The Patient Record Contains an Event Form With a Date That Is Not Within the Time Frame of a Documented Admission
+   9L, # The Patient Record Contains an Enrolment Whose Time Interval Overlaps With That of Another Enrolment
+  10L, # The Number of Patient Days Does Not Match the Calculated Value
+  64L, # The Number of Patient Days Is Missing
+  11L, # The Surgical Site Infection Did Not Occur During the Follow-Up Period of a Surgical Procedure
+  12L, # The Manually Entered Infectious Agent Cannot Be Assigned
+  65L, # The Name of an Infectious Agent Is Missing
+  13L, # The Sum of All Antibiotic Substance Days Is Less Than the Total Number of Antibiotic Days
+  14L, # The Surgical Procedure Has an Invalid ICHI Code
+  15L, # The Patient Record Has a Completed Enrolment but no Surveillance End Form
+  16L, # The Patient Record Has a Completed Enrolment but no Admission Form
+  17L, # The Day of Life Stored in the Form Does Not Match the Calculated Value
+  18L, # The Day of Occurrence After Admission Stored in the Form Does Not Match the Calculated Value
+  19L, # The Infection Occurred Within the First Three Days of Life
+  20L, # The Infection Occurred Before the Third Day of the Stay
+  21L, # The Enrolment Has Been Active for More Than 120 Days and Has No Surveillance End Form
+  22L, # The Enrolment Has Been Active for More Than 120 Days and Its Surveillance End Form Is Not Completed
+  23L, # The Admission Occurred After Day of Life 120
+  24L, # The Day of Life at Admission Is Missing or Implausible for a Transferred or Readmitted Infant
+  25L, # A Later Enrolment Is Recorded as an Admission From the Delivery Room or on the Day of Birth
+  26L, # The Enrolment Is Dated on or after the Patient's Recorded Death
+  27L, # The Same Type of Infection Was Recorded Again Within 14 Days
+  28L, # The Infection Is Recorded as Device-Associated but the Enrolment Has No Days of That Device
+  29L, # A Cumulative Day Count Exceeds the Number of Patient Days
+  30L, # An Antibiotic Substance Entry Has No Days
+  58L, # An Antibiotic Substance Entry Has No Substance
+  59L, # Antibiotic Substances Are Recorded Although the Antibiotic Days Are 0
+  44L, # An Antibiotic Substance Entry Has More Days Than the Antibiotic Days
+  45L, # An Antibiotic Substance Entry Has More Days Than the Patient Days
+  60L, # The Entries of an Antibiotic Substance Together Have More Days Than the Antibiotic Days
+  61L, # The Entries of an Antibiotic Substance Together Have More Days Than the Patient Days
+  46L, # The Same Antibiotic Substance Is Recorded in Two Entries
+  31L, # No Infectious Agent Is Recorded for the Secondary Bloodstream Infection
+  47L, # Infectious Agents Are Recorded for a Secondary Bloodstream Infection That the Form Does Not Confirm
+  32L, # Fewer Than Two Infants Recorded for a Multiple Birth
+  33L, # The Patient Record Holds Neither a Birth Weight Nor a Gestational Age
+  34L, # The Gestational Age Is Recorded in a Format the Registration Form Does Not Accept
+  35L, # A Sepsis Form Without an Infectious Agent Does Not Meet the Definition of Clinical Sepsis
+  36L, # A Necrotizing Enterocolitis Form Meets Neither Definition
+  37L, # A Surgical Site Infection Form Does Not Meet the Definition of the Type It Records
+  40L, # A Form Belongs to Another Department Than the Enrolment
+  51L, # The Patient Record Belongs to a Department in Which the Patient Is Not Enrolled
+  38L, # The Wound Class Does Not Match the Operation
+  63L, # The Main Procedure Code Is Missing
+  48L, # The Code of the Operation Itself Is Missing
+  49L, # A Code Does Not Tell Us Which Kind of Operation Was Done
+  50L, # A Percutaneous Drainage Is Recorded as a Surgical Procedure
+  41L, # An Earlier Operation Could Also Have Caused the Surgical Site Infection
+  52L, # Several Operations on the Same Day Could Have Caused the Surgical Site Infection
+  53L, # The Surgical Site Infection Cannot Be Assigned to an Operation
+  39L, # The Birth Weight Is Missing From the Patient Record
+  42L, # A Number of Days Is Missing From the Surveillance End Form
+  54L, # The Antibiotic Days Are Missing From the Surveillance End Form
+  43L, # A Compulsory Answer Is Missing From a Completed Form
+  55L, # The Admission Type Is Missing From the Admission Form
+  56L, # The Reason for the End of the Surveillance Is Missing
+  57L, # An Answer Is Missing on Which the Infectious Agents Depend
+  62L  # The Type of the Surgical Site Infection Is Missing
+)) |>
+  dplyr::mutate(sortOrder = dplyr::row_number())
 # The coded values a rule records that a sentence shows as a localized label:
 # the rule, the context field the code is read from, the placeholder the label
 # is written to, and the string-resource map it is looked up in. The formatter
@@ -285,6 +316,14 @@ context_fallbacks <- tibble::tribble(
   62L,      "substance", "substance_code",
   63L,      "substance", "substance_code"
 )
+
+# The placeholders a sentence fills with every row of a finding's context, each
+# row in the words of `item` and all joined as the language joins a list: a
+# surgical site infection can concern several operations, and the one that is
+# the cause need not be in the first row. The setup checks that an item names
+# only fields its rules record.
+context_lists <- function(sR) list(
+  procedures = list(rules = 70L:72L, item = sR$procedure_in_sentence))
 
 solution_info <- tibble::tribble(
   ~id, ~sortOrder,

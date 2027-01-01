@@ -151,7 +151,7 @@ expected_patient_rules <- function() {
       "* Rule 22: The surgical procedure ('Invented procedure') has an invalid ICHI code ('NOT\\-AN\\-ICHI\\-CODE') as the main procedure code.",
       "* Rule 49: Between the infection dated 2 March 2024 and the patient's last infection of the same type that stands as a new infection, dated 24 February 2024, lie fewer than the 14 days the NeoIPC Surveillance Protocol requires between two such infections (days between them: 7).",
       "* Rule 50: The infection is recorded as CVC-associated, but the CVC days on the enrolment's surveillance end form are 0.",
-      "* Rule 52: Antibiotic substance entry 1 is incomplete: the substance is ZZZ999 and its days are not available.",
+      "* Rule 52: Antibiotic substance entry 1 (ZZZ999) has no days.",
       "* Rule 21: The sum of all antibiotic substance days (0) is less than the total number of antibiotic days (3).",
       "* Rule 64 (warning): The form belongs to another department than the enrolment.",
       "* Rule 73 (warning): The patient record does not hold a birth weight.",

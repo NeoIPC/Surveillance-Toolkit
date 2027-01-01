@@ -1,8 +1,9 @@
 # One invented finding for every validation rule and, where a rule's findings
 # can be different problems, for every value that tells them apart, as
 # `neoipcr::validate()` hands them to the Validation Report: a rule's id and a
-# one-row `context` with the fields the rule records. The fields come from
-# neoipcr, so a rule or a field that it gains fails here until it has a value.
+# `context` with the fields the rule records, of one row but where the finding
+# names several operations. The fields come from neoipcr, so a rule or a field
+# that it gains fails here until it has a value.
 
 # A value for each field that a rule records, by its name.
 invented_context_values <- function() {
@@ -35,8 +36,14 @@ invented_context_values <- function() {
 
 # The values that decide which problem a finding of the rule is, one entry for
 # each finding. Rule 53's are an entry above the antibiotic days, one above the
-# patient days alone, one above both, and one on a form without antibiotic days.
+# patient days alone, one above both, one on a form without an answer for the
+# antibiotic days, and two on a form with 0 of them, one of these above the
+# patient days as well. Rules 70 to 72 have one operation and several.
 invented_case_values <- function() {
+  operations <- list(
+    list(procedure_description = "First operation", procedure_code = "KBF.JK.AA"),
+    list(procedure_description = c("First operation", "Second operation", NA),
+         procedure_code = c("KBF.JK.AA", "PAM.MK.AA", NA)))
   e <- new.env()
   knitr::purl(report_path("Validation-Report", "_mapping.qmd"), quiet = TRUE,
               output = mapping <- tempfile(fileext = ".R"))
@@ -46,12 +53,24 @@ invented_case_values <- function() {
       report_path("Validation-Report", "content", "_sR.yaml"))$day_counts))
   counts <- setdiff(names(labels$day_counts), "vs_days")
   list(
-    "20" = list(list(secondary_bsi = FALSE), list(secondary_bsi = TRUE)),
+    "18" = list(list(patient_days = 30L), list(patient_days = NA_integer_)),
+    "20" = list(
+      list(secondary_bsi = FALSE, name = "Aspergillus impossibilis"),
+      list(secondary_bsi = TRUE, name = "Aspergillus impossibilis"),
+      list(secondary_bsi = FALSE, name = NA_character_),
+      list(secondary_bsi = TRUE, name = NA_character_),
+      list(secondary_bsi = FALSE, name = " ")),
+    "52" = list(
+      list(substance_code = "J01CA04", substance = "Amoxicillin", days = NA_integer_),
+      list(substance_code = "J01CA04", substance = "Amoxicillin", days = 0L),
+      list(substance_code = NA_character_, substance = NA_character_, days = 5L)),
     "53" = list(
       list(days = 8L, ab_days = 6L, patient_days = 30L),
       list(days = 32L, ab_days = 35L, patient_days = 30L),
       list(days = 32L, ab_days = 6L, patient_days = 30L),
-      list(days = 32L, ab_days = NA_integer_, patient_days = 30L)),
+      list(days = 32L, ab_days = NA_integer_, patient_days = 30L),
+      list(days = 8L, ab_days = 0L, patient_days = 30L),
+      list(days = 32L, ab_days = 0L, patient_days = 30L)),
     "54" = list(
       list(days = 3L, days_other = 4L, substance_days = 7L),
       list(days = 3L, days_other = 3L, substance_days = 6L),
@@ -60,6 +79,8 @@ invented_case_values <- function() {
       list(sec_bsi = "1", organisms = 0L), list(sec_bsi = "0", organisms = 2L),
       list(sec_bsi = "-1", organisms = 1L),
       list(sec_bsi = NA_character_, organisms = 1L)),
+    "62" = list(list(ab_days = 6L), list(ab_days = 0L)),
+    "70" = operations, "71" = operations, "72" = operations,
     "74" = lapply(counts, \(count) list(count = count)),
     "75" = lapply(names(labels$compulsory_answers), \(item) list(item = item)))
 }

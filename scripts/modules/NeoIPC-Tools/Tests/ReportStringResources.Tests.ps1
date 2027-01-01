@@ -230,15 +230,16 @@ cat(format_countries(countries))
 context <- tibble::tibble(index = 4L, substance_code = "J99XX99", substance = NA_character_, days = NA_integer_)
 cat(problem_text(52L, context, sR))
 '@
-        Invoke-ValidationReportSnippet $body | Should -Match 'the substance is J99XX99 and its days are not available'
+        Invoke-ValidationReportSnippet $body | Should -Match 'entry 4 \(J99XX99\)'
     }
 
     It 'shows the missing-value string where neither the name nor the code is recorded' {
         $body = @'
-context <- tibble::tibble(index = 2L, substance_code = NA_character_, substance = NA_character_, days = 5L)
-cat(problem_text(52L, context, sR))
+context <- tibble::tibble(index = 2L, substance_code = NA_character_, substance = NA_character_, days = 5L,
+                          ab_days = 3L, patient_days = 9L)
+cat(problem_text(53L, context, sR))
 '@
-        Invoke-ValidationReportSnippet $body | Should -Match 'the substance is not available and its days are 5'
+        Invoke-ValidationReportSnippet $body | Should -Match 'entry 2 \(not available\)'
     }
 
     It 'renders the label a decoration looks up for a recorded code' {
@@ -770,8 +771,8 @@ sR$secondary_bsi_items$absent <- "it's \"no\""
 sR$missing_value <- "isn't \"known\""
 cat(
   problem_text(55L, tibble::tibble(sec_bsi = factor("0", levels = c("1", "0", "-1")), organisms = 2L), sR),
-  problem_text(52L, tibble::tibble(index = 2L, substance_code = NA_character_, substance = NA_character_,
-                                   days = 5L), sR),
+  problem_text(53L, tibble::tibble(index = 2L, substance_code = NA_character_, substance = NA_character_,
+                                   days = 5L, ab_days = 3L, patient_days = 9L), sR),
   problem_text(20L, tibble::tibble(index = 1L, secondary_bsi = FALSE, name = "it's \"x\""), sR),
   sep = "\n")
 '@
@@ -780,7 +781,7 @@ cat(
 answered with 'it's "no"'
 '@))
         $lines[1] | Should -Match ([regex]::Escape(@'
-the substance is isn't "known" and its days are 5
+entry 2 (isn't "known")
 '@))
         $lines[2] | Should -Match ([regex]::Escape(@'
 ('it\'s \"x\"')

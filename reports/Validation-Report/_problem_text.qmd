@@ -59,6 +59,23 @@ decorate_context <- function(rule_id, values, context, sR) {
   values
 }
 
+# The values of the placeholders that list every row of a finding's context
+# (`context_lists()` in `_mapping.qmd`): each row's values are formatted and
+# escaped as a single one's are.
+list_context <- function(rule_id, values, context, sR) {
+  lists <- context_lists(sR)
+  for (placeholder in names(lists)) {
+    if (!rule_id %in% lists[[placeholder]]$rules)
+      next
+    items <- vapply(seq_len(nrow(context)), \(row) as.character(do.call(
+      interpolate_translation,
+      c(list(lists[[placeholder]]$item), format_context(context[row, ], sR)))),
+      character(1))
+    values[[placeholder]] <- join_names(items, sR)
+  }
+  values
+}
+
 # A finding's context with each missing field that `context_fallbacks` (in
 # `_mapping.qmd`) names for the rule replaced by the value of its fallback
 # field, before anything is formatted.
@@ -99,6 +116,7 @@ problem_text <- function(rule_id, context, sR, warning_rule_ids = integer()) {
   context <- fall_back_context(
     rule_id, name_context_substance(context, list_names))
   values <- decorate_context(rule_id, format_context(context, sR), context, sR)
+  values <- list_context(rule_id, values, context, sR)
   sentence <- do.call(
     interpolate_translation,
     c(list(select_template(rule_id, context, sR)), values))

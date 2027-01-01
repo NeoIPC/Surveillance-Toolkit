@@ -753,17 +753,21 @@ get_tracker_capture_base <- function(public_base_url, connection_options) {
 #'
 #' Every rule has a `description`. A rule whose findings are of several cases
 #' that one sentence cannot say has a further complete sentence for each:
-#' rule 20 for an infectious agent recorded as causing a secondary sepsis,
-#' rule 53 for days above the patient days and not above the antibiotic days,
-#' and rule 55 for infectious agents beside an answer other than Yes and
-#' beside no answer. `problem_info` in the report's `_mapping.qmd` gives each
+#' rule 18 for missing patient days; rule 20 for an infectious agent without a
+#' name, and for one recorded as causing a secondary sepsis, with a name and
+#' without; rule 52 for an entry without a substance; rule 53 for days above
+#' the patient days and not above the antibiotic days; and rule 55 for
+#' infectious agents beside an answer other than Yes and beside no answer. `problem_info` in the report's `_mapping.qmd` gives each
 #' case its sentence.
 #' @param rule_id A validation rule id
 #' @return The keys of the rule's templates in its entry under `problems` in
 #'   the Validation Report's string resources
 validation_rule_template_keys <- function(rule_id)
   c("description",
-    if (rule_id == 20L) "description_secondary_bsi",
+    if (rule_id == 18L) "description_missing",
+    if (rule_id == 20L) c("description_name_missing", "description_secondary_bsi",
+                          "description_secondary_bsi_name_missing"),
+    if (rule_id == 52L) "description_substance_missing",
     if (rule_id == 53L) "description_patient_days",
     if (rule_id == 55L) c("description_unexpected", "description_unanswered"))
 
@@ -825,9 +829,10 @@ check_validation_rule_texts <- function(sR, rule_ids) {
 #' A placeholder in a rule's sentence must be a field the rule records, as
 #' `neoipcr::validation_rule_context_fields()` declares them, or a label the
 #' formatter adds for the rule, as the `context_decorations` table in the
-#' Validation Report's `_mapping.qmd` names it; any other placeholder would
+#' Validation Report's `_mapping.qmd` names it, or a list of all rows of the
+#' finding, as `context_lists()` there names it; any other placeholder would
 #' fail inside the interpolation on the first finding that reaches the
-#' sentence. The checks run in four directions and read their arguments, the
+#' sentence. The checks run in five directions and read their arguments, the
 #' rules neoipcr declares, and — at the default of `source_sentences` — the
 #' English source file, but no surveillance data, so the report runs them
 #' before the import. Each aborts with an error naming the rule and the
@@ -841,7 +846,10 @@ check_validation_rule_texts <- function(sR, rule_ids) {
 #' 2. A fallback naming a field the rule does not record.
 #' 3. A case read from a field the rule does not record, by which the finding
 #'    would get the explanation of another problem.
-#' 4. A sentence naming a placeholder the rule neither records nor decorates.
+#' 4. A list without the string of its items, or whose items name a field that
+#'    one of its rules does not record.
+#' 5. A sentence naming a placeholder the rule neither records nor decorates nor
+#'    fills with a list.
 #'
 #' Direction 1 reads `source_sentences`, the English source file's entries,
 #' rather than `sentences`: it guards the table itself, and a translation that
@@ -856,14 +864,18 @@ check_validation_rule_texts <- function(sR, rule_ids) {
 #' @param maps The label maps, as `label_maps()` in `_mapping.qmd` returns them
 #' @param case_fields The fields a finding's case is read from, by rule, as
 #'   `case_fields` in `_mapping.qmd` lists them
+#' @param lists The placeholders that list every row of a finding, with their
+#'   rules and the string of an item, as `context_lists()` in `_mapping.qmd`
+#'   returns them
 #' @param source_sentences The rule entries under `problems` of the English
 #'   source file `content/_sR.yaml`, read with
 #'   [string_resource_handlers()] as the render reads it
 #' @return NULL, invisibly, when every placeholder the sentences name is
-#'   recorded or decorated, every case is read from recorded fields, and every
-#'   decoration and fallback stands on a recorded field and a complete label map
+#'   recorded, decorated, or a list, every case and every list is read from
+#'   recorded fields, and every decoration and fallback stands on a recorded
+#'   field and a complete label map
 check_validation_rule_contexts <- function(sentences, rule_ids, decorations,
-                                           fallbacks, maps, case_fields,
+                                           fallbacks, maps, case_fields, lists,
                                            source_sentences = yaml::read_yaml(
                                              "content/_sR.yaml",
                                              handlers = string_resource_handlers())$problems) {
@@ -914,11 +926,24 @@ check_validation_rule_contexts <- function(sentences, rule_ids, decorations,
         "The cases of validation rule %s are read from field(s) the rule does not record: %s.",
         rule_id, paste(unrecorded, collapse = ", ")))
   }
+  for (placeholder in names(lists)) {
+    item <- lists[[placeholder]]$item
+    if (!(is.character(item) && length(item) == 1L && nzchar(item)))
+      rlang::abort(sprintf("The list `%s` has no string for its items.", placeholder))
+    for (rule_id in lists[[placeholder]]$rules) {
+      unrecorded <- setdiff(placeholders(item), context_fields[[as.character(rule_id)]])
+      if (length(unrecorded) > 0L)
+        rlang::abort(sprintf(
+          "The items of the list `%s` name field(s) validation rule %d does not record: %s.",
+          placeholder, rule_id, paste(unrecorded, collapse = ", ")))
+    }
+  }
   for (rule_id in rule_ids) {
     entry <- sentences[[as.character(rule_id)]]
+    listed <- names(Filter(\(list) rule_id %in% list$rules, lists))
     stray <- setdiff(
       placeholders(unlist(entry[validation_rule_template_keys(rule_id)])),
-      c(context_fields[[as.character(rule_id)]],
+      c(context_fields[[as.character(rule_id)]], listed,
         decorations$placeholder[decorations$rule_id == rule_id]))
     if (length(stray) > 0L)
       rlang::abort(sprintf(
