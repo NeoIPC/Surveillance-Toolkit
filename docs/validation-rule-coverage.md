@@ -452,13 +452,12 @@ to more than the antibiotic days.
 
 A substance in two slots is most often one slot per treatment course, a natural reading of the form,
 which the analyses add up correctly; it is one course entered twice less often, which they count twice.
-The record cannot say which, so rule 54 is a warning, and it records both slots' days, the days of all
-the substance's slots on the form, and the form's antibiotic days, so that the Validation Report says
-what they suggest: equal days may be a course entered twice, and different days are most likely one
-slot per course. Slots that hold days and together exceed the antibiotic days cannot all be separate
+The record cannot say which, so rule 54 is a warning, and it records both slots' days, which the
+Validation Report prints so that the team can tell, the days of all the substance's slots on the form,
+and the form's antibiotic days. Slots that hold days and together exceed the antibiotic days cannot all be separate
 courses, which proves a mistake, so they are not rule 54's finding but rule 62's, an error, one per
 substance and form. The explanation asks for the protocol's one slot per substance, holding the days
-of all its courses, and gives the order in which to remove a slot: the client blanks the values of a
+of all its courses, and a solution gives the order in which to remove a slot: the client blanks the values of a
 slot it hides, and it hides each slot after one without a substance, so a slot that others follow is
 first overwritten with the last slot that holds a substance, which is then cleared.
 

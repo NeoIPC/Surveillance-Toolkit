@@ -36,6 +36,20 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   a department of the report that holds no patient record — each with its own
   sentence, so none of these reads as a department without a problem.
 
+### Changed
+
+- The Validation Report explains one problem at a time. Each message leads to
+  one explanation, which says in plain words what is wrong and what to do, and
+  the report prints an explanation or a solution only where one of its messages
+  needs it. The explanations of the antibiotic substances, the codes of a
+  surgical procedure, the operations before a surgical site infection, the
+  departments of a record, the secondary bloodstream infection, and the blank
+  answers, which covered several problems each, are divided, and their messages
+  are shorter. Three new solutions say how to remove an antibiotic substance
+  entry, correct the codes of a surgical procedure, and enter a missing
+  compulsory answer. The public page of the validation rules
+  (`docs/validation-rules.md`) names every explanation of a rule.
+
 ## [0.4.0-alpha] - 2026-12-30
 
 ### Added

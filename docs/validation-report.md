@@ -19,13 +19,36 @@ The rules and the sentences live in different places, on purpose.
   template a finding is rendered with and a placeholder-free `summary` of what the rule checks;
   `_problem_text.qmd` interpolates a finding's context into its template; `_problems.qmd` joins the keys
   back to patients, enrolments and events and lays the findings out per site, department, patient,
-  enrolment and event; `_mapping.qmd` says which explanation and which solutions the report includes for
-  each rule that fired.
+  enrolment and event; `_mapping.qmd` says which explanation belongs to a finding.
 
 The link between the layers is the **context field names**: the placeholders of a template are the
 column names of the rule's context, exactly as the "Context fields" section of `?neoipcr::validate`
 lists them, plus the labels `context_decorations` in `_mapping.qmd` adds for the coded values a
 sentence shows. That section is the contract; this report does not restate it.
+
+## One finding, one problem
+
+A finding reports one problem. It has one sentence in the list, one explanation
+(`en/_problem_detail_NNNN.Rmd`), which says in plain words what is wrong and what to do, and the
+solutions (`en/_solution_NNNN.Rmd`) that the explanation points to. The report prints an explanation or a
+solution only where one of its findings needs it:
+
+1. **A case for each problem.** A rule whose findings can be different problems has a case for each, which
+   `finding_case()` in `_mapping.qmd` reads from the values the rule records: rule 53 whether a
+   substance's days exceed the antibiotic or the patient days, rule 55 whether the infectious agents are
+   missing or not expected, and rules 74 and 75 which answer is blank. Write a new explanation for a new
+   problem rather than a second paragraph into an existing one.
+2. **One table.** `problem_info` has a row for each rule and case, with its explanation and the key of
+   its sentence. The reference in the list and the selection of the explanations both read it, through
+   `finding_info()`.
+3. **No references between explanations.** An explanation or a solution points to no explanation, and to
+   no figure of another text, since a report may not have it.
+4. **The solutions come from the texts.** `cited_solutions()` reads which solutions an explanation points
+   to, and `close_solutions()` adds those that these point to in turn. There is no list to keep.
+
+Rules share an explanation where they check the same thing on different forms.
+`reports/tests/testthat/test-validation-one-problem.R` holds all of this over one invented finding for
+every rule and case.
 
 ## Rendering a finding
 
@@ -69,29 +92,19 @@ One function renders every rule (`problem_text()` in `_problem_text.qmd`):
    `label_maps()` lacks, whose map has no string for one of its values, or whose placeholder none of
    the rule's sentences names. That last check reads the English source sentences, since it guards
    the table: a translation that words a sentence without the label still renders.
-3. `select_template()` picks the template. Three rules carry more complete sentences rather than one
-   sentence with an optional fragment:
+3. `select_template()` picks the template, the `description` or that of the finding's case. Three rules
+   carry more complete sentences rather than one sentence with an optional fragment:
    - rule 20 (`description_secondary_bsi`) for an infectious agent recorded as causing a secondary
      sepsis;
-   - rule 55 (`description_unanswered`) for a secondary-BSI item that was never answered, which has no
-     answer a label could name;
-   - rule 54, a substance in two entries, by what the entries' days say (`rule_54_template()`):
-     1. `description_days_missing` when an entry has no days, so the entries cannot be compared,
-        whatever the other holds;
-     2. `description_same_days` for equal days, which fit two courses of the same length as well as one
-        course entered twice;
-     3. its `description` for different days, most likely one entry per course, which the analyses add
-        up correctly.
-
-     Two entries with days whose substance adds up to more than the form's antibiotic days, which
-     separate treatment courses cannot, are not rule 54's finding but rule 62's, which has one sentence.
+   - rule 53 (`description_patient_days`) for days above the patient days alone;
+   - rule 55 (`description_unexpected`) for infectious agents beside an answer other than Yes, which
+     the sentence names, and (`description_unanswered`) beside none, which has no answer a label could
+     name.
 4. The line starts with `problem_rule_label`, the rule's number, so that a request for an exception can
    name the rule, or with `problem_rule_label_warning` for a rule neoipcr declares a warning
    (`neoipcr::validation_rule_severities()`, which `_setup.qmd` reads into `warning_rule_ids`); the
    sentence follows, then `see_problem_details`, interpolated with the cross-reference
-   to the rule's `primaryDetail` from `_mapping.qmd`. That column
-   exists because the detail a rule cites is not derivable from the details it uses: the day-of-life and
-   day-of-occurrence rules share the same pair of details but cite different members of it.
+   to the finding's explanation.
 
 A warning flags a record that may be correct as entered, or that lacks a value only some of the
 analyses need: neoipcr's import keeps a patient only a warning flags in the dataset the Partner and
@@ -229,7 +242,7 @@ included, and a missing file no longer means "clean".
 ## Before a render
 
 `_setup.qmd` asserts, before it reads any data, that every id in `validation_rule_ids()` has its
-non-empty templates (the `description`, and for rules 20, 54, and 55 their further sentences as well) and
+non-empty templates (the `description`, and for rules 20, 53, and 55 their further sentences as well) and
 `summary` under `problems` in the string resources, so a rule added to neoipcr without its sentences
 fails the render with a message naming the rule rather than rendering a blank line or failing in the
 header. It also asserts the other way round, that every rule the string resources carry sentences for
@@ -242,7 +255,8 @@ neoipcr, and which the Pester tests exercise. Before the data as well, `_setup.q
 when a rule's sentences name a placeholder the rule does not record, as
 `neoipcr::validation_rule_context_fields()` declares the fields, or that `decorate_context()` does not
 add for it (the placeholders `context_decorations` names for the rule), instead of failing inside the
-interpolation on the first finding that reaches the sentence. After the validation pass, it fails the
+interpolation on the first finding that reaches the sentence, and when `case_fields` names a field the
+rule does not record, by which a finding's case could not be told. After the validation pass, it fails the
 render when `validate()` reports a selected rule it could not run (its `rules_skipped` attribute, set
 when the dataset lacks a column the rule reads): the import asks for every tier, so a skip means the
 dataset is not what the report expects, and a document that claimed those rules would be wrong. A
@@ -265,13 +279,12 @@ rule 62, whose sentences the string resources carry.
    the field's values in `label_maps()`
    (and, where a field can be missing while another records the same thing, a row in
    `context_fallbacks`); add its row to `problem_info` in
-   `_mapping.qmd` (`primaryDetail`,
-   `usedDetails`), writing a new `en/_problem_detail_NNNN.Rmd` and `_solution_NNNN.Rmd` where no
-   existing one fits and registering them in `problem_detail_info` / `solution_info`. A detail's
-   `usedSolutions` names the solutions its text cites; the render closes that set over the solutions
-   those cite in turn, so a solution needs no list of its own, and a detail that cites another detail
-   must share every rule's `usedDetails` with it. List the new files
-   in `po/reports.po4a.cfg`, regenerate the YAML key list with `scripts/Update-Po4aYamlKeys.ps1`, run
+   `_mapping.qmd`, or a row for each case, with the case in `finding_case()` and the fields it is read
+   from in `case_fields`, writing a new `en/_problem_detail_NNNN.Rmd` and `_solution_NNNN.Rmd` unless an
+   existing one explains the very same problem, and registering them in `problem_detail_info` /
+   `solution_info` ([One finding, one problem](#one-finding-one-problem)). Give the rule's fields and
+   cases invented values in `reports/tests/testthat/helper-validation-case-findings.R`. List the new
+   files in `po/reports.po4a.cfg`, regenerate the YAML key list with `scripts/Update-Po4aYamlKeys.ps1`, run
    `scripts/Invoke-Localization.ps1 -Update -NonInteractive` and commit the `.pot`.
 3. Declare the neoipcr release the report now needs in `reports/compatibility.yml`.
 4. Write the public page of the rules anew with `./scripts/Build-ValidationRulesPage.ps1`
