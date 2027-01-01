@@ -24,6 +24,28 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   the build name the review copy as well, and the title page and the PDF's own
   rights statement leave out the licence and the citation.
 
+### Changed
+
+- The audit of the withheld figures (`scripts/Audit-WithheldRecoveries.R`) says
+  what it could check, and of each result what it means and whether there is
+  something to do. It gives the number of its identities that give their figure in
+  the unwithheld twins and names the others, and under "LOOK" those whose miss no
+  record that passes the validation causes. A run in which there was nothing to
+  weigh can so be told from one whose identities no longer fit the datasets. It
+  names each report for which it has no true values, counts the identities that
+  weighed a withheld figure, those that could not, and those that had nothing to
+  check, and prints every warning on them. `--output` writes their answers to a
+  second file beside the findings.
+- That audit refuses a file of identities that assigns none, and ends with the exit
+  code 3 where no identity is for a report, none of a report's could be asked, or
+  one names a table that its dataset does not hold. Its help lists the codes.
+- The list of identities for the Reference Reports is `scripts/audit-identities.R`,
+  renamed from `audit-identities-example.R`. It checks the counts of both
+  birth-weight classes and both gestational-age ranges.
+- `Build-ReferenceReport.ps1` warns, where it writes unwithheld twins, that its
+  reports and datasets are not to be published before the audit has been run and
+  its output read.
+
 ## [0.4.0-alpha] - 2026-12-30
 
 ### Added

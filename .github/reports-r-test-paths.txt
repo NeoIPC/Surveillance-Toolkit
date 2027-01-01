@@ -10,7 +10,7 @@ glossary.yaml
 docs/validation-rules.md
 metadata/common/infectious-agents/README.md
 scripts/Audit-WithheldRecoveries.R
-scripts/audit-identities-example.R
+scripts/audit-identities.R
 scripts/report-r-code.R
 .github/workflows/build.yml
 .github/actions/setup-r/

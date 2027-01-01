@@ -16,7 +16,7 @@ if (!dir.exists(audit_common)) {
 }
 source(file.path(audit_common, "audit-withheld.R"), local = TRUE)
 
-# The entry script and the example identity file for the command-line smoke:
+# The entry script and the Reference Reports' list of identities:
 # found by walking up from wherever the suite is driven (testthat runs a file
 # from its own directory; a runner may stand anywhere in the repository).
 audit_resolve <- function(relative) {
@@ -35,7 +35,7 @@ audit_resolve <- function(relative) {
   }
 }
 audit_entry <- audit_resolve("scripts/Audit-WithheldRecoveries.R")
-audit_example <- audit_resolve("scripts/audit-identities-example.R")
+audit_list <- audit_resolve("scripts/audit-identities.R")
 
 # Runs the entry script in a fresh R session: `system2` reports a zero exit
 # as a `NULL` status attribute and a non-zero exit as a warning carrying the
@@ -1612,6 +1612,105 @@ test_that("an identity that matched no withheld cell in the run is reported, not
   expect_s3_class(warn, "audit_identity_unused")
   expect_match(conditionMessage(warn), "ga-rest-n-patients", fixed = TRUE)
   expect_silent(audit_fx_run(divisions, audit_fx_identities))
+  # Most of a long list has nothing to check in a run, and its names would hide
+  # what the run found: beyond 10, the warning counts them, and carries the
+  # names for a caller.
+  many <- lapply(1:11, function(i) {
+    inert$name <- paste0("inert-", i)
+    inert
+  })
+  warned <- function(identities) {
+    tryCatch(audit_fx_run(divisions, c(audit_fx_identities, identities)),
+             audit_identity_unused = function(cnd) cnd)
+  }
+  ten <- warned(many[1:10])
+  expect_s3_class(ten, "audit_identity_unused")
+  expect_match(conditionMessage(ten), "^10 of the 11 identities")
+  expect_match(conditionMessage(ten), "inert-1, .*inert-10$")
+  eleven <- warned(many)
+  expect_match(conditionMessage(eleven), "^11 of the 12 identities")
+  expect_no_match(conditionMessage(eleven), "inert")
+  expect_identical(eleven$unused, paste0("inert-", 1:11))
+})
+
+test_that("the run claims no withheld figure absent where it could not look", {
+  # Of these identities' editions, one is audited and prints the figure, one has
+  # no twin although it withholds the figure, and one is not in the run.
+  divisions <- audit_fx_division(overall_n = 25L, bw1000_withheld = TRUE)
+  divisions$bw1000["twin"] <- list(NULL)
+  at <- function(edition) {
+    list(edition = edition, table = "n_infections", part = "total",
+         keys = c(inf_type = "bsi"))
+  }
+  identities <- lapply(c("bwrest", "bw1000", "ga32"), function(edition) {
+    list(name = paste0("of-", edition), target = at(edition),
+         total = at("overall"), components = list())
+  })
+  cnd <- tryCatch(audit_fx_run(divisions, identities),
+                  audit_identity_unused = function(cnd) cnd)
+  expect_identical(cnd$unused, "of-bwrest")
+  expect_identical(cnd$unknown, c("of-bw1000", "of-ga32"))
+  expect_length(cnd$texts, 2L)
+  expect_match(cnd$texts[[1]],
+               "^1 of the 3 .* withholds no figure of theirs: of-bwrest$")
+  expect_match(cnd$texts[[2]], "^2 of the 3 .* unknown.*: of-bw1000, of-ga32$")
+  # Either group alone is said alone.
+  alone <- tryCatch(audit_fx_run(divisions, identities[2:3]),
+                    audit_identity_unused = function(cnd) cnd)
+  expect_length(alone$texts, 1L)
+  expect_match(alone$texts, "unknown", fixed = TRUE)
+})
+
+test_that("an identity is asked whether it gives its figure in the twins, whatever the run withholds", {
+  answers <- function(editions, identities = audit_fx_identities) {
+    unname(audit_identity_answers(
+      editions, identities, slot_keys = audit_fx_slot_keys,
+      layout_columns = audit_fx_layout,
+      figure_axis_pieces = audit_fx_axis_pieces))
+  }
+  # The published datasets withhold a component as well here, so that no figure
+  # is recovered; the twins hold all of them.
+  divisions <- audit_fx_division(overall_n = 25L, bw1000_withheld = TRUE)
+  expect_false("recovered" %in%
+                 audit_fx_run(divisions, audit_fx_identities)$status)
+  expect_identical(answers(divisions), "holds")
+  expect_identical(
+    names(audit_identity_answers(divisions, audit_fx_identities,
+                                 audit_fx_slot_keys, audit_fx_layout,
+                                 audit_fx_axis_pieces)),
+    audit_fx_identities[[1]]$name)
+  expect_identical(answers(audit_fx_division(overall_n = 26L)), "higher")
+  expect_identical(answers(audit_fx_division(overall_n = 24L)), "lower")
+
+  # A figure that stands nowhere leaves the question open: the run lacks the
+  # edition or its table, the twin withholds the figure too, or the edition has
+  # no twin and withholds it.
+  expect_identical(answers(divisions[names(divisions) != "bwrest"]),
+                   "not-known")
+  without_twin <- divisions
+  without_twin$bw1000["twin"] <- list(NULL)
+  expect_identical(answers(without_twin), "not-known")
+  # An edition without a twin is read from its published dataset, as the audit
+  # reads it, so that none of its answers contradicts a recovery.
+  recovering <- audit_fx_division(overall_n = 25L)
+  for (edition in c("overall", "bw1000", "bwrest"))
+    recovering[[edition]]["twin"] <- list(NULL)
+  expect_true("recovered" %in%
+                audit_fx_run(recovering, audit_fx_identities)$status)
+  expect_identical(answers(recovering), "holds")
+  # A table that an edition of the run does not hold is the list's fault, or the
+  # dataset's, whichever of the identity's figures it is.
+  for (edition in c("bw500", "overall", "bw1000")) {
+    without_table <- divisions
+    without_table[[edition]]$twin$n_infections <- NULL
+    expect_identical(answers(without_table), "no-table", info = edition)
+  }
+  withheld_twice <- divisions
+  withheld_twice$overall$twin <- audit_fx_publish(
+    divisions$overall$twin,
+    list(audit_fx_mark("n_infections", "", c(inf_type = "bsi"))))
+  expect_identical(answers(withheld_twice), "not-known")
+  expect_length(answers(divisions, list()), 0L)
 })
 
 test_that("two identities carrying one name are refused, where the unused warning could hide", {
@@ -1626,6 +1725,79 @@ test_that("two identities carrying one name are refused, where the unused warnin
   renamed <- second
   renamed$name <- paste0(second$name, "-other")
   expect_null(audit_validate_identities(list(first, renamed)))
+})
+
+test_that("an identity says for which records it holds in one of four words", {
+  for (holds in list(NULL, "all", "at-least", "at-most", "some")) {
+    identity <- audit_fx_identities[[1]]
+    identity$holds <- holds
+    expect_null(audit_validate_identities(list(identity)))
+  }
+  for (holds in list("always", NA_character_, TRUE, c("all", "some"))) {
+    identity <- audit_fx_identities[[1]]
+    identity$holds <- holds
+    err <- expect_error(audit_validate_identities(list(identity)),
+                        class = "audit_identity_spec")
+    expect_match(conditionMessage(err), "its `holds` is none of", fixed = TRUE)
+  }
+})
+
+test_that("a miss is unexpected on the side on which no valid record puts it", {
+  identities <- lapply(c("all", "at-least", "at-most", "some"), function(holds) {
+    c(audit_fx_identities[[1]], list(holds = holds))
+  })
+  unexpected <- function(answer) {
+    audit_unexpected_answers(identities, rep(answer, 4L))
+  }
+  expect_identical(unexpected("holds"), rep(FALSE, 4L))
+  expect_identical(unexpected("higher"), c(TRUE, FALSE, TRUE, FALSE))
+  expect_identical(unexpected("lower"), c(TRUE, TRUE, FALSE, FALSE))
+  expect_identical(unexpected("no-table"), rep(FALSE, 4L))
+  expect_identical(unexpected("not-known"), rep(FALSE, 4L))
+})
+
+test_that("a break of the list's ventilation entries that no record causes is unexpected", {
+  env <- new.env(parent = baseenv())
+  source(audit_list, local = env)
+  identities <- Filter(\(i) grepl("^overall-days-(inv|niv)-from-vs$", i$name),
+                       env$audit_identities)
+  expect_length(identities, 2L)
+  base <- withheld_base()$ref
+  usage <- base$usage_density_rate_table
+  parts <- sum(usage$n[usage$factor %in% c("inv", "niv")])
+  # The days of any ventilatory support above those of its two kinds, which no
+  # record gives, and below them, which a blank answer does.
+  for (case in list(list(by = 1L, answer = "higher", look = TRUE),
+                    list(by = 0L, answer = "holds", look = FALSE),
+                    list(by = -1L, answer = "lower", look = FALSE))) {
+    dataset <- base
+    dataset$usage_density_rate_table$n[usage$factor == "vs"] <- parts + case$by
+    answers <- do.call(audit_identity_answers, c(
+      list(list(overall = audit_fx_edition("overall", dataset, dataset,
+                                           dataset$withheld)),
+           identities), audit_engine_declarations()))
+    expect_identical(unname(answers), rep(case$answer, 2L))
+    expect_identical(audit_unexpected_answers(identities, answers),
+                     rep(case$look, 2L))
+  }
+})
+
+test_that("every status that a finding can have is explained", {
+  code <- readLines(file.path(audit_common, "audit-withheld.R"))
+  entry <- readLines(audit_entry)
+  meanings <- audit_status_meanings()
+  expect_identical(anyDuplicated(names(meanings)), 0L)
+  for (status in names(meanings)) {
+    expect_true(any(grepl(sprintf("\"%s\"", status), c(code, entry),
+                          fixed = TRUE)), info = status)
+  }
+  # The statuses as the findings give them, from the documentation of
+  # `audit_recoveries()` and the entry's own.
+  listed <- unique(unlist(regmatches(code, gregexpr(
+    "(?<=status = \")[a-z-]+(?=\")", code, perl = TRUE))))
+  expect_gt(length(listed), 4L)
+  expect_true(all(c(listed, "recovered", "printed-equal", "no-identity",
+                    "not-given-back", "unusable-edition") %in% names(meanings)))
 })
 
 test_that("an identity targeting a non-integer figure is refused; a whole count passes", {
@@ -2683,12 +2855,12 @@ test_that("the findings CSV carries a decimal value back at full precision", {
   expect_identical(read_back$candidate[[1]], 1 / 3)
 })
 
-# --- The example identity file over the example's editions ----------------------
+# --- The Reference Reports' list of identities ----------------------------------
 
-test_that("the example file declares the identities that close on the five published editions", {
-  # The example's entries by name, each naming editions that are published.
+test_that("the list declares the identities that close on the five published editions", {
+  # The list's entries by name, each naming editions that are published.
   env <- new.env(parent = baseenv())
-  source(audit_example, local = env)
+  source(audit_list, local = env)
   identities <- get("audit_identities", envir = env)
   class_tables <- c("incidence_density_rate_table",
                     "dev_ass_incidence_density_rate_table",
@@ -2705,19 +2877,35 @@ test_that("the example file declares the identities that close on the five publi
               paste0("patients-exposed-ab-from-",
                      c("access", "watch", "reserve"), "-share"),
               paste0("days-", c("a", "w", "r"), "-from-share"))
-  rest_empty <- c("bw-rest-empty-n-patients", "ga-rest-empty-n-patients",
-                  paste(rep(c("bw", "ga"), each = 2L), "rest-empty",
-                        c("n-surgical-patients", "n-surgical-procedures"),
-                        sep = "-"))
+  counts <- c("n_patients", "n_surgical_patients", "n_surgical_procedures")
+  count_names <- paste(rep(published[-1], each = length(counts)), "count",
+                       gsub("_", "-", counts), sep = "-")
   expect_identical(
     vapply(identities, function(identity) identity$name, character(1)),
-    c(rest_empty,
+    c(count_names,
       paste(rep(published[-1], each = length(class_tables)), "contributors",
             class_tables, sep = "-"),
       paste(rep(published, each = length(within)), within, sep = "-"),
       paste("overall", c("surgical", "operations"),
             rep(c("patients", "procedures"), each = 2L), sep = "-")))
-  others <- identities[-seq_along(rest_empty)]
+  # Those that can give another figure for valid records, by the side on which
+  # it lies. Any other miss is one that the audit tells its reader to look at.
+  of_kind <- function(holds) {
+    vapply(Filter(\(i) audit_identity_holds(i) == holds, identities),
+           `[[`, "", "name")
+  }
+  expect_identical(of_kind("at-least"), count_names)
+  expect_identical(
+    of_kind("at-most"),
+    c(paste0(published[-1], "-contributors-dev_ass_incidence_density_rate_table"),
+      paste(rep(published, each = 2L), c("days-inv-from-vs", "days-niv-from-vs"),
+            sep = "-")))
+  expect_identical(
+    of_kind("some"),
+    paste(rep(published, each = 3L), "patients-exposed-ab-from",
+          c("access", "watch", "reserve"), "share", sep = "-"))
+  expect_length(of_kind("all"), 131L)
+  others <- identities[-seq_along(count_names)]
   subtracting <- lengths(lapply(others, `[[`, "components")) > 0L
   expect_match(vapply(others[subtracting], `[[`, "", "name"), "from-vs$")
   cited <- unlist(lapply(identities, function(identity) {
@@ -2726,27 +2914,51 @@ test_that("the example file declares the identities that close on the five publi
            function(spec) spec$edition, character(1))
   }))
   expect_true(all(cited %in% published))
-  for (identity in identities[seq_along(rest_empty)]) {
-    slot <- gsub("-", "_", sub("^..-rest-empty-", "", identity$name))
+  other_part <- c("500-999-g" = "1000-1499-g", "1000-1499-g" = "500-999-g",
+                  "24-27-weeks" = "28-31-weeks", "28-31-weeks" = "24-27-weeks")
+  expect_setequal(names(other_part), published[-1])
+  for (identity in identities[seq_along(count_names)]) {
+    slot <- gsub("-", "_", sub("^.*-count-", "", identity$name))
+    part <- sub("-count-.*$", "", identity$name)
     count <- function(edition) {
       list(edition = edition, table = slot, part = "total", keys = character())
     }
-    classes <- if (startsWith(identity$name, "bw")) {
-      c("500-999-g", "1000-1499-g")
-    } else {
-      c("24-27-weeks", "28-31-weeks")
-    }
     expect_identical(identity$total, count("overall"))
-    expect_identical(identity$target, count(classes[[1]]))
-    expect_identical(identity$components, list(count(classes[[2]])))
+    expect_identical(identity$target, count(part))
+    expect_identical(identity$components, list(count(other_part[[part]])))
   }
 })
 
-test_that("the example's identities within one report recover each figure withheld alone", {
+test_that("each identity of the counts recovers its figure where it holds", {
+  env <- new.env(parent = baseenv())
+  source(audit_list, local = env)
+  identities <- Filter(\(i) grepl("-count-", i$name, fixed = TRUE),
+                       env$audit_identities)
+  expect_length(identities, 12L)
+  sizes <- c(overall = 25, "500-999-g" = 17, "1000-1499-g" = 8,
+             "24-27-weeks" = 6, "28-31-weeks" = 19)
+  for (identity in identities) {
+    editions <- Map(function(name, size) {
+      audit_fx_pair(
+        name,
+        stats::setNames(list(audit_fx_patients(size)), identity$target$table),
+        if (name == identity$target$edition)
+          list(audit_fx_mark(identity$target$table)) else list())
+    }, names(sizes), sizes)
+    findings <- audit_fx_run(editions, list(identity), printed_equal = FALSE)
+    found <- findings[findings$status == "recovered", ]
+    expect_identical(found$edition, identity$target$edition,
+                     info = identity$name)
+    expect_identical(found$candidate, sizes[[identity$target$edition]],
+                     info = identity$name)
+  }
+})
+
+test_that("each identity of the overall report is asked in the audit", {
   # Each figure is withheld by itself here, and the audit has to say that it is
   # given back.
   env <- new.env(parent = baseenv())
-  source(audit_example, local = env)
+  source(audit_list, local = env)
   identities <- get("audit_identities", envir = env)
   within <- identities[vapply(identities, function(identity) {
     identity$target$edition == "overall"
@@ -2778,9 +2990,9 @@ test_that("the example's identities within one report recover each figure withhe
   }
 })
 
-test_that("the example's identities give the withheld figures back from the five editions", {
+test_that("the list's identities give the withheld figures back from the five editions", {
   env <- new.env(parent = baseenv())
-  source(audit_example, local = env)
+  source(audit_list, local = env)
   # Those that stand for the two counts the editions below withhold; the
   # warning on identities that check nothing would name the others.
   identities <- Filter(function(identity) {
@@ -2801,9 +3013,9 @@ test_that("the example's identities give the withheld figures back from the five
     }
     audit_fx_pair(name, twin, marks)
   }
-  # Two editions withhold their number of patients, which the example has
+  # Two editions withhold their number of patients, which the list has
   # identities for. The 500 to 999 g edition's figure withholds its bar at
-  # 178.5 as well, which no identity in the example covers.
+  # 178.5 as well, which no identity of the list covers.
   bw_twin <- list(n_patients = audit_fx_patients(17),
                   gestational_age_figure =
                     ga_fx("171.5" = 1, "178.5" = 3, "185.5" = 1))
@@ -2834,11 +3046,11 @@ test_that("the example's identities give the withheld figures back from the five
         cnd <<- w
         invokeRestart("muffleWarning")
       } else {
-        # The run over the reader's own example must warn no one else either:
-        # only the expected identity-unused warning is held aside for the
-        # assertion below, and any other warning ends the test.
+        # The run over the list must give no other warning either: only the
+        # identity-unused warning is held aside for the assertion below, and
+        # any other ends the test.
         rlang::abort(
-          paste0("unexpected warning while the audit ran over the example ",
+          paste0("unexpected warning while the audit ran over the list of ",
                  "identities: ", conditionMessage(w)),
           parent = w)
       }
@@ -2848,7 +3060,7 @@ test_that("the example's identities give the withheld figures back from the five
   expect_identical(nrow(recovered), 2L)
   expect_identical(
     sort(recovered$identity),
-    c("bw-rest-empty-n-patients", "ga-rest-empty-n-patients"))
+    c("24-27-weeks-count-n-patients", "500-999-g-count-n-patients"))
   bw <- recovered[recovered$edition == "500-999-g" &
                     recovered$table == "n_patients", ]
   expect_identical(bw$true_value, 17)
@@ -2875,7 +3087,7 @@ test_that("the example's identities give the withheld figures back from the five
 
 test_that("a class's withheld number of patients is recovered from any contributors' statement that keeps it", {
   env <- new.env(parent = baseenv())
-  source(audit_example, local = env)
+  source(audit_list, local = env)
   identities <- get("audit_identities", envir = env)
   # The run holds this one edition, so the identities of the others are left
   # out, which the run would only name as unsupplied.
@@ -3175,6 +3387,250 @@ test_that("the entry counts the figures it could not check and those no identity
     expect_match(text, "not-given-back 1[^0-9]", info = total$text)
     expect_match(text, sprintf("It weighed %d of the ", total$weighed),
                  fixed = TRUE, info = total$text)
+  }
+})
+
+# The files of an entry run on the control pair, in the folder `dir`: a class or
+# range of its own withholds a row that its twin holds; the overall dataset
+# withholds what its twin does and nothing else. `change` is applied to every
+# dataset before it is written. Returns the `--edition` arguments.
+audit_fx_entry_editions <- function(dir, change = function(dataset) dataset,
+                                    twinless = character()) {
+  pair <- audit_fx_control_pair()
+  overall <- pair$twin
+  overall$metadata$edition_withholding <- NULL
+  files <- list(overall = list(overall, pair$twin),
+                "500-999-g" = list(pair$published, pair$twin))
+  unlist(lapply(names(files), function(name) {
+    datasets <- files[[name]][if (name %in% twinless) 1L else 1:2]
+    paths <- vapply(seq_along(datasets), function(i) {
+      path <- file.path(dir, sprintf("%s-%d.json", name, i))
+      audit_fx_write_lines_lf(
+        jsonlite::serializeJSON(change(datasets[[i]])), path)
+      path
+    }, character(1))
+    c("--edition", shQuote(paste0(name, "=", paste(paths, collapse = ","))))
+  }))
+}
+
+# A list of identities in the folder `dir`, each given as `c(name, edition and
+# row of its target, row of the overall dataset that is its total)`, the last
+# also as the code of another coordinate, and the further fields `extra` by the
+# name of an identity. Returns the `--identities` arguments.
+audit_fx_entry_list <- function(dir, ..., extra = character()) {
+  term <- function(edition, inf) {
+    sprintf(paste0("list(edition = '%s', ",
+                   "table = 'incidence_density_rate_table', part = 'n', ",
+                   "keys = c(inf = '%s'))"), edition, inf)
+  }
+  entries <- vapply(list(...), function(entry) {
+    further <- if (entry[[1]] %in% names(extra)) extra[[entry[[1]]]] else ""
+    sprintf("list(name = '%s', target = %s, total = %s, components = list()%s)",
+            entry[[1]], term(entry[[2]], entry[[3]]),
+            if (startsWith(entry[[4]], "list(")) entry[[4]] else
+              term("overall", entry[[4]]), further)
+  }, character(1))
+  path <- file.path(dir, "identities.R")
+  audit_fx_write_lines_lf(
+    c("audit_identities <- list(", paste(entries, collapse = ",\n"), ")"),
+    path)
+  c("--identities", shQuote(path))
+}
+
+test_that("the entry says whether the identities fit the datasets, and for which edition it has no true value", {
+  dir <- withr::local_tempdir()
+  csv <- file.path(dir, "findings.csv")
+  run <- audit_run_entry(c(
+    audit_fx_entry_editions(dir),
+    audit_fx_entry_list(
+      dir, c("same-figure", "500-999-g", "nec", "nec"),
+      c("other-figure", "500-999-g", "nec", "hap"),
+      c("usual-other-figure", "500-999-g", "nec", "hap"),
+      # Its total is a figure that both datasets of the overall edition withhold.
+      c("no-total", "500-999-g", "nec", paste0(
+        "list(edition = 'overall', table = 'ssi_rate_table', part = 'n_ssi', ",
+        "keys = c(row_kind = 'overall', level = NA, parent_group = NA))")),
+      c("printed-figure", "500-999-g", "hap", "hap"),
+      c("overall-figure", "overall", "hap", "hap"),
+      c("absent-edition", "24-27-weeks", "nec", "nec"),
+      extra = c("usual-other-figure" = ", holds = 'some'")),
+    "--output", shQuote(csv)))
+  expect_identical(run$status, 0L)
+  text <- paste(run$output, collapse = "\n")
+  expect_match(text, "Recovered figures", fixed = TRUE)
+  expect_match(text, "\nFor overall, the twin withholds all", fixed = TRUE)
+  expect_match(text, "\nThe identities: 3 of 7 give their figure", fixed = TRUE)
+  # A miss that a valid record can cause needs nothing done; any other says what
+  # to do next.
+  expect_match(text, paste0("\n1 give another figure[^:]* This is usual; ",
+                            "nothing to do[^:]*:\n  usual-other-figure\n"))
+  expect_match(text, paste0("\nLOOK: 1 give another figure[^:]*list of ",
+                            "validation exceptions[^:]*correct the list[^:]*:",
+                            "\n  other-figure\n"))
+  expect_match(text, paste0("\n1 could not be asked[^:]* This is usual; ",
+                            "nothing to do[^:]*:\n  no-total\n"))
+  expect_match(text, paste0("\n1 could not be asked[^:]* does not have[^:]* ",
+                            "Give all[^:]*:\n  absent-edition\n"))
+  # What the identities did in this run, each in one group alone.
+  expect_match(text, "\n3 of the 7 identities weighed a withheld figure",
+               fixed = TRUE)
+  expect_match(text, paste0("\n1 of the 7 identities stand for a withheld ",
+                            "figure and weighed nothing[^:]* This is usual; ",
+                            "nothing to do\\.\n"))
+  expect_match(text, paste0("\n2 of the 7 identities checked nothing, since ",
+                            "the run withholds no figure of theirs: ",
+                            "printed-figure, overall-figure\\. This is usual; ",
+                            "nothing to do\\.\n"))
+  expect_match(text, "1 of the 7 identities [^:]*unknown[^:]*: absent-edition\\.")
+  expect_length(gregexpr("since the run withholds", text, fixed = TRUE)[[1]], 1L)
+  # Each status of the run is explained once, where it is counted.
+  for (status in c("recovered", "no-identity", "not-checked")) {
+    expect_match(text, sprintf("\n  %s: [A-Z]", status), info = status)
+  }
+  expect_no_match(text, "\n  no-unwithheld-twin: ", fixed = TRUE)
+  # The answers stand in a file beside the findings, without any figure.
+  answers <- utils::read.csv(file.path(dir, "findings.identities.csv"))
+  expect_identical(
+    answers,
+    data.frame(
+      identity = c("same-figure", "other-figure", "usual-other-figure",
+                   "no-total", "printed-figure", "overall-figure",
+                   "absent-edition"),
+      edition = c(rep("500-999-g", 5L), "overall", "24-27-weeks"),
+      holds = c("all", "all", "some", rep("all", 4L)),
+      answer = c("holds", answers$answer[2:3], "not-known", "holds", "holds",
+                 "not-known"),
+      look = c(FALSE, TRUE, rep(FALSE, 5L)),
+      checked = c(rep("weighed", 3L), "not-printed",
+                  rep("nothing-withheld", 2L), "unknown")))
+  expect_true(all(answers$answer[2:3] %in% c("higher", "lower")))
+})
+
+test_that("an edition that no identity is for is named, and the run does not end as a clean one", {
+  dir <- withr::local_tempdir()
+  # The names of the editions as given do not include the list's.
+  run <- audit_run_entry(c(
+    gsub("500-999-g=", "500-999g=", audit_fx_entry_editions(dir), fixed = TRUE),
+    audit_fx_entry_list(dir, c("class", "500-999-g", "nec", "nec"),
+                        c("whole", "overall", "hap", "hap"))))
+  expect_identical(run$status, 3L)
+  text <- paste(run$output, collapse = "\n")
+  expect_match(text, paste0("\nLOOK: No identity of the list is for 500-999g[^\n]*",
+                            "\n?[^\n]*--edition"))
+  expect_no_match(text, "No identity of the list is for overall", fixed = TRUE)
+})
+
+test_that("the entry reads an edition without a twin from its published dataset", {
+  dir <- withr::local_tempdir()
+  run <- audit_run_entry(c(
+    audit_fx_entry_editions(dir, twinless = "overall"),
+    audit_fx_entry_list(dir, c("same-figure", "500-999-g", "nec", "nec"),
+                        c("overall-figure", "overall", "hap", "hap"))))
+  expect_identical(run$status, 0L)
+  text <- paste(run$output, collapse = "\n")
+  expect_match(text, "\nRecovered figures [^(]*\\(same-figure\\)")
+  expect_match(text, "\nThe identities: 2 of 2 give their figure", fixed = TRUE)
+  expect_no_match(text, "could not be asked", fixed = TRUE)
+})
+
+test_that("a file that assigns no identities is refused, and a run without one says so", {
+  dir <- withr::local_tempdir()
+  editions <- audit_fx_entry_editions(dir)
+  path <- file.path(dir, "identities.R")
+  for (body in c("audit_identitys <- list(1)", "audit_identities <- list()",
+                 "audit_identities <- NULL", "audit_identities <- list(NULL)",
+                 "audit_identities <- 'sums'")) {
+    audit_fx_write_lines_lf(body, path)
+    run <- audit_run_entry(c(editions, "--identities", shQuote(path)))
+    expect_identical(run$status, 1L, info = body)
+    text <- paste(run$output, collapse = "\n")
+    expect_match(text, "assigns no identities", fixed = TRUE, info = body)
+    expect_no_match(text, "withheld figures;", fixed = TRUE, info = body)
+  }
+  run <- audit_run_entry(editions)
+  expect_identical(run$status, 0L)
+  expect_match(paste(run$output, collapse = "\n"),
+               "No identities were given, so no arithmetic was checked.",
+               fixed = TRUE)
+})
+
+test_that("a run whose identities could not be asked ends with a code of its own", {
+  dir <- withr::local_tempdir()
+  # The total stands in no edition of the run, so that the identity of the one
+  # edition cannot be asked, while that of the other can.
+  list_file <- file.path(dir, "one.R")
+  write_list <- function(total_edition, table = "incidence_density_rate_table") {
+    audit_fx_write_lines_lf(c(
+      "term <- function(edition, table) list(edition = edition, table = table,",
+      "  part = 'n', keys = c(inf = 'hap'))",
+      "table <- 'incidence_density_rate_table'",
+      "audit_identities <- list(",
+      "  list(name = 'asked', target = term('overall', table),",
+      "       total = term('500-999-g', table), components = list()),",
+      "  list(name = 'not-asked', target = term('500-999-g', table),",
+      sprintf("       total = term('%s', '%s'), components = list()))",
+              total_edition, table)), list_file)
+    c("--identities", shQuote(list_file))
+  }
+  editions <- audit_fx_entry_editions(dir)
+  run <- audit_run_entry(c(editions, write_list("24-27-weeks")))
+  expect_identical(run$status, 3L)
+  text <- paste(run$output, collapse = "\n")
+  expect_match(text, "\nThe identities: 1 of 2 give their figure", fixed = TRUE)
+  expect_match(text, "\nLOOK: None of the identities of 500-999-g could be",
+               fixed = TRUE)
+  expect_no_match(text, "No identity of the list", fixed = TRUE)
+  # A table that a dataset does not hold is enough by itself, although every
+  # edition has an identity that can be asked.
+  audit_fx_write_lines_lf(c(
+    "term <- function(table, edition = 'overall') list(edition = edition,",
+    "  table = table, part = 'n', keys = c(inf = 'hap'))",
+    "table <- 'incidence_density_rate_table'",
+    "audit_identities <- lapply(list(c('first', 'overall', table),",
+    "  c('second', '500-999-g', table), c('gone', 'overall', 'gone')),",
+    "  function(entry) list(name = entry[[1]],",
+    "    target = term(entry[[3]], entry[[2]]), total = term(table),",
+    "    components = list()))"), list_file)
+  run <- audit_run_entry(c(editions, "--identities", shQuote(list_file)))
+  expect_identical(run$status, 3L)
+  text <- paste(run$output, collapse = "\n")
+  expect_match(text, "\nLOOK: 1 name a table that the dataset [^:]*:\n  gone\n")
+  expect_no_match(text, "None of the identities", fixed = TRUE)
+  expect_no_match(text, "No identity of the list", fixed = TRUE)
+  # The help names the codes.
+  help <- paste(audit_run_entry("--help")$output, collapse = "\n")
+  expect_match(help, "Exit codes:", fixed = TRUE)
+  for (code in 0:3) expect_match(help, sprintf("\n  %d  ", code), fixed = TRUE)
+  # So does what a run that ends with 0 can still ask of its reader, and what
+  # the statuses mean.
+  expect_match(help, "\n  0  [^\n]*(\n     [^\n]*)*LOOK")
+  for (status in names(audit_status_meanings())) {
+    expect_match(help, sprintf("\n  %s: ", status), fixed = TRUE)
+  }
+})
+
+test_that("the entry prints every warning of an identity on a missing row", {
+  dir <- withr::local_tempdir()
+  taken <- function(dataset) {
+    rows <- dataset$incidence_density_rate_table$inf == "nec"
+    dataset$incidence_density_rate_table <-
+      dataset$incidence_density_rate_table[!rows, ]
+    dataset$withheld <- rbind(
+      dataset$withheld[
+        dataset$withheld$table != "incidence_density_rate_table", ],
+      audit_fx_mark("incidence_density_rate_table", "row_removed",
+                    cell = 900L))
+    dataset
+  }
+  entries <- lapply(1:12, function(i) {
+    c(sprintf("missing-%02d", i), "500-999-g", "nec", "hap")
+  })
+  run <- audit_run_entry(c(
+    audit_fx_entry_editions(dir, taken),
+    do.call(audit_fx_entry_list, c(list(dir), entries))))
+  for (i in 1:12) {
+    expect_true(any(grepl(sprintf("identity 'missing-%02d' targets", i),
+                          run$output, fixed = TRUE)), info = paste(i))
   }
 })
 

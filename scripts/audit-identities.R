@@ -1,11 +1,11 @@
-# Example identities for the audit of the withheld figures, which checks
-# whether withheld figures follow from printed ones:
+# The identities by which the audit of the withheld figures checks whether
+# withheld figures of the Reference Reports follow from printed ones:
 #
 #   Rscript --vanilla scripts/Audit-WithheldRecoveries.R \
 #     --edition <name>=<published.json>,<twin.json> --identities <this file>
 #
 # `Build-ReferenceReport.ps1 -EditionSet` with `-UnwithheldTwinDir` prints the
-# whole command for its datasets.
+# whole command for its datasets, with this file.
 #
 # The file assigns `audit_identities`, a list with an entry for each identity:
 #   name        The name under which the findings give it, which no other has.
@@ -13,6 +13,17 @@
 #   total       The printed figure that the audit starts from.
 #   components  The printed figures that it takes off the total, as a list that
 #               can be empty.
+#   holds       For which records the entry gives its figure:
+#               "all"       for all that pass the validation; so without the
+#                           field as well.
+#               "at-least"  for some; for others it gives a higher figure.
+#               "at-most"   for some; for others it gives a lower figure.
+#               "some"      for some; for others it gives a higher or a lower
+#                           one.
+#               A figure that the word does not allow is a sign that the list
+#               no longer fits the datasets, which the audit tells its reader to
+#               look at. One that it allows is none, so that a break on that
+#               side, and any of an entry with "some", looks like a usual miss.
 # The audit compares the result with what the unwithheld twin holds at the
 # target. Where the total or a component is not printed, there is no result,
 # except that a bin without a bar can count as 0 (`audit_absent_bar_is_zero()`
@@ -32,47 +43,31 @@
 #            for the week of the days 168 to 174 and 1000 for 975 to 1024 g.
 #
 # To add an identity, append its entry to the list. The audit refuses an entry
-# that names no figure or several, and warns of one whose target is no withheld
-# figure of the run.
+# that names no figure or several, and says how many entries had nothing to
+# check in the run and how many give their figure in the unwithheld twins.
 
-audit_identities <- list(
-  list(
-    name = "bw-rest-empty-n-patients",
-    target = list(edition = "500-999-g", table = "n_patients", part = "total",
-                  keys = character()),
-    total = list(edition = "overall", table = "n_patients", part = "total",
-                 keys = character()),
-    components = list(
-      list(edition = "1000-1499-g", table = "n_patients", part = "total",
-           keys = character()))),
-  list(
-    name = "ga-rest-empty-n-patients",
-    target = list(edition = "24-27-weeks", table = "n_patients", part = "total",
-                  keys = character()),
-    total = list(edition = "overall", table = "n_patients", part = "total",
-                 keys = character()),
-    components = list(
-      list(edition = "28-31-weeks", table = "n_patients", part = "total",
-           keys = character()))))
-
-audit_identities <- c(audit_identities, unlist(
+# These do not hold for every set of records; where one does not, it recovers
+# nothing.
+audit_identities <- unlist(
   lapply(list(
-    list(name = "bw", target = "500-999-g", other = "1000-1499-g"),
-    list(name = "ga", target = "24-27-weeks", other = "28-31-weeks")),
+    list(target = "500-999-g", other = "1000-1499-g"),
+    list(target = "1000-1499-g", other = "500-999-g"),
+    list(target = "24-27-weeks", other = "28-31-weeks"),
+    list(target = "28-31-weeks", other = "24-27-weeks")),
     function(division) {
-      lapply(c("n_surgical_patients", "n_surgical_procedures"),
+      lapply(c("n_patients", "n_surgical_patients", "n_surgical_procedures"),
              function(table) {
                count <- function(edition) {
                  list(edition = edition, table = table, part = "total",
                       keys = character())
                }
                list(
-                 name = paste(division$name, "rest-empty",
+                 name = paste(division$target, "count",
                               gsub("_", "-", table), sep = "-"),
                  target = count(division$target), total = count("overall"),
-                 components = list(count(division$other)))
+                 components = list(count(division$other)), holds = "at-least")
              })
-    }), recursive = FALSE))
+    }), recursive = FALSE)
 
 audit_identities <- c(audit_identities, unlist(
   lapply(c("500-999-g", "1000-1499-g", "24-27-weeks", "28-31-weeks"),
@@ -88,7 +83,9 @@ audit_identities <- c(audit_identities, unlist(
                total = list(edition = edition, table = "table_contributors",
                             part = "n_patients",
                             keys = c(table = table, abr = NA, row = NA)),
-               components = list())
+               components = list(),
+               holds = if (table == "dev_ass_incidence_density_rate_table")
+                 "at-most" else "all")
            })
   }), recursive = FALSE))
 
@@ -107,18 +104,19 @@ audit_identities <- c(audit_identities, unlist(
       list(edition = edition, table = "table_contributors",
            part = "n_patients", keys = c(table = table, abr = NA, row = row))
     }
-    identity <- function(name, target, total, components = list()) {
+    identity <- function(name, target, total, components = list(),
+                         holds = "all") {
       list(name = paste(edition, name, sep = "-"), target = target,
-           total = total, components = components)
+           total = total, components = components, holds = holds)
     }
     factors <- c("cvc", "pvc", "inv", "niv", "ab", "human_milk", "probiotic",
                  "kangaroo_care")
     c(
       list(
         identity("days-inv-from-vs", days("inv"), days("vs"),
-                 list(days("niv"))),
+                 list(days("niv")), holds = "at-most"),
         identity("days-niv-from-vs", days("niv"), days("vs"),
-                 list(days("inv")))),
+                 list(days("inv")), holds = "at-most")),
       lapply(factors, function(factor) {
         identity(paste("days", factor, sep = "-"), days(factor),
                  exposed(factor, "mean_days"))
@@ -138,7 +136,7 @@ audit_identities <- c(audit_identities, unlist(
         identity(
           paste("patients-exposed-ab-from", gsub("_", "-", share), sep = "-"),
           exposed("ab", "patients_exposed"),
-          contributors("usage_density_rate_table", share))
+          contributors("usage_density_rate_table", share), holds = "some")
       }),
       Map(function(category, share) {
         identity(paste("days", category, "from-share", sep = "-"),

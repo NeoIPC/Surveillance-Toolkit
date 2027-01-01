@@ -12,15 +12,19 @@ source(file.path(script_dir, "..", "reports", "common", "audit-withheld.R"))
 # exactly: first through the declared sum identities, whose every component
 # must stand printed, and then — under its own status — through the
 # coincidence of standing equal to another edition's figure at the same
-# coordinate. The head of the example identity file says how an identity is
+# coordinate. The head of `audit-identities.R`, the list for the Reference
+# Reports, says how an identity is
 # written. Case-mix figures are compared bin by bin. The twin withholds what
 # the calculation itself does, whatever the edition, so the audit has no true
-# value for these: it counts them as not checked. A figure that no identity
+# value for these: it counts them as not checked, and names an edition of
+# which it could check none. A figure that no identity
 # stands for is counted apart from one that an
 # identity does not give back, since nothing was asked about it: the audit
 # checks the arithmetic it was given and is no proof that nothing can be
 # worked out, which its output says with the number of figures it did not
-# weigh. An edition whose files cannot be read, whose published file holds a malformed withheld
+# weigh, the number of identities that had nothing to check, and the number of
+# those that give their figure in the twins. An edition whose files cannot be
+# read, whose published file holds a malformed withheld
 # index or still holds a figure that it withholds, or whose twin does not
 # match its published dataset, is reported
 # unusable — by name and file, with what the reading refused — and dropped, rather than have its figures read
@@ -61,15 +65,33 @@ print_usage <- function() {
     "      with a non-zero status.\n",
     "  --identities <file.R>\n",
     "      An R file assigning `audit_identities`, the declared sum\n",
-    "      identities (see the repository's example identity file). An\n",
-    "      identity whose components are not all printed never fires.\n",
+    "      identities. The list for the Reference Reports is\n",
+    "      scripts/audit-identities.R. An identity whose components are\n",
+    "      not all printed never fires. A file that assigns no list, or\n",
+    "      an empty one, is refused. Without the option, no arithmetic\n",
+    "      is checked.\n",
     "  --output <file.csv>\n",
-    "      Write the findings table to this file (LF, UTF-8, no BOM).\n",
+    "      Write the findings table to this file (LF, UTF-8, no BOM),\n",
+    "      and the answers of the identities beside it, to the same\n",
+    "      name with .identities.csv at its end.\n",
     "  --no-printed-equal\n",
     "      Skip the printed-equal section, listing only the arithmetic\n",
     "      recoveries.\n",
     "  --help, -h\n",
-    "      Show this help.\n",
+    "      Show this help.\n\n",
+    "What the findings mean:\n",
+    paste0(audit_status_lines(), "\n"),
+    "\nExit codes:\n",
+    "  0  The audit ran. Read its output: it ends so with recovered\n",
+    "     figures as well, and where it says LOOK because identities\n",
+    "     give an unexpected figure, since a single record that a\n",
+    "     validation exception let through causes that.\n",
+    "  1  An edition was unusable, or the run was refused.\n",
+    "  2  No edition was given.\n",
+    "  3  The audit did not check the arithmetic that it was given: the\n",
+    "     list has no identity for an edition, none of an edition's\n",
+    "     could be asked, or one names a table that its dataset does\n",
+    "     not hold.\n",
     sep = ""
   )
 }
@@ -112,14 +134,8 @@ if (isTRUE(args$help) || length(edition_specs) == 0L) {
 }
 
 identity_file <- as_null(args$identities)
-audit_identities <- list()
-if (!is.null(identity_file)) {
-  env <- new.env(parent = baseenv())
-  source(identity_file, local = env)
-  audit_identities <- get0("audit_identities", envir = env,
-                           ifnotfound = list())
-  if (is.null(audit_identities)) audit_identities <- list()
-}
+audit_identities <- if (is.null(identity_file)) list() else
+  audit_read_identities(identity_file)
 
 specs <- lapply(edition_specs, audit_parse_edition_spec)
 audit_check_edition_names(vapply(specs, function(spec) spec$name,
@@ -168,27 +184,44 @@ for (spec in specs) {
   }
 }
 
-# The identities run through the same reading `audit_recoveries()` applies,
-# after the NULL filter, so a malformed identity gets its refusal here
-# rather than reaching the edition and target checks.
-audit_identities <- audit_identities[!vapply(audit_identities, is.null,
-                                             logical(1))]
+# The identities run through the same reading `audit_recoveries()` applies, so a
+# malformed identity gets its refusal here rather than reaching the edition and
+# target checks.
 audit_identities <- audit_normalize_identities(audit_identities)
 audit_validate_identities(audit_identities)
 
 audit_check_identity_editions(editions, audit_identities)
-audit_check_identity_targets(
+# The warnings on the identities are taken into the output: R would print the
+# one on those with nothing to check ahead of it, and of more than 10 on missing
+# rows their number alone.
+missing_rows <- character()
+withCallingHandlers(
+  audit_check_identity_targets(
+    editions, audit_identities,
+    slot_keys = declarations$slot_keys,
+    layout_columns = declarations$layout_columns,
+    figure_axis_pieces = declarations$figure_axis_pieces),
+  audit_identity_row_absent = function(cnd) {
+    missing_rows <<- c(missing_rows, conditionMessage(cnd))
+    invokeRestart("muffleWarning")
+  })
+unused <- NULL
+findings <- withCallingHandlers(
+  audit_recoveries(
+    editions, audit_identities,
+    slot_keys = declarations$slot_keys,
+    layout_columns = declarations$layout_columns,
+    figure_axis_pieces = declarations$figure_axis_pieces,
+    printed_equal = !isTRUE(args$noPrintedEqual)),
+  audit_identity_unused = function(cnd) {
+    unused <<- cnd
+    invokeRestart("muffleWarning")
+  })
+answers <- audit_identity_answers(
   editions, audit_identities,
   slot_keys = declarations$slot_keys,
   layout_columns = declarations$layout_columns,
   figure_axis_pieces = declarations$figure_axis_pieces)
-
-findings <- audit_recoveries(
-  editions, audit_identities,
-  slot_keys = declarations$slot_keys,
-  layout_columns = declarations$layout_columns,
-  figure_axis_pieces = declarations$figure_axis_pieces,
-  printed_equal = !isTRUE(args$noPrintedEqual))
 
 # An unusable edition is absent from the audit, so it reports itself as one
 # row naming what refused it — the findings file then holds every edition
@@ -224,6 +257,8 @@ if (nrow(findings) == 0L) {
       paste(sprintf("%s %d", names(statuses), as.integer(statuses)),
             collapse = ", ")))
   }
+  cat("What this means:\n",
+      paste0(audit_status_lines(unique(findings$status)), "\n"), sep = "")
   recovered <- findings[findings$status == "recovered", ]
   if (nrow(recovered) > 0L) {
     cat("\nRecovered figures — the principal investigator decides:\n")
@@ -247,6 +282,17 @@ if (nrow(findings) == 0L) {
            "that nothing can be\nworked out. It weighed %d of the %d withheld ",
            "figures against an identity, and %d not.\n"),
     sum(weighed), sum(withheld), sum(withheld & !weighed)))
+  unchecked <- Filter(function(edition_name) {
+    rows <- withheld & findings$edition == edition_name
+    any(rows) && all(findings$status[rows] == "not-checked")
+  }, names(editions))
+  if (length(unchecked) > 0L) {
+    cat(sprintf(
+      paste0("For %s, the twin withholds all that the published dataset does, ",
+             "so the audit has\nno true value there and cannot confirm a ",
+             "recovery.\n"),
+      paste(unchecked, collapse = ", ")))
+  }
   rounded <- findings[findings$status == "rounded", ]
   if (nrow(rounded) > 0L) {
     cat("\nPublished at 1 decimal, since the figure in full would tell more:\n")
@@ -294,14 +340,117 @@ if (nrow(findings) == 0L) {
   }
 }
 
+# Whether the identities fit these datasets, whatever they withhold, and what
+# they did in this run.
+unasked <- list()
+use <- character()
+if (length(answers) == 0L) {
+  cat("\nNo identities were given, so no arithmetic was checked.\n")
+} else {
+  unasked <- audit_unasked_editions(names(editions), audit_identities, answers)
+  use <- audit_identity_use(
+    editions, audit_identities, unused$unused, unused$unknown,
+    slot_keys = declarations$slot_keys,
+    layout_columns = declarations$layout_columns,
+    figure_axis_pieces = declarations$figure_axis_pieces)
+  cat(sprintf(
+    paste0("\nThe identities: %d of %d give their figure, read from the ",
+           "unwithheld twins, or from\nthe published dataset of an edition ",
+           "without one.\n"),
+    sum(answers == "holds"), length(answers)))
+  print_names <- function(chosen, text) {
+    if (any(chosen)) {
+      cat(sprintf(text, sum(chosen)), ":\n",
+          sprintf("  %s\n", names(answers)[chosen]), sep = "")
+    }
+  }
+  unexpected <- audit_unexpected_answers(audit_identities, answers)
+  print_names(answers %in% c("higher", "lower") & !unexpected,
+              paste("%d give another figure, since they hold for some sets of",
+                    "records only, and so recover nothing. This is usual;",
+                    "nothing to do, although a list that no longer fits could",
+                    "look the same here"))
+  print_names(unexpected,
+              paste("LOOK: %d give another figure, which no record that passes",
+                    "the validation causes. Compare them with the build's list",
+                    "of validation exceptions. If none of these explains it,",
+                    "correct the list of identities before you rely on this",
+                    "audit"))
+  print_names(answers == "no-table",
+              paste("LOOK: %d name a table that the dataset of their edition",
+                    "does not hold. Correct the list of identities, or build",
+                    "the dataset again, and run the audit again"))
+  # A report that the run lacks is the caller's to give; a figure withheld in
+  # every file is not.
+  lacks_edition <- vapply(audit_identities, function(identity) {
+    named <- vapply(c(list(identity$target, identity$total),
+                      identity$components),
+                    function(spec) spec$edition, character(1))
+    !all(named %in% names(editions))
+  }, logical(1))
+  print_names(answers == "not-known" & !lacks_edition,
+              paste("%d could not be asked, since a figure that they need is",
+                    "withheld in every file given for its edition. This is",
+                    "usual; nothing to do where that edition has its twin"))
+  print_names(answers == "not-known" & lacks_edition,
+              paste("%d could not be asked, since they name an edition that the",
+                    "run does not have. Give all reports of the build, under",
+                    "the names that the list uses"))
+  print_use <- function(chosen, text) {
+    if (any(use == chosen)) {
+      cat(sprintf("%d of the %d identities %s\n", sum(use == chosen),
+                  length(use), text))
+    }
+  }
+  print_use("weighed", paste("weighed a withheld figure; the findings above",
+                             "say with what result."))
+  print_use("not-printed",
+            paste("stand for a withheld figure and weighed nothing, since a",
+                  "figure that they need is not printed either. This is usual;",
+                  "nothing to do."))
+  to_do <- c(
+    unused = "This is usual; nothing to do.",
+    unknown = paste("Give these editions with their twins, or count them as",
+                    "not audited."))
+  cat(sprintf("%s. %s\n", unused$texts, to_do[names(unused$texts)]), sep = "")
+  if (length(missing_rows) > 0L) {
+    cat(sprintf(paste("%d warnings on rows that a table does not hold. Correct",
+                      "the list of identities where a key is mistyped:\n"),
+                length(missing_rows)),
+        sprintf("  %s\n", missing_rows), sep = "")
+  }
+}
+if (length(unasked$none) > 0L) {
+  cat(sprintf(
+    paste0("LOOK: No identity of the list is for %s, so that the audit checked ",
+           "no arithmetic\nthere. Compare the names given in --edition with ",
+           "those in the list.\n"),
+    paste(unasked$none, collapse = ", ")))
+}
+if (length(unasked$unasked) > 0L) {
+  cat(sprintf(
+    paste0("LOOK: None of the identities of %s could be asked, so that the ",
+           "audit checked no\narithmetic there. Give all reports of the build, ",
+           "each with its twin.\n"),
+    paste(unasked$unasked, collapse = ", ")))
+}
+
 output_file <- as_null(args$output)
 if (!is.null(output_file)) {
   audit_write_csv(findings, output_file)
   cat(sprintf("Findings written to: %s\n", output_file))
+  answers_file <- paste0(sub("[.]csv$", "", output_file), ".identities.csv")
+  audit_write_csv(audit_identity_table(audit_identities, answers, use),
+                  answers_file)
+  cat(sprintf("Answers of the identities written to: %s\n", answers_file))
 }
 
 # The audit only reports; whether a recovery may be made is the principal
 # investigator's decision, so the exit code carries no verdict. It does
-# carry the run's own integrity: an edition that could not be audited ends
-# the run non-zero, so a partial audit never reads as a clean one.
-quit(status = if (length(unusable) > 0L) 1L else 0L)
+# carry the run's own integrity: a run in which an edition could not be
+# audited, no identity could be asked of an edition, or an identity names a
+# table that its dataset does not hold, ends non-zero, so that it never reads as
+# a clean one. An identity that gives an unexpected figure does not change the
+# code, since a single record that an exception let through causes it.
+quit(status = if (length(unusable) > 0L) 1L else
+  if (length(unlist(unasked)) > 0L || any(answers == "no-table")) 3L else 0L)

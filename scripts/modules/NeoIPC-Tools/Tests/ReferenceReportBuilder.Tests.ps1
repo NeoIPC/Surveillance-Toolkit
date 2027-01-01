@@ -1823,6 +1823,11 @@ writeLines(jsonlite::serializeJSON(structure(list(n_departments = 4L),
             }
         }
 
+        It 'warns that the reports are not to be published before the audit' {
+            $text = & $ChildText $Result.Lines
+            $text | Should -Match 'Publish none of these reports and datasets before the audit has been run and its output read'
+        }
+
         It 'prints an audit command that reads each dataset beside its twin and writes into the twins'' folder' {
             $command = $Report.unwithheldTwins.auditCommand
             & $ChildText $Result.Lines | Should -Match ([regex]::Escape($command))

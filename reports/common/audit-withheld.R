@@ -41,7 +41,9 @@
 # reads as 1 and 0; and an identity whose target holds a non-integer, names no
 # figure, or names several in a twin that holds the coordinate is refused. An
 # identity that matched no withheld coordinate of the run is warned, so a
-# silent inert identity is never mistaken for none. Separately, the scan lists
+# silent inert identity is never mistaken for none, and the entry script's
+# output says how many identities give their figure in the unwithheld twins
+# (`audit_identity_answers()`). Separately, the scan lists
 # a withheld figure equal to another edition's figure at the same coordinate
 # under its own status; it matches piece by piece and bin by bin, so a figure
 # of another piece never answers for the withheld one. It passes over the
@@ -1166,6 +1168,13 @@ audit_validate_identities <- function(identities) {
     if (!is.list(identity$components)) {
       refuse(identity, "its components are not a list")
     }
+    holds <- audit_identity_holds(identity)
+    if (!is.character(holds) || length(holds) != 1L ||
+        !holds %in% audit_holds_words) {
+      refuse(identity, sprintf("its `holds` is none of %s",
+                               paste0("\"", audit_holds_words, "\"",
+                                      collapse = ", ")))
+    }
   }
   names_given <- vapply(identities, function(identity) {
     identity$name
@@ -1434,6 +1443,186 @@ audit_identity_text <- function(identity) {
                                     component$keys))
     }, character(1)))
   paste(parts, collapse = " - ")
+}
+
+# Whether each identity gives its figure where nothing is withheld that a twin
+# holds, as a character vector named by identity: `holds`, `higher` or `lower`
+# where it gives a figure above or below it, `no-table` where an edition of the
+# run does not hold a table that the identity names, or `not-known` where a
+# figure of the identity stands nowhere, since the twin withholds it as well or
+# the run has no such edition. An edition without a twin is read from its
+# published dataset, as `audit_recoveries()` and `audit_check_identity_targets()`
+# read it, so that an identity that recovers a figure is never one that could not
+# be asked. An audit that weighs no figure looks the same whether there was
+# nothing to weigh or its identities no longer fit the datasets; this tells the
+# two apart.
+audit_identity_answers <- function(editions, identities, slot_keys,
+                                   layout_columns, figure_axis_pieces) {
+  fullest <- lapply(editions, function(edition) {
+    if (is.null(edition$twin)) {
+      return(edition)
+    }
+    list(name = edition$name, published = edition$twin,
+         index = edition$twin$withheld)
+  })
+  answers <- vapply(identities, function(identity) {
+    figure <- audit_printed_one(fullest, identity$target, slot_keys,
+                                layout_columns, figure_axis_pieces)
+    value <- audit_identity_value(identity, fullest, slot_keys, layout_columns,
+                                  figure_axis_pieces)
+    specs <- c(list(identity$target, identity$total), identity$components)
+    lacks_table <- vapply(specs, function(spec) {
+      dataset <- fullest[[spec$edition]]$published
+      !is.null(dataset) && is.null(dataset[[spec$table]])
+    }, logical(1))
+    if (any(lacks_table)) {
+      "no-table"
+    } else if (is.null(figure) || is.null(value)) {
+      "not-known"
+    } else if (value == figure) {
+      "holds"
+    } else if (value > figure) {
+      "higher"
+    } else {
+      "lower"
+    }
+  }, character(1))
+  names(answers) <- vapply(identities, function(identity) identity$name,
+                           character(1))
+  answers
+}
+
+# Whether an answer of `audit_identity_answers()` is a miss that no record that
+# passes the validation can cause: any of an identity that holds for all of them,
+# and one on the other side than an identity names that can miss on one alone.
+audit_unexpected_answers <- function(identities, answers) {
+  holds <- vapply(identities, audit_identity_holds, character(1))
+  unname((answers == "higher" & holds %in% c("all", "at-most")) |
+           (answers == "lower" & holds %in% c("all", "at-least")))
+}
+
+# What each identity did in this run: `weighed` where it gave a value for a
+# withheld figure, `not-printed` where its figure is withheld and one that it
+# needs is not printed either, `nothing-withheld` where its figure is not
+# withheld, and `unknown` where its edition was not audited. `unused` and
+# `unknown` are what the warning `audit_identity_unused` carries.
+audit_identity_use <- function(editions, identities, unused, unknown,
+                               slot_keys, layout_columns, figure_axis_pieces) {
+  vapply(identities, function(identity) {
+    if (identity$name %in% unused) {
+      "nothing-withheld"
+    } else if (identity$name %in% unknown) {
+      "unknown"
+    } else if (is.null(audit_identity_value(
+      identity, editions, slot_keys, layout_columns, figure_axis_pieces))) {
+      "not-printed"
+    } else {
+      "weighed"
+    }
+  }, character(1))
+}
+
+# One row per identity for the file beside the findings: its name, the edition
+# of its target, for which records it `holds`, its answer
+# (`audit_identity_answers()`), whether the output tells its reader to `look` at
+# it, and what it did in the run (`audit_identity_use()`). It holds no figure.
+audit_identity_table <- function(identities, answers, use) {
+  data.frame(
+    identity = vapply(identities, function(identity) identity$name,
+                      character(1)),
+    edition = vapply(identities, function(identity) identity$target$edition,
+                     character(1)),
+    holds = vapply(identities, audit_identity_holds, character(1)),
+    answer = unname(answers),
+    look = audit_unexpected_answers(identities, answers) |
+      unname(answers == "no-table"),
+    checked = use,
+    stringsAsFactors = FALSE)
+}
+
+# The editions of `edition_names` of which no identity could be asked, by the
+# `identities` and their `answers`: `none`, those that no identity is for, and
+# `unasked`, those that have some.
+audit_unasked_editions <- function(edition_names, identities, answers) {
+  targets <- vapply(identities, function(identity) identity$target$edition,
+                    character(1))
+  asked <- targets[!answers %in% c("not-known", "no-table")]
+  list(none = setdiff(edition_names, targets),
+       unasked = setdiff(intersect(edition_names, targets), asked))
+}
+
+# The words by which an identity says for which records it holds: for `all` that
+# pass the validation; for `some`; or for some, and it gives `at-least` or
+# `at-most` its figure for the others.
+audit_holds_words <- c("all", "at-least", "at-most", "some")
+
+audit_identity_holds <- function(identity) {
+  if (is.null(identity$holds)) "all" else identity$holds
+}
+
+# What each status of a finding means to the person who reads the audit's output,
+# and what they have to do.
+audit_status_meanings <- function() {
+  c("recovered" = paste(
+      "An identity gives the figure back from printed ones.",
+      "The principal investigator decides."),
+    "printed-equal" = paste(
+      "The same number stands printed at the same place of another report.",
+      "This is usual for small numbers; nothing to do, unless something else",
+      "tells a reader that the two are the same."),
+    "not-given-back" = paste(
+      "An identity stands for the figure and does not give it back: it gives",
+      "another number, or needs a figure that is not printed either.",
+      "This is usual; nothing to do."),
+    "no-identity" = paste(
+      "The list has no identity for the figure, so nothing was asked about it.",
+      "This is usual; nothing to do."),
+    "not-checked" = paste(
+      "The twin withholds the figure as well, so its true value is not known",
+      "here. This is usual; nothing to do."),
+    "rounded" = paste(
+      "The figure is published at 1 decimal on purpose.",
+      "This is usual; nothing to do."),
+    "no-unwithheld-twin" = paste(
+      "The edition was given without its twin, so nothing was compared.",
+      "Give the twin as well, and run the audit again."),
+    "figure-not-in-twin" = paste(
+      "The twin does not hold the place of the figure, so the two files do not",
+      "fit together. Build both again."),
+    "key-column-not-in-twin" = paste(
+      "The twin lacks the column that finds the figure, so the two files do not",
+      "fit together. Build both again."),
+    "unusable-edition" = paste(
+      "The edition could not be audited, for the reason given with it.",
+      "Put its files right, and run the audit again."))
+}
+
+# The meanings of `statuses`, one paragraph each, as lines of at most 78
+# characters.
+audit_status_lines <- function(statuses = names(audit_status_meanings())) {
+  meanings <- audit_status_meanings()
+  meanings <- meanings[names(meanings) %in% statuses]
+  strwrap(sprintf("%s: %s", names(meanings), meanings), width = 78L,
+          indent = 2L, exdent = 4L)
+}
+
+# The list that the R file `path` assigns to `audit_identities`. A file without
+# one, or with an empty one, is refused: its audit would check no arithmetic and
+# look like one that found nothing.
+audit_read_identities <- function(path) {
+  env <- new.env(parent = baseenv())
+  source(path, local = env)
+  identities <- get0("audit_identities", envir = env, inherits = FALSE)
+  if (is.list(identities)) {
+    identities <- identities[!vapply(identities, is.null, logical(1))]
+  }
+  if (!is.list(identities) || length(identities) == 0L) {
+    rlang::abort(
+      sprintf(paste0("the identity file '%s' assigns no identities: it has to ",
+                     "assign a list of them to `audit_identities`"), path),
+      class = "audit_identity_file")
+  }
+  identities
 }
 
 # Whether the mark row of the credit loop stands on a row the identity's
@@ -1827,15 +2016,18 @@ audit_recoveries <- function(editions, identities, slot_keys,
     identity$name
   }, character(1)), unique(matched))
   if (length(unused) > 0L) {
-    named <- unused[seq_len(min(10L, length(unused)))]
-    rlang::warn(
-      sprintf(paste0("identities matched no withheld coordinate of the run ",
-                     "and checked nothing: %s%s"),
-              paste(named, collapse = ", "),
-              if (length(unused) > length(named))
-                sprintf(", and %d more", length(unused) - length(named))
-              else ""),
-      class = "audit_identity_unused")
+    # Of an edition that is not here, or has no twin, nothing was compared.
+    audited <- names(Filter(function(edition) !is.null(edition$twin), editions))
+    targets <- vapply(identities, function(identity) identity$target$edition,
+                      character(1))
+    names_given <- vapply(identities, function(identity) identity$name,
+                          character(1))
+    unknown <- intersect(unused, names_given[!targets %in% audited])
+    unused <- setdiff(unused, unknown)
+    texts <- audit_unused_texts(unused, unknown, length(identities))
+    rlang::warn(paste(texts, collapse = "; "),
+                class = "audit_identity_unused",
+                unused = unused, unknown = unknown, texts = texts)
   }
   if (length(findings) == 0L) {
     return(audit_empty_findings())
@@ -1843,6 +2035,32 @@ audit_recoveries <- function(editions, identities, slot_keys,
   out <- do.call(rbind, findings)
   rownames(out) <- NULL
   out
+}
+
+# What the audit says of the identities, of `total`, that checked nothing, a text
+# for each group that has any, named by the group: `unused` names those whose
+# edition was audited and does not withhold their figure, `unknown` those whose
+# edition was not. Most identities of a run are among the first, so more than 10
+# are counted and not named.
+audit_unused_texts <- function(unused, unknown, total) {
+  say <- function(names_given, reason) {
+    if (length(names_given) == 0L) {
+      return(character())
+    }
+    sprintf("%d of the %d identities checked nothing%s%s",
+            length(names_given), total, reason,
+            if (length(names_given) <= 10L) {
+              paste0(": ", paste(names_given, collapse = ", "))
+            } else {
+              ""
+            })
+  }
+  unlist(list(
+    unused = say(unused, ", since the run withholds no figure of theirs"),
+    unknown = say(unknown,
+                  paste0(", and whether their figure is withheld is unknown, ",
+                         "since their edition has no twin, could not be read, ",
+                         "or was not supplied"))))
 }
 
 # The mark of one cell as a one-cell index, so coverage can be asked of it.

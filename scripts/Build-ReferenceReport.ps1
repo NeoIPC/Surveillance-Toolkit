@@ -1142,7 +1142,7 @@ try {
                 if ($editionsBelowFloor.Contains($editionName)) { continue }
                 $auditCommand += @('--edition', (& $quoteForCommand "$editionName=$($editionDatasetPaths[$editionName]),$($editionTwinPaths[$editionName])"))
             }
-            $auditCommand += @('--identities', (& $quoteForCommand (Join-Path $PSScriptRoot 'audit-identities-example.R')))
+            $auditCommand += @('--identities', (& $quoteForCommand (Join-Path $PSScriptRoot 'audit-identities.R')))
             $auditCommand += @('--output', (& $quoteForCommand (Join-Path $twinDirPath "$reportNameStem.UNWITHHELD-audit-findings.csv")))
             $twinReport = [ordered]@{
                 purpose = 'For the audit alone: these files hold the figures that the editions withhold. Never publish or upload them.'
@@ -1444,6 +1444,7 @@ finally {
         Write-Host "Unwithheld twins, in '$twinDirPath'. $($twinReport.purpose)"
         Write-Host 'The audit of the withheld figures:'
         Write-Host "  $($twinReport.auditCommand)"
+        Write-Warning 'Publish none of these reports and datasets before the audit has been run and its output read.'
     }
     if ($leftTwins) {
         Write-Warning "This build ended early and left files that hold withheld figures. Delete them: $($leftTwins -join ', ')"
