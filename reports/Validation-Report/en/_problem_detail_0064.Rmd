@@ -1,0 +1,6 @@
+### The Number of Patient Days Is Missing {#sec-problem-details-64}
+
+Many of your rates are calculated from the patient days.
+If this message appears in the validation report, the number of patient days is missing from the surveillance end form, and the patient is left out of your results.
+
+Please let the platform calculate the patient days again (see @sec-solution-11).

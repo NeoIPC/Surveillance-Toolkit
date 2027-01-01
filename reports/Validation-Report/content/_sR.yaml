@@ -538,12 +538,12 @@ problems:
     # Translators:
     # `{patient_days}` is replaced by the number of patient days recorded on the surveillance end
     # form and `{patient_days_calculated}` by the number calculated from the admission and
-    # surveillance end dates, each a whole number; `{patient_days}` is the wording for a missing
-    # value ("not available") where the form records none, and `{patient_days_calculated}` where the
-    # surveillance end form has no date. Keep both as written.
+    # surveillance end dates, each a whole number. Keep both as written.
     description: >-
       The number of patient days ({patient_days}) does not match the
       calculated value ({patient_days_calculated}).
+    # The sentence for a surveillance end form without the number of patient days.
+    description_missing: The number of patient days is missing from the surveillance end form.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the
@@ -568,20 +568,32 @@ problems:
   "20":
     # Translators:
     # `{index}` is replaced by the number of the entry on the form into which the name was typed, a
-    # whole number such as 1, and `{name}` by the name exactly as it was typed and untranslated, or
-    # by the wording for a missing value ("not available") where nothing was typed. Keep both as
-    # written.
+    # whole number such as 1, and `{name}` by the name exactly as it was typed and untranslated. Keep
+    # both as written.
     description: >-
       The infectious agent manually entered as infectious agent {index}
       ('{name}') cannot be assigned.
     # Translators:
     # `{index}` is replaced by the number of the entry into which the name was typed, among the
     # entries for the infectious agents of a secondary bloodstream infection, a whole number such as 1, and
-    # `{name}` by the name exactly as it was typed and untranslated, or by the wording for a missing
-    # value ("not available") where nothing was typed. Keep both as written.
+    # `{name}` by the name exactly as it was typed and untranslated. Keep both as written.
     description_secondary_bsi: >-
       The infectious agent manually entered as infectious agent {index} causing
       a secondary bloodstream infection ('{name}') cannot be assigned.
+    # Translators:
+    # The sentence for an entry without a name. `{index}` is replaced by the number of the entry on the
+    # form, a whole number such as 1. 'Not listed' is the choice that the form offers for an infectious
+    # agent outside the NeoIPC list: use the wording that your language's form shows. Keep `{index}` as
+    # written.
+    description_name_missing: >-
+      Infectious agent {index} is recorded as 'Not listed', but its name is
+      missing.
+    # Translators:
+    # The same for an entry among the infectious agents of a secondary bloodstream infection.
+    # `{index}` is replaced by the number of the entry, a whole number such as 1. Keep it as written.
+    description_secondary_bsi_name_missing: >-
+      Infectious agent {index} causing a secondary bloodstream infection is
+      recorded as 'Not listed', but its name is missing.
     # Translators:
     # What the rule checks, in one sentence that stands on its own and has no placeholder: the
     # report's header lists it when the rule was not applied, and the NeoIPC app shows it beside the

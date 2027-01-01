@@ -1,0 +1,8 @@
+### The Name of an Infectious Agent Is Missing {#sec-problem-details-65}
+
+If our list does not contain an infectious agent, the form records it as 'Not listed', together with its name.
+If this message appears in the validation report, the name is missing, so we do not know which infectious agent was found.
+
+Please open the form (see @sec-solution-15), reopen it for editing if it is completed (see @sec-solution-9), and enter the name from the microbiological findings.
+If our list contains the infectious agent after all, choose it there instead.
+Then complete the form again (see @sec-solution-8).
