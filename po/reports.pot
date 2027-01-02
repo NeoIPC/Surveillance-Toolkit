@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: NeoIPC-Support@charite.de\n"
-"POT-Creation-Date: 2027-01-01 22:43+0100\n"
+"POT-Creation-Date: 2027-01-02 09:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language-Team: none\n"
 "Language: en\n"
@@ -655,8 +655,8 @@ msgstr ""
 msgid "; "
 msgstr ""
 
-#. type: Hash Value: headerList listSeparator
-#: reports/common.yaml:1
+#. type: Hash Value: translationNotice names listSeparator
+#: reports/common.yaml:1 reports/translation-notice.yaml:1
 #, no-wrap
 msgid ", "
 msgstr ""
@@ -1345,8 +1345,8 @@ msgstr ""
 msgid "All surveillance end dates"
 msgstr ""
 
-#. type: Hash Value: headerList and
-#: reports/common.yaml:1
+#. type: Hash Value: translationNotice names and
+#: reports/common.yaml:1 reports/translation-notice.yaml:1
 #, no-wrap
 msgid " and "
 msgstr ""
@@ -1429,8 +1429,8 @@ msgstr ""
 msgid "The report's own text is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence; as the third-party content it reproduces is licensed for non-commercial use, the report as a whole may be used only for non-commercial purposes."
 msgstr ""
 
-#. type: Hash Value: headerList listJoin
-#: reports/common.yaml:1
+#. type: Hash Value: translationNotice names listJoin
+#: reports/common.yaml:1 reports/translation-notice.yaml:1
 #, no-wrap
 msgid "{rest}, and {last}"
 msgstr ""

@@ -149,6 +149,10 @@ test_that("the notice has the sentences for how the texts were made, who improve
     with_signs$long,
     "L'\\*aide\\* de a\\_b\\* \\{url\\} \\$1 and D\\'Arc\\-\\-Lee. No expert",
     fixed = TRUE)
+  # In a PDF, the font would make other signs of some of them.
+  expect_identical(env$escape_markdown_literal("B \"o\" `,a,,b", latex = TRUE), paste0(
+    "B `\\textquotedbl{}`{=latex}o`\\textquotedbl{}`{=latex} ",
+    "`\\textasciigrave{}`{=latex}\\,a\\,`\\/`{=latex}\\,b"))
   # The words that join the names are the notice's own, which is in one language.
   strings$headerList$and <- " und "
   expect_match(env$translation_notice(

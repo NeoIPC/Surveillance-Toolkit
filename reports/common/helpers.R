@@ -3933,9 +3933,18 @@ escape_markdown_translation <- function(x) {
 #' stops are escaped as well, since the typography of a person's name is the
 #' person's own.
 #' @param x character vector
-#' @return the vector with a backslash before every ASCII punctuation character
-escape_markdown_literal <- function(x) {
-  gsub("([!-/:-@\\[-`{-~])", "\\\\\\1", x, perl = TRUE)
+#' @param latex Whether the document becomes a PDF by way of LaTeX, where the
+#'   ligatures of the text font set some signs in another way than they stand
+#' @return the vector as Markdown, with every ASCII punctuation character escaped
+escape_markdown_literal <- function(x, latex = knitr::is_latex_output()) {
+  x <- gsub("([!-/:-@\\[-`{-~])", "\\\\\\1", x, perl = TRUE)
+  if (!latex) return(x)
+  # Pandoc hands these to LaTeX as they are, and the font makes curly marks of the
+  # first two and one quotation mark of two of the others. Hyphens and apostrophes
+  # Pandoc keeps from it itself.
+  x <- gsub("\\`", "`\\textasciigrave{}`{=latex}", x, fixed = TRUE)
+  x <- gsub("\\\"", "`\\textquotedbl{}`{=latex}", x, fixed = TRUE)
+  gsub("([,<>])(?=\\\\\\1)", "\\1`\\\\/`{=latex}", x, perl = TRUE)
 }
 
 # A sentence in a table's place, shaped as a one-cell longtable in the PDF so
