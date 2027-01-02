@@ -13,9 +13,7 @@
 # each other, file by file. Which detail a finding gets is the matter of
 # test-validation-one-problem.R.
 #
-# Pandoc comes from `NEOIPC_PANDOC`, the `pandoc` on the path, or the one a
-# Quarto installation bundles; a run without it fails rather than skips, since
-# a skipped file is green.
+# A run without Pandoc fails rather than skips (helper-pandoc.R).
 #
 #   Rscript reports/tests/run-report-tests.R
 
@@ -25,42 +23,6 @@ in_report_dir <- function(expr) {
   old <- setwd(report_path("Validation-Report"))
   on.exit(setwd(old))
   expr
-}
-
-pandoc_exec <- function() {
-  from_env <- Sys.getenv("NEOIPC_PANDOC", "")
-  if (nzchar(from_env) && file.exists(from_env))
-    return(normalizePath(from_env, winslash = "/"))
-  on_path <- unname(Sys.which("pandoc"))
-  if (nzchar(on_path))
-    return(on_path)
-  quarto <- unname(Sys.which("quarto"))
-  if (nzchar(quarto)) {
-    bundled <- normalizePath(
-      file.path(dirname(normalizePath(quarto)), "tools", "pandoc"),
-      winslash = "/", mustWork = FALSE)
-    for (candidate in c(bundled, paste0(bundled, ".exe")))
-      if (file.exists(candidate))
-        return(candidate)
-  }
-  rlang::abort(paste(
-    "no pandoc found: install it, or Quarto (whose bin/tools holds one), or",
-    "point NEOIPC_PANDOC at the binary. This check reads each text's",
-    "cross-references from Pandoc's JSON AST and does not skip without it."),
-    class = "neoipc_pandoc_missing")
-}
-
-pandoc_json <- function(file) {
-  out <- tempfile(fileext = ".json")
-  args <- c("-r", "markdown", "-t", "json", "-o", shQuote(out), shQuote(file))
-  # The run answers through the system2 status, and the reader refuses a
-  # missing or empty answer, so a pandoc that fails on one file cannot pass
-  # silently.
-  status <- suppressWarnings(system2(
-    pandoc_exec(), args, stdout = FALSE, stderr = FALSE))
-  if (!identical(as.integer(status), 0L))
-    rlang::abort(sprintf("pandoc failed on %s with status %d", file, status))
-  out
 }
 
 # Each text is put through Pandoc once per run of this file: the cases below
@@ -79,7 +41,7 @@ ast_ref_cache <- new.env(parent = emptyenv())
 # evaluates inline R.
 ast_refs_uncached <- function(file) {
   json <- suppressWarnings(jsonlite::read_json(
-    pandoc_json(file), simplifyVector = FALSE))
+    pandoc_convert(file, "json"), simplifyVector = FALSE))
   api_version <- json[["pandoc-api-version"]]
   cites <- character(0)
   literals <- character(0)

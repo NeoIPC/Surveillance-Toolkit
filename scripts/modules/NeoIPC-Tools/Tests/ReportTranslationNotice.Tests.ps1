@@ -7,8 +7,9 @@
     its page.
 
 .DESCRIPTION
-    A name in the notice is a person's, so Pandoc may set none of its signs in another way, as it sets the quotation
-    marks, apostrophes, and hyphens of a text.
+    A name in the notice is a person's, so neither Pandoc nor the text font may set one of its signs in another way, as
+    they set the quotation marks, apostrophes, and hyphens of a text. reports/tests/testthat/test-translation-notice.R
+    reads the same names in HTML, for which no LuaLaTeX is needed.
 
     The notice closes the PDF of a translated Partner Report, Validation Report, and Patient Data Report, wherever on
     a page the text before it ends, and a line sets it off from that text. The reports' own function writes both
@@ -25,7 +26,7 @@ BeforeAll {
 }
 
 Describe 'The notice that closes a translated report' {
-    It 'prints a name as it stands' {
+    It 'prints a name in the PDF as it stands' {
         if (-not $script:CanRender) { Set-ItResult -Skipped -Because 'R, Quarto, or LuaLaTeX is not installed'; return }
         $names = "Bo `"Bob`" O'Neil--Lee", 'J. R. Smith...', "D'Arc-'t", '*a_b* [c] #1 $2 {names} \x ~y^ `z`', 'Олексій Ґудзь',
             'Bo ,,Bob'''' <<Lee>> ``Al`` !`a? ?`b!', "M.ª Ɔbɛ D´Arc Ann`u{2011}Lee Jo–Ann—Al",
@@ -43,12 +44,10 @@ Describe 'The notice that closes a translated report' {
                     'source("translation-notice.R")'
                     'folder <- commandArgs(TRUE)[[1L]]'
                     'sR <- yaml::read_yaml("../translation-notice.yaml")'
-                    'for (format in c("html", "latex")) {'
-                    '  knitr::opts_knit$set(rmarkdown.pandoc.to = format)'
-                    "  notices <- vapply(0:$($names.Count - 1), function(place)"
-                    '    translation_notice(sR, "de", names = TRUE, dir = file.path(folder, place))$long, "")'
-                    '  writeLines(enc2utf8(paste0(notices, "\n")), file.path(folder, paste0(format, ".md")), useBytes = TRUE)'
-                    '}'
+                    'knitr::opts_knit$set(rmarkdown.pandoc.to = "latex")'
+                    "notices <- vapply(0:$($names.Count - 1), function(place)"
+                    '  translation_notice(sR, "de", names = TRUE, dir = file.path(folder, place))$long, "")'
+                    'writeLines(enc2utf8(paste0(notices, "\n")), file.path(folder, "notice.md"), useBytes = TRUE)'
                 ) -join "`n"))
         Push-Location $script:Common
         try {
@@ -59,16 +58,11 @@ Describe 'The notice that closes a translated report' {
         }
         # Into a file, since Quarto's Pandoc loses output that it writes into a pipe.
         $filter = Join-Path $script:Common '..' 'filters' 'pandoc-quotes.lua'
-        foreach ($format in 'html', 'latex') {
-            & quarto pandoc --from markdown --to $format --wrap=none --metadata lang=de --lua-filter $filter -o (Join-Path $folder "notice.$format") (Join-Path $folder "$format.md")
-            $LASTEXITCODE | Should -Be 0
-        }
-        $html = foreach ($paragraph in [regex]::Matches([System.IO.File]::ReadAllText((Join-Path $folder 'notice.html')), '(?s)<p>(.*?)</p>')) {
-            [System.Net.WebUtility]::HtmlDecode($paragraph.Groups[1].Value -replace '<[^>]+>')
-        }
+        & quarto pandoc --from markdown --to latex --wrap=none --metadata lang=de --lua-filter $filter -o (Join-Path $folder 'notice.latex') (Join-Path $folder 'notice.md')
+        $LASTEXITCODE | Should -Be 0
 
-        # For the PDF, the signs as the text font sets them, whose ligatures turn a bare quotation mark into a curly one.
-        # They go into a file, since MiKTeX breaks the lines of the log after 79 characters whatever limit it is given.
+        # The signs as the text font sets them, whose ligatures turn a bare quotation mark into a curly one. They go into
+        # a file, since MiKTeX breaks the lines of the log after 79 characters whatever limit it is given.
         [System.IO.File]::WriteAllText((Join-Path $folder 'set.tex'), (@(
                     '\documentclass{article}\usepackage{fontspec}\usepackage{hyperref}'
                     '\IfFontExistsTF{EB Garamond}{}{\typeout{NO FONT}\stop}\setmainfont{EB Garamond}'
@@ -92,24 +86,17 @@ Describe 'The notice that closes a translated report' {
         } finally {
             Pop-Location
         }
-        $prints = [ordered]@{ HTML = $html }
-        if ($said -notmatch 'NO FONT') {
-            $code | Should -Be 0 -Because $said
-            $prints.PDF = [System.IO.File]::ReadAllLines((Join-Path $folder 'signs.txt'))
-        }
-
-        $wrong = foreach ($format in $prints.Keys) {
-            $prints[$format] | Should -HaveCount $names.Count -Because "the $format has a notice for each name"
-            foreach ($place in 0..($names.Count - 1)) {
-                $stop = $names[$place].EndsWith('.') ? '' : '.'
-                $line = $prints[$format][$place]
-                if (-not $line.Contains("human contributors: $($names[$place])$stop No", [StringComparison]::Ordinal)) {
-                    "$($names[$place]) in the ${format}: $line"
-                }
+        if ($said -match 'NO FONT') { Set-ItResult -Skipped -Because 'EB Garamond is not installed'; return }
+        $code | Should -Be 0 -Because $said
+        $lines = [System.IO.File]::ReadAllLines((Join-Path $folder 'signs.txt'))
+        $lines | Should -HaveCount $names.Count -Because 'the page has a notice for each name'
+        $wrong = foreach ($place in 0..($names.Count - 1)) {
+            $stop = $names[$place].EndsWith('.') ? '' : '.'
+            if (-not $lines[$place].Contains("human contributors: $($names[$place])$stop No", [StringComparison]::Ordinal)) {
+                "$($names[$place]) in '$($lines[$place])'"
             }
         }
         $wrong | Should -BeNullOrEmpty
-        if ($prints.Count -eq 1) { Set-ItResult -Skipped -Because 'EB Garamond is not installed, so only the HTML was looked at' }
     }
 
     It 'has its line above it on every page it can begin on' {

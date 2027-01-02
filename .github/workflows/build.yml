@@ -1345,9 +1345,9 @@ jobs:
             - name: Set up R and neoipcr at the commit the fixtures' pointer names
               uses: ./.github/actions/setup-r
 
-            - name: Install Pandoc, with which a test reads the Validation Report's texts
+            - name: Install Pandoc, with which two tests read what a report's text becomes
               # test-validation-report-inclusion.R reads the texts' cross-references from Pandoc's syntax
-              # tree and fails without it.
+              # tree, and test-translation-notice.R the names of people from its HTML. Both fail without it.
               shell: bash
               run: |
                 sudo apt-get update -qq

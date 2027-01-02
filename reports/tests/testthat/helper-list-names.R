@@ -32,7 +32,8 @@ localized_reports <- function(names, language = "de", contributors = NULL,
 translators_yaml <- function(contributors) {
   c(paste("improved_by_people:", if (is.null(contributors)) "false" else "true"),
     if (length(contributors) == 0L) "contributors: []" else
-      c("contributors:", paste0("  - \"", contributors, "\"")))
+      c("contributors:",
+        paste0("  - \"", gsub("([\\\\\"])", "\\\\\\1", contributors), "\"")))
 }
 
 # The file of names as the pipeline writes it.

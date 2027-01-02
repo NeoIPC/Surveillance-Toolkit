@@ -161,6 +161,37 @@ test_that("the notice has the sentences for how the texts were made, who improve
     fixed = TRUE)
 })
 
+# Pandoc and the reports' filter for quotation marks would set some of these signs
+# as the typography of a text has them. ReportTranslationNotice.Tests.ps1 reads
+# the same names in a PDF.
+test_that("a name prints in HTML as its bearer writes it", {
+  env <- notice_functions()
+  names <- c(
+    "Bo \"Bob\" O'Neil--Lee", "J. R. Smith...", "D'Arc-'t",
+    "*a_b* [c] #1 $2 {names} \\x ~y^ `z`", "Анна Приклад",
+    "Bo ,,Bob'' <<Lee>> ``Al`` !`a? ?`b!",
+    "M.\u00AA \u0186b\u025B D\u00B4Arc Ann\u2011Lee Jo\u2013Ann\u2014Al",
+    "Bo \u201CBob\u201D \u2018Al\u2019 \u201ELee\u201C \u00ABJo\u00BB \u2026 D\u2019Arc",
+    "Bo \u2018\u2018Bob\u2019\u2019")
+  notices <- vapply(names, function(name) env$translation_notice(
+    notice_strings, "de", names = TRUE,
+    dir = settings_with("de", contributors = name))$long, "")
+  file <- withr::local_tempfile(fileext = ".md")
+  write_lf(paste0(notices, "\n"), file)
+  html <- pandoc_convert(file, "html", c(
+    "--wrap=none", "--metadata", "lang=de",
+    "--lua-filter", report_path("filters", "pandoc-quotes.lua")))
+  withr::defer(unlink(html))
+  printed <- xml2::xml_text(xml2::xml_find_all(
+    xml2::read_html(html, encoding = "UTF-8"), "//p"))
+  expect_length(printed, length(names))
+  for (i in seq_along(names)) {
+    stop <- if (endsWith(names[[i]], ".")) "" else "."
+    expect_match(printed[[i]], paste0("from human contributors: ", names[[i]],
+                                      stop, " No expert"), fixed = TRUE)
+  }
+})
+
 test_that("the document's properties name the notice behind the report's own subject and title", {
   env <- notice_functions()
   hooks <- knitr::knit_hooks$get()
