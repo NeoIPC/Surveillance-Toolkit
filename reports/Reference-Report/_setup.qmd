@@ -137,9 +137,10 @@ detect_mixed_wb_classes <- function(ref_countries, include_wb_class) {
     return(list(has_mixed = FALSE))
   }
 
-  # Get localized display names for all classes
-  class_names <- get_localised_world_bank_class_names(ref_classes) |>
-    paste(collapse = ", ")
+  # Get localized display names for all classes, in the order of the title
+  # page's list, which the shared reader holds. `sort()` above already dropped
+  # a missing class; every other value it kept is named.
+  class_names <- localised_world_bank_class_list(ref_classes)
 
   return(list(
     has_mixed = TRUE,

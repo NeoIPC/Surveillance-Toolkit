@@ -15,6 +15,10 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ### Changed
 
+- The income groups on a report's title page and in the notes that name them stand in the World Bank's own
+  order in every language: high, upper middle, lower middle, low, then a class that the reports do not know,
+  and last the countries without a class. The title page followed the alphabet of the translated names before,
+  and the notes that of the groups' codes. The countries within a group keep the alphabet.
 - In a language whose translation people improved, the reports say so: that artificial intelligence made the
   initial translation, and that improvements and corrections came from human contributors. They said before that
   people translated the texts in part. The Reference Report and the Partner Report name those who agreed to it.

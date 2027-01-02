@@ -561,7 +561,10 @@ rate_formula <- function(name, numerator, denominator, factor) {
 }
 
 # The World Bank income classes' codes, as neoipcr reads them, and the keys their
-# labels carry in the string resources.
+# labels carry in the string resources. The codes' order is the reports': high,
+# upper middle, lower middle, low, then the classes they do not know, and last
+# the countries without a class. The title page's list and the two reports'
+# notes of their classes keep this order; a translated label never decides it.
 world_bank_class_keys <- c(
   H = "high_income",
   UM = "upper_middle_income",
@@ -585,6 +588,37 @@ get_localised_world_bank_class_names <- function(x) {
         val <- if (is.na(key)) NULL else sR$worldBankClassNames[[key]]
         if(is.null(val)) x else val
       })
+}
+
+# The name the title page's list of countries gives one income group, decided
+# by the group's place in that list's order: the translated label of a known
+# class, the word for a missing class for the countries without one, and the
+# code itself for a class the reports do not know.
+income_group_label <- function(key, class_order) {
+  if (class_order == 5L) return(key)
+  if (class_order == 6L) return(sR$not_available)
+  name <- world_bank_class_keys[key]
+  val <- if (name %in% names(sR$worldBankClassNames))
+    sR$worldBankClassNames[[name]]
+  if (is.null(val) || is.na(val)) sR$not_available else val
+}
+
+# The localized names of a dataset's classes, joined for a sentence: the known
+# classes in the order of the title page's list, that of
+# `world_bank_class_keys`, and the others, unknown classes and a missing class
+# among them, in the order the argument carries them. The two reports' notes
+# of their classes name them here, so no note's own sort and no translated
+# name decides that order. Both notes hand in what their own unique-and-sort
+# step kept: the Partner's filter drops the missing class, and the Reference's
+# `sort()` drops it, so what arrives here is what each note reads.
+localised_world_bank_class_list <- function(classes) {
+  rank <- match(as.character(classes), names(world_bank_class_keys))
+  known <- as.character(classes)[!is.na(rank)]
+  rest <- as.character(classes)[is.na(rank)]
+  known <- known[order(rank[!is.na(rank)])]
+  c(known, rest) |>
+    get_localised_world_bank_class_names() |>
+    paste(collapse = ", ")
 }
 
 # The validation exception list a render applies, read by neoipcr's own reader
@@ -1492,9 +1526,15 @@ country_names <- function(names, sR) {
 }
 
 #' Format countries grouped by World Bank class
-#' @param countries Tibble with displayName and optionally wb_class_name
-#' @param include_wb_class Whether to include WB class ("no", "pseudo", "full")
-#' @return Formatted string with countries grouped by WB class, or simple list if not showing WB class
+#'
+#' The groups stand in the classes' own order, not in that of their translated
+#' names: high, upper middle, lower middle, low income, then the classes the
+#' reports do not know, and last the countries without one. Within a group, the
+#' countries follow the collation of the report's language.
+#' @param countries Tibble with the countries' `name` and, where the reports
+#'   read the class, their `wb_class` codes
+#' @return The named groups as one string, or a plain list of the names where
+#'   the tibble carries no class column
 format_countries <- function(countries) {
   if (is.null(countries) || nrow(countries) == 0) {
     return(sR$not_available)
@@ -1504,20 +1544,30 @@ format_countries <- function(countries) {
   if("wb_class" %in% rlang::names2(countries)) {
     formatted <- countries |>
       dplyr::mutate(
-        wb_class_label = dplyr::if_else(
-          is.na(.data$wb_class) | !nzchar(trimws(.data$wb_class)),
-          sR$not_available,
-          (sR$worldBankClassNames |> unlist())[
-            world_bank_class_keys[gsub("\\s+", "", .data$wb_class)]]
-        )
-      ) |>
+        wb_class_key = dplyr::na_if(
+          dplyr::if_else(is.na(.data$wb_class), NA_character_,
+                         gsub("\\s+", "", as.character(.data$wb_class))),
+          "")) |>
       dplyr::mutate(
-        wb_class_label = dplyr::coalesce(.data$wb_class_label, sR$not_available)
-      ) |>
-      dplyr::group_by(.data$wb_class_label) |>
+        wb_class_order = dplyr::case_when(
+          !is.na(match(.data$wb_class_key, names(world_bank_class_keys))) ~
+            as.integer(match(.data$wb_class_key,
+                             names(world_bank_class_keys))),
+          is.na(.data$wb_class_key) ~ 6L,
+          .default = 5L),
+        # Where the dataset first carries each group, so the summarise's rows
+        # keep that order and the arrange below needs no tie-breaker.
+        wb_class_first = match(
+          paste(.data$wb_class_order, .data$wb_class_key),
+          paste(.data$wb_class_order, .data$wb_class_key))) |>
+      dplyr::group_by(.data$wb_class_order, .data$wb_class_key) |>
       dplyr::summarise(
+        wb_class_label = income_group_label(.data$wb_class_key[[1]],
+                                            .data$wb_class_order[[1]]),
+        wb_class_first = min(.data$wb_class_first),
         country_list = paste(country_names(.data$name, sR), collapse = "*, *"),
-        .groups = "drop")|>
+        .groups = "drop") |>
+      dplyr::arrange(.data$wb_class_order, .data$wb_class_first) |>
       dplyr::mutate(
         formatted = paste0(.data$wb_class_label, ": *", .data$country_list, "*")
       ) |>

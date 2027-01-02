@@ -1396,12 +1396,11 @@ detect_wb_class_mismatch <- function(own_countries, ref_countries, include_wb_cl
     return(list(has_mismatch = FALSE))
   }
 
-  # Get localized display names for the classes
-  own_class_names <- get_localised_world_bank_class_names(own_classes_valid) |>
-    paste(collapse = ", ")
+  # Get localized display names for the classes, in the order of the title
+  # page's list, which the shared reader holds.
+  own_class_names <- localised_world_bank_class_list(own_classes_valid)
 
-  ref_class_names <- get_localised_world_bank_class_names(ref_classes_valid) |>
-    paste(collapse = ", ")
+  ref_class_names <- localised_world_bank_class_list(ref_classes_valid)
 
   return(list(
     has_mismatch = TRUE,
