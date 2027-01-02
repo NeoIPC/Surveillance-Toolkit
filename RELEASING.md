@@ -95,6 +95,30 @@ The next version is **not** bumped automatically — bump the product's `VERSION
 that prepares the next release (step 1). Continuous CI (push / PR / manual dispatch) builds the protocol
 and metadata products for validation but publishes nothing.
 
+## Protocol Release Languages
+
+Besides English, a protocol release publishes only the languages listed in
+`doc/protocol/release-languages.yml`: each with the day an expert read and approved the language's
+translated infection definitions, and a digest of the texts that approval covered. An approval is
+tied to exactly those texts: when a definition or a translation later changes, the release withholds
+the language and names it, until an expert approves the new state and the file carries its new digest.
+A language the list carries but po4a never wrote fails the release, because the list promised it to
+its readers. Every language po4a translates keeps being built on `main` and on pull requests, so
+drafts stay readable; the list gates the release alone.
+
+How a language gets onto the list:
+
+1. An expert who reads the language reads its infection definitions — the "Infection Definitions"
+   chapter of the protocol with its definition files, and the two sections that state which
+   infections are counted — as that language currently holds them, under
+   `doc/protocol/<language>/`.
+2. A person records the approval in the file: the day, and the digest the module prints for it, after
+   importing `scripts/modules/NeoIPC-Tools`:
+   `Get-NeoIPCProtocolTranslationDigest -Catalogue po/documentation.<language>.po -ProtocolDirectory doc/protocol -Python <python>`.
+   The entry merges as a pull request; the digest is machine-written, never typed.
+3. From that day, a release publishes the language until a text of the set changes; a changed text
+   takes the language out of releases, not out of builds, until a new approval.
+
 ## Notes
 
 - The **"Latest release"** badge on the repository tracks whichever tag is newest by date across all

@@ -37,6 +37,8 @@ param(
     [switch]$Html,
     [Parameter(ParameterSetName = 'Build')]
     [switch]$Pdf,
+    [Parameter(ParameterSetName = 'Build')]
+    [switch]$Release,
     [Parameter(Mandatory, ParameterSetName = 'Clean')]
     [switch]$Clean
     )
@@ -127,6 +129,30 @@ if ($discoveredCultures) {
     }
 }
 
+if ($Release) {
+    # A release publishes the infection definitions an expert approved, language by language, in the list
+    # at doc/protocol/release-languages.yml. A built language whose approval its texts no longer answer to
+    # is left out and named; a language the list carries but po4a never wrote fails the release, because
+    # the list promised that language to its readers. English, the language the protocol is written in,
+    # is never in the list and is always published.
+    $decision = Resolve-NeoIPCProtocolReleaseLanguage -ProtocolDirectory $protocolDir -PoDirectory $poDir `
+        -Language @($TargetCultures | ForEach-Object { $_.Name } | Where-Object { $_ }) -Python $python
+    if (@($decision.Missing).Count -gt 0) {
+        throw ('The release lists languages whose sources po4a did not write: ' +
+            (($decision.Missing | ForEach-Object { "$($_.Language): $($_.Reason)" }) -join '; '))
+    }
+    foreach ($withheldLanguage in $decision.Withheld) {
+        Write-Host ("Withheld from the release: {0}: {1}" -f $withheldLanguage.Language, $withheldLanguage.Reason)
+    }
+    $releaseLanguages = @($decision.Publishable)
+    $TargetCultures = @($TargetCultures | Where-Object { -not $_.Name -or $releaseLanguages -ccontains $_.Name })
+}
+
+# Every build, not only a release one, decides each culture's disclaimer from this list: a built language
+# the list does not carry prints the sentence at the foot of its own title page, English never does, and a
+# release build can print no language the list does not carry.
+$approvedLanguages = @((Read-NeoIPCProtocolReleaseLanguage -ProtocolDirectory $protocolDir).Keys)
+
 # Name the set rather than leaving it to be inferred from what appears in artifacts/. A build that
 # renders one culture and a build that renders ten differ in nothing else an operator sees, which is how
 # the seven-month gap above went unnoticed.
@@ -158,6 +184,13 @@ if (-not $artifactsFolder) {
     Write-Debug -Message "Creating build artifacts directory"
     $artifactsFolder = (New-Item -Path $workspaceFolder -Name 'artifacts' -ItemType Directory).FullName
 }
+# What this build set out to produce, one culture per line (the untranslated source as '.'), so the
+# release-asset steps can check each culture's archive by name instead of letting a missing directory
+# vanish under a nullglob. Written before the first render: a build that dies mid-way never becomes a
+# release anyway, so this names the decision, not the wreckage.
+[System.IO.File]::WriteAllText((Join-Path $artifactsFolder 'build-languages.txt'),
+    (($TargetCultures | ForEach-Object { if ($_.Name) { $_.Name } else { '.' } }) -join "`n") + "`n",
+    [System.Text.UTF8Encoding]::new($false))
 
 # Document version metadata, derived from doc/protocol/VERSION (the release source of truth) so it stays in
 # sync with the released version instead of being hardcoded. revnumber is the protocol's MAJOR.MINOR
@@ -253,6 +286,11 @@ foreach ($targetCulture in $targetCultures)
     $cultureArgs = @('-B', $protocolDir, '-a', "locale-dir=$localeDir")
     if ($targetCulture.Name) { $cultureArgs += @('-a', "lang=$($targetCulture.TwoLetterISOLanguageName)") }
 
+    # One decision from the release list, two carriers: the generator draws the sentence on this culture's
+    # title page, and the HTML call below sets the attribute the funding statement's twin stands under.
+    # Ordinal like the release filter above, because the list's keys are matched as written.
+    $unapprovedCulture = [bool]$targetCulture.Name -and $targetCulture.Name -cnotin $approvedLanguages
+
     # One image directory per culture, holding every image the protocol needs -- this culture's own figure
     # where there is one, the shared file otherwise. The document's `:imagesdir:` is {locale-dir}/img, so
     # each target is a plain file name that resolves to the right file in every language, and neither the
@@ -332,7 +370,8 @@ foreach ($targetCulture in $targetCultures)
     #
     # ONE run emits all of them, so the target is one representative sheet and the inputs are everything
     # the generator reads: the metadata it derives fields from, the presentation decisions, the figure
-    # strings, the logo, the skeletons, the generator itself, and this locale's catalogues.
+    # strings, the logo, the skeletons, the generator itself, and this locale's catalogues -- plus the
+    # release language list, which decides the disclaimer the generator draws on the title page.
     #
     # A missing metadata catalogue stops the build rather than yielding a silently English sheet. The
     # culture set here is what po4a actually produced, so a culture arriving without one is a gap worth
@@ -350,6 +389,7 @@ foreach ($targetCulture in $targetCultures)
         (Join-Path $commonDir 'figure-strings.yaml')
         (Join-Path -Path $commonDir -ChildPath 'img' -AdditionalChildPath 'NeoIPC-Logo-Horizontal.svg')
         (Join-Path $workspaceFolder 'glossary.yaml')
+        (Join-Path $protocolDir 'release-languages.yml')
         $sheetGenerator
     ) + @(Get-ChildItem -Path $figuresDir -Filter '*.svg' -File | Select-Object -ExpandProperty FullName) +
         @(Get-LocalisedPath $commonDir 'figure-strings.yaml' $targetCulture -All -Existing) +
@@ -363,6 +403,10 @@ foreach ($targetCulture in $targetCultures)
         # document the moment somebody prints one, so the page watermark cannot speak for them: whoever is
         # holding it at a cot side has no other way to know the definitions on it are provisional.
         if ($preRelease) { $sheetArgs += '--preview' }
+        # The title page speaks for itself on this; the document's own sentence rides the attribute on
+        # the HTML call. A printed page and an HTML page carry the notice through their own tooling, from
+        # one decision taken from the release list.
+        if ($unapprovedCulture) { $sheetArgs += '--unapproved' }
         & $python $sheetGenerator @sheetArgs
         if ($LASTEXITCODE -ne 0) {
             throw "The data collection sheets could not be generated for '$(
@@ -448,6 +492,9 @@ foreach ($targetCulture in $targetCultures)
         $att = $attributes.Clone()
         $att['backend-html5'] = $true
         $outputFile = Get-LocalisedPath $artifactsFolder 'index.html' $targetCulture
+        # The PDF carries no twin of this switch, because its title page draws the sentence inside the
+        # background figure.
+        $htmlArgs = if ($unapprovedCulture) { @($cultureArgs) + @('-a', 'draft-disclaimer=true') } else { @($cultureArgs) }
         Build-Target $outputFile (@($protocolFile)+@(Export-AsciiDocReferences $protocolFile $att -BaseDirectory $protocolDir)) {
             Write-Information "Generating HTML"
             # -v, not -w. Asciidoctor reports a cross-reference whose target does not exist as
@@ -458,10 +505,10 @@ foreach ($targetCulture in $targetCultures)
             # in Asciidoctor 2.0.26 (refs/asciidoctor), and every one is a real defect: a dropped
             # include, a reference to a missing attribute, a bad inline-macro substitution, or this.
             # None fires on a document that is correct, and this repository uses no optional includes.
-            # -D and the source are absolute because @cultureArgs carries --base-dir: asciidoctor resolves
+            # -D and the source are absolute because @htmlArgs carries --base-dir: asciidoctor resolves
             # a relative output directory against the base directory, not the working directory, so the
             # relative form the four renderer calls used would write into doc/protocol/artifacts.
-            asciidoctor @cultureArgs -a $revNumberArg -a $revRemark -a $revDate -b html5 -v --failure-level=INFO -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile
+            asciidoctor @htmlArgs -a $revNumberArg -a $revRemark -a $revDate -b html5 -v --failure-level=INFO -D $artifactsFolder -o $([System.IO.Path]::GetFileName($outputFile)) $protocolFile
             if (-not $?) { exit 1 }
             Write-Verbose "Linting HTML"
 

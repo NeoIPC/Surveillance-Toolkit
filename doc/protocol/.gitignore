@@ -1,12 +1,3 @@
-af/
-de/
-es/
-et/
-fr/
-# el, not gr: po/documentation.po4a.cfg declares Greek as `el`, its ISO 639-1 language code, and po4a
-# names the output directory after the language. `gr` is Greece's country code and matches nothing po4a
-# writes, so a Greek render left its directory untracked.
-el/
-it/
-ne/
-tr/
+# The folders po4a writes the translated sources into, one per language that po/documentation.po4a.cfg
+# names and whose catalogue is far enough. A language with a region in its code would need a line of its own.
+[a-z][a-z]/

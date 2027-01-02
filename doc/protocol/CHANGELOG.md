@@ -27,6 +27,12 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   ECDC's HAI-Net ICU protocol, and BacDive.
 - The protocol is built in Lithuanian, Dutch, Swedish, and Ukrainian as well. Their translations are
   complete machine drafts that wait for review.
+- A release of the protocol publishes, besides English, only the languages listed in
+  `release-languages.yml`, each with the day an expert approved its infection definitions and a digest
+  of the texts that approval covered. A language whose definitions or translations changed since its
+  approval is withheld and named; one the list carries without translated sources fails the release.
+  Builds of `main` and of pull requests keep rendering every language the translation pipeline wrote,
+  so drafts stay readable.
 
 ### Changed
 

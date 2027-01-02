@@ -102,6 +102,10 @@
         # The Core Protocol's list of infectious agents and its reporting groups
         'Build-NeoIPCInfectiousAgentList'
         'Build-NeoIPCReportingGroupDefinition'
+        # The Core Protocol's release languages
+        'Read-NeoIPCProtocolReleaseLanguage'
+        'Get-NeoIPCProtocolTranslationDigest'
+        'Resolve-NeoIPCProtocolReleaseLanguage'
         # Metadata pipeline
         'ConvertFrom-NeoIPCMetadataJson'
         'ConvertTo-NeoIPCMetadataJson'

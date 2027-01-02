@@ -993,7 +993,12 @@ jobs:
             - name: Build
               if: github.ref_type != 'tag' || steps.rel.outputs.product == 'protocol'
               shell: pwsh
-              run: ./scripts/Build-NeoIPCCoreProtocol.ps1 -InformationAction Continue -WarningAction:Stop
+              run: |
+                # A tag build of this product is the protocol release, and it publishes only the languages
+                # an expert approved for it (doc/protocol/release-languages.yml). Any other build renders
+                # every language po4a wrote, so people keep reading the drafts of theirs.
+                $release = $env:GITHUB_REF_TYPE -ceq 'tag'
+                ./scripts/Build-NeoIPCCoreProtocol.ps1 -InformationAction Continue -WarningAction:Stop -Release:$release
 
             # ── Release assets ─────────────────────────────────────────────────────────────────────────────────
             # Only one product releases at a time, so ./artifacts/release-assets holds just that product's files.
@@ -1031,9 +1036,29 @@ jobs:
                   (cd "$dir" && zip -q -r "$staged/$name.zip" .)
                   echo "bundled $dir -> $name.zip"
                 done
-                # A protocol release without forms is a release missing a deliverable, so say so here rather
-                # than letting the upload succeed with nothing to upload.
-                ls "$staged"/NeoIPC-Core-Collection-Forms*.zip >/dev/null
+                # A protocol release missing a published language's forms is a release missing a
+                # deliverable. Checked against the build's own manifest, counted by name, and not by glob:
+                # with shopt -s nullglob still on, a glob over vanished archives succeeds empty, and the
+                # step would end green on a release that bundled nothing.
+                manifest="$PWD/artifacts/build-languages.txt"
+                if [ ! -f "$manifest" ]; then
+                  echo "::error::The build wrote no ${manifest##*/}, so these assets cannot be checked against the cultures the build set out to publish."
+                  exit 1
+                fi
+                count=0
+                while IFS= read -r culture; do
+                  [ -n "$culture" ] || continue
+                  case "$culture" in
+                    .) name="NeoIPC-Core-Collection-Forms" ;;
+                    *) name="NeoIPC-Core-Collection-Forms-$culture" ;;
+                  esac
+                  if [ ! -f "$staged/$name.zip" ]; then
+                    echo "::error::The release publishes $culture but $name.zip is not there."
+                    exit 1
+                  fi
+                  count=$((count + 1))
+                done < "$manifest"
+                echo "verified $count collection-form archives, one per culture the build publishes"
 
             - name: Bundle the infectious agent list (source + translations)
               # Canonical YAML + the po4a-generated localized NeoIPC-Infectious-Agents.<lang>.yaml + the UID map, and the

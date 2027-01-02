@@ -1001,7 +1001,7 @@ def test_a_label_that_will_not_fit_fails_the_build(tmp_path: Path) -> None:
         [module.Face(fonts / f"NotoSans-{module._variant('NotoSans', bold, italic)}.ttf")], "en")
         for bold in (False, True) for italic in (False, True)}
     with pytest.raises(module.Overflow) as raised:
-        module.localize_figure(skeleton, chrome, {}, faces, None, [])
+        module.localize_figure(skeleton, chrome, {}, faces, None, [], unapproved=False)
     assert "decision-flow-eligible" in str(raised.value)
 
 
@@ -1033,7 +1033,7 @@ def test_a_mark_that_clips_its_region_away_fails_the_build(tmp_path: Path) -> No
         [module.Face(fonts / f"NotoSans-{module._variant('NotoSans', bold, italic)}.ttf")], "en")
         for bold in (False, True) for italic in (False, True)}
     with pytest.raises(module.Overflow) as raised:
-        module.localize_figure(skeleton, chrome, {}, faces, None, [])
+        module.localize_figure(skeleton, chrome, {}, faces, None, [], unapproved=False)
     assert "clipped" in str(raised.value)
 
 
@@ -1049,7 +1049,7 @@ def test_a_placeholder_no_string_answers_fails_the_build(tmp_path: Path) -> None
         [module.Face(fonts / f"NotoSans-{module._variant('NotoSans', bold, italic)}.ttf")], "en")
         for bold in (False, True) for italic in (False, True)}
     with pytest.raises(module.Overflow) as raised:
-        module.localize_figure(skeleton, chrome, {}, faces, None, [])
+        module.localize_figure(skeleton, chrome, {}, faces, None, [], unapproved=False)
     assert "decision_birthweight" in str(raised.value)
 
 
@@ -1126,3 +1126,89 @@ def test_a_text_outside_a_labelled_group_is_passed_through_untouched(english: Pa
             assert (label.text or "").strip(), (
                 f"{figure.name}: a standalone text element came out empty, so its content was thrown away")
     assert seen, "no figure exercises the pass-through path, so this asserts nothing"
+
+
+def test_the_title_page_carries_the_notice_only_for_a_language_without_approval(tmp_path: Path,
+                                                                               english: Path) -> None:
+    """Red without the switch -- and red in the wrong direction without its default.
+
+    A language whose infection definitions no expert has approved says so at the foot of its own title
+    page. English and a language the release list names carry neither the sentence nor the empty space
+    one would stand in, so one skeleton is the whole difference between the two pages, which is what
+    these runs compare. The fit of the sentence is not asserted here: a label that will not fit inside
+    its group's extent fails the drawing of the figure, and the run asked for the notice has to come out
+    green for the group to be drawn at all.
+    """
+    plain = next(f for f in figure_files(english) if f.name == "NeoIPC-Core-Title-Page.svg")
+    body = plain.read_text(encoding="utf-8")
+    assert "title-page-disclaimer" not in body, "an ordinary run drew the notice"
+    assert "notice" not in ET.fromstring(body).find(f"{{{SVG_NS}}}desc").text, \
+        "a page that draws no notice says it does to a reader who cannot see it"
+
+    unapproved = tmp_path / "unapproved"
+    result = generate(unapproved, "--unapproved")
+    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
+    page = next(f for f in figure_files(unapproved) if f.name == "NeoIPC-Core-Title-Page.svg")
+    root = ET.fromstring(page.read_text(encoding="utf-8"))
+    group = root.find(f".//{{{SVG_NS}}}g[@id='title-page-disclaimer']")
+    assert group is not None, "the run asked for the notice did not draw it"
+    drawn = " ".join(" ".join(span.text or "" for span in label)
+                     for label in group.iter(f"{{{SVG_NS}}}text"))
+    assert "No expert has approved it yet" in drawn, f"the notice reads {drawn!r}"
+    assert "notice" in root.find(f"{{{SVG_NS}}}desc").text, \
+        "the page that draws the notice does not say so to a reader who cannot see it"
+
+
+def test_a_longer_translation_of_the_disclaimer_fits_the_page(tmp_path: Path) -> None:
+    """Red against a one-line extent. The sentence is printed for translations alone, and English is the
+    shortest of them, so a translation decides how much room the page keeps: at twice the English length it
+    must come out on two lines with nothing shrunken. A notice beyond that is refused by
+    test_a_disclaimer_that_will_not_fit_fails_the_build.
+    """
+    module = generator_module()
+    skeleton = (SKELETONS / "NeoIPC-Core-Title-Page.svg").read_text(encoding="utf-8")
+    chrome = module.load_localized(REPO / "common" / "figure-strings.yaml", None)
+    glossary = module.load_localized(REPO / "glossary.yaml", None)
+    sentence = chrome["draft_disclaimer"]
+    chrome = dict(chrome, draft_disclaimer=f"{sentence} {sentence}")
+    fonts = REPO / "common" / "fonts"
+    faces = {(bold, italic): module.Typeface(
+        [module.Face(fonts / f"NotoSans-{module._variant('NotoSans', bold, italic)}.ttf")], "en")
+        for bold in (False, True) for italic in (False, True)}
+    drawn = module.localize_figure(skeleton, chrome, glossary, faces, None, [], unapproved=True)
+    group = ET.fromstring(drawn).find(f".//{{{SVG_NS}}}g[@id='title-page-disclaimer']")
+    label = group.find(f"{{{SVG_NS}}}text")
+    assert len(label) == 2, f"the notice came out on {len(label)} lines; the page foot leaves room for two"
+
+
+def test_a_disclaimer_that_will_not_fit_fails_the_build(tmp_path: Path) -> None:
+    """The skeleton's own refusal, kept for the notice: a title page must not draw a sentence over its own
+    bottom edge, and a build must not ship one silently -- the same refusal every other label earns.
+    """
+    module = generator_module()
+    skeleton = (SKELETONS / "NeoIPC-Core-Title-Page.svg").read_text(encoding="utf-8")
+    chrome = module.load_localized(REPO / "common" / "figure-strings.yaml", None)
+    glossary = module.load_localized(REPO / "glossary.yaml", None)
+    chrome = dict(chrome, draft_disclaimer=" ".join([chrome["draft_disclaimer"]] * 5))
+    fonts = REPO / "common" / "fonts"
+    faces = {(bold, italic): module.Typeface(
+        [module.Face(fonts / f"NotoSans-{module._variant('NotoSans', bold, italic)}.ttf")], "en")
+        for bold in (False, True) for italic in (False, True)}
+    with pytest.raises(module.Overflow) as raised:
+        module.localize_figure(skeleton, chrome, glossary, faces, None, [], unapproved=True)
+    assert "title-page-disclaimer" in str(raised.value)
+
+
+def test_the_panel_stays_clear_of_the_document_title_block() -> None:
+    """The page's own title block decides where the panel may start. It is set by asciidoctor above the
+    drawing: title, subtitle, seven authors, and the version line, growing downward. Rendering the title
+    page with asciidoctor-pdf in every language that has a localized source puts the block's last line at
+    237.3 mm from the page edge in the longest four -- French, Lithuanian, Dutch, and Ukrainian -- and at
+    216.8 mm in the shortest, English and Estonian; a panel edge above 242 mm would draw over the version
+    line in those four. The skeleton keeps the edge at 242 mm exactly.
+    """
+    skeleton = (SKELETONS / "NeoIPC-Core-Title-Page.svg").read_text(encoding="utf-8")
+    root = ET.fromstring(skeleton)
+    panel = root.find(f".//{{{SVG_NS}}}rect[@class='panel']")
+    assert panel is not None
+    assert int(panel.get("y")) >= 24200, "the panel's border would stand on the title block's version line"

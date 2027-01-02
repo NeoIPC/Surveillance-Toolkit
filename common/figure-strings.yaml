@@ -95,6 +95,17 @@ title_page_description: >-
   The NeoIPC project, at https://neoipc.org, with the European Union flag and the Horizon 2020 funding
   statement.
 
+# The sentence at the foot of a title page whose language the release list at
+# doc/protocol/release-languages.yml does not name: an unofficial translation no expert has read. Only
+# the build knows which languages those are, and a language whose experts have approved it is silent.
+draft_disclaimer: "Unofficial translation. No expert has approved it yet. Only the English edition is authoritative."
+
+# title_page_description for a page that carries that notice: what the description says follows what the
+# page draws, and the generator swaps this in for title_page_description exactly where it draws the notice.
+title_page_description_disclaimer: >-
+  The NeoIPC project, at https://neoipc.org, with the European Union flag, the Horizon 2020 funding
+  statement, and the notice that no expert has approved this translation yet.
+
 # Stamped across a protocol that is not yet the published version. It says the DOCUMENT is provisional,
 # not the surveillance -- a reader who mistakes one for the other has been told something false about
 # their own data, which is why it is a full phrase rather than the word "Preview" alone.

@@ -1,0 +1,16 @@
+# Languages a release of the NeoIPC Core Protocol may publish. An expert of the institute that owns
+# an infection definition approves the texts of their language; whoever records that approval adds the
+# language here with the day of the approval and the digest the approval covered, as
+# scripts/protocol-release-digest.py prints it for that language's catalogue. A release publishes a
+# language only while its texts still carry that digest; a translation that changed since its
+# approval, or was never approved, stays out of the release and carries the notice that no expert has
+# approved it. English is the language the protocol is written in and is never listed here.
+#
+# The digest covers the texts of the infection definitions: the "Infection Definitions" chapter of the
+# protocol, the two sections that state which infections are counted, and the definition files. It
+# does not cover the rest of the document, and it does not judge a text: it only ties an approval to
+# the exact texts that were approved.
+#
+# Dates are quoted, as the repository's portable YAML asks: a reader of an older YAML reads a bare
+# date otherwise.
+languages: {}

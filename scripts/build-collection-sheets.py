@@ -3143,13 +3143,16 @@ def _describe(element: "ET.Element") -> str:
 
 def localize_figure(source: str, chrome: dict[str, str], glossary: dict[str, str],
                     faces: dict[tuple[bool, bool], Typeface],
-                    language: str | None, problems: list[str]) -> str:
+                    language: str | None, problems: list[str], *, unapproved: bool) -> str:
     """One drawn figure, in one culture: the skeleton with its labels resolved, measured and set.
 
     Everything the figure IS comes from the skeleton. What happens here is only that each `{placeholder}`
     becomes this culture's string, each string is wrapped to the box its group declares, and the result is
     written back as explicit tspans -- never as renderer-side wrapping, which the sheets do not use either
     and which prawn-svg would not honour.
+
+    `unapproved` decides the disclaimer of a title page: kept, with the description naming it, or dropped
+    whole. It is keyword-only without a default so that a new call site has to decide which it prints.
     """
     ET.register_namespace("", SVG_NS)
     try:
@@ -3178,6 +3181,22 @@ def localize_figure(source: str, chrome: dict[str, str], glossary: dict[str, str
     # mark, and the script's face in front would draw those from one design and the letters beside them
     # from another.
     css.text = f"{css.text.rstrip()}\n    text {{ font-family: {_css_families(face)}; }}\n  "
+
+    # The disclaimer group, where a skeleton carries one: the build knows which cultures print the
+    # sentence, and this is where that knowledge reaches the page. The group is dropped whole rather than
+    # emptied, so a silent page keeps no blank where a sentence would have stood -- the drop reaches a
+    # direct child of the root alone. Where the group stands, the description names the notice: its
+    # pattern is swapped here, before the resolve below, so the description comes out of the same chrome
+    # as every other string.
+    notice = next((child for child in root if child.tag == f"{_SVG}g"
+                   and child.get("id") == "title-page-disclaimer"), None)
+    if notice is not None:
+        if not unapproved:
+            root.remove(notice)
+        else:
+            desc = root.find(f"{_SVG}desc")
+            if desc is not None and (desc.text or "").strip() == "{title_page_description}":
+                desc.text = "{title_page_description_disclaimer}"
 
     for element in root.iter():
         if element.tag in (f"{_SVG}title", f"{_SVG}desc"):
@@ -3499,6 +3518,13 @@ def main(argv: list[str] | None = None) -> int:
         "one that stays silent when it is -- and only the build knows which this is.",
     )
     parser.add_argument(
+        "--unapproved",
+        action="store_true",
+        help="print on the title page that no expert has approved its language yet. Off by default, "
+        "because a page saying it is unofficial after an expert approved it is as wrong as one staying "
+        "silent while nobody has -- and only the build knows which this is.",
+    )
+    parser.add_argument(
         "--allow-overflow",
         action="store_true",
         help="write a sheet that does not fit its page anyway, for review. Still reports the failure and "
@@ -3588,7 +3614,7 @@ def main(argv: list[str] | None = None) -> int:
             problems: list[str] = []
             try:
                 drawn = localize_figure(skeleton.read_text(encoding="utf-8"), chrome, glossary, stacks,
-                                        args.language, problems)
+                                        args.language, problems, unapproved=args.unapproved)
             except Overflow as overflow:
                 refusals.append(overflow)
                 continue

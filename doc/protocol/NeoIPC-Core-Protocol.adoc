@@ -39,6 +39,11 @@ We are an international team of clinicians and scientists from 13 collaborating 
 
 This project has received funding from the European Union’s Horizon 2020 research and innovation programme under grant agreement No. 965328.
 
+// The sentence a title page without expert approval carries at its foot, said here because the HTML page sets no title-page artwork to carry it. The build sets the attribute for a language the release list does not name, and never for English.
+ifdef::draft-disclaimer[]
+Unofficial translation. No expert has approved it yet. Only the English edition is authoritative.
+endif::[]
+
 [#sec-intro-background]
 === Background
 Worldwide, neonates and especially preterm infants are among the patient groups with the highest incidence of nosocomial infections.

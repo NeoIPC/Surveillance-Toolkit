@@ -3,7 +3,9 @@
 
      It is placed as `:title-page-background-image:`, so it is a whole A4 page of which only the panel at
      the foot is drawn. Everything above that is the document's own title block, set by asciidoctor over
-     the top of this.
+     the top of this. The panel's upper edge stands no higher than 24,200: rendered title pages of every
+     language show the title block (title, subtitle, seven authors, and the version line) ending as low
+     as 237.3 mm from the page edge, and a border above that number would print on its last line.
 
      The URL is an ordinary text element rather than a labelled group, which is how a skeleton says a
      string is NOT translated: only a `<text>` inside a `<g>` is resolved, measured and re-placed, so
@@ -12,7 +14,19 @@
 
      The funding statement names a glossary term rather than a figure string. It is terminology the
      reports print too, so a second copy here would be a second thing to keep in step; the build resolves
-     the figure strings first and the glossary behind them.
+     the figure strings first and the glossary behind them. Its extent holds three lines: the Greek
+     statement wraps to three at its width, where every other translated statement so far takes two.
+
+     The disclaimer group at the foot of the page says that no expert has approved the page's language
+     yet. It sits under the panel because the panel holds the page's own claims and this only qualifies
+     one of them. The build drops the whole group for a language the release publishes without the
+     sentence, so the page carries no empty space where nothing stands; the group must stay a direct child
+     of the root for that. Where the group stands, the description names the notice: the build swaps in the
+     second key of the pair exactly when it keeps the group. The sentence prints for translations alone,
+     and English is its shortest form, so a translation decides the room the page must keep: this extent
+     holds two lines of the funding size. Nothing on this page is drawn below 29,200, five millimetres
+     above the page edge: printers lose the last few millimetres, and what stands there can go missing.
+     A sentence that will not fit its extent fails the build like any other text of a figure.
 
      Two things the version this replaces carried are deliberately absent. It defined `cc` and `by`
      symbols that nothing ever used, some two kilobytes of path data drawing nothing. And it stamped a
@@ -25,6 +39,7 @@
     text { font-family: 'Noto Serif'; fill: #000; }
     .project { font-size: 500px; line-height: 600px; font-weight: bold; }
     .funding { font-size: 350px; line-height: 420px; }
+    .disclaimer { font-size: 350px; line-height: 420px; }
     .url { font-size: 400px; fill: #0083c1; }
     /* The panel the whole block sits on, and the two boxes that state where a label may go. An extent
        draws nothing; it is geometry, not decoration. */
@@ -49,15 +64,19 @@
     <polygon fill="#FC0" points="789.9999999999999,151.1111111111112 822.6547362384706,251.6120552430527 737.1635268724914,189.49905586805858 842.8364731275084,189.49905586805855 757.3452637615292,251.61205524305274"/>
     </symbol>
   </defs>
-  <rect class="panel" x="1700" y="24500" width="17600" height="3900"/>
+  <rect class="panel" x="1700" y="24200" width="17600" height="3700"/>
   <g id="title-page-project">
-    <rect class="extent" x="1900" y="24600" width="17200" height="1100"/>
+    <rect class="extent" x="1900" y="24300" width="17200" height="1100"/>
     <text class="project">{neoipc_project}</text>
   </g>
-  <text class="url" x="2200" y="26050">https://neoipc.org</text>
-  <use href="#flag" x="2080" y="26350" width="1580" height="1080"/>
+  <text class="url" x="2200" y="25750">https://neoipc.org</text>
+  <use href="#flag" x="2080" y="26050" width="1580" height="1080"/>
   <g id="title-page-funding">
-    <rect class="extent" x="3800" y="26200" width="15300" height="1900"/>
+    <rect class="extent" x="3800" y="26100" width="15300" height="1800"/>
     <text class="funding">{h2020_funding_statement}</text>
+  </g>
+  <g id="title-page-disclaimer">
+    <rect class="extent" x="1900" y="27800" width="17200" height="1400"/>
+    <text class="disclaimer">{draft_disclaimer}</text>
   </g>
 </svg>
