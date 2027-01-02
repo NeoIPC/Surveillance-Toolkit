@@ -9,7 +9,7 @@
     The reports set the widths of a table's columns for English heads. A filter hands LaTeX the cells of each
     table, and a piece of LaTeX that it puts into the preamble measures them and gives a column the room for the
     longest word of its head, at the cost of the others. Quarto renders the same tables with and without the
-    filter here, as gt writes them, and LuaLaTeX sets them, writing every line of every cell to the log with the
+    filter here, as gt writes them, and LuaLaTeX sets them, writing every line of every cell to a file with the
     width of its column. The lines say which words were divided, and which widths changed. A configuration check
     holds every report that repairs gt's footnotes to list the filter. The rendered tests skip where Quarto or
     LuaLaTeX is absent.
@@ -146,10 +146,13 @@ BeforeAll {
 
     # Every line of every cell: the table that it stands in, the width of its paragraph, and its text. LaTeX
     # writes a line for each once a paragraph is set. The piece measures without a limit to the lines, which
-    # leaves those out.
+    # leaves those out. They go into a file of their own, since MiKTeX breaks the lines of the log after 79
+    # characters, whatever max_print_line says.
     $script:Header = @'
 \usepackage{array,booktabs}
 \directlua{
+  test_file = io.open(tex.jobname .. ".lines", "wb")
+  test_file:setvbuf("no")
   local function text_of(list)
     local text = ""
     for item in node.traverse(list) do
@@ -169,8 +172,8 @@ BeforeAll {
   luatexbase.add_to_callback("post_linebreak_filter", function(head)
     for line in node.traverse_id(node.id("hlist"), head) do
       if line.width < 50000000 then
-        texio.write_nl("log", "LINE " .. (token.get_macro("testtable") or "none")
-          .. " " .. line.width .. " " .. node.dimensions(line.head) .. " " .. text_of(line.head) .. "." .. string.char(10))
+        test_file:write((token.get_macro("testtable") or "none")
+          .. " " .. line.width .. " " .. node.dimensions(line.head) .. " " .. text_of(line.head) .. string.char(10))
       end
     end
     return true
@@ -200,7 +203,6 @@ BeforeAll {
         ) -join "`n"
         [System.IO.File]::WriteAllText((Join-Path $TestDrive "$stem.md"), $source)
         Push-Location $TestDrive
-        $before = $env:max_print_line
         try {
             $said = & quarto render "$stem.md" --to latex 2>&1 | Out-String
             $LASTEXITCODE | Should -Be 0 -Because $said
@@ -208,22 +210,18 @@ BeforeAll {
                 $tex = [System.IO.File]::ReadAllText((Join-Path $TestDrive "$stem.tex"))
                 [System.IO.File]::WriteAllText((Join-Path $TestDrive "$stem.tex"), "\DocumentMetadata{uncompress,tagging=on,lang=$Language}`n$tex")
             }
-            # A line of the log is otherwise cut after 79 characters.
-            $env:max_print_line = '1000'
             # The second run has the widths that the first one wrote down.
             foreach ($run in 1, 2) { $said = & lualatex -interaction=nonstopmode "$stem.tex" 2>&1 | Out-String }
             $LASTEXITCODE | Should -Be 0 -Because $said
         } finally {
-            [Environment]::SetEnvironmentVariable('max_print_line', $before ? $before : [NullString]::Value, 'Process')
             Pop-Location
         }
         $log = [System.IO.File]::ReadAllText((Join-Path $TestDrive "$stem.log"))
         $lines = @{}
-        foreach ($match in [regex]::Matches($log, '(?m)^LINE (\w+) (\d+) (\d+) (.*)\.\r?$')) {
-            $table = $match.Groups[1].Value
+        foreach ($line in [System.IO.File]::ReadAllLines((Join-Path $TestDrive "$stem.lines"))) {
+            $table, $width, $natural, $text = $line.Split(' ', 4)
             if (-not $lines.ContainsKey($table)) { $lines[$table] = [System.Collections.Generic.List[object]]::new() }
-            $width, $natural = $match.Groups[2, 3].ForEach({ [long]$_.Value })
-            $lines[$table].Add([pscustomobject]@{ Width = $width; Over = [math]::Max(0, $natural - $width); Text = $match.Groups[4].Value.Trim() })
+            $lines[$table].Add([pscustomobject]@{ Width = [long]$width; Over = [math]::Max(0, [long]$natural - [long]$width); Text = $text.Trim() })
         }
         # On each side of a column, in the last run.
         $gaps = @{}
@@ -320,6 +318,9 @@ Describe 'The head of a column' {
     }
 
     It 'leaves the names the width of a line that hangs' {
+        foreach ($run in $script:Without, $script:With) {
+            $run.Lines.hanging.Text | Should -Contain "1000,$('1234567890' * 5)1" -Because 'the longest line of all is read as well'
+        }
         $names = { param($Run) $Run.Lines.hanging.Where({ $_.Text -match 'Pilze|Koag|gative' }).Text }
         & $names $script:Without | Should -Be 'Pilze', 'Koagulasenegative'
         & $names $script:With | Should -Be 'Pilze', 'Koagulasenegative'
