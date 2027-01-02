@@ -79,7 +79,8 @@ reports:
             $list = Join-Path $folder 'translators.yaml'
             $de = "reports:`n  de:`n    improved_by_people: false`n"
             [System.IO.File]::WriteAllText($list, "$de  sv:`n    improved_by_people: true`n    contributors: [A Name]`n")
-            $others = 'translators.yaml', 'translators.sv.yaml.txt', 'list-names.sv.yaml'
+            # Files that the export did not write, two of them by names that could be a language's.
+            $others = 'translators.yaml', 'translators.sv.yaml.txt', 'list-names.sv.yaml', 'translators.notes.yaml', 'translators.a.b.yaml'
             foreach ($name in $others) { [System.IO.File]::WriteAllText((Join-Path $out $name), "kept`n") }
             $null = Export-NeoIPCTranslatorList -Path $list -ReportDirectory $out
             Test-Path -LiteralPath (Join-Path $out 'translators.sv.yaml') | Should -BeTrue
@@ -96,6 +97,60 @@ reports:
             (Get-ChildItem -LiteralPath $out).Name | Sort-Object | Should -BeExactly (@($others + 'translators.de.yaml') | Sort-Object)
         }
 
+        # Only a run that ends tells anyone that the documents still name a person who has withdrawn. The 'Stop' of a script
+        # that is called from a session does not reach a module's functions, so the export is called from one here.
+        It 'ends the calling script where it cannot <Case>' -ForEach @(
+            @{ Case = 'delete the file of a language that has left the list'; Held = 'translators.sv.yaml'; Share = 'Read' }
+            @{ Case = 'read the file of a language that has left the list'; Held = 'translators.sv.yaml'; Share = 'None' }
+            @{ Case = 'write the file of a language'; Held = 'translators.de.yaml'; Share = 'Read' }
+        ) {
+            if (-not $IsWindows -and (id -u) -eq '0') { Set-ItResult -Skipped -Because 'nothing holds a file from root'; return }
+            $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive (New-Guid))).FullName
+            $out = (New-Item -ItemType Directory -Path (Join-Path $folder 'out')).FullName
+            $list = Join-Path $folder 'translators.yaml'
+            $people = "    improved_by_people: true`n    contributors:"
+            [System.IO.File]::WriteAllText($list, "reports:`n  de:`n$people [A Name]`n  sv:`n$people [A Name]`n")
+            $null = Export-NeoIPCTranslatorList -Path $list -ReportDirectory $out
+            [System.IO.File]::WriteAllText($list, "reports:`n  de:`n$people []`n")
+            $script = Join-Path $folder 'call.ps1'
+            [System.IO.File]::WriteAllText($script, (@(
+                        'param($Module, $List, $Out)'
+                        '$ErrorActionPreference = ''Stop'''
+                        'Import-Module $Module'
+                        '$null = Export-NeoIPCTranslatorList -Path $List -ReportDirectory $Out'
+                        '''WENT ON'''
+                    ) -join "`n"))
+
+            # Windows keeps a file that is open from others, and elsewhere the rights to the file and its folder do.
+            $path = Join-Path $out $Held
+            $open = $null
+            if ($IsWindows) { $open = [System.IO.File]::Open($path, 'Open', 'Read', $Share) }
+            else {
+                chmod ($Share -eq 'None' ? '000' : '444') $path
+                chmod 555 $out
+            }
+            try {
+                # Not by -File, which runs a script in the global scope, where its 'Stop' holds for the module as well.
+                $said = & pwsh -NoProfile -NonInteractive -Command "& '$script' '$(Join-Path $PSScriptRoot '..' 'NeoIPC-Tools.psd1')' '$list' '$out'" 2>&1 | Out-String
+                $LASTEXITCODE | Should -Not -Be 0 -Because $said
+                $said | Should -Not -Match 'WENT ON'
+            } finally {
+                if ($open) { $open.Dispose() } else { chmod 755 $out; chmod 644 $path }
+            }
+        }
+
+        It 'deletes the file of a language that has left the list where it is read-only' {
+            $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive (New-Guid))).FullName
+            $list = Join-Path $folder 'translators.yaml'
+            $out = (New-Item -ItemType Directory -Path (Join-Path $folder 'out')).FullName
+            [System.IO.File]::WriteAllText($list, "reports:`n  de:`n    improved_by_people: false`n  sv:`n    improved_by_people: false`n")
+            $null = Export-NeoIPCTranslatorList -Path $list -ReportDirectory $out
+            (Get-Item -LiteralPath (Join-Path $out 'translators.sv.yaml')).IsReadOnly = $true
+            [System.IO.File]::WriteAllText($list, "reports:`n  de:`n    improved_by_people: false`n")
+            $null = Export-NeoIPCTranslatorList -Path $list -ReportDirectory $out
+            (Get-ChildItem -LiteralPath $out).Name | Should -BeExactly 'translators.de.yaml'
+        }
+
         It 'writes a name in one form, without the white space around it' {
             # An o and a combining diaeresis become one letter, and a run of spaces one space.
             $written = Get-Written "reports:`n  de:`n    improved_by_people: true`n    contributors: [`"  Zo`u{0308}e  B`u{00A0} C `"]`n"
@@ -105,7 +160,8 @@ reports:
 
         It 'takes <_>' -ForEach @(
             "Bo `"Bob`" O'Neil-Lee", 'Sam Doe Jr.', 'J. R. Smith', 'a_pseudonym*', 'user42', 'born1987', 'St.John', "Łukasz Żółć",
-            "Nguyễn Thị Ánh", "Γιώργος Παπαδόπουλος", "Олексій Ґудзь", "Mary–Ann D’Arc", '{names} $1 #2 \x'
+            "Nguyễn Thị Ánh", "Γιώργος Παπαδόπουλος", "Олексій Ґудзь", "Mary–Ann D’Arc", '{names} $1 #2 \x',
+            'M.ª José Pérez', 'Əli Məmmədov', 'Ŋa Ɛwe Ɔbɛ', "Anne`u{2011}Marie D´Arc", 'Dr. med. Anna Muster', 'A.van Dijk', 'Anna M.Ch.'
         ) {
             $quoted = $_.Replace('\', '\\').Replace('"', '\"')
             $written = Get-Written "reports:`n  de:`n    improved_by_people: true`n    contributors: [`"$quoted`"]`n"
@@ -150,8 +206,17 @@ reports:
             @{ Case = 'an address with another at-sign'; Name = "a.name`u{FF20}example"; Says = 'an address' }
             @{ Case = 'an address with its at-sign in words'; Name = 'anna (at) example'; Says = 'an address' }
             @{ Case = 'a web address'; Name = 'https://example.org/a'; Says = 'an address' }
+            @{ Case = 'an address with a small at-sign'; Name = "a.name`u{FE6B}example"; Says = 'an address' }
+            @{ Case = 'an address with its at-sign in German and braces'; Name = 'anna {ät} example'; Says = 'an address' }
+            @{ Case = 'a part of an address, its slash'; Name = 'Anna/example'; Says = 'an address' }
             @{ Case = 'a web address by its host'; Name = 'WWW.example'; Says = 'an address' }
-            @{ Case = 'a web address by its domain'; Name = 'Anna, example.org'; Says = 'an address' }
+            @{ Case = 'a web address by nothing but its host'; Name = 'www.x1'; Says = 'an address' }
+            @{ Case = 'a web address by its domain'; Name = 'Anna, example.org'; Says = 'a full stop between two words' }
+            @{ Case = 'a web address in capitals'; Name = 'Anna EXAMPLE.ORG'; Says = 'a full stop between two words' }
+            @{ Case = 'a web address with a digit before its ending'; Name = 'anna, web24.de'; Says = 'a full stop between two words' }
+            @{ Case = 'a web address with one letter before its ending'; Name = 'Anna, x.com'; Says = 'a full stop between two words' }
+            # The message says what to do, since this one is no address.
+            @{ Case = 'a title without its space'; Name = 'Dr.med. Anna Muster'; Says = 'Put a space behind an abbreviation' }
             @{ Case = 'a link for mail'; Name = 'mailto:anna'; Says = 'an address' }
             @{ Case = 'a telephone number'; Name = 'Anna 030 12345'; Says = 'more than 4 digits' }
             @{ Case = 'an identifier of a person'; Name = '0000-0002-1825-0097'; Says = 'more than 4 digits' }
@@ -160,9 +225,9 @@ reports:
             @{ Case = 'a name on two lines'; Name = 'A\nName'; Says = 'cannot be seen' }
             @{ Case = 'a name that cannot be seen'; Name = "`u{200B}"; Says = 'cannot be seen' }
             @{ Case = 'a mark that turns the direction'; Name = "Anna`u{202E}"; Says = 'cannot be seen' }
-            @{ Case = 'a name in Hebrew letters'; Name = "`u{05E2}`u{05E0}`u{05EA}"; Says = 'no font' }
-            @{ Case = 'a name in Arabic letters'; Name = "`u{0622}`u{0646}`u{0627}"; Says = 'no font' }
-            @{ Case = 'a name in Chinese letters'; Name = "`u{5B89}`u{5A1C}"; Says = 'no font' }
+            @{ Case = 'a name in Hebrew letters'; Name = "`u{05E2}`u{05E0}`u{05EA}"; Says = 'not among those that the reports print' }
+            @{ Case = 'a name in Arabic letters'; Name = "`u{0622}`u{0646}`u{0627}"; Says = 'not among those that the reports print' }
+            @{ Case = 'a name in Chinese letters'; Name = "`u{5B89}`u{5A1C}"; Says = 'not among those that the reports print' }
             @{ Case = 'a name twice'; Name = 'First'; Says = 'the same as name 1' }
             @{ Case = 'a name twice with other white space'; Name = " First`u{00A0}"; Says = 'the same as name 1' }
             @{ Case = 'a name twice in another form of its letters'; First = "Zo`u{00EB}"; Name = "Zoe`u{0308}"; Says = 'the same as name 1' }

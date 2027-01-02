@@ -28,7 +28,8 @@ Describe 'The notice that closes a translated report' {
     It 'prints a name as it stands' {
         if (-not $script:CanRender) { Set-ItResult -Skipped -Because 'R, Quarto, or LuaLaTeX is not installed'; return }
         $names = "Bo `"Bob`" O'Neil--Lee", 'J. R. Smith...', "D'Arc-'t", '*a_b* [c] #1 $2 {names} \x ~y^ `z`', 'Олексій Ґудзь',
-            'Bo ,,Bob'''' <<Lee>> ``Al`` !`a? ?`b!'
+            'Bo ,,Bob'''' <<Lee>> ``Al`` !`a? ?`b!', "M.ª Ɔbɛ D´Arc Ann`u{2011}Lee Jo–Ann—Al",
+            "Bo `u{201C}Bob`u{201D} ‘Al’ `u{201E}Lee`u{201C} «Jo» … D’Arc", "Bo ‘‘Bob’’"
         $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'names')).FullName
         foreach ($place in 0..($names.Count - 1)) {
             $own = (New-Item -ItemType Directory -Path (Join-Path $folder $place)).FullName

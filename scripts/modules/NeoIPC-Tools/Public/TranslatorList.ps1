@@ -12,15 +12,15 @@ function Export-NeoIPCTranslatorList {
         entries of the language, improved_by_people and contributors.
 
         The names are those of people, so the list is checked as a whole before a file is written, and a list with a
-        mistake ends the run: a name where nobody improved the translation, an address or a number of a person, a name
-        twice, a sign that cannot be seen or for which the reports have no font, a key that the list does not have, or
-        more than 10 names for a language, for which somebody has to decide where they go. The check stands here, in
-        the build, and not in the reports, which a department waits for. What it says names the place in the list and
-        never what stands there, since a build log is public.
+        mistake ends the run: a name where nobody improved the translation, what looks like an address or a number of a
+        person, a name twice, a sign that cannot be seen or that the reports do not print, a key that the list does not
+        have, or more than 10 names for a language, for which somebody has to decide where they go. The check stands
+        here, in the build, and not in the reports, which a department waits for. What it says names the place in the
+        list and never what stands there, since a build log is public.
 
         The files are build output: git ignores them, Invoke-Localization.ps1 writes them, and the reporting image
         keeps them with the rest of reports/common. The file of a language that has left the list is deleted, so that
-        no report goes on naming people by it.
+        no report goes on naming people by it. A file that cannot be deleted or written ends the run.
     .PARAMETER Path
         The list. Default: the repository's translators.yaml.
     .PARAMETER ReportDirectory
@@ -44,16 +44,18 @@ function Export-NeoIPCTranslatorList {
         [string]$ReportDirectory = (Join-Path $PSScriptRoot '..' '..' '..' '..' 'reports' 'common')
     )
 
-    $source = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
+    # A file that cannot be written or deleted goes on naming people, also one who has withdrawn, so the run ends there.
+    $ErrorActionPreference = 'Stop'
+    $source = (Resolve-Path -LiteralPath $Path).Path
     # The products whose documents print the names, each with the directory of its files.
     $directories = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
-    $directories['reports'] = (Resolve-Path -LiteralPath $ReportDirectory -ErrorAction Stop).Path
+    $directories['reports'] = (Resolve-Path -LiteralPath $ReportDirectory).Path
     $text = Get-Content -Raw -LiteralPath $source
     $findings = @(Get-NeoIPCYamlPortabilityFinding -Text $text)
     if ($findings.Count -gt 0) {
         throw "'$source' has something that readers of YAML do not read alike, at $(($findings.Location | Select-Object -Unique) -join ', '). Put a name in quotation marks."
     }
-    Import-Module powershell-yaml -ErrorAction Stop
+    Import-Module powershell-yaml
     $products = $text | ConvertFrom-Yaml -Ordered
     foreach ($product in $directories.Keys) {
         if ($products -isnot [System.Collections.IDictionary] -or $products[$product] -isnot [System.Collections.IDictionary]) {
@@ -84,17 +86,19 @@ function Export-NeoIPCTranslatorList {
             }
         })
 
+    # Every file that this function writes begins with this line, and it deletes no other file.
+    $mark = '# Written by scripts/Invoke-Localization.ps1 from translators.yaml, where a change belongs.'
     foreach ($product in $directories.Keys) {
         $listed = @(($entries | Where-Object Product -CEQ $product).Path)
         foreach ($file in Get-ChildItem -LiteralPath $directories[$product] -Filter 'translators.*.yaml' -File) {
-            if ($file.Name -cnotmatch '^translators\.[^.]+\.yaml$' -or $file.FullName -in $listed) { continue }
-            if ($PSCmdlet.ShouldProcess($file.FullName, 'Delete the file of a language that is not in the list')) { Remove-Item -LiteralPath $file.FullName }
+            if ($file.FullName -in $listed -or (Get-Content -LiteralPath $file.FullName -TotalCount 1) -cne $mark) { continue }
+            if ($PSCmdlet.ShouldProcess($file.FullName, 'Delete the file of a language that is not in the list')) { Remove-Item -LiteralPath $file.FullName -Force }
         }
     }
 
     foreach ($entry in $entries) {
         $lines = @(
-            '# Written by scripts/Invoke-Localization.ps1 from translators.yaml, where a change belongs.'
+            $mark
             "improved_by_people: $($entry.Improved ? 'true' : 'false')"
             "contributors:$($entry.Names.Count -eq 0 ? ' []' : '')"
             foreach ($name in $entry.Names) { "  - $(ConvertTo-NeoIPCYamlQuoted -Text $name)" }

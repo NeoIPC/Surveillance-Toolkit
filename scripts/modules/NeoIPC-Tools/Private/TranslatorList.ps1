@@ -11,12 +11,15 @@ $script:NeoIPCTranslatorNameLimit = 10
 # to the font.
 $script:NeoIPCTranslatorNameSigns = -join @(
     '\x20-\x7E'
-    '\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF'
-    '\u02B9-\u02BF\u0300-\u033E'
+    '\u00AA\u00BA\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02AF\u1E00-\u1EFF\u2C60-\u2C7F'
+    '\u02B0-\u02BF\u0300-\u033E'
     '\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03CF\u1F00-\u1FFC'
-    '\u0400-\u045F\u048A-\u04FF'
-    '\u00AB\u00B7\u00BB\u2010\u2013\u2014\u2018-\u201A\u201C-\u201E\u2026\u2039\u203A'
+    '\u0400-\u045F\u0462\u0463\u0472-\u0475\u048A-\u04FF\u0510-\u0513\u051A-\u051D\u0524-\u0529\u052E\u052F'
+    '\u00AB\u00B4\u00B7\u00BB\u2010\u2011\u2013\u2014\u2018-\u201A\u201C-\u201E\u2026\u2039\u203A'
 )
+
+# The endings of web addresses in the countries of the surveillance and its languages, and the general ones.
+$script:NeoIPCWebAddressEndings = 'com|org|net|info|eu|at|be|ch|cz|de|dk|ee|es|fi|fr|gr|ie|it|lt|lu|lv|nl|no|pl|pt|se|ua|uk|za'
 
 function Get-NeoIPCTranslatorName {
     # The names of a language's entry, in their order and each in Unicode's composed form with single spaces, or a refusal
@@ -50,16 +53,24 @@ function Get-NeoIPCTranslatorName {
         if ($text -cmatch '[\p{C}\p{Zl}\p{Zp}]') { throw "$place has a line break or another sign that cannot be seen." }
         $name = ($text.Normalize([System.Text.NormalizationForm]::FormC) -replace '\s+', ' ').Trim()
         if ($name.Length -eq 0) { throw "$place is empty." }
-        # An at-sign, also a wide or a small one or the word in brackets, an angle bracket, a slash, and the host or the
-        # domain of a web address: two letters or more, a full stop, and small letters, which "J.R." and "St.John" are not.
-        if ($name -match '[@\uFF20\uFE6B<>/]|[([]\s*at\s*[)\]]|\bwww\.|\bmailto:' -or $name -cmatch '\p{L}{2,}\.\p{Ll}{2,}') {
+        # The two checks for an address catch the slips of a person who copies a name with what stands beside it, and not
+        # every address. First an at-sign, also a wide or a small one or the word in brackets, an angle bracket, a slash,
+        # and the beginning of a web address.
+        if ($name -match '[@\uFF20\uFE6B<>/]|[([{]\s*[aä]t\s*[)\]}]|\bwww\.|\bmailto:') {
             throw "$place has an address, and a name stands alone here."
+        }
+        # Then the end of one: a full stop with small letters behind it, or with one of the usual endings in any letters.
+        # "J.R.", "St.John", "A.van Dijk", and "M.Ch." are none, since a single letter counts before a usual ending in
+        # small letters alone.
+        $ending = $script:NeoIPCWebAddressEndings
+        if ($name -cmatch "[\p{L}\p{Nd}]{2,}\.(?:\p{Ll}{2,}|(?i:$ending)\b)|[\p{L}\p{Nd}]\.(?:$ending)\b") {
+            throw "$place has a full stop between two words, as an address has, and a name stands alone here. Put a space behind an abbreviation."
         }
         # A pseudonym can have a year. A telephone number, or the identifier of a researcher, has more digits.
         if ([regex]::Matches($name, '\p{Nd}').Count -gt 4) { throw "$place has more than 4 digits, as a telephone number or an identifier has." }
         if ($name -cnotmatch '\p{L}') { throw "$place has no letter." }
         if ($name -cmatch "[^$script:NeoIPCTranslatorNameSigns]") {
-            throw "$place has a sign for which the reports have no font. They print the letters of the Latin, the Greek, and the Cyrillic script, so its bearer has to give a spelling in one of these."
+            throw "$place has a sign that is not among those that the reports print, which are above all the letters of the Latin, the Greek, and the Cyrillic script. Its bearer has to give a spelling in one of these."
         }
         $same = $names.IndexOf($name)
         if ($same -ge 0) { throw "$place is the same as name $($same + 1)." }
