@@ -13,6 +13,15 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
 
 ## [Unreleased]
 
+### Changed
+
+- In a language whose translation people improved, the reports say so: that artificial intelligence made the
+  initial translation, and that improvements and corrections came from human contributors. They said before that
+  people translated the texts in part. The Reference Report and the Partner Report name those who agreed to it.
+  The names stand in `translators.yaml` at the top of the repository, which begins without any.
+
+## [0.5.0-alpha] - 2027-01-02
+
 ### Added
 
 - All five reports come in German, Greek, Spanish, Estonian, French, Italian, Lithuanian, Dutch, Swedish,
@@ -54,10 +63,6 @@ it as the GitHub Release body, so a release cannot be cut for a version this fil
   Report, the Validation Report, and the Patient Data Report at their end. A short form stands in the
   description of every PDF, where the Partner Certificate alone has it. A report that prints WHO's AWaRe
   classification in a translation has WHO's statement on translations beside its source.
-- In a language whose translation people improved, the reports say so: that artificial intelligence made the
-  initial translation, and that improvements and corrections came from human contributors. The Reference Report
-  and the Partner Report name those who agreed to it. The names stand in `translators.yaml` at the top of the
-  repository.
 
 ### Changed
 
