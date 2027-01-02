@@ -46,7 +46,8 @@ function Export-NeoIPCTranslatorList {
 
     $source = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
     # The products whose documents print the names, each with the directory of its files.
-    $directories = [ordered]@{ reports = (Resolve-Path -LiteralPath $ReportDirectory -ErrorAction Stop).Path }
+    $directories = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    $directories['reports'] = (Resolve-Path -LiteralPath $ReportDirectory -ErrorAction Stop).Path
     $text = Get-Content -Raw -LiteralPath $source
     $findings = @(Get-NeoIPCYamlPortabilityFinding -Text $text)
     if ($findings.Count -gt 0) {
