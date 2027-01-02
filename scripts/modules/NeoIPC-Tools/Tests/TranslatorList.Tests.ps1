@@ -73,6 +73,46 @@ reports:
             $written.Files | Should -BeNullOrEmpty
         }
 
+        It 'deletes the file of a language that has left the list, and no other file' {
+            $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive (New-Guid))).FullName
+            $out = (New-Item -ItemType Directory -Path (Join-Path $folder 'out')).FullName
+            $list = Join-Path $folder 'translators.yaml'
+            $de = "reports:`n  de:`n    improved_by_people: false`n"
+            [System.IO.File]::WriteAllText($list, "$de  sv:`n    improved_by_people: true`n    contributors: [A Name]`n")
+            $others = 'translators.yaml', 'translators.sv.yaml.txt', 'list-names.sv.yaml'
+            foreach ($name in $others) { [System.IO.File]::WriteAllText((Join-Path $out $name), "kept`n") }
+            $null = Export-NeoIPCTranslatorList -Path $list -ReportDirectory $out
+            Test-Path -LiteralPath (Join-Path $out 'translators.sv.yaml') | Should -BeTrue
+
+            [System.IO.File]::WriteAllText($list, $de)
+            $null = Export-NeoIPCTranslatorList -Path $list -ReportDirectory $out -WhatIf
+            Test-Path -LiteralPath (Join-Path $out 'translators.sv.yaml') | Should -BeTrue -Because 'a preview changes nothing'
+            # A list with a mistake leaves everything as it stands.
+            [System.IO.File]::WriteAllText($list, "$de    contributors: []`n")
+            { Export-NeoIPCTranslatorList -Path $list -ReportDirectory $out } | Should -Throw
+            Test-Path -LiteralPath (Join-Path $out 'translators.sv.yaml') | Should -BeTrue
+            [System.IO.File]::WriteAllText($list, $de)
+            $null = Export-NeoIPCTranslatorList -Path $list -ReportDirectory $out
+            (Get-ChildItem -LiteralPath $out).Name | Sort-Object | Should -BeExactly (@($others + 'translators.de.yaml') | Sort-Object)
+        }
+
+        It 'writes a name in one form, without the white space around it' {
+            # An o and a combining diaeresis become one letter, and a run of spaces one space.
+            $written = Get-Written "reports:`n  de:`n    improved_by_people: true`n    contributors: [`"  Zo`u{0308}e  B`u{00A0} C `"]`n"
+            $read = Get-Content -Raw -LiteralPath $written.Files[0].FullName | ConvertFrom-Yaml -Ordered
+            @($read['contributors']) | Should -BeExactly "Z`u{00F6}e B C"
+        }
+
+        It 'takes <_>' -ForEach @(
+            "Bo `"Bob`" O'Neil-Lee", 'Sam Doe Jr.', 'J. R. Smith', 'a_pseudonym*', 'user42', 'born1987', 'St.John', "Łukasz Żółć",
+            "Nguyễn Thị Ánh", "Γιώργος Παπαδόπουλος", "Олексій Ґудзь", "Mary–Ann D’Arc", '{names} $1 #2 \x'
+        ) {
+            $quoted = $_.Replace('\', '\\').Replace('"', '\"')
+            $written = Get-Written "reports:`n  de:`n    improved_by_people: true`n    contributors: [`"$quoted`"]`n"
+            $read = Get-Content -Raw -LiteralPath $written.Files[0].FullName | ConvertFrom-Yaml -Ordered
+            @($read['contributors']) | Should -BeExactly $_
+        }
+
         It 'takes 10 names and refuses 11, for which a place has to be found' {
             $ten, $eleven = foreach ($count in 10, 11) {
                 $names = (1..$count | ForEach-Object { "Name $_" }) -join ', '
@@ -88,39 +128,83 @@ reports:
             @{ Case = 'a language that does not say whether people improved it'; Entry = '{ contributors: [A Name] }'; Says = '*de*improved_by_people*' }
             @{ Case = 'people without a list of names'; Entry = '{ improved_by_people: true }'; Says = '*de*contributors*' }
             @{ Case = 'people said by a text'; Entry = '{ improved_by_people: "true", contributors: [] }'; Says = '*de*improved_by_people*' }
-            @{ Case = 'an address beside a name'; Entry = '{ improved_by_people: true, contributors: ["A Name <a.name@example.org>"] }'; Says = '*de*address*' }
-            @{ Case = 'an address in place of a name'; Entry = '{ improved_by_people: true, contributors: [a.name@example.org] }'; Says = '*de*address*' }
-            @{ Case = 'a web address'; Entry = '{ improved_by_people: true, contributors: ["https://example.org/a"] }'; Says = '*de*address*' }
-            @{ Case = 'an empty name'; Entry = '{ improved_by_people: true, contributors: [" "] }'; Says = '*de*empty*' }
-            @{ Case = 'a name on two lines'; Entry = '{ improved_by_people: true, contributors: ["A\nName"] }'; Says = '*de*control character*' }
-            @{ Case = 'a name twice'; Entry = '{ improved_by_people: true, contributors: [A Name, B Name, A Name] }'; Says = '*de*twice*' }
             @{ Case = 'a single name that is no list'; Entry = '{ improved_by_people: true, contributors: A Name }'; Says = '*de*contributors*' }
             @{ Case = 'another detail of a person'; Entry = '{ improved_by_people: true, contributors: [{ name: A Name, agreed: "2027-01-01" }] }'; Says = '*de*contributors*' }
-            @{ Case = 'an unknown key'; Entry = '{ improved_by_people: true, contributors: [], agreed: "2027-01-01" }'; Says = '*de*agreed*' }
+            @{ Case = 'an unknown key'; Entry = '{ improved_by_people: true, contributors: [], a.name@example.org: "x" }'; Says = '*de*a key beside*' }
         ) {
             $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive (New-Guid))).FullName
             $list = Join-Path $folder 'translators.yaml'
             # The sound language stands first, so that nothing is written before the whole list is checked.
             [System.IO.File]::WriteAllText($list, "reports:`n  fr:`n    improved_by_people: false`n  de: $Entry`n")
-            { Export-NeoIPCTranslatorList -Path $list -ReportDirectory $folder } | Should -Throw $Says
+            $refusal = { Export-NeoIPCTranslatorList -Path $list -ReportDirectory $folder } | Should -Throw $Says -PassThru
+            $refusal.Exception.Message | Should -Not -Match 'A Name|example'
             (Get-ChildItem -LiteralPath $folder).Name | Should -BeExactly 'translators.yaml'
         }
 
-        It 'does not repeat an address in what it says' {
-            $text = "reports:`n  de:`n    improved_by_people: true`n    contributors: ['A Name <a.name@example.org>']`n"
-            $refusal = { Get-Written $text } | Should -Throw -PassThru
-            $refusal.Exception.Message | Should -Match 'address'
-            $refusal.Exception.Message | Should -Not -Match 'example\.org'
+        # A build log is public, so the message names the place of a name in the list and not the name.
+        It 'refuses <Case> by its place in the list' -ForEach @(
+            @{ Case = 'an address beside a name'; Name = 'A Name <a.name@example.org>'; Says = 'an address' }
+            @{ Case = 'a part of an address, its opening mark'; Name = 'A Name <x'; Says = 'an address' }
+            @{ Case = 'a part of an address, its closing mark'; Name = 'A Name x>'; Says = 'an address' }
+            @{ Case = 'an address in place of a name'; Name = 'a.name@example.org'; Says = 'an address' }
+            @{ Case = 'an address with another at-sign'; Name = "a.name`u{FF20}example"; Says = 'an address' }
+            @{ Case = 'an address with its at-sign in words'; Name = 'anna (at) example'; Says = 'an address' }
+            @{ Case = 'a web address'; Name = 'https://example.org/a'; Says = 'an address' }
+            @{ Case = 'a web address by its host'; Name = 'WWW.example'; Says = 'an address' }
+            @{ Case = 'a web address by its domain'; Name = 'Anna, example.org'; Says = 'an address' }
+            @{ Case = 'a link for mail'; Name = 'mailto:anna'; Says = 'an address' }
+            @{ Case = 'a telephone number'; Name = 'Anna 030 12345'; Says = 'more than 4 digits' }
+            @{ Case = 'an identifier of a person'; Name = '0000-0002-1825-0097'; Says = 'more than 4 digits' }
+            @{ Case = 'an empty name'; Name = ' '; Says = 'empty' }
+            @{ Case = 'a name without a letter'; Name = '*-*'; Says = 'no letter' }
+            @{ Case = 'a name on two lines'; Name = 'A\nName'; Says = 'cannot be seen' }
+            @{ Case = 'a name that cannot be seen'; Name = "`u{200B}"; Says = 'cannot be seen' }
+            @{ Case = 'a mark that turns the direction'; Name = "Anna`u{202E}"; Says = 'cannot be seen' }
+            @{ Case = 'a name in Hebrew letters'; Name = "`u{05E2}`u{05E0}`u{05EA}"; Says = 'no font' }
+            @{ Case = 'a name in Arabic letters'; Name = "`u{0622}`u{0646}`u{0627}"; Says = 'no font' }
+            @{ Case = 'a name in Chinese letters'; Name = "`u{5B89}`u{5A1C}"; Says = 'no font' }
+            @{ Case = 'a name twice'; Name = 'First'; Says = 'the same as name 1' }
+            @{ Case = 'a name twice with other white space'; Name = " First`u{00A0}"; Says = 'the same as name 1' }
+            @{ Case = 'a name twice in another form of its letters'; First = "Zo`u{00EB}"; Name = "Zoe`u{0308}"; Says = 'the same as name 1' }
+        ) {
+            $ahead = $First ? $First : 'First'
+            $refusal = { Get-Written "reports:`n  de:`n    improved_by_people: true`n    contributors: [`"$ahead`", `"$Name`"]`n" } | Should -Throw -PassThru
+            $refusal.Exception.Message | Should -Match ([regex]::Escape($Says))
+            $refusal.Exception.Message | Should -Match "'de'.*\bname 2\b"
+            $refusal.Exception.Message | Should -Not -Match 'anna|example|a\.name|First|12345|0097'
         }
 
         It 'refuses <Case>' -ForEach @(
-            @{ Case = 'a product whose documents print no names'; Text = "reports: {}`ndocumentation: {}`n"; Says = '*documentation*' }
+            @{ Case = 'a product whose documents print no names'; Text = "reports: {}`na.name@example.org: {}`n"; Says = '*product 2*print no names*reports*' }
             @{ Case = 'a list without the reports'; Text = "{}`n"; Says = '*reports*' }
-            @{ Case = 'a language in capitals'; Text = "reports:`n  DE:`n    improved_by_people: false`n"; Says = '*DE*' }
-            @{ Case = 'English, from which the others are translated'; Text = "reports:`n  en:`n    improved_by_people: false`n"; Says = '*en*' }
-            @{ Case = 'a value that readers of YAML take for different things'; Text = "reports:`n  de:`n    improved_by_people: yes`n    contributors: []`n"; Says = '*yes*' }
+            @{ Case = 'a language in capitals'; Text = "reports:`n  de:`n    improved_by_people: false`n  FR:`n    improved_by_people: false`n"; Says = '*language 2*' }
+            @{ Case = 'an address in place of a language'; Text = "reports:`n  a.name@example.org:`n    improved_by_people: false`n"; Says = '*language 1*' }
+            @{ Case = 'a language with a territory, which no report looks for'; Text = "reports:`n  pt_BR:`n    improved_by_people: false`n"; Says = '*language 1*' }
+            @{ Case = 'English, from which the others are translated'; Text = "reports:`n  en:`n    improved_by_people: false`n"; Says = '*language 1*' }
+            @{ Case = 'a value that readers of YAML take for different things'; Text = "reports:`n  de:`n    improved_by_people: true`n    contributors: [0x4711815]`n"; Says = '*line 4*quotation marks*' }
+            @{ Case = 'a text that is no YAML'; Text = "reports:`n  de: [a.name@example.org`n"; Says = '*line*' }
         ) {
-            { Get-Written $Text } | Should -Throw $Says
+            $refusal = { Get-Written $Text } | Should -Throw $Says -PassThru
+            $refusal.Exception.Message | Should -Not -Match 'example|4711'
+        }
+
+        It 'takes no sign that the text font of the reports lacks' {
+            if (-not (Get-Command lualatex -ErrorAction SilentlyContinue)) { Set-ItResult -Skipped -Because 'LuaLaTeX is not installed'; return }
+            $signs = & (Get-Module NeoIPC-Tools) { $script:NeoIPCTranslatorNameSigns }
+            $letters = -join (0x21..0xFFFF).Where({ ($_ -lt 0xD800 -or $_ -gt 0xDFFF) -and [string][char]$_ -cmatch "^[$signs]$" -and [string][char]$_ -cmatch '[\p{L}\p{M}\p{P}\p{S}]' }).ForEach({ "\char$_ " })
+            $source = @(
+                '\documentclass{article}\usepackage{fontspec}'
+                '\IfFontExistsTF{EB Garamond}{}{\typeout{NO FONT}\stop}'
+                '\setmainfont{EB Garamond}\tracinglostchars=2'
+                "\begin{document}$letters\end{document}"
+            ) -join "`n"
+            [System.IO.File]::WriteAllText((Join-Path $TestDrive 'signs.tex'), $source)
+            Push-Location $TestDrive
+            try { $null = & lualatex -interaction=nonstopmode signs.tex 2>&1 } finally { Pop-Location }
+            $log = [System.IO.File]::ReadAllText((Join-Path $TestDrive 'signs.log'))
+            if ($log -match 'NO FONT') { Set-ItResult -Skipped -Because 'EB Garamond is not installed'; return }
+            $log | Should -Match 'Output written on signs.pdf'
+            @([regex]::Matches($log, 'Missing character: There is no (\S+)').ForEach({ $_.Groups[1].Value })) | Should -BeNullOrEmpty
         }
     }
 

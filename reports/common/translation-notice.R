@@ -47,19 +47,29 @@ translation_setting <- function(language, dir = "../common") {
 #'   report that does not says all the same that people did. The short form has
 #'   no name in any report.
 #' @inheritParams translation_setting
-#' @return A list of plain texts: `long`, which the report prints, `short`, for
-#'   the properties of its file, and the `url` that both hold; NULL for an
-#'   English report
+#' @return A list: `long`, which the report prints, in Markdown with its address
+#'   as a link, `short`, a plain text for the properties of its file, and the
+#'   `url` that both hold; NULL for an English report
 translation_notice <- function(sR, language, names = FALSE, dir = "../common") {
   setting <- translation_setting(language, dir)
   if (is.null(setting)) return(NULL)
+  # A private character, which no name has, holds the place of the names until the
+  # rest is Markdown, since they print as they stand and the rest as Markdown's
+  # typography sets a text.
+  place <- "\uE000"
+  people <- if (names) join_names(setting$contributors, sR,
+                                  words = sR$translationNotice$names)
   if (setting$improved) {
+    improved <- sR$translationNotice$made$improved
+    if (length(people) > 0L) {
+      improved <- interpolate_translation(
+        sR$translationNotice$made$improved_named, names = place)
+      # One full stop is enough behind a name that ends in its own.
+      if (endsWith(people, "."))
+        improved <- sub(paste0(place, "."), place, improved, fixed = TRUE)
+    }
     made <- paste(
-      sR$translationNotice$made$initial,
-      if (names && length(setting$contributors) > 0L)
-        interpolate_translation(sR$translationNotice$made$improved_named,
-                                names = join_names(setting$contributors, sR)) else
-          sR$translationNotice$made$improved,
+      sR$translationNotice$made$initial, improved,
       if (setting$reviewed) sR$translationNotice$made$reviewed else
         sR$translationNotice$made$unreviewed)
     short <- interpolate_translation(sR$translationNotice$short$improved,
@@ -70,21 +80,14 @@ translation_notice <- function(sR, language, names = FALSE, dir = "../common") {
     short <- interpolate_translation(sR$translationNotice$short$machine,
                                      url = setting$url)
   }
-  list(
-    long = paste(sR$translationNotice$unofficial, made,
-                 sR$translationNotice$authoritative,
-                 interpolate_translation(sR$translationNotice$corrections,
-                                         url = setting$url)),
-    short = as.character(short),
-    url = setting$url)
-}
-
-#' The notice in Markdown, with its address as a link
-#'
-#' @param notice What [translation_notice()] returns
-translation_notice_markdown <- function(notice) {
-  sub(escape_markdown_translation(notice$url), paste0("<", notice$url, ">"),
-      escape_markdown_translation(notice$long), fixed = TRUE)
+  long <- escape_markdown_translation(paste(
+    sR$translationNotice$unofficial, made, sR$translationNotice$authoritative,
+    interpolate_translation(sR$translationNotice$corrections, url = setting$url)))
+  long <- sub(escape_markdown_translation(setting$url),
+              paste0("<", setting$url, ">"), long, fixed = TRUE)
+  if (length(people) > 0L)
+    long <- sub(place, escape_markdown_literal(people), long, fixed = TRUE)
+  list(long = long, short = as.character(short), url = setting$url)
 }
 
 #' Hand the notice to the document's metadata
@@ -133,5 +136,5 @@ print_translation_notice <- function(notice, latex = knitr::is_latex_output()) {
   } else {
     "* * *"
   }
-  cat("", line, "", translation_notice_markdown(notice), "", "", sep = "\n")
+  cat("", line, "", notice$long, "", "", sep = "\n")
 }

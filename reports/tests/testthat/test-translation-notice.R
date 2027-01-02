@@ -94,6 +94,10 @@ test_that("the notice has the sentences for how the texts were made, who improve
     "translation). Improvements and corrections came from human contributors")
   review <- c("FALSE" = "No expert has reviewed the whole text yet.",
               "TRUE" = "An expert has reviewed the whole text.")
+  # The notice as a reader has it, without the signs that keep it from being
+  # Markdown.
+  read <- function(notice) gsub("\\\\(.)", "\\1",
+                                gsub("<(https[^>]*)>", "\\1", notice$long))
   long <- function(made) paste(
     "Unofficial translation.", made,
     "Only the English edition is authoritative; where the two differ, the",
@@ -102,45 +106,55 @@ test_that("the notice has the sentences for how the texts were made, who improve
   short <- function(made) paste(
     made, "The English edition is authoritative. Corrections:",
     "https://example.org/a_b/")
-  # Names as the notice joins them.
+  # Names as the notice joins them. Behind one that ends in a full stop, the
+  # sentence has none of its own.
   joined <- list(
-    "A Name" = "A Name",
-    "Анна Приклад and B" = c("Анна Приклад", "B"),
-    "A, B, and C" = c("A", "B", "C"))
+    "A Name." = "A Name",
+    "Анна Приклад and B." = c("Анна Приклад", "B"),
+    "A, B, and C." = c("A", "B", "C"),
+    "Sam Doe Jr. and A." = c("Sam Doe Jr.", "A"),
+    "A and Sam Doe Jr." = c("A", "Sam Doe Jr."))
   for (reviewed in c(FALSE, TRUE)) {
     key <- as.character(reviewed)
     of <- function(contributors, ...) env$translation_notice(
       notice_strings, "de", ..., dir = settings_with("de", reviewed, contributors))
     nobody <- of(NULL, names = TRUE)
-    expect_identical(nobody$long, long(by_machine[[key]]))
+    expect_identical(read(nobody), long(by_machine[[key]]))
     expect_identical(nobody$short,
                      short("Unofficial translation by artificial intelligence."))
     unnamed <- long(paste0(by_people, ". ", review[[key]]))
-    expect_identical(of(character(0), names = TRUE)$long, unnamed)
+    expect_identical(read(of(character(0), names = TRUE)), unnamed)
     for (names in names(joined)) {
       named <- of(joined[[names]], names = TRUE)
-      expect_identical(named$long,
-                       long(paste0(by_people, ": ", names, ". ", review[[key]])))
+      expect_identical(read(named),
+                       long(paste0(by_people, ": ", names, " ", review[[key]])))
       # A report that does not ask for the names has none, and neither has the
       # description in the properties of any.
-      expect_identical(of(joined[[names]])$long, unnamed)
+      expect_identical(read(of(joined[[names]])), unnamed)
       expect_identical(named$short, short(paste(
         "Unofficial translation by artificial intelligence, improved by human",
         "contributors.")))
     }
   }
-  # The address is a link, and nothing else in the text is Markdown.
-  expect_match(env$translation_notice_markdown(nobody),
-               "welcome at <https://example.org/a_b/>\\.$")
-  nobody$long <- "Eine *halbe* Zeile: https://example.org/a_b/"
-  expect_identical(env$translation_notice_markdown(nobody),
-                   "Eine \\*halbe\\* Zeile\\: <https://example.org/a_b/>")
-  # A name is neither Markdown nor a template, whatever signs it has.
-  signs <- env$translation_notice(
-    notice_strings, "de", names = TRUE,
-    dir = settings_with("de", contributors = "a_b* {url} $1"))
-  expect_match(env$translation_notice_markdown(signs),
-               "\\: a\\_b\\* \\{url\\} \\$1. No expert", fixed = TRUE)
+  # The address is a link, and nothing else in the text is Markdown. What
+  # Markdown's typography sets, such as an apostrophe, is the text's own in the
+  # sentences, and stands as it is in a name, whatever signs the name has.
+  strings <- notice_strings
+  strings$translationNotice$made$improved_named <- "L'*aide* de {names}."
+  with_signs <- env$translation_notice(
+    strings, "de", names = TRUE,
+    dir = settings_with("de", contributors = c("a_b* {url} $1", "D'Arc--Lee")))
+  expect_match(with_signs$long, "welcome at <https://example.org/a_b/>\\.$")
+  expect_match(
+    with_signs$long,
+    "L'\\*aide\\* de a\\_b\\* \\{url\\} \\$1 and D\\'Arc\\-\\-Lee. No expert",
+    fixed = TRUE)
+  # The words that join the names are the notice's own, which is in one language.
+  strings$headerList$and <- " und "
+  expect_match(env$translation_notice(
+    strings, "de", names = TRUE,
+    dir = settings_with("de", contributors = c("A", "B")))$long, "A and B.",
+    fixed = TRUE)
 })
 
 test_that("the document's properties name the notice behind the report's own subject and title", {
@@ -290,7 +304,7 @@ test_that("every report declares the notice, three of them end with it, and two 
     withr::with_dir(report_path(report), for (call in setup) eval(call, env))
     expect_length(made, 1L)
     form <- if (report %in% naming) with_names else without_names
-    expect_match(env$translation_notice_markdown(made[[1L]]), form, fixed = TRUE,
+    expect_match(made[[1L]]$long, form, fixed = TRUE,
                  info = report)
     knitted <- list(text = knitr::knit_hooks$get("document")("Text"))
     matter <- report_parts(knitted)$front_matter

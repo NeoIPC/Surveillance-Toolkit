@@ -12,16 +12,21 @@
 # BEFORE A NAME GOES IN, its bearer has agreed to it, whichever way the work came in. Tell them first:
 #
 #   1. This file and the documents are public.
-#   2. A document that is printed or passed on keeps the name, and so does the history of this repository
-#      after the name is taken out of the file.
+#   2. They may withdraw at any time, by writing to NeoIPC-Support@charite.de. The documents made after the
+#      next run of the localization and the next reporting image are then without the name.
+#   3. A document that is printed or passed on keeps the name, and so does the history of this repository.
 #
 # The name stands as its bearer writes it, a pseudonym included, and with nothing beside it: no address, no
-# date, no reason. The maintainer keeps the proof of the agreement outside the repository. On its bearer's
-# wish, a name goes out again, and the next document is without it. The order of the names is the order in
-# which they came in and no rank.
+# date, no reason. The maintainer keeps the proof of the agreement outside the repository. The order of the
+# names is the order in which they came in and no rank. The reports print the letters of the Latin, the Greek,
+# and the Cyrillic script, and have no font for another one, so a name in another script needs a spelling in
+# one of these.
+#
+# WHEN SOMEBODY WITHDRAWS, take the name out, run scripts/Invoke-Localization.ps1 -Update wherever documents
+# are built, and have a reporting image released. A checkout and an image print the earlier list until then.
 #
 # scripts/Invoke-Localization.ps1 checks this file and hands each product its part, for the reports as
-# reports/common/translators.<language>.yaml.
+# reports/common/translators.<language>.yaml. What it says about a mistake gives the place and not the name.
 
 reports:
   de:

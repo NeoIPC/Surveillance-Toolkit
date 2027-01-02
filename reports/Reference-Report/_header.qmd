@@ -51,7 +51,7 @@ if (!review_copy && !is.null(citation_text)) {
     paste0(":   ", citation_text))
 }
 if (!is.null(report_translation)) {
-  imprint <- c(imprint, "", translation_notice_markdown(report_translation))
+  imprint <- c(imprint, "", report_translation$long)
 }
 if (length(source_places) > 0L) {
   imprint <- c(imprint, "", interpolate_translation(

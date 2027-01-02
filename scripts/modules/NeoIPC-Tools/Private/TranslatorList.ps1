@@ -1,47 +1,72 @@
 #Requires -Version 7.6
 # The checks of one language's entry in translators.yaml, for Export-NeoIPCTranslatorList (Public/TranslatorList.ps1).
 
+# A document has the names in one sentence, which does not hold any number of them.
+$script:NeoIPCTranslatorNameLimit = 10
+
+# The signs that a name can have, as the inside of a character class: what ASCII prints, the letters of the Latin, the
+# Greek, and the Cyrillic script with their marks, and the typographer's hyphens, dashes, and quotation marks. The text
+# font of the Reference Report and the Partner Report, EB Garamond, has all of these and no letter of another script,
+# which would print as an empty box and end the file's conformance with PDF/A. TranslatorList.Tests.ps1 holds the list
+# to the font.
+$script:NeoIPCTranslatorNameSigns = -join @(
+    '\x20-\x7E'
+    '\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF'
+    '\u02B9-\u02BF\u0300-\u033E'
+    '\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03CF\u1F00-\u1FFC'
+    '\u0400-\u045F\u048A-\u04FF'
+    '\u00AB\u00B7\u00BB\u2010\u2013\u2014\u2018-\u201A\u201C-\u201E\u2026\u2039\u203A'
+)
+
 function Get-NeoIPCTranslatorName {
-    # The names of a language's entry, in their order, or a refusal of the entry. What is refused as an address is not
-    # repeated in the message, which a public build log keeps.
+    # The names of a language's entry, in their order and each in Unicode's composed form with single spaces, or a refusal
+    # of the entry. A public build log keeps the message, so a refusal gives a name's place in the list and never the name
+    # or another value of the entry.
     [CmdletBinding()]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)][AllowNull()][object]$Entry,
-        [Parameter(Mandatory)][string]$Language,
-        [Parameter(Mandatory)][string]$Source
+        # Where the entry stands, for the message.
+        [Parameter(Mandatory)][string]$At
     )
-    $at = "$Source, '$Language'"
-    if ($Language -cnotmatch '^[a-z]{2,3}(_[A-Z]{2})?$' -or $Language -ceq 'en') {
-        throw "$Source has the language '$Language', which is no code of a translation, such as de or pt_BR."
+    if ($Entry -isnot [System.Collections.IDictionary]) { throw "$At has no entry with 'improved_by_people'." }
+    if (@($Entry.Keys | Where-Object { $_ -cnotin 'improved_by_people', 'contributors' }).Count -gt 0) {
+        throw "$At has a key beside 'improved_by_people' and 'contributors'. Nothing else of a person belongs here."
     }
-    if ($Entry -isnot [System.Collections.IDictionary]) { throw "$at has no entry with 'improved_by_people'." }
-    $others = @($Entry.Keys | Where-Object { $_ -cnotin 'improved_by_people', 'contributors' })
-    if ($others.Count -gt 0) {
-        throw "$at has the key '$($others -join "', '")'. It takes 'improved_by_people' and 'contributors' alone: nothing else of a person belongs here."
-    }
-    if ($Entry['improved_by_people'] -isnot [bool]) { throw "$at does not say by 'improved_by_people' whether people improved the translation, true or false." }
+    if ($Entry['improved_by_people'] -isnot [bool]) { throw "$At does not say by 'improved_by_people' whether people improved the translation, true or false." }
     if (-not $Entry['improved_by_people']) {
-        if ($Entry.Contains('contributors')) { throw "$at has 'contributors' where 'improved_by_people' is false." }
+        if ($Entry.Contains('contributors')) { throw "$At has 'contributors' where 'improved_by_people' is false." }
         return
     }
-    $names = $Entry['contributors']
-    if ($names -isnot [System.Collections.IList] -or @($names | Where-Object { $_ -isnot [string] }).Count -gt 0) {
-        throw "$at has no 'contributors' that are a list of names. Write [] where nobody is named."
+    $given = $Entry['contributors']
+    if ($given -isnot [System.Collections.IList] -or @($given | Where-Object { $_ -isnot [string] }).Count -gt 0) {
+        throw "$At has no 'contributors' that are a list of names. Write [] where nobody is named."
     }
-    if (@($names | Where-Object { $_ -match '[@<>]|://' }).Count -gt 0) {
-        throw "$at has an address among its 'contributors', who stand there by their names alone."
-    }
-    if (@($names | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -gt 0) { throw "$at has an empty name among its 'contributors'." }
-    if (@($names | Where-Object { $_ -match '[\x00-\x1F\x7F]' }).Count -gt 0) {
-        throw "$at has a line break or another control character in a name among its 'contributors'."
-    }
-    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    foreach ($name in $names) {
-        if (-not $seen.Add($name.Trim())) { throw "$at has the name '$name' twice among its 'contributors'." }
+
+    $names = [System.Collections.Generic.List[string]]::new()
+    foreach ($text in $given) {
+        $place = "$At, name $($names.Count + 1)"
+        # Before the white space is brought into one form, since a line break and a tab are white space as well.
+        if ($text -cmatch '[\p{C}\p{Zl}\p{Zp}]') { throw "$place has a line break or another sign that cannot be seen." }
+        $name = ($text.Normalize([System.Text.NormalizationForm]::FormC) -replace '\s+', ' ').Trim()
+        if ($name.Length -eq 0) { throw "$place is empty." }
+        # An at-sign, also a wide or a small one or the word in brackets, an angle bracket, a slash, and the host or the
+        # domain of a web address: two letters or more, a full stop, and small letters, which "J.R." and "St.John" are not.
+        if ($name -match '[@\uFF20\uFE6B<>/]|[([]\s*at\s*[)\]]|\bwww\.|\bmailto:' -or $name -cmatch '\p{L}{2,}\.\p{Ll}{2,}') {
+            throw "$place has an address, and a name stands alone here."
+        }
+        # A pseudonym can have a year. A telephone number, or the identifier of a researcher, has more digits.
+        if ([regex]::Matches($name, '\p{Nd}').Count -gt 4) { throw "$place has more than 4 digits, as a telephone number or an identifier has." }
+        if ($name -cnotmatch '\p{L}') { throw "$place has no letter." }
+        if ($name -cmatch "[^$script:NeoIPCTranslatorNameSigns]") {
+            throw "$place has a sign for which the reports have no font. They print the letters of the Latin, the Greek, and the Cyrillic script, so its bearer has to give a spelling in one of these."
+        }
+        $same = $names.IndexOf($name)
+        if ($same -ge 0) { throw "$place is the same as name $($same + 1)." }
+        $names.Add($name)
     }
     if ($names.Count -gt $script:NeoIPCTranslatorNameLimit) {
-        throw "$at has $($names.Count) names, and the sentence that prints them holds $($script:NeoIPCTranslatorNameLimit). Decide where a longer list goes."
+        throw "$At has $($names.Count) names, and the sentence that prints them holds $script:NeoIPCTranslatorNameLimit. Decide where a longer list goes."
     }
-    foreach ($name in $names) { $name.Trim() }
+    $names
 }

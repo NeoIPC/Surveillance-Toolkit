@@ -71,6 +71,15 @@ common:tbl-surgical-procedure-rates.overall
 common:contributors.separatorList
 common:headerList.listSeparator
 
+# The words that join names, which the notice on the translation has again: po4a
+# writes translation-notice.yaml for a language only with every string of it, so
+# that the notice prints in one language, and the words of common.yaml would stand
+# in the report's language within a notice that prints in English. po4a keys
+# gettext by the message, so the notice's words have their translations already.
+translation-notice:translationNotice.names.and
+translation-notice:translationNotice.names.listJoin
+translation-notice:translationNotice.names.listSeparator
+
 # "patients" as the counted unit under three keys, each named by its own use:
 # the patients-exposed table's contributors-clause unit for its exposed-patients
 # count (rule "count"), the patients-exposed table's sparse-data footnote

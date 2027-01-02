@@ -433,6 +433,8 @@ declared <- list(
                              "_departments_one_patients_one_quartile_departments_one"), 3))),
   "common/helpers.R in contributors_measure_clauses(): sR$contributors[[m$rule]]" = list(
     templates = "contributors$inclusionSurgeryShare"),
+  "common/helpers.R in join_names(): words$listJoin" = list(
+    templates = c("headerList$listJoin", "translationNotice$names$listJoin")),
   "common/helpers.R in labels_for(): template" = list(
     unchecked = "labels_for() hands its template and values on unchanged, and its calls are checked"),
   "Validation-Report/_problem_text.qmd in problem_text(): interpolate_translation passed as a value" = list(

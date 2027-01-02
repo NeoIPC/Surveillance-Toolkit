@@ -329,9 +329,16 @@ e-mail address on your Weblate account become a permanent part of the public git
 **NeoIPC-Support@charite.de**, and say how your name is to be written; a pseudonym is fine. Artificial
 intelligence made the initial translations, and a report in a language that people improved says that they
 did. The Reference Report and the Partner Report name them as well. Nobody is named who has not agreed to it,
-and no address is ever printed. Three things to know before: the list of names,
-[`translators.yaml`](../translators.yaml), is as public as the documents; a document that is printed or
-passed on keeps your name; and so does the history of this repository if you ask us later to take it out.
+and no address is ever printed.
+
+- **You may withdraw at any time**, by writing to the same address. We then take your name out of the list, and
+  the documents that we make after the next run of the localization and with the next release of the reporting
+  image are without it.
+- **Some things keep your name all the same:** a document that is printed or passed on, and the history of
+  this repository. The list, [`translators.yaml`](../translators.yaml), is as public as the documents.
+- **The reports can print names in Latin, Greek, and Cyrillic letters.** If you write yours in another script,
+  such as Arabic, Hebrew, or Chinese, please also send us a spelling in one of these, since the reports have
+  no fonts for other scripts yet.
 
 Two things that look like exceptions and are worth understanding, because they say something about how
 this project thinks:

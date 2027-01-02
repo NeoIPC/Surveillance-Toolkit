@@ -3,9 +3,13 @@
 
 <#
 .SYNOPSIS
-    Gates that the line above the notice on a report's translation stands on the notice's page.
+    Gates that the notice on a report's translation prints names as they stand, and that the line above it stands on
+    its page.
 
 .DESCRIPTION
+    A name in the notice is a person's, so Pandoc may set none of its signs in another way, as it sets the quotation
+    marks, apostrophes, and hyphens of a text.
+
     The notice closes the PDF of a translated Partner Report, Validation Report, and Patient Data Report, wherever on
     a page the text before it ends, and a line sets it off from that text. The reports' own function writes both
     here, and LuaLaTeX sets them beneath texts of growing height, each part writing its page to the log as the
@@ -21,6 +25,38 @@ BeforeAll {
 }
 
 Describe 'The notice that closes a translated report' {
+    It 'prints the name <_> as it stands' -ForEach @(
+        "Bo `"Bob`" O'Neil--Lee", 'J. R. Smith...', "D'Arc-'t", '*a_b* [c] #1 $2 {names} \x ~y^ `z`', 'Олексій Ґудзь'
+    ) {
+        if (-not $script:CanRender) { Set-ItResult -Skipped -Because 'R, Quarto, or LuaLaTeX is not installed'; return }
+        $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive (New-Guid))).FullName
+        [System.IO.File]::WriteAllText((Join-Path $folder '_translations.yaml'), "corrections_url: `"https://example.org/`"`nlanguages:`n  de:`n    reviewed: false`n")
+        $quoted = $_.Replace('\', '\\').Replace('"', '\"')
+        [System.IO.File]::WriteAllText((Join-Path $folder 'translators.de.yaml'), "improved_by_people: true`ncontributors:`n  - `"$quoted`"`n")
+        $script = Join-Path $folder 'print.R'
+        [System.IO.File]::WriteAllText($script, (@(
+                    'source("helpers.R")'
+                    'source("translation-notice.R")'
+                    'notice <- translation_notice(yaml::read_yaml("../translation-notice.yaml"), "de", names = TRUE, dir = commandArgs(TRUE)[[1L]])'
+                    'writeLines(enc2utf8(notice$long), file.path(commandArgs(TRUE)[[1L]], "notice.md"), useBytes = TRUE)'
+                ) -join "`n"))
+        $filter = Join-Path $script:Common '..' 'filters' 'pandoc-quotes.lua'
+        Push-Location $script:Common
+        try {
+            $said = & Rscript --vanilla $script $folder 2>&1 | Out-String
+            $LASTEXITCODE | Should -Be 0 -Because $said
+        } finally {
+            Pop-Location
+        }
+        # Into a file, since Quarto's Pandoc loses output that it writes into a pipe.
+        $html = Join-Path $folder 'notice.html'
+        & quarto pandoc --from markdown --to html --wrap=none --metadata lang=de --lua-filter $filter -o $html (Join-Path $folder 'notice.md')
+        $LASTEXITCODE | Should -Be 0
+        $text = [System.Net.WebUtility]::HtmlDecode(([System.IO.File]::ReadAllText($html) -replace '<[^>]+>'))
+        $stop = $_.EndsWith('.') ? '' : '.'
+        $text.Contains("came from human contributors: $_$stop No expert", [StringComparison]::Ordinal) | Should -BeTrue -Because $text
+    }
+
     It 'has its line above it on every page it can begin on' {
         if (-not $script:CanRender) { Set-ItResult -Skipped -Because 'R, Quarto, or LuaLaTeX is not installed'; return }
         $printing = @(

@@ -42,15 +42,27 @@ translationNotice:
       translation).
     improved: "Improvements and corrections came from human contributors."
     # Translators: `{names}` is the name of a person, or the names of several,
-    # which your language's own words for a list join. The names stand as their
-    # bearers write them, so leave them without an ending or a case. The
-    # placeholder begins a line of its own here, since po4a takes a colon and a
-    # brace on one line for a mapping and stops.
+    # which the strings of `names` below join. The names stand as their bearers
+    # write them, so leave them without an ending or a case. The placeholder
+    # begins a line of its own here, since po4a takes a colon and a brace on one
+    # line for a mapping and stops.
     improved_named: >-
       Improvements and corrections came from human contributors:
       {names}.
     unreviewed: "No expert has reviewed the whole text yet."
     reviewed: "An expert has reviewed the whole text."
+  # What joins the names of several people. The reports join other names with the
+  # same words (`headerList` in common.yaml), and the notice has them again, since
+  # it prints in one language even where only common.yaml is translated.
+  names:
+    # Translators: what stands between two names.
+    and: " and "
+    # Translators: three or more names joined into a sentence. `{rest}` is all
+    # the names before the last one, separated by `listSeparator` below, and
+    # `{last}` is the last name.
+    listJoin: "{rest}, and {last}"
+    # Translators: what stands between the names before the last one.
+    listSeparator: ", "
   authoritative: >-
     Only the English edition is authoritative; where the two differ, the English
     edition applies.
